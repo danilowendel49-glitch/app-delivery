@@ -19,8 +19,15 @@ export default function Perfil() {
         <T v="h1">Perfil</T>
         <View style={s.card}>
           <T v="title">{session?.user.phone ? formatPhoneBR(`+${session.user.phone}`) : "Sem telefone"}</T>
-          <T v="muted">Cashback, endereços e indique e ganhe chegam nas próximas etapas.</T>
         </View>
+        <Pressable onPress={() => router.push("/carteira")} style={[s.card, s.row]} accessibilityRole="button">
+          <Icon name="wallet-outline" color={theme.accent} />
+          <View style={{ flex: 1 }}>
+            <T v="title">Carteira e cupons</T>
+            <T v="small">Saldo de cashback, meus cupons e indique e ganhe</T>
+          </View>
+          <Icon name="chevron-forward" size={18} />
+        </Pressable>
         <Pressable onPress={() => router.push("/cidade")} style={[s.card, s.row]} accessibilityRole="button">
             <Icon name="location-outline" color={theme.accent} />
             <View style={{ flex: 1 }}>

@@ -8,6 +8,7 @@ import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../
 import { useCart } from "../lib/cart";
 import { useCity } from "../lib/city";
 import { fetchQuote, newClientKey, placeOrder, type Quote } from "../lib/orders";
+import { track } from "../lib/analytics";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -32,6 +33,7 @@ export default function Checkout() {
   const [couponText, setCouponText] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
+  const [useCashback, setUseCashback] = useState(true);
   const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null } | null>(null);
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
@@ -69,14 +71,14 @@ export default function Checkout() {
   useEffect(() => {
     if (!cart) return;
     let active = true;
-    fetchQuote(cart, type, type === "entrega" ? addressId : null, coupon).then(
+    fetchQuote(cart, type, type === "entrega" ? addressId : null, coupon, useCashback).then(
       (q) => { if (active) { setQuote(q); setQuoteError(null); } },
       (e: Error) => { if (active) setQuoteError(e.message); },
     );
     return () => {
       active = false;
     };
-  }, [cart, type, addressId, coupon]);
+  }, [cart, type, addressId, coupon, useCashback]);
 
   if (!cart) {
     return (
@@ -113,7 +115,9 @@ export default function Checkout() {
       const r = await placeOrder({
         cart, type, address: type === "entrega" ? address!.id : null, method, coupon, changeForCents, notes, clientKey,
         fullName: needName ? name.trim() : undefined, cpf: needCpf ? cpf : undefined,
+        useCashback: useCashback && (quote?.cashback_usable_cents ?? 0) > 0,
       });
+      track("purchase", { value: total / 100, currency: "BRL", transaction_id: r.order_id });
       clear();
       router.dismissAll();
       router.push({ pathname: "/pedido/[id]", params: { id: r.order_id } });
@@ -218,6 +222,24 @@ export default function Checkout() {
           )}
         </View>
 
+        {quote && quote.cashback_balance_cents > 0 ? (
+          <Pressable style={[s.card, s.row]} onPress={() => setUseCashback(!useCashback)} accessibilityRole="switch"
+            accessibilityState={{ checked: useCashback }} accessibilityLabel="Usar meu saldo">
+            <Icon name="wallet-outline" color="#1E7A3C" />
+            <View style={{ flex: 1 }}>
+              <T v="title">Usar meu saldo de {formatBRL(quote.cashback_balance_cents)}</T>
+              <T v="small">{quote.cashback_usable_cents > 0
+                ? quote.cashback_usable_cents < quote.cashback_balance_cents
+                  ? `Neste pedido dá para usar até ${formatBRL(quote.cashback_usable_cents)}. O resto fica para a próxima.`
+                  : "Desconta direto do total."
+                : "Este pedido não aceita saldo."}</T>
+            </View>
+            <View style={[s.sw, useCashback && quote.cashback_usable_cents > 0 && s.swOn]}>
+              <View style={[s.knob, useCashback && quote.cashback_usable_cents > 0 && { left: 21 }]} />
+            </View>
+          </Pressable>
+        ) : null}
+
         <View style={s.card}>
           <T v="muted">Observação para a loja</T>
           <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor="#A0A0A8"
@@ -231,6 +253,7 @@ export default function Checkout() {
               value={quote?.free_by_store ? "Grátis" : formatBRL(quote?.delivery_fee_cents ?? 0)} />
           )}
           {quote && quote.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(quote.discount_cents)}`} green />}
+          {quote && quote.cashback_used_cents > 0 && <Line label="Saldo da carteira" value={`− ${formatBRL(quote.cashback_used_cents)}`} green />}
           <View style={[s.lineRow, { paddingTop: 6 }]}><T v="h2">Total</T><T v="h2">{formatBRL(total)}</T></View>
         </View>
       </ScrollView>
@@ -238,6 +261,9 @@ export default function Checkout() {
       <SafeAreaView edges={["bottom"]} style={s.footer}>
         {problems.map((p) => <T key={p} v="accent">{p}</T>)}
         {error ? <T v="accent">{error}</T> : null}
+        {quote && quote.cashback_earn_cents > 0 ? (
+          <T v="small" style={{ textAlign: "center", color: "#1E7A3C" }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
+        ) : null}
         <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || problems.length > 0} />
         <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
       </SafeAreaView>
@@ -277,6 +303,9 @@ const s = StyleSheet.create({
   segBtn: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 9 },
   segOn: { backgroundColor: theme.text },
   notes: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: "#D4D4DA" },
+  swOn: { backgroundColor: "#1E7A3C" },
+  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopWidth: 1, borderTopColor: theme.border },
 });

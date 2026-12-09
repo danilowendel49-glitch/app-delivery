@@ -1,0 +1,202 @@
+// Carteira do cliente: saldo de cashback, indique e ganhe, meus cupons e preferências de aviso.
+import { BRAND_NAME, formatBRL } from "@app/shared";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Field, Icon, Loading, T } from "../components/ui";
+import { useSession } from "../lib/session";
+import { supabase } from "../lib/supabase";
+import { theme } from "../theme";
+
+type Entry = { kind: string; amount_cents: number; at: string; order_number: number | null };
+type WalletCoupon = { code: string; title: string | null; type: string; value: number; min_order_cents: number | null; valid_to: string | null; store_name: string | null; personal: boolean };
+type Wallet = {
+  balance_cents: number; entries: Entry[]; coupons: WalletCoupon[]; marketing_consent: boolean; birth_date: string | null;
+  referral: { code: string; reward_cents: number; friend_cents: number; friends: number; friends_ordered: number; can_use_code: boolean };
+};
+
+const KIND: Record<string, string> = {
+  cashback: "Cashback do pedido", cashback_usado: "Usado no pedido", cashback_devolvido: "Devolvido (pedido cancelado)",
+  indicacao: "Amigo fez o 1º pedido", indicacao_boas_vindas: "Boas-vindas da indicação",
+};
+const couponText = (c: WalletCoupon) =>
+  c.type === "valor" ? `${formatBRL(c.value)} de desconto` : c.type === "percentual" ? `${(c.value / 100).toLocaleString("pt-BR")}% de desconto` : "Entrega grátis";
+const ddmm = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+const toBr = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+
+export default function Carteira() {
+  const { session } = useSession();
+  const [w, setW] = useState<Wallet | null>(null);
+  const [code, setCode] = useState("");
+  const [birth, setBirth] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    void supabase.rpc("my_wallet").then(({ data }) => setW(data as unknown as Wallet));
+  }, []);
+  useFocusEffect(load);
+
+  if (!session) {
+    return (
+      <SafeAreaView style={s.screen}>
+        <Header />
+        <View style={{ padding: 16, gap: 12 }}>
+          <T v="muted">Entre com seu telefone para ver sua carteira.</T>
+          <Button label="Entrar" onPress={() => router.push("/entrar")} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (!w) return <Loading />;
+
+  const useCode = async () => {
+    setBusy(true); setError(null); setMsg(null);
+    const { data, error: err } = await supabase.rpc("apply_referral", { code: code.trim() });
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    const r = data as unknown as { bonus_cents: number; friend: string };
+    setMsg(`Pronto! Você ganhou ${formatBRL(r.bonus_cents)} de boas-vindas, por indicação de ${r.friend}.`);
+    setCode("");
+    load();
+  };
+  const share = () => Share.share({
+    message: `Peça no ${BRAND_NAME} com o meu código ${w.referral.code} e ganhe ${formatBRL(w.referral.friend_cents)} no primeiro pedido!`,
+  });
+  const setConsent = async (v: boolean) => {
+    setW({ ...w, marketing_consent: v });
+    await supabase.from("profiles").update({ marketing_consent: v }).eq("id", session.user.id);
+  };
+  const birthText = birth ?? toBr(w.birth_date);
+  const saveBirth = async () => {
+    const m = birthText.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const iso = m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+    if (!iso || Number.isNaN(Date.parse(iso)) || Number(m![3]) < 1900) { setError("Data inválida. Use dia/mês/ano, por exemplo 25/03/1990."); return; }
+    setError(null);
+    const { error: err } = await supabase.from("profiles").update({ birth_date: iso }).eq("id", session.user.id);
+    if (err) setError("Não deu para salvar agora. Tente de novo.");
+    else { setMsg("Aniversário salvo. Vem surpresa no dia!"); setBirth(null); load(); }
+  };
+
+  return (
+    <SafeAreaView style={s.screen}>
+      <Header />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <View style={s.balance}>
+          <T v="small" style={{ color: "#D9F99D" }}>Saldo para usar nos pedidos</T>
+          <T v="h1" style={{ color: "#fff", fontSize: 32 }}>{formatBRL(w.balance_cents)}</T>
+          <T v="small" style={{ color: "#fff", opacity: 0.85 }}>Lojas com cashback devolvem parte do que você gasta. Na hora de pagar, é só marcar &quot;Usar meu saldo&quot;.</T>
+        </View>
+
+        {msg ? <T v="title" style={{ color: "#1E7A3C" }}>{msg}</T> : null}
+        {error ? <T v="accent">{error}</T> : null}
+
+        <View style={s.card}>
+          <View style={s.row}>
+            <Icon name="gift-outline" color={theme.accent} />
+            <T v="h2" style={{ flex: 1 }}>Indique e ganhe</T>
+          </View>
+          <T v="muted">Seu amigo ganha {formatBRL(w.referral.friend_cents)} no primeiro pedido. Você ganha {formatBRL(w.referral.reward_cents)} quando o pedido dele chegar.</T>
+          <View style={s.codeBox}>
+            <View style={{ flex: 1 }}>
+              <T v="small">Seu código</T>
+              <T v="h2" style={{ letterSpacing: 1 }}>{w.referral.code}</T>
+            </View>
+            <Button label="Compartilhar" onPress={share} style={{ minHeight: 44 }} />
+          </View>
+          {w.referral.friends > 0 ? (
+            <T v="small">{w.referral.friends} {w.referral.friends === 1 ? "amigo entrou" : "amigos entraram"} com seu código · {w.referral.friends_ordered} já {w.referral.friends_ordered === 1 ? "pediu" : "pediram"}</T>
+          ) : null}
+          {w.referral.can_use_code ? (
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+              <Field label="Ganhou um código de um amigo?" value={code} onChange={(v) => setCode(v.toUpperCase())} placeholder="Ex.: MARIA123" style={{ flex: 1 }} />
+              <Button secondary label="Usar" onPress={useCode} busy={busy} disabled={code.trim().length < 3} style={{ minHeight: 46 }} />
+            </View>
+          ) : null}
+        </View>
+
+        <View style={s.card}>
+          <T v="h2">Meus cupons</T>
+          {w.coupons.length === 0 ? <T v="muted">Nenhum cupom agora. Fique de olho nos avisos!</T> : null}
+          {w.coupons.map((c) => (
+            <View key={c.code} style={s.coupon}>
+              <Icon name="pricetag" color={theme.accent} />
+              <View style={{ flex: 1 }}>
+                <T v="title">{c.title ?? couponText(c)}</T>
+                <T v="small">{[c.title ? couponText(c) : null, c.min_order_cents ? `pedido a partir de ${formatBRL(c.min_order_cents)}` : null,
+                  c.store_name ? `só na ${c.store_name}` : null, c.valid_to ? `até ${ddmm(c.valid_to)}` : null].filter(Boolean).join(" · ")}</T>
+              </View>
+              <View style={s.codeTag}><T v="title" style={{ fontSize: 13 }}>{c.code}</T></View>
+            </View>
+          ))}
+          {w.coupons.length ? <T v="small">Digite o código no campo &quot;Cupom&quot; na hora de pagar.</T> : null}
+        </View>
+
+        {w.entries.length ? (
+          <View style={s.card}>
+            <T v="h2">Movimentos</T>
+            {w.entries.map((e, i) => (
+              <View key={i} style={s.entry}>
+                <View style={{ flex: 1 }}>
+                  <T>{KIND[e.kind] ?? e.kind}{e.order_number ? ` · #${e.order_number}` : ""}</T>
+                  <T v="small">{ddmm(e.at)}</T>
+                </View>
+                <T v="title" style={{ color: e.amount_cents > 0 ? "#1E7A3C" : theme.text }}>
+                  {e.amount_cents > 0 ? "+ " : "− "}{formatBRL(Math.abs(e.amount_cents))}
+                </T>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={s.card}>
+          <T v="h2">Avisos e novidades</T>
+          <Pressable style={s.row} onPress={() => setConsent(!w.marketing_consent)} accessibilityRole="switch"
+            accessibilityState={{ checked: w.marketing_consent }} accessibilityLabel="Receber promoções">
+            <View style={{ flex: 1 }}>
+              <T v="title">Receber promoções e cupons</T>
+              <T v="small">Por notificação e WhatsApp. Você pode desligar quando quiser.</T>
+            </View>
+            <View style={[s.sw, w.marketing_consent && s.swOn]}><View style={[s.knob, w.marketing_consent && { left: 21 }]} /></View>
+          </Pressable>
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+            <Field label="Seu aniversário (tem presente no dia)" value={birthText} keyboard="numeric" maxLength={10} placeholder="dd/mm/aaaa"
+              onChange={(v) => {
+                const d = v.replace(/\D/g, "").slice(0, 8);
+                setBirth(d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+              }} style={{ flex: 1 }} />
+            <Button secondary label="Salvar" onPress={saveBirth} disabled={birth === null} style={{ minHeight: 46 }} />
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Header() {
+  return (
+    <View style={s.header}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
+        <Icon name="chevron-down" size={24} />
+      </Pressable>
+      <T v="h2">Carteira</T>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
+  balance: { backgroundColor: "#166534", borderRadius: 20, padding: 18, gap: 4 },
+  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  codeBox: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFF1EB", borderRadius: 14, padding: 12, borderWidth: 1, borderColor: "#FBD3C2", borderStyle: "dashed" },
+  coupon: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
+  codeTag: { borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  entry: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 2 },
+  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: "#D4D4DA" },
+  swOn: { backgroundColor: "#1E7A3C" },
+  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
+});
