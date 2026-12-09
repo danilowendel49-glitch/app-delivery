@@ -54,6 +54,8 @@ jobs:
           select vault.create_secret('https://${SUPABASE_PROJECT_ID}.supabase.co', 'project_url');
           select vault.create_secret('${CRON_SECRET}', 'cron_secret');
           SQL
+      - name: Limpa sobras da demonstração anterior
+        run: pnpm exec supabase db query --remote -f supabase/demo-limpar.sql --yes
       - name: Recarrega o banco com os dados de demonstração
         run: pnpm exec supabase db reset --remote --sql-paths './seed/*.sql' --sql-paths './demo/*.sql' --yes
       - name: Publica as funções em modo simulado (sem cobrar e sem mandar mensagem de verdade)
