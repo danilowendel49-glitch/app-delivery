@@ -9,3 +9,6 @@ coverage/
 # Supabase local
 supabase/.branches/
 supabase/.temp/
+dist-demo/
+apps/paineis/public/app/
+apps/paineis/public/parceiro/

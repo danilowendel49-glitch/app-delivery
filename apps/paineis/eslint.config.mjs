@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Apps (versão web) copiados para a demonstração por scripts/demo-build.sh
+    "public/app/**",
+    "public/parceiro/**",
   ]),
 ]);
 

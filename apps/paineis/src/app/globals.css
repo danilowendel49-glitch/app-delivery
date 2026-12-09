@@ -242,3 +242,16 @@ a.card:hover { outline: 2px solid var(--accent); }
 .form-card textarea { resize: vertical; }
 .chip.on { background: var(--text); color: #fff; border-color: var(--text); }
 .msg-bubble { display: grid; gap: 4px; background: #dcfce7; border-radius: 14px 14px 14px 4px; padding: 10px 12px; font-size: 14px; }
+
+/* Demonstração */
+.button.ghost { background: var(--surface); color: var(--text); border: 1px solid #e3e3e8; text-align: left; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.button.ghost span { color: var(--muted); font-weight: 500; font-size: 13px; }
+.button.ghost:hover:not(:disabled) { border-color: var(--accent); }
+.demo-logins { margin-top: 20px; }
+.demo-hero { margin: 8px 0 4px; font-size: 16px; }
+.demo-card { display: flex; flex-direction: column; gap: 10px; }
+.demo-card .who { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+.demo-card .who code { font-size: 12px; background: #f4f4f6; padding: 2px 6px; border-radius: 6px; color: var(--text); }
+.demo-card .open { margin-top: auto; color: var(--accent); font-weight: 700; font-size: 14px; }
+.demo-note { margin-top: 24px; font-size: 14px; }
+.demo-note li { margin: 6px 0; }

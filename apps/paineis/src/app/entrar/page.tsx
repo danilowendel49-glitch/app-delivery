@@ -1,9 +1,11 @@
 "use client";
 
-import { BRAND_NAME, formatPhoneBR, normalizePhoneBR } from "@app/shared";
+import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, normalizePhoneBR, type DemoAccount } from "@app/shared";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+
+const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 
 export default function Entrar() {
   const router = useRouter();
@@ -38,6 +40,15 @@ export default function Entrar() {
     router.replace("/");
   }
 
+  async function demoLogin(account: DemoAccount) {
+    setError(null);
+    setBusy(true);
+    const { error: err } = await getSupabase().auth.signInWithPassword({ email: account.email, password: DEMO_PASSWORD });
+    setBusy(false);
+    if (err) return setError("Não deu para entrar na demonstração. Confira se o banco de demonstração foi carregado.");
+    router.replace(account.home ?? "/");
+  }
+
   return (
     <main className="page narrow">
       <h1 className="brand">{BRAND_NAME}</h1>
@@ -61,6 +72,17 @@ export default function Entrar() {
         </form>
       )}
       {error && <p className="error">{error}</p>}
+      {DEMO && (
+        <section className="card form demo-logins">
+          <h2>Demonstração</h2>
+          <p>Entre com um toque, sem código. Os dados são de teste.</p>
+          {demoAccountsFor("paineis").map((a) => (
+            <button key={a.email} type="button" className="button ghost" disabled={busy} onClick={() => demoLogin(a)}>
+              <strong>{a.label}</strong> <span>{a.hint}</span>
+            </button>
+          ))}
+        </section>
+      )}
     </main>
   );
 }
