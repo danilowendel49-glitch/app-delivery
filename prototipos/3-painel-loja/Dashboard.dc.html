@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dashboard da loja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 820px; background: #F6F6F8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1B1B1F; display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 220px; max-width: 248px; background: #FFFFFF; border-right: 1px solid #ECECF0; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 2px 8px 10px"><div style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #FF7A45, #E8461A); color: #FFFFFF; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></div><div style="font-size: 15px; font-weight: 800; letter-spacing: -.01em">Painel do parceiro</div></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px; margin: 4px 0 4px; border: 1px solid #ECECF0; border-radius: 14px"><div data-picture-slot="cover" style="width: 40px; height: 40px; border-radius: 12px; background: #F4F4F6; color: #A1A1AA; font-size: 9px; display: grid; place-items: center; overflow: hidden">Logo</div><div style="min-width: 0"><div style="font-size: 14px; font-weight: 800">Shedbox Burger</div><div style="font-size: 12px; color: #15803D; font-weight: 700">● Aberta · fecha 23h</div></div></div>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A1A1AA; padding: 14px 12px 6px">Operação</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg><span>Pedidos</span></a>
+<a href="Cardapio.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6"/></svg><span>Cardápio</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10M5 10v9h14v-9M4 10h16"/></svg><span>Horários e loja</span></a>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A1A1AA; padding: 14px 12px 6px">Vendas</div>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/></svg><span>Promoções e cupons</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8 9.5 9z"/></svg><span>Avaliações</span></a>
+<a href="Dashboard.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; background: #FFF1EB; color: #C2410C; font-weight: 800"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Dashboard e desempenho</span></a>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A1A1AA; padding: 14px 12px 6px">Financeiro</div>
+<a href="Financeiro.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Repasses</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M16 6a3 3 0 0 1 0 6M18 14c2 .5 3 2.4 3 5"/></svg><span>Equipe</span></a>
+<div style="margin-top: auto; background: linear-gradient(160deg, #1B1B1F, #34363E); color: #F4F4F6; border-radius: 16px; padding: 14px; font-size: 12px; line-height: 1.5"><div style="font-weight: 800; font-size: 13px; margin-bottom: 4px">✦ Assistente da loja</div>Pergunte "quanto vendi ontem?" ou receba o resumo do dia no WhatsApp.</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+<div><div style="font-size: 13px; color: #71717A; font-weight: 600">Shedbox Burger · atualizado agora</div><h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em">Dashboard</h1></div>
+<div style="display: flex; background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 14px; padding: 4px; gap: 2px">
+<sc-for list="{{periodos}}" as="t" hint-placeholder-count="4">
+<button onClick="{{t.pick}}" style="height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+<div style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; color: #71717A; font-weight: 700">{{k.label}}</div>
+<div style="font-size: 22px; font-weight: 800; letter-spacing: -.01em">{{k.valor}}</div>
+<div style="font-size: 12px; font-weight: 700"><span style="color: {{k.cor}}">{{k.delta}}</span> <span style="color: #A1A1AA; font-weight: 600">{{k.ref}}</span></div>
+</div>
+</sc-for>
+</div>
+
+<div style="background: linear-gradient(100deg, #1B1B1F, #34363E); color: #F4F4F6; border-radius: 18px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+<div style="font-size: 20px">✦</div>
+<div style="flex: 1 1 300px; font-size: 13px; line-height: 1.5"><b>Resumo do assistente:</b> {{insight}}</div>
+<button style="height: 38px; padding: 0 14px; border-radius: 10px; border: 0; background: #E8461A; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer">Criar cupom de segunda</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px">
+
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><div style="font-size: 15px; font-weight: 800">Vendas por dia · esta semana × anterior</div><div style="display: flex; gap: 12px; font-size: 12px; color: #52525B; font-weight: 600"><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #E8461A"></span> Esta semana</span><span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #4F6BD8"></span> Semana anterior</span></div></div>
+<div style="position: relative; height: 200px; display: flex; gap: 4px; align-items: flex-end; padding-left: 52px; border-bottom: 1px solid #E4E4E7">
+<div style="position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #ECECF0; font-size: 11px; color: #A1A1AA"><span style="position: absolute; top: -8px">R$ 3,5 mil</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 33%; border-top: 1px dashed #ECECF0; font-size: 11px; color: #A1A1AA"><span style="position: absolute; top: -8px">R$ 2,3 mil</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 66%; border-top: 1px dashed #ECECF0; font-size: 11px; color: #A1A1AA"><span style="position: absolute; top: -8px">R$ 1,2 mil</span></div>
+<sc-for list="{{dias}}" as="d" hint-placeholder-count="7">
+<div title="{{d.tip}}" style="flex: 1; height: 100%; display: flex; gap: 2px; align-items: flex-end; justify-content: center; position: relative; cursor: default">
+<div style="width: 38%; max-width: 22px; height: {{d.ha}}; background: #E8461A; border-radius: 4px 4px 0 0"></div>
+<div style="width: 38%; max-width: 22px; height: {{d.hb}}; background: #4F6BD8; border-radius: 4px 4px 0 0"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 4px; padding-left: 52px"><sc-for list="{{dias}}" as="d" hint-placeholder-count="7"><div style="flex: 1; text-align: center; font-size: 11px; color: {{d.lblCor}}; font-weight: 700">{{d.label}}</div></sc-for></div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline"><div style="font-size: 15px; font-weight: 800">Faturamento mês a mês · 2026 × 2025</div><div style="display: flex; gap: 12px; font-size: 12px; color: #52525B; font-weight: 600"><span style="color: #1B1B1F"><span style="display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: #E8461A; vertical-align: middle"></span> 2026</span><span><span style="display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: #4F6BD8; vertical-align: middle"></span> 2025</span></div></div>
+<div style="position: relative; height: 200px; padding-left: 52px; border-bottom: 1px solid #E4E4E7">
+<div style="position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #ECECF0; font-size: 11px; color: #A1A1AA"><span style="position: absolute; top: -8px">R$ 35 mil</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 33%; border-top: 1px dashed #ECECF0; font-size: 11px; color: #A1A1AA"><span style="position: absolute; top: -8px">R$ 23 mil</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 66%; border-top: 1px dashed #ECECF0; font-size: 11px; color: #A1A1AA"><span style="position: absolute; top: -8px">R$ 12 mil</span></div>
+<svg viewBox="0 0 1100 200" preserveAspectRatio="none" style="position: absolute; left: 52px; right: 0; top: 0; width: calc(100% - 52px); height: 100%; overflow: visible">
+<polyline points="{{linhaB}}" fill="none" stroke="#4F6BD8" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+<polyline points="{{linhaA}}" fill="none" stroke="#E8461A" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+</svg>
+<div style="position: absolute; left: 52px; right: 0; top: 0; bottom: 0; display: flex">
+<sc-for list="{{meses}}" as="m" hint-placeholder-count="12">
+<div title="{{m.tip}}" style="flex: 1; position: relative; cursor: default">
+<div style="position: absolute; left: 50%; top: {{m.ya}}; width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; background: #E8461A; border: 2px solid #FFFFFF; box-sizing: content-box"></div>
+<div style="position: absolute; left: 50%; top: {{m.yb}}; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #4F6BD8; border: 2px solid #FFFFFF; box-sizing: content-box"></div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; padding-left: 52px"><sc-for list="{{meses}}" as="m" hint-placeholder-count="12"><div style="flex: 1; text-align: center; font-size: 11px; color: #71717A; font-weight: 700">{{m.label}}</div></sc-for></div>
+<div style="font-size: 12px; color: #71717A">Dezembro ainda está em andamento (até dia 8). Passe o mouse num mês para ver os valores.</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 15px; font-weight: 800">Mais vendidos em dezembro</div>
+<sc-for list="{{top}}" as="p" hint-placeholder-count="6">
+<div title="{{p.tip}}" style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+<span style="width: 18px; font-weight: 800; color: #A1A1AA">{{p.pos}}</span>
+<div style="flex: 1; min-width: 0"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 700">{{p.nome}}</span><span style="font-weight: 800">{{p.valorTxt}}</span></div><div style="margin-top: 5px; height: 8px; background: #F4F4F6; border-radius: 4px"><div style="width: {{p.w}}; height: 8px; background: #E8461A; border-radius: 4px"></div></div></div>
+<span style="width: 64px; text-align: right; font-size: 12px; color: #71717A">{{p.qtd}} un.</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap"><div style="font-size: 15px; font-weight: 800">Pedidos por horário (média da semana)</div><div style="font-size: 12px; color: #52525B; font-weight: 700">Pico: 19h às 21h</div></div>
+<div style="height: 150px; display: flex; gap: 4px; align-items: flex-end; border-bottom: 1px solid #E4E4E7">
+<sc-for list="{{horas}}" as="h" hint-placeholder-count="13">
+<div title="{{h.tip}}" style="flex: 1; height: {{h.h}}; background: {{h.cor}}; border-radius: 4px 4px 0 0; cursor: default"></div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 4px"><sc-for list="{{horas}}" as="h" hint-placeholder-count="13"><div style="flex: 1; text-align: center; font-size: 10px; color: #71717A; font-weight: 700">{{h.label}}</div></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px">
+<span style="background: #FFF1EB; color: #C2410C; border-radius: 8px; padding: 4px 8px; font-weight: 700">Cancelados no mês: 3 (R$ 308,56)</span>
+<span style="background: #F4F4F6; color: #52525B; border-radius: 8px; padding: 4px 8px; font-weight: 700">Principal motivo: demora no preparo</span>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { per: '7d' }; }
+renderVals() {
+const mil = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const P = [['hoje', 'Hoje'], ['7d', '7 dias'], ['mes', 'Mês'], ['ano', '12 meses']];
+const periodos = P.map(([k, l]) => ({ label: l, bg: this.state.per === k ? '#1B1B1F' : 'transparent', fg: this.state.per === k ? '#FFFFFF' : '#52525B', pick: () => this.setState({ per: k }) }));
+const K = {
+ hoje: [['Vendas', 'R$ 1.842,30', '▲ 12%', 'vs. terça passada'], ['Pedidos', '47', '▲ 5', 'vs. terça passada'], ['Ticket médio', 'R$ 39,20', '▲ 3%', ''], ['Preparo médio', '14 min', '▼ 2 min', 'mais rápido'], ['Cancelados', '0', '—', 'nenhum hoje']],
+ '7d': [['Vendas', 'R$ 14.720,00', '▲ 9%', 'vs. semana anterior'], ['Pedidos', '371', '▲ 7%', ''], ['Ticket médio', 'R$ 39,68', '▲ 2%', ''], ['Clientes novos', '38', '▲ 11', 'vs. semana anterior'], ['Nota média', '★ 4,8', '▲ 0,1', '62 avaliações']],
+ mes: [['Vendas', 'R$ 11.900,00', '▲ 14%', '1 a 8/12 vs. nov.'], ['Pedidos', '302', '▲ 10%', ''], ['Ticket médio', 'R$ 39,40', '▲ 3%', ''], ['Clientes que voltaram', '64%', '▲ 4 p.p.', ''], ['Cancelados', '3', '▼ 2', 'R$ 308,56']],
+ ano: [['Vendas 12 meses', 'R$ 317.940,00', '▲ 33%', 'vs. ano anterior'], ['Pedidos', '8.140', '▲ 28%', ''], ['Ticket médio', 'R$ 39,06', '▲ 4%', ''], ['Clientes únicos', '2.410', '▲ 19%', ''], ['Melhor mês', 'Nov · R$ 33,1 mil', '', 'recorde']] };
+const kpis = K[this.state.per].map(([label, valor, delta, ref]) => ({ label, valor, delta, ref, cor: delta.startsWith('▼') && label === 'Cancelados' ? '#15803D' : delta.startsWith('▼') && label.indexOf('Preparo') === 0 ? '#15803D' : delta.startsWith('▼') ? '#B91C1C' : delta.startsWith('▲') ? '#15803D' : '#71717A' }));
+const A = [1650, 1820, 2480, 2950, 3120, 1180, 1520], B = [1500, 1700, 2300, 2700, 2900, 1150, 1250];
+const L = ['Qua 02', 'Qui 03', 'Sex 04', 'Sáb 05', 'Dom 06', 'Seg 07', 'Ter 08'];
+const max = 3500;
+const dias = A.map((a, i) => ({ label: L[i], ha: (a / max * 100) + '%', hb: (B[i] / max * 100) + '%', lblCor: i === 6 ? '#E8461A' : '#71717A', tip: L[i] + ' · esta semana ' + mil(a) + ' · anterior ' + mil(B[i]) }));
+const MA = [21, 22.5, 24, 23.8, 25.6, 26.1, 27.4, 29.8, 30.2, 31.5, 33.1, 11.9], MB = [15, 15.8, 17.2, 17, 18.1, 19, 19.5, 20.8, 21.2, 22.6, 23.4, 27.9];
+const ML = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const y = (v) => 200 - v / 35 * 200;
+const pts = (arr) => arr.map((v, i) => ((i + 0.5) * 1100 / 12).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+const meses = MA.map((a, i) => ({ label: ML[i], ya: (100 - a / 35 * 100) + '%', yb: (100 - MB[i] / 35 * 100) + '%', tip: ML[i] + ' · 2026: R$ ' + a.toLocaleString('pt-BR') + ' mil' + (i === 11 ? ' (parcial)' : '') + ' · 2025: R$ ' + MB[i].toLocaleString('pt-BR') + ' mil' }));
+const T = [['Smash duplo', 182, 5442], ['Combo casal', 41, 3973], ['Bacon supremo', 88, 3080], ['Batata grande', 140, 2548], ['Combo clássico', 61, 2190], ['Coca-Cola lata', 210, 1470]];
+const top = T.map(([nome, qtd, v], i) => ({ pos: i + 1, nome, qtd, valorTxt: mil(v), w: (v / T[0][2] * 100) + '%', tip: nome + ' · ' + qtd + ' unidades · ' + mil(v) }));
+const H = [[11, 2], [12, 5], [13, 4], [14, 1], [15, 1], [16, 2], [17, 3], [18, 6], [19, 10], [20, 12], [21, 9], [22, 5], [23, 2]];
+const horas = H.map(([h, n]) => ({ label: h + 'h', h: (n / 12 * 100) + '%', cor: n >= 9 ? '#E8461A' : '#F7B8A2', tip: h + 'h · média de ' + n + ' pedidos' }));
+return { periodos, kpis, dias, meses, linhaA: pts(MA), linhaB: pts(MB), top, horas,
+ insight: 'domingo foi o melhor dia da semana (R$ 3.120). Segunda vende 60% menos que a média: um cupom de frete grátis só às segundas costuma recuperar parte disso. O Smash duplo responde por 28% do faturamento, vale destacar no topo do cardápio.' };
+}
+}
+</script>
+</body>
+</html>

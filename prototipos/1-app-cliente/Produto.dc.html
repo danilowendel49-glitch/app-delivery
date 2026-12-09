@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Produto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1B1B1F">
+<div class="hs" style="position: absolute; inset: 0 0 92px 0; overflow-y: auto">
+<div style="position: relative; height: 280px">
+<div data-picture-slot style="position: absolute; inset: 0; background: #F1EFEA; color: #8A8780; font-size: 12px; display: grid; place-items: center">Foto grande do produto</div>
+<a href="Loja.dc.html" aria-label="Voltar" style="position: absolute; top: 16px; left: 16px; width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B1B1F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+</div>
+<div style="padding: 20px 20px 8px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 800">Combo clássico</h1>
+<p style="margin: 6px 0 10px; font-size: 14px; line-height: 1.5; color: #5C5C66">Smash de 90 g com cheddar e molho da casa, batata frita média e um refrigerante lata.</p>
+<span style="font-size: 18px; font-weight: 800; color: #15803D">R$ 34,90</span> <span style="font-size: 13px; color: #8A8A93; text-decoration: line-through">R$ 48,00</span>
+</div>
+<div style="margin-top: 12px; padding: 14px 20px; background: #F7F7F9; display: flex; justify-content: space-between; align-items: center">
+<div><div style="font-size: 15px; font-weight: 800">Escolha a bebida</div><div style="font-size: 12px; color: #5C5C66">Escolha 1 opção</div></div>
+<span style="font-size: 11px; font-weight: 700; color: #FFFFFF; background: {{bebidaTagBg}}; padding: 5px 9px; border-radius: 8px">{{bebidaTag}}</span>
+</div>
+<sc-for list="{{bebidas}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #FFFFFF; border: 0; border-bottom: 1px solid #ECECEF; font: inherit; color: inherit; cursor: pointer; text-align: left; min-height: 56px">
+<span style="font-size: 14px; font-weight: 600">{{item.nome}}</span>
+<span style="width: 22px; height: 22px; border-radius: 11px; box-sizing: border-box; border: {{item.ring}}"></span>
+</button>
+</sc-for>
+<div style="margin-top: 8px; padding: 14px 20px; background: #F7F7F9; display: flex; justify-content: space-between; align-items: center">
+<div><div style="font-size: 15px; font-weight: 800">Turbine seu lanche</div><div style="font-size: 12px; color: #5C5C66">Até 3 opções · {{nExtras}} de 3</div></div>
+<span style="font-size: 11px; font-weight: 700; color: #5C5C66; background: #E7E7EB; padding: 5px 9px; border-radius: 8px">Opcional</span>
+</div>
+<sc-for list="{{extras}}" as="item" hint-placeholder-count="4">
+<button onClick="{{item.pick}}" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #FFFFFF; border: 0; border-bottom: 1px solid #ECECEF; font: inherit; color: inherit; cursor: pointer; text-align: left; min-height: 56px">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: #F1EFEA; flex: none"></span>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">{{item.nome}}</span><span style="font-size: 13px; color: #5C5C66">+ {{item.precoTxt}}</span></span>
+<span style="width: 22px; height: 22px; border-radius: 6px; box-sizing: border-box; border: {{item.ring}}; background: {{item.fill}}"></span>
+</button>
+</sc-for>
+<div style="padding: 16px 20px 24px">
+<label for="obs" style="font-size: 15px; font-weight: 800">Alguma observação?</label>
+<textarea id="obs" placeholder="Ex.: sem cebola, ponto da carne bem passado" style="margin-top: 8px; width: 100%; box-sizing: border-box; height: 80px; border: 1px solid #DCDCE1; border-radius: 14px; padding: 12px; font: inherit; font-size: 14px; resize: none"></textarea>
+</div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 22px; background: #FFFFFF; border-top: 1px solid #ECECEF; display: flex; gap: 12px; align-items: center">
+<div style="display: flex; align-items: center; border: 1px solid #DCDCE1; border-radius: 16px; height: 56px">
+<button onClick="{{menos}}" aria-label="Diminuir quantidade" style="width: 44px; height: 54px; border: 0; background: none; font-size: 22px; color: #E8461A; cursor: pointer">−</button>
+<span style="min-width: 20px; text-align: center; font-weight: 800">{{qtd}}</span>
+<button onClick="{{mais}}" aria-label="Aumentar quantidade" style="width: 44px; height: 54px; border: 0; background: none; font-size: 22px; color: #E8461A; cursor: pointer">+</button>
+</div>
+<a href="Checkout.dc.html" style="flex: 1; height: 56px; border-radius: 18px; background: #E8461A; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 15px; font-weight: 700"><span>Adicionar</span><span>{{totalTxt}}</span></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { bebida: null, extras: [], qtd: 1 }; }
+renderVals() {
+const s = this.state;
+const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+const bebidasList = ['Coca-Cola lata', 'Guaraná lata', 'Suco de laranja 300 ml'];
+const extrasList = [['Bacon extra', 6], ['Cheddar extra', 4], ['Batata grande', 7], ['Molho especial', 3]];
+const bebidas = bebidasList.map((n, i) => ({ nome: n, ring: s.bebida === i ? '7px solid #E8461A' : '2px solid #C4C4CC', pick: () => this.setState({ bebida: i }) }));
+const extras = extrasList.map(([n, p], i) => {
+const on = s.extras.includes(i);
+return { nome: n, precoTxt: brl(p), ring: on ? '2px solid #E8461A' : '2px solid #C4C4CC', fill: on ? '#E8461A' : '#FFFFFF',
+pick: () => this.setState({ extras: on ? s.extras.filter((x) => x !== i) : (s.extras.length < 3 ? [...s.extras, i] : s.extras) }) };
+});
+const sub = 34.9 + s.extras.reduce((a, i) => a + extrasList[i][1], 0);
+return {
+bebidas, extras, nExtras: s.extras.length, qtd: s.qtd,
+bebidaTag: s.bebida === null ? 'Obrigatório' : 'Pronto',
+bebidaTagBg: s.bebida === null ? '#1B1B1F' : '#15803D',
+totalTxt: brl(sub * s.qtd),
+mais: () => this.setState({ qtd: s.qtd + 1 }),
+menos: () => this.setState({ qtd: Math.max(1, s.qtd - 1) })
+};
+}
+}
+</script>
+</body>
+</html>

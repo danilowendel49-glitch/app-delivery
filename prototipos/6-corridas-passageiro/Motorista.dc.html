@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Motorista: corrida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #16171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1B1B1F">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 520px">
+<svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 520" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0">
+<rect width="390" height="520" fill="#1E2026"/>
+<path d="M-10 120 L400 90" stroke="#2C2F37" stroke-width="16"/><path d="M-10 300 L400 330" stroke="#2C2F37" stroke-width="12"/><path d="M90 -10 L120 530" stroke="#2C2F37" stroke-width="12"/><path d="M270 -10 L250 530" stroke="#2C2F37" stroke-width="16"/><path d="M-10 450 L400 220" stroke="#2C2F37" stroke-width="8"/>
+<rect x="140" y="150" width="90" height="110" rx="12" fill="#24342A"/>
+<path d="M200 230 L115 300 L110 330" stroke="#E8461A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+
+<div style="position: absolute; left: 200px; top: 230px; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: #E8461A; display: grid; place-items: center; border: 3px solid #16171B"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-7h3"/></svg></div>
+<div style="position: absolute; left: 110px; top: 330px; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; border: 4px solid #16171B"></div>
+</div>
+<div style="position: absolute; left: 16px; right: 16px; top: 20px; display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; height: 48px; border-radius: 16px; background: #22242A; color: #F4F4F6; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 14px; font-weight: 800"><span style="width: 10px; height: 10px; border-radius: 50%; background: #4ADE80"></span>Online · corridas e entregas</div>
+<div style="height: 48px; border-radius: 16px; background: #22242A; color: #F4F4F6; padding: 0 14px; display: flex; flex-direction: column; justify-content: center"><span style="font-size: 11px; color: #A1A1AA">Hoje</span><span style="font-size: 15px; font-weight: 800">R$ 86,40</span></div>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; top: 440px; background: #16171B; color: #F4F4F6; border-radius: 26px 26px 0 0; padding: 18px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #2C2F37">
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; font-weight: 800; color: #FDBA74; background: #3A2418; border-radius: 999px; padding: 4px 10px">CORRIDA DE MOTO</span><span style="font-size: 13px; font-weight: 800; color: #FCA5A5">{{seg}} s</span></div>
+<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 32px; font-weight: 800">R$ 6,30</span><span style="font-size: 13px; color: #A1A1AA">você recebe · 90% da corrida</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="background: #22242A; border-radius: 14px; padding: 10px 12px"><div style="font-size: 11px; color: #A1A1AA">Até o passageiro</div><div style="font-size: 15px; font-weight: 800">650 m · 3 min</div></div>
+<div style="background: #22242A; border-radius: 14px; padding: 10px 12px"><div style="font-size: 11px; color: #A1A1AA">Viagem</div><div style="font-size: 15px; font-weight: 800">1,9 km · 8 min</div></div>
+</div>
+<div style="font-size: 13px; color: #D4D4D8">Destino: Centro (Praça da Matriz) · passageira ★ 4,8 · paga no Pix</div>
+<div style="display: flex; gap: 8px; margin-top: auto">
+<button onClick="{{recusar}}" style="width: 110px; height: 56px; border-radius: 16px; border: 1px solid #3F424B; background: transparent; color: #F4F4F6; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Recusar</button>
+<button onClick="{{next}}" style="flex: 1; height: 56px; border-radius: 16px; border: 0; background: #E8461A; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Aceitar corrida</button>
+</div>
+</sc-if>
+
+<sc-if value="{{s1}}">
+<div style="font-size: 20px; font-weight: 800">Buscar Ana na Av. 7 de Setembro, 46</div>
+<div style="font-size: 13px; color: #A1A1AA">Endereço e nome aparecem só depois que você aceita.</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #D4D4D8">Peça o código de 4 números para começar
+<input inputmode="numeric" maxlength="4" placeholder="0000" style="height: 54px; border-radius: 14px; border: 1px solid #3F424B; background: #22242A; color: #FFFFFF; font: inherit; font-size: 26px; font-weight: 800; letter-spacing: .4em; text-align: center"></label>
+<button onClick="{{next}}" style="margin-top: auto; height: 56px; border-radius: 16px; border: 0; background: #E8461A; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Código certo, iniciar viagem</button>
+</sc-if>
+
+<sc-if value="{{s2}}">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 20px; font-weight: 800">Levando Ana ao Centro</div><div style="font-size: 13px; color: #A1A1AA">chega 19:52</div></div>
+<div style="height: 6px; border-radius: 3px; background: #2C2F37"><div style="width: 55%; height: 6px; background: #4ADE80; border-radius: 3px"></div></div>
+<button style="height: 48px; border-radius: 14px; border: 1px solid #3F424B; background: transparent; color: #F4F4F6; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Abrir no Waze ou Google Maps</button>
+<button onClick="{{next}}" style="margin-top: auto; height: 56px; border-radius: 16px; border: 0; background: #E8461A; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Finalizar corrida</button>
+</sc-if>
+
+<sc-if value="{{s3}}">
+<div style="font-size: 20px; font-weight: 800">Corrida concluída</div>
+<div style="display: flex; justify-content: space-between; font-size: 15px"><span style="color: #D4D4D8">Você ganhou</span><span style="font-weight: 800; color: #4ADE80">+ R$ 6,30</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #D4D4D8">Total de hoje</span><span style="font-weight: 800">R$ 92,70</span></div>
+<div style="background: #22242A; border-radius: 14px; padding: 10px 12px; font-size: 13px; color: #D4D4D8; line-height: 1.5">Corridas e entregas somam na mesma carteira e na mesma meta. Faltam 3 para o bônus de R$ 15 de hoje.</div>
+<button onClick="{{next}}" style="margin-top: auto; height: 56px; border-radius: 16px; border: 0; background: #F4F4F6; color: #16171B; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer">Ficar disponível</button>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { s: 0, t: 15 }; }
+componentDidMount() { this.timer = setInterval(() => { if (this.state.s === 0) this.setState({ t: this.state.t > 1 ? this.state.t - 1 : 15 }); }, 1000); }
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const s = this.state.s;
+return { s0: s === 0, s1: s === 1, s2: s === 2, s3: s === 3, seg: this.state.t,
+ next: () => this.setState({ s: s === 3 ? 0 : s + 1, t: 15 }), recusar: () => this.setState({ t: 15 }) };
+}
+}
+</script>
+</body>
+</html>

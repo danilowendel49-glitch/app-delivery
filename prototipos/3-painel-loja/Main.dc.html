@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedidos da loja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 820px; background: #F6F6F8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1B1B1F; display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 220px; max-width: 248px; background: #FFFFFF; border-right: 1px solid #ECECF0; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 2px 8px 10px"><div style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #FF7A45, #E8461A); color: #FFFFFF; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></div><div style="font-size: 15px; font-weight: 800; letter-spacing: -.01em">Painel do parceiro</div></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px; margin: 4px 0 4px; border: 1px solid #ECECF0; border-radius: 14px"><div data-picture-slot="cover" style="width: 40px; height: 40px; border-radius: 12px; background: #F4F4F6; color: #A1A1AA; font-size: 9px; display: grid; place-items: center; overflow: hidden">Logo</div><div style="min-width: 0"><div style="font-size: 14px; font-weight: 800">Shedbox Burger</div><div style="font-size: 12px; color: #15803D; font-weight: 700">● Aberta · fecha 23h</div></div></div>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A1A1AA; padding: 14px 12px 6px">Operação</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; background: #FFF1EB; color: #C2410C; font-weight: 800"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg><span>Pedidos</span><span style="margin-left: auto; background: #E8461A; color: #FFFFFF; border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-weight: 800">{{nNovos}}</span></a>
+<a href="Cardapio.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6"/></svg><span>Cardápio</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10M5 10v9h14v-9M4 10h16"/></svg><span>Horários e loja</span></a>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A1A1AA; padding: 14px 12px 6px">Vendas</div>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/></svg><span>Promoções e cupons</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8 9.5 9z"/></svg><span>Avaliações</span></a>
+<a href="Dashboard.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Dashboard e desempenho</span></a>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A1A1AA; padding: 14px 12px 6px">Financeiro</div>
+<a href="Financeiro.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Repasses</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M16 6a3 3 0 0 1 0 6M18 14c2 .5 3 2.4 3 5"/></svg><span>Equipe</span></a>
+<div style="margin-top: auto; background: linear-gradient(160deg, #1B1B1F, #34363E); color: #F4F4F6; border-radius: 16px; padding: 14px; font-size: 12px; line-height: 1.5"><div style="font-weight: 800; font-size: 13px; margin-bottom: 4px">✦ Assistente da loja</div>Pergunte "quanto vendi ontem?" ou receba o resumo do dia no WhatsApp.</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column">
+<header style="background: #FFFFFF; border-bottom: 1px solid #ECECF0; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<div style="flex: 1 1 260px; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 14px; border-radius: 12px; background: #F4F4F6; color: #71717A; font-size: 14px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar pedido, cliente ou telefone</div>
+<div style="display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 6px 0 14px; border-radius: 12px; border: 1px solid #ECECF0; font-size: 13px; font-weight: 700">Loja {{lojaTxt}}<button onClick="{{toggleLoja}}" style="width: 46px; height: 28px; border-radius: 999px; border: 0; background: {{lojaBg}}; position: relative; cursor: pointer; padding: 0"><span style="position: absolute; top: 3px; left: {{lojaKnob}}; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></button></div>
+<button style="height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">⏸ Pausar 30 min</button>
+<button style="height: 42px; padding: 0 16px; border-radius: 12px; border: 0; background: #1B1B1F; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">+ Lançar pedido</button>
+<div style="width: 42px; height: 42px; border-radius: 12px; border: 1px solid #ECECF0; display: grid; place-items: center; position: relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B1B1F" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span style="position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #E8461A"></span></div>
+</header>
+
+<div style="padding: 18px 24px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+<div><div style="font-size: 13px; color: #71717A; font-weight: 600">Terça, 8 de dezembro</div><h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em">Pedidos</h1></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 14px; padding: 8px 14px"><div style="font-size: 11px; color: #71717A; font-weight: 600">Vendas hoje</div><div style="font-size: 17px; font-weight: 800">R$ 1.842,30 <span style="font-size: 12px; color: #15803D">▲12%</span></div></div>
+<div style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 14px; padding: 8px 14px"><div style="font-size: 11px; color: #71717A; font-weight: 600">Pedidos</div><div style="font-size: 17px; font-weight: 800">47 <span style="font-size: 12px; color: #71717A; font-weight: 600">· R$ 39,20 méd.</span></div></div>
+<div style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 14px; padding: 8px 14px"><div style="font-size: 11px; color: #71717A; font-weight: 600">Preparo médio</div><div style="font-size: 17px; font-weight: 800">14 min <span style="font-size: 12px; color: #15803D">no prazo</span></div></div>
+<div style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 14px; padding: 8px 14px"><div style="font-size: 11px; color: #71717A; font-weight: 600">Nota</div><div style="font-size: 17px; font-weight: 800">★ 4,8</div></div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<div style="display: flex; background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 14px; padding: 4px; gap: 2px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+<button onClick="{{v.pick}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: {{v.bg}}; color: {{v.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{v.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #71717A">Atualiza sozinho · som de alerta ligado · impressão automática ao aceitar</div>
+</div>
+<sc-if value="{{temNovo}}" hint-placeholder-val="{{true}}">
+<div style="background: linear-gradient(100deg, #E8461A, #FF7A45); color: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; box-shadow: 0 10px 24px rgba(232,70,26,.25)">
+<div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(255,255,255,.2); display: grid; place-items: center; font-size: 22px">🔔</div>
+<div style="flex: 1 1 220px"><div style="font-size: 16px; font-weight: 800">Novo pedido #{{novo.id}} · {{novo.cliente}}</div><div style="font-size: 13px; opacity: .92">{{novo.resumo}} · {{novo.totalTxt}} · {{novo.pagCurto}}</div></div>
+<div style="font-size: 13px; font-weight: 700; background: rgba(0,0,0,.16); border-radius: 999px; padding: 6px 12px">aceite automático em 2:45</div>
+<button onClick="{{novo.ver}}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.6); background: transparent; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Ver detalhes</button>
+<button onClick="{{novo.go}}" style="height: 44px; padding: 0 20px; border-radius: 12px; border: 0; background: #FFFFFF; color: #C2410C; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer">Aceitar e imprimir</button>
+</div>
+</sc-if>
+
+<sc-if value="{{vLista}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+<section style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button onClick="{{t.pick}}" style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px">{{t.label}}<span style="background: {{t.cbg}}; color: {{t.cfg}}; border-radius: 999px; padding: 1px 7px; font-size: 11px">{{t.n}}</span></button>
+</sc-for>
+</div>
+<sc-for list="{{lista}}" as="p" hint-placeholder-count="5">
+<div onClick="{{p.pick}}" style="background: #FFFFFF; border: 2px solid {{p.bd}}; border-radius: 18px; padding: 14px; display: flex; gap: 12px; cursor: pointer; box-shadow: {{p.sh}}">
+<div style="width: 4px; border-radius: 4px; background: {{p.cor}}; flex: none"></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span style="font-size: 15px; font-weight: 800">#{{p.id}}</span>
+<span style="font-size: 12px; font-weight: 700; color: {{p.cor}}; background: {{p.corBg}}; border-radius: 999px; padding: 3px 9px">{{p.stTxt}}</span>
+<span style="margin-left: auto; font-size: 12px; font-weight: 800; color: {{p.slaFg}}; background: {{p.slaBg}}; border-radius: 8px; padding: 3px 8px">⏱ {{p.minTxt}}</span>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 700">{{p.cliente}} <span style="color: #A1A1AA; font-weight: 600">· {{p.bairro}}</span></span><span style="font-weight: 800">{{p.totalTxt}}</span></div>
+<div style="font-size: 13px; color: #52525B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.resumo}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700">
+<span style="background: {{p.pagBg}}; color: {{p.pagFg}}; border-radius: 8px; padding: 3px 8px">{{p.pagCurto}}</span>
+<sc-if value="{{p.temObs}}"><span style="background: #FEF3C7; color: #92400E; border-radius: 8px; padding: 3px 8px">✎ tem observação</span></sc-if>
+<span style="background: #F4F4F6; color: #52525B; border-radius: 8px; padding: 3px 8px">🛵 {{p.entTxt}}</span>
+</div>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{vazio}}"><div style="background: #FFFFFF; border: 1px dashed #DCDCE1; border-radius: 18px; padding: 28px; text-align: center; color: #71717A; font-size: 14px">Nenhum pedido aqui agora.</div></sc-if>
+</section>
+
+<section style="flex: 1 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column">
+<div style="padding: 16px 18px; border-bottom: 1px solid #F0F0F3; display: flex; align-items: center; gap: 10px">
+<div><div style="font-size: 12px; color: #71717A; font-weight: 600">Pedido · feito às {{sel.hora}}</div><div style="font-size: 22px; font-weight: 800">#{{sel.id}}</div></div>
+<span style="margin-left: auto; font-size: 12px; font-weight: 800; color: {{sel.cor}}; background: {{sel.corBg}}; border-radius: 999px; padding: 5px 11px">{{sel.stTxt}}</span>
+</div>
+
+<div style="padding: 14px 18px; display: flex; gap: 6px">
+<sc-for list="{{sel.passos}}" as="s" hint-placeholder-count="4">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><div style="height: 6px; border-radius: 6px; background: {{s.bar}}"></div><div style="font-size: 11px; font-weight: 700; color: {{s.fg}}">{{s.label}}</div><div style="font-size: 11px; color: #A1A1AA">{{s.hora}}</div></div>
+</sc-for>
+</div>
+
+<div style="padding: 0 18px 14px; display: flex; gap: 12px; align-items: center">
+<div style="width: 44px; height: 44px; border-radius: 50%; background: {{sel.avBg}}; color: #FFFFFF; display: grid; place-items: center; font-weight: 800; font-size: 16px; flex: none">{{sel.ini}}</div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 800">{{sel.cliente}} <span style="font-size: 12px; font-weight: 700; color: #15803D; background: #DCFCE7; border-radius: 999px; padding: 2px 8px">{{sel.fiel}}</span></div><div style="font-size: 13px; color: #71717A">{{sel.end}} · {{sel.dist}}</div></div>
+<button style="width: 40px; height: 40px; border-radius: 12px; border: 1px solid #ECECF0; background: #FFFFFF; cursor: pointer; font-size: 16px">💬</button>
+</div>
+
+<div style="margin: 0 18px; background: #F7F7F9; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{sel.itens}}" as="i" hint-placeholder-count="2">
+<div style="display: flex; gap: 10px; font-size: 14px">
+<span style="font-weight: 800; color: #E8461A; min-width: 24px">{{i.q}}×</span>
+<div style="flex: 1"><div style="font-weight: 700">{{i.nome}}</div><div style="font-size: 12px; color: #71717A">{{i.extra}}</div></div>
+<span style="font-weight: 700">{{i.precoTxt}}</span>
+</div>
+</sc-for>
+<sc-if value="{{sel.temObs}}"><div style="background: #FEF3C7; color: #92400E; border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 700">✎ "{{sel.obs}}"</div></sc-if>
+</div>
+
+<div style="padding: 12px 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #52525B">
+<div style="display: flex; justify-content: space-between"><span>Subtotal</span><span>{{sel.subTxt}}</span></div>
+<div style="display: flex; justify-content: space-between"><span>Entrega ({{sel.dist}})</span><span>{{sel.taxaTxt}}</span></div>
+<sc-if value="{{sel.temCupom}}"><div style="display: flex; justify-content: space-between; color: #15803D"><span>Cupom {{sel.cupom}} (pago pelo app)</span><span>− {{sel.descTxt}}</span></div></sc-if>
+<div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #1B1B1F; padding-top: 4px"><span>Total</span><span>{{sel.totalTxt}}</span></div>
+<div style="margin-top: 6px; background: {{sel.pagBg}}; color: {{sel.pagFg}}; border-radius: 12px; padding: 10px 12px; font-weight: 700">{{sel.pagLongo}}</div>
+</div>
+
+<div style="margin: 0 18px 12px; border: 1px solid #ECECF0; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: #F4F4F6; display: grid; place-items: center">🛵</div>
+<div style="flex: 1"><div style="font-size: 13px; font-weight: 800">{{sel.entNome}}</div><div style="font-size: 12px; color: #71717A">{{sel.entTxt}}</div></div>
+<span style="font-size: 12px; font-weight: 700; color: #71717A">despacho automático</span>
+</div>
+
+<div style="margin-top: auto; padding: 14px 18px 18px; border-top: 1px solid #F0F0F3; display: flex; gap: 8px">
+<button style="width: 48px; height: 50px; border-radius: 14px; border: 1px solid #ECECF0; background: #FFFFFF; cursor: pointer; font-size: 18px" title="Imprimir">🖨</button>
+<button style="height: 50px; padding: 0 14px; border-radius: 14px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: #B91C1C; cursor: pointer">Problema</button>
+<button onClick="{{sel.go}}" style="flex: 1; height: 50px; border-radius: 14px; border: 0; background: {{sel.btnBg}}; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer">{{sel.btnTxt}}</button>
+</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{vKanban}}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start">
+<section style="background: #EEEEF2; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 420px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #C2410C"></span><span style="font-size: 13px; font-weight: 800">Novos</span><span style="margin-left: auto; font-size: 12px; font-weight: 800; color: #C2410C; background: #FFF1EB; border-radius: 999px; padding: 1px 8px">{{n_novos}}</span></div>
+<sc-for list="{{k_novos}}" as="p" hint-placeholder-count="2">
+<div style="background: #FFFFFF; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-top: 3px solid #C2410C">
+<div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; font-weight: 800">#{{p.id}}</span><span style="margin-left: auto; font-size: 11px; font-weight: 800; color: {{p.slaFg}}; background: {{p.slaBg}}; border-radius: 6px; padding: 2px 6px">⏱ {{p.minTxt}}</span></div>
+<div style="font-size: 13px; font-weight: 700">{{p.cliente}}</div>
+<div style="font-size: 12px; color: #71717A">{{p.bairro}} · {{p.dist}}</div>
+<div style="font-size: 12px; color: #52525B; line-height: 1.4">{{p.resumo}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px"><span style="background: {{p.pagBg}}; color: {{p.pagFg}}; border-radius: 6px; padding: 2px 6px; font-weight: 700">{{p.pagMini}}</span><span style="font-weight: 800; font-size: 13px">{{p.totalTxt}}</span></div>
+<sc-if value="{{p.temObs}}"><div style="font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 3px 6px">✎ {{p.obs}}</div></sc-if>
+<div style="font-size: 11px; color: #52525B">🛵 {{p.entTxt}}</div>
+<div style="display: flex; gap: 6px"><button onClick="{{p.abrir}}" style="height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Abrir</button><sc-if value="{{p.podeAvancar}}"><button onClick="{{p.go}}" style="flex: 1; height: 34px; border-radius: 10px; border: 0; background: {{p.btnBg}}; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer">{{p.btnCurto}}</button></sc-if></div>
+</div>
+</sc-for>
+</section>
+<section style="background: #EEEEF2; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 420px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #B45309"></span><span style="font-size: 13px; font-weight: 800">Em preparo</span><span style="margin-left: auto; font-size: 12px; font-weight: 800; color: #B45309; background: #FEF3C7; border-radius: 999px; padding: 1px 8px">{{n_prep}}</span></div>
+<sc-for list="{{k_prep}}" as="p" hint-placeholder-count="2">
+<div style="background: #FFFFFF; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-top: 3px solid #B45309">
+<div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; font-weight: 800">#{{p.id}}</span><span style="margin-left: auto; font-size: 11px; font-weight: 800; color: {{p.slaFg}}; background: {{p.slaBg}}; border-radius: 6px; padding: 2px 6px">⏱ {{p.minTxt}}</span></div>
+<div style="font-size: 13px; font-weight: 700">{{p.cliente}}</div>
+<div style="font-size: 12px; color: #71717A">{{p.bairro}} · {{p.dist}}</div>
+<div style="font-size: 12px; color: #52525B; line-height: 1.4">{{p.resumo}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px"><span style="background: {{p.pagBg}}; color: {{p.pagFg}}; border-radius: 6px; padding: 2px 6px; font-weight: 700">{{p.pagMini}}</span><span style="font-weight: 800; font-size: 13px">{{p.totalTxt}}</span></div>
+<sc-if value="{{p.temObs}}"><div style="font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 3px 6px">✎ {{p.obs}}</div></sc-if>
+<div style="font-size: 11px; color: #52525B">🛵 {{p.entTxt}}</div>
+<div style="display: flex; gap: 6px"><button onClick="{{p.abrir}}" style="height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Abrir</button><sc-if value="{{p.podeAvancar}}"><button onClick="{{p.go}}" style="flex: 1; height: 34px; border-radius: 10px; border: 0; background: {{p.btnBg}}; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer">{{p.btnCurto}}</button></sc-if></div>
+</div>
+</sc-for>
+</section>
+<section style="background: #EEEEF2; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 420px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #0369A1"></span><span style="font-size: 13px; font-weight: 800">Prontos</span><span style="margin-left: auto; font-size: 12px; font-weight: 800; color: #0369A1; background: #E0F2FE; border-radius: 999px; padding: 1px 8px">{{n_pronto}}</span></div>
+<sc-for list="{{k_pronto}}" as="p" hint-placeholder-count="2">
+<div style="background: #FFFFFF; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-top: 3px solid #0369A1">
+<div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; font-weight: 800">#{{p.id}}</span><span style="margin-left: auto; font-size: 11px; font-weight: 800; color: {{p.slaFg}}; background: {{p.slaBg}}; border-radius: 6px; padding: 2px 6px">⏱ {{p.minTxt}}</span></div>
+<div style="font-size: 13px; font-weight: 700">{{p.cliente}}</div>
+<div style="font-size: 12px; color: #71717A">{{p.bairro}} · {{p.dist}}</div>
+<div style="font-size: 12px; color: #52525B; line-height: 1.4">{{p.resumo}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px"><span style="background: {{p.pagBg}}; color: {{p.pagFg}}; border-radius: 6px; padding: 2px 6px; font-weight: 700">{{p.pagMini}}</span><span style="font-weight: 800; font-size: 13px">{{p.totalTxt}}</span></div>
+<sc-if value="{{p.temObs}}"><div style="font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 3px 6px">✎ {{p.obs}}</div></sc-if>
+<div style="font-size: 11px; color: #52525B">🛵 {{p.entTxt}}</div>
+<div style="display: flex; gap: 6px"><button onClick="{{p.abrir}}" style="height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Abrir</button><sc-if value="{{p.podeAvancar}}"><button onClick="{{p.go}}" style="flex: 1; height: 34px; border-radius: 10px; border: 0; background: {{p.btnBg}}; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer">{{p.btnCurto}}</button></sc-if></div>
+</div>
+</sc-for>
+</section>
+<section style="background: #EEEEF2; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 420px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #7C3AED"></span><span style="font-size: 13px; font-weight: 800">Em rota</span><span style="margin-left: auto; font-size: 12px; font-weight: 800; color: #7C3AED; background: #EDE9FE; border-radius: 999px; padding: 1px 8px">{{n_rota}}</span></div>
+<sc-for list="{{k_rota}}" as="p" hint-placeholder-count="2">
+<div style="background: #FFFFFF; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-top: 3px solid #7C3AED">
+<div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; font-weight: 800">#{{p.id}}</span><span style="margin-left: auto; font-size: 11px; font-weight: 800; color: {{p.slaFg}}; background: {{p.slaBg}}; border-radius: 6px; padding: 2px 6px">⏱ {{p.minTxt}}</span></div>
+<div style="font-size: 13px; font-weight: 700">{{p.cliente}}</div>
+<div style="font-size: 12px; color: #71717A">{{p.bairro}} · {{p.dist}}</div>
+<div style="font-size: 12px; color: #52525B; line-height: 1.4">{{p.resumo}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px"><span style="background: {{p.pagBg}}; color: {{p.pagFg}}; border-radius: 6px; padding: 2px 6px; font-weight: 700">{{p.pagMini}}</span><span style="font-weight: 800; font-size: 13px">{{p.totalTxt}}</span></div>
+<sc-if value="{{p.temObs}}"><div style="font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 3px 6px">✎ {{p.obs}}</div></sc-if>
+<div style="font-size: 11px; color: #52525B">🛵 {{p.entTxt}}</div>
+<div style="display: flex; gap: 6px"><button onClick="{{p.abrir}}" style="height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Abrir</button><sc-if value="{{p.podeAvancar}}"><button onClick="{{p.go}}" style="flex: 1; height: 34px; border-radius: 10px; border: 0; background: {{p.btnBg}}; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer">{{p.btnCurto}}</button></sc-if></div>
+</div>
+</sc-for>
+</section>
+<section style="background: #EEEEF2; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 420px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #15803D"></span><span style="font-size: 13px; font-weight: 800">Entregues</span><span style="margin-left: auto; font-size: 12px; font-weight: 800; color: #15803D; background: #DCFCE7; border-radius: 999px; padding: 1px 8px">{{n_feito}}</span></div>
+<sc-for list="{{k_feito}}" as="p" hint-placeholder-count="2">
+<div style="background: #FFFFFF; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.05); border-top: 3px solid #15803D">
+<div style="display: flex; align-items: center; gap: 6px"><span style="font-size: 14px; font-weight: 800">#{{p.id}}</span><span style="margin-left: auto; font-size: 11px; font-weight: 800; color: {{p.slaFg}}; background: {{p.slaBg}}; border-radius: 6px; padding: 2px 6px">⏱ {{p.minTxt}}</span></div>
+<div style="font-size: 13px; font-weight: 700">{{p.cliente}}</div>
+<div style="font-size: 12px; color: #71717A">{{p.bairro}} · {{p.dist}}</div>
+<div style="font-size: 12px; color: #52525B; line-height: 1.4">{{p.resumo}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px"><span style="background: {{p.pagBg}}; color: {{p.pagFg}}; border-radius: 6px; padding: 2px 6px; font-weight: 700">{{p.pagMini}}</span><span style="font-weight: 800; font-size: 13px">{{p.totalTxt}}</span></div>
+<sc-if value="{{p.temObs}}"><div style="font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 3px 6px">✎ {{p.obs}}</div></sc-if>
+<div style="font-size: 11px; color: #52525B">🛵 {{p.entTxt}}</div>
+<div style="display: flex; gap: 6px"><button onClick="{{p.abrir}}" style="height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Abrir</button><sc-if value="{{p.podeAvancar}}"><button onClick="{{p.go}}" style="flex: 1; height: 34px; border-radius: 10px; border: 0; background: {{p.btnBg}}; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer">{{p.btnCurto}}</button></sc-if></div>
+</div>
+</sc-for>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{vMapa}}">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<div style="flex: 999 1 480px; min-height: 520px; position: relative; border-radius: 22px; overflow: hidden; background: #EEF0EA; border: 1px solid #ECECF0">
+<svg width="100%" height="100%" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0">
+<rect width="800" height="520" fill="#EEF0EA"/>
+<path d="M0 140 L800 110" stroke="#FFFFFF" stroke-width="18"/><path d="M0 330 L800 360" stroke="#FFFFFF" stroke-width="14"/><path d="M220 0 L260 520" stroke="#FFFFFF" stroke-width="14"/><path d="M520 0 L480 520" stroke="#FFFFFF" stroke-width="18"/><path d="M0 460 L800 230" stroke="#FFFFFF" stroke-width="10"/><path d="M660 0 L700 520" stroke="#FFFFFF" stroke-width="8"/><path d="M90 0 L60 520" stroke="#FFFFFF" stroke-width="8"/>
+<rect x="290" y="170" width="150" height="120" rx="14" fill="#D9EBD3"/><text x="365" y="236" text-anchor="middle" font-size="13" fill="#5B7A52" font-family="Plus Jakarta Sans">Praça da Matriz</text>
+<circle cx="380" cy="240" r="120" fill="rgba(232,70,26,.06)" stroke="rgba(232,70,26,.35)" stroke-dasharray="6 6"/>
+</svg>
+<div style="position: absolute; left: 47.5%; top: 46%; transform: translate(-50%, -50%); background: #1B1B1F; color: #FFFFFF; border-radius: 14px; padding: 8px 12px; font-size: 12px; font-weight: 800; box-shadow: 0 6px 16px rgba(0,0,0,.25)">🏪 Sua loja</div>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="6">
+<div onClick="{{p.pick}}" style="position: absolute; left: {{p.x}}; top: {{p.y}}; transform: translate(-50%, -100%); cursor: pointer; display: flex; flex-direction: column; align-items: center">
+<div style="background: {{p.cor}}; color: #FFFFFF; border-radius: 12px; padding: 5px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; border: 2px solid #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,.2)">{{p.ico}} #{{p.id}} · {{p.minTxt}}</div>
+<div style="width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 8px solid {{p.cor}}"></div>
+</div>
+</sc-for>
+<div style="position: absolute; left: 14px; bottom: 14px; background: #FFFFFF; border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.08)"><span style="color: #C2410C">● Novo</span><span style="color: #B45309">● Preparo</span><span style="color: #0369A1">● Pronto</span><span style="color: #7C3AED">● Em rota</span><span style="color: #71717A">- - raio de 3 km</span></div>
+</div>
+<div style="flex: 1 1 260px; background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 15px; font-weight: 800">Entregadores agora</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><div style="width: 36px; height: 36px; border-radius: 50%; background: #E0F2FE; display: grid; place-items: center">🛵</div><div style="flex: 1"><div style="font-weight: 800">Gabriel</div><div style="color: #71717A; font-size: 12px">indo buscar #7158 · 3 min</div></div></div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><div style="width: 36px; height: 36px; border-radius: 50%; background: #EDE9FE; display: grid; place-items: center">🛵</div><div style="flex: 1"><div style="font-weight: 800">Rafael</div><div style="color: #71717A; font-size: 12px">entregando #7155 · 6 min</div></div></div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px"><div style="width: 36px; height: 36px; border-radius: 50%; background: #DCFCE7; display: grid; place-items: center">🛵</div><div style="flex: 1"><div style="font-weight: 800">Diego</div><div style="color: #71717A; font-size: 12px">livre a 800 m da loja</div></div></div>
+<div style="margin-top: auto; background: #F7F7F9; border-radius: 14px; padding: 12px; font-size: 12px; color: #52525B; line-height: 1.5">Clique num pedido do mapa para ver os detalhes. O despacho escolhe o entregador mais perto sozinho.</div>
+</div>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { sel: 7162, f: 'todos', v: 'lista', aberta: true, pedidos: [
+{ id: 7162, x: '62%', y: '58%', cliente: 'Karoline Souza', bairro: 'Centro', end: 'Rua 5, Qd. 12', dist: '1,8 km', hora: '19:42', min: 1, st: 0, fiel: '12º pedido', avBg: '#E8461A',
+  itens: [{ q: 2, nome: 'Smash duplo', extra: '+ bacon, sem cebola', preco: 29.9 }, { q: 1, nome: 'Batata grande', extra: 'cheddar e bacon', preco: 18.2 }],
+  obs: 'Mandar sachê de ketchup extra', taxa: 5, cupom: 'BEMVINDO', desc: 5, pag: 'pix' },
+{ id: 7161, x: '84%', y: '74%', cliente: 'Marcelo Lima', bairro: 'Setor Sul', end: 'Av. Goiás, 310', dist: '3,2 km', hora: '19:40', min: 3, st: 0, fiel: '3º pedido', avBg: '#7C3AED',
+  itens: [{ q: 1, nome: 'Combo casal', extra: '2 burgers, batata, 2 refri', preco: 96.9 }],
+  obs: '', taxa: 8, pag: 'dinheiro', troco: 120 },
+{ id: 7159, x: '22%', y: '28%', cliente: 'Isadora Melo', bairro: 'Vila Nova', end: 'Rua 14, 88', dist: '2,1 km', hora: '19:31', min: 12, st: 1, fiel: 'cliente nova', avBg: '#0EA5E9',
+  itens: [{ q: 1, nome: 'Bacon supremo', extra: 'ponto bem passado', preco: 35 }, { q: 1, nome: 'Coca-Cola lata', extra: '', preco: 7 }],
+  obs: '', taxa: 5, pag: 'cartao' },
+{ id: 7158, x: '44%', y: '30%', cliente: 'Carlos Henrique', bairro: 'Centro', end: 'Praça da Matriz, 20', dist: '0,9 km', hora: '19:25', min: 18, st: 2, fiel: '27º pedido', avBg: '#15803D', ent: 'Gabriel', entEta: 'chega em 3 min',
+  itens: [{ q: 1, nome: 'Combo clássico', extra: 'troca refri por suco', preco: 35.9 }],
+  obs: 'Interfone não funciona, ligar', taxa: 5, pag: 'pix' },
+{ id: 7157, cliente: 'Paulo Vitor', bairro: 'Setor Aeroporto', end: 'Rua 23-A, 40', dist: '2,9 km', hora: '19:28', min: 15, st: 1, fiel: '9º pedido', avBg: '#0F766E', x: '70%', y: '30%',
+  itens: [{ q: 3, nome: 'Smash simples', extra: '', preco: 22 }, { q: 1, nome: 'Guaraná 2L', extra: '', preco: 14 }],
+  obs: 'Sem picles em nenhum', taxa: 7, pag: 'pix' },
+{ id: 7156, cliente: 'Beatriz Alves', bairro: 'Residencial Florença', end: 'Al. Verona, 12', dist: '1,4 km', hora: '19:22', min: 22, st: 2, fiel: '2º pedido', avBg: '#B45309', ent: 'Diego', entEta: 'chega em 2 min', x: '30%', y: '64%',
+  itens: [{ q: 1, nome: 'Bacon supremo', extra: 'sem tomate', preco: 35 }],
+  obs: '', taxa: 5, pag: 'dinheiro', troco: 50 },
+{ id: 7153, cliente: 'Jorge Nunes', bairro: 'Centro', end: 'Rua 2, 115', dist: '0,6 km', hora: '18:58', min: 34, st: 4, fiel: '41º pedido', avBg: '#475569', ent: 'Gabriel', entEta: 'entregue 19:30', x: '52%', y: '36%',
+  itens: [{ q: 2, nome: 'Combo clássico', extra: '', preco: 35.9 }], obs: '', taxa: 5, pag: 'cartao' },
+{ id: 7155, x: '16%', y: '80%', cliente: 'Larissa Rocha', bairro: 'Jardim América', end: 'Rua das Flores, 5', dist: '2,6 km', hora: '19:12', min: 31, st: 3, fiel: '6º pedido', avBg: '#DB2777', ent: 'Rafael', entEta: 'entrega em 6 min',
+  itens: [{ q: 1, nome: 'Combo duplo', extra: '', preco: 66.9 }],
+  obs: '', taxa: 8, pag: 'maquininha' }
+] };
+}
+renderVals() {
+const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
+const ST = [
+ { t: 'Novo', c: '#C2410C', b: '#FFF1EB', btn: 'Aceitar e imprimir', bc: 'Aceitar', bb: '#E8461A', ico: '🔔' },
+ { t: 'Em preparo', c: '#B45309', b: '#FEF3C7', btn: 'Pedido pronto', bc: 'Pronto', bb: '#1B1B1F', ico: '🍳' },
+ { t: 'Pronto', c: '#0369A1', b: '#E0F2FE', btn: 'Entreguei ao entregador', bc: 'Saiu', bb: '#0369A1', ico: '📦' },
+ { t: 'Em rota', c: '#7C3AED', b: '#EDE9FE', btn: 'Marcar como entregue', bc: 'Entregue', bb: '#7C3AED', ico: '🛵' },
+ { t: 'Entregue', c: '#15803D', b: '#DCFCE7', btn: 'Concluído', bc: '', bb: '#A1A1AA', ico: '✓' }];
+const PAG = {
+ pix: { mini: '✓ Pix pago', curto: '✓ Pix pago no app', bg: '#DCFCE7', fg: '#166534' },
+ cartao: { mini: '✓ Cartão pago', curto: '✓ Cartão pago no app', bg: '#DCFCE7', fg: '#166534' },
+ dinheiro: { mini: '$ Dinheiro', curto: '$ Cobrar em dinheiro', bg: '#FEE2E2', fg: '#991B1B' },
+ maquininha: { mini: '$ Maquininha', curto: '$ Levar maquininha', bg: '#FEE2E2', fg: '#991B1B' } };
+const setP = (id, fn) => this.setState({ pedidos: this.state.pedidos.map((q) => q.id === id ? fn(q) : q) });
+const ps = this.state.pedidos.map((p) => {
+ const s = ST[p.st];
+ const sub = p.itens.reduce((a, i) => a + i.q * i.preco, 0);
+ const total = sub + p.taxa - (p.desc || 0);
+ const pg = PAG[p.pag];
+ const late = p.st < 3 && p.min >= 20, warn = p.st < 3 && p.min >= 10;
+ const entTxt = p.st >= 3 ? (p.ent + ' · ' + p.entEta) : p.ent ? (p.ent + ' · ' + p.entEta) : p.st === 0 ? 'chamado ao aceitar' : 'buscando o mais perto…';
+ return { ...p, stTxt: s.t, cor: s.c, corBg: s.b, btnTxt: s.btn, btnBg: s.bb,
+  resumo: p.itens.map((i) => i.q + '× ' + i.nome).join(', '),
+  totalTxt: brl(total), subTxt: brl(sub), taxaTxt: brl(p.taxa), descTxt: brl(p.desc || 0), temCupom: !!p.desc,
+  pagCurto: pg.curto, pagMini: pg.mini, btnCurto: s.bc, podeAvancar: p.st < 4, ico: s.ico, pagBg: pg.bg, pagFg: pg.fg,
+  pagLongo: p.pag === 'dinheiro' ? 'Cobrar ' + brl(total) + ' em dinheiro · troco para ' + brl(p.troco) + ' (' + brl(p.troco - total) + ')' : p.pag === 'maquininha' ? 'Cobrar ' + brl(total) + ' na maquininha' : pg.curto + ' · nada a cobrar',
+  temObs: !!p.obs, minTxt: p.st === 4 ? 'feito' : p.min + ' min',
+  slaFg: late ? '#B91C1C' : warn ? '#B45309' : '#15803D', slaBg: late ? '#FEE2E2' : warn ? '#FEF3C7' : '#DCFCE7',
+  entTxt, entNome: p.ent ? p.ent + ' (entregador)' : 'Entregador', ini: p.cliente.split(' ').map((w) => w[0]).slice(0, 2).join(''),
+  passos: ['Aceito', 'Preparo', 'Pronto', 'Em rota'].map((l, k) => ({ label: l, bar: k < p.st ? '#15803D' : k === p.st ? s.c : '#ECECF0', fg: k <= p.st ? '#1B1B1F' : '#A1A1AA', hora: k < p.st ? 'feito' : k === p.st ? 'agora' : '' })),
+  go: () => setP(p.id, (q) => ({ ...q, st: Math.min(4, q.st + 1), ent: q.st === 0 ? null : q.st === 1 ? 'Gabriel' : q.ent, entEta: q.st === 1 ? 'chega em 4 min' : q.st === 2 ? 'entrega em 9 min' : q.entEta })),
+  ver: () => this.setState({ sel: p.id }),
+  pick: () => this.setState({ sel: p.id }), abrir: () => this.setState({ sel: p.id, v: 'lista', f: 'todos' }) };
+});
+const F = [['todos', 'Todos', () => true], ['novos', 'Novos', (p) => p.st === 0], ['prep', 'Em preparo', (p) => p.st === 1], ['pronto', 'Prontos', (p) => p.st === 2], ['rota', 'Em rota', (p) => p.st === 3], ['feito', 'Entregues', (p) => p.st === 4]];
+const tabs = F.map(([k, l, fn]) => { const on = this.state.f === k; return { label: l, n: ps.filter(fn).length, bg: on ? '#1B1B1F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#3F3F46', bd: on ? '#1B1B1F' : '#ECECF0', cbg: on ? '#E8461A' : '#F4F4F6', cfg: on ? '#FFFFFF' : '#52525B', pick: () => this.setState({ f: k }) }; });
+const fn = F.find((x) => x[0] === this.state.f)[2];
+const lista = ps.filter(fn).map((p) => ({ ...p, bd: p.id === this.state.sel ? '#E8461A' : '#FFFFFF', sh: p.id === this.state.sel ? '0 8px 20px rgba(232,70,26,.14)' : '0 1px 2px rgba(0,0,0,.04)' }));
+const sel = ps.find((p) => p.id === this.state.sel) || ps[0];
+const novos = ps.filter((p) => p.st === 0);
+const ab = this.state.aberta;
+const V = [['lista', 'Lista + detalhe'], ['kanban', 'Kanban'], ['mapa', 'Mapa']];
+const views = V.map(([k, l]) => ({ label: l, bg: this.state.v === k ? '#1B1B1F' : 'transparent', fg: this.state.v === k ? '#FFFFFF' : '#52525B', pick: () => this.setState({ v: k }) }));
+const kb = {}; [['novos', 0], ['prep', 1], ['pronto', 2], ['rota', 3], ['feito', 4]].forEach(([k, n]) => { kb['k_' + k] = ps.filter((p) => p.st === n); kb['n_' + k] = kb['k_' + k].length; });
+const pins = ps.filter((p) => p.st < 4).map((p) => ({ ...p, pick: () => this.setState({ sel: p.id, v: 'lista', f: 'todos' }) }));
+return { ...kb, views, pins, vLista: this.state.v === 'lista', vKanban: this.state.v === 'kanban', vMapa: this.state.v === 'mapa', tabs, lista, vazio: lista.length === 0, sel, novo: novos[0] || ps[0], temNovo: novos.length > 0, nNovos: novos.length,
+ lojaTxt: ab ? 'aberta' : 'fechada', lojaBg: ab ? '#15803D' : '#D4D4D8', lojaKnob: ab ? '21px' : '3px', toggleLoja: () => this.setState({ aberta: !ab }) };
+}
+}
+</script>
+</body>
+</html>

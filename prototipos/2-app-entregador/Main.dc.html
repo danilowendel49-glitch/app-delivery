@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início do entregador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #16171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #F4F4F6">
+<svg style="position: absolute; top: 0; left: 0" width="390" height="470" viewBox="0 0 390 470" aria-hidden="true">
+<rect width="390" height="470" fill="#1E2026"/>
+<path d="M0 110h390M0 250h390M0 390h390M60 0v470M190 0v470M320 0v470" stroke="#2A2D35" stroke-width="14"/>
+<circle cx="250" cy="170" r="70" fill="#E8461A" opacity="0.18"/><circle cx="250" cy="170" r="38" fill="#E8461A" opacity="0.25"/>
+<circle cx="110" cy="330" r="50" fill="#E8461A" opacity="0.14"/>
+<circle cx="190" cy="250" r="16" fill="#3B82F6" opacity="0.3"/><circle cx="190" cy="250" r="9" fill="#3B82F6" stroke="#FFFFFF" stroke-width="3"/>
+</svg>
+<div style="position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; align-items: center; gap: 10px; background: #16171B; border-radius: 999px; padding: 6px 14px 6px 6px">
+<div data-picture-slot style="width: 36px; height: 36px; border-radius: 18px; background: #2A2D35; color: #9A9AA3; font-size: 8px; display: grid; place-items: center">Foto</div>
+<div><div style="font-size: 13px; font-weight: 700">Gabriel</div><div style="font-size: 11px; color: #B4B4BC">★ 4,9 · Nível Ouro</div></div>
+</div>
+<button aria-label="Ajuda e emergência" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #16171B; display: grid; place-items: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 9v4"/><path d="M12 16h.01"/></svg></button>
+</div>
+<div style="position: absolute; top: 84px; left: 16px; background: #16171B; border-radius: 14px; padding: 8px 12px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #E8461A"></span>Muitos pedidos no Centro agora</div>
+<a href="Oferta.dc.html" style="position: absolute; top: 380px; left: 16px; right: 16px; background: #E8461A; color: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between">
+<span><span style="display: block; font-size: 15px; font-weight: 800">Novo pedido para você</span><span style="font-size: 12px; opacity: 0.9">R$ 7,50 · 2,8 km · toque para ver</span></span>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+</a>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; top: 460px; background: #16171B; border-radius: 28px 28px 0 0; padding: 18px 20px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<button onClick="{{toggle}}" style="display: flex; align-items: center; justify-content: space-between; background: {{statusBg}}; border: 0; border-radius: 18px; padding: 14px 16px; font: inherit; color: #FFFFFF; cursor: pointer; min-height: 60px">
+<span style="text-align: left"><span style="display: block; font-size: 17px; font-weight: 800">{{statusTxt}}</span><span style="font-size: 12px; opacity: 0.85">{{statusSub}}</span></span>
+<span style="width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,0.3); position: relative"><span style="position: absolute; top: 3px; left: {{knob}}; width: 24px; height: 24px; border-radius: 12px; background: #FFFFFF"></span></span>
+</button>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<a href="Carteira.dc.html" style="background: #22242A; border-radius: 16px; padding: 12px"><div style="font-size: 11px; color: #B4B4BC">Ganhos hoje</div><div style="font-size: 18px; font-weight: 800; margin-top: 2px">R$ 165</div></a>
+<div style="background: #22242A; border-radius: 16px; padding: 12px"><div style="font-size: 11px; color: #B4B4BC">Entregas</div><div style="font-size: 18px; font-weight: 800; margin-top: 2px">23</div></div>
+<div style="background: #22242A; border-radius: 16px; padding: 12px"><div style="font-size: 11px; color: #B4B4BC">Online</div><div style="font-size: 18px; font-weight: 800; margin-top: 2px">4h12</div></div>
+</div>
+<a href="Metas.dc.html" style="background: #22242A; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 700">Meta de terça: 30 entregas</span><span style="color: #FDBA74; font-weight: 700">+ R$ 20</span></div>
+<div style="height: 8px; border-radius: 4px; background: #33363E"><div style="width: 77%; height: 8px; border-radius: 4px; background: #E8461A"></div></div>
+<div style="font-size: 12px; color: #B4B4BC">Faltam 7 entregas até as 23h</div>
+</a>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: #16171B; border-top: 1px solid #2A2D35; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #FB8C5F"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FB8C5F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a>
+<a href="Carteira.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #B4B4BC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B4BC" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2"/><path d="M3 10h18"/></svg>Carteira</a>
+<a href="Metas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #B4B4BC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B4BC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/></svg>Metas</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #B4B4BC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B4BC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { on: true }; }
+renderVals() {
+const on = this.state.on;
+return {
+statusTxt: on ? 'Você está online' : 'Você está offline',
+statusSub: on ? 'Recebendo pedidos em Orizona' : 'Toque para começar a receber pedidos',
+statusBg: on ? '#15803D' : '#3A3D45',
+knob: on ? '25px' : '3px',
+toggle: () => this.setState({ on: !on })
+};
+}
+}
+</script>
+</body>
+</html>

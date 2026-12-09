@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carteira do entregador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #16171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #F4F4F6">
+<div class="hs" style="position: absolute; inset: 0 0 72px 0; overflow-y: auto; padding: 20px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 800">Carteira</h1>
+<div style="background: #E8461A; border-radius: 22px; padding: 18px; color: #FFFFFF">
+<div style="font-size: 13px; font-weight: 600; opacity: 0.9">A receber na segunda, 14/12</div>
+<div style="font-size: 38px; font-weight: 800; line-height: 1.1; margin-top: 4px">R$ 410,00</div>
+<div style="font-size: 12px; opacity: 0.9; margin-top: 6px">Pix automático para a chave cadastrada · sem precisar pedir</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: #22242A; border-radius: 14px; padding: 4px">
+<sc-for list="{{abas}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.pick}}" style="height: 40px; border: 0; border-radius: 10px; background: {{a.bg}}; color: {{a.cor}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{a.nome}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="background: #22242A; border-radius: 16px; padding: 12px 14px"><div style="font-size: 11px; color: #B4B4BC">Ganhos</div><div style="font-size: 20px; font-weight: 800">{{ganhos}}</div></div>
+<div style="background: #22242A; border-radius: 16px; padding: 12px 14px"><div style="font-size: 11px; color: #B4B4BC">Entregas</div><div style="font-size: 20px; font-weight: 800">{{entregas}}</div></div>
+<div style="background: #22242A; border-radius: 16px; padding: 12px 14px"><div style="font-size: 11px; color: #B4B4BC">Gorjetas e bônus</div><div style="font-size: 20px; font-weight: 800; color: #86EFAC">{{bonus}}</div></div>
+<div style="background: #22242A; border-radius: 16px; padding: 12px 14px"><div style="font-size: 11px; color: #B4B4BC">Km rodados</div><div style="font-size: 20px; font-weight: 800">{{km}}</div></div>
+</div>
+<div style="background: #22242A; border-radius: 18px; padding: 14px 16px">
+<div style="font-size: 13px; font-weight: 700; margin-bottom: 12px">Esta semana</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 110px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 80px; border-radius: 6px; background: #E8461A"></div><span style="font-size: 11px; color: #B4B4BC">Seg</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 54px; border-radius: 6px; background: #E8461A"></div><span style="font-size: 11px; color: #B4B4BC">Ter</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 4px; border-radius: 2px; background: #33363E"></div><span style="font-size: 11px; color: #B4B4BC">Qua</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 4px; border-radius: 2px; background: #33363E"></div><span style="font-size: 11px; color: #B4B4BC">Qui</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 4px; border-radius: 2px; background: #33363E"></div><span style="font-size: 11px; color: #B4B4BC">Sex</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 4px; border-radius: 2px; background: #33363E"></div><span style="font-size: 11px; color: #B4B4BC">Sáb</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 100%; height: 4px; border-radius: 2px; background: #33363E"></div><span style="font-size: 11px; color: #B4B4BC">Dom</span></div>
+</div>
+</div>
+<div style="font-size: 15px; font-weight: 800">Últimas entregas</div>
+<div style="display: flex; flex-direction: column; background: #22242A; border-radius: 18px; padding: 4px 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #2E3138"><div><div style="font-size: 14px; font-weight: 700">Shedbox → Campo Formoso</div><div style="font-size: 12px; color: #B4B4BC">19:14 · 2,8 km · #7158</div></div><div style="text-align: right"><div style="font-size: 14px; font-weight: 800">R$ 7,50</div><div style="font-size: 11px; color: #86EFAC">+ R$ 2 gorjeta</div></div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #2E3138"><div><div style="font-size: 14px; font-weight: 700">Super Fonseca → N. S. de Fátima</div><div style="font-size: 12px; color: #B4B4BC">18:41 · 1,6 km · #7157</div></div><div style="font-size: 14px; font-weight: 800">R$ 5,00</div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0"><div><div style="font-size: 14px; font-weight: 700">Ponto do Açaí → Centro</div><div style="font-size: 12px; color: #B4B4BC">18:20 · 0,9 km · #7149</div></div><div style="font-size: 14px; font-weight: 800">R$ 5,00</div></div>
+</div>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 72px; background: #16171B; border-top: 1px solid #2A2D35; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #B4B4BC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B4BC" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</a>
+<a href="Carteira.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #FB8C5F"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FB8C5F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2"/><path d="M3 10h18"/></svg>Carteira</a>
+<a href="Metas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #B4B4BC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B4BC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Metas</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #B4B4BC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4B4BC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { p: 0 }; }
+renderVals() {
+const dados = [
+{ ganhos: 'R$ 165,00', entregas: '23', bonus: 'R$ 12,00', km: '48 km' },
+{ ganhos: 'R$ 410,00', entregas: '82', bonus: 'R$ 31,00', km: '163 km' },
+{ ganhos: 'R$ 1.284,50', entregas: '241', bonus: 'R$ 96,00', km: '512 km' }
+][this.state.p];
+const abas = ['Hoje', 'Semana', 'Mês'].map((nome, i) => ({ nome, bg: this.state.p === i ? '#F4F4F6' : 'transparent', cor: this.state.p === i ? '#16171B' : '#B4B4BC', pick: () => this.setState({ p: i }) }));
+return { abas, ...dados };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lojas e entregadores</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #F6F6F8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1B1B1F; display: flex; flex-wrap: wrap">
+<aside style="flex: 1 1 220px; max-width: 248px; background: #FFFFFF; border-right: 1px solid #ECECF0; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 2px 8px 10px"><div style="width: 34px; height: 34px; border-radius: 10px; background: #E8461A; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></div><div style="font-size: 15px; font-weight: 800">Painel da cidade</div></div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 4px 0; background: #1B1B1F; color: #FFFFFF; border-radius: 14px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF9A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 800">Orizona · GO</div><div style="font-size: 11px; color: #D4D4D8">trocar para Leopoldo de Bulhões</div></div></div>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #71717A; padding: 14px 12px 6px">Operação</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Central de pedidos</span></a>
+<a href="Lojas.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-7h3M9 10h4"/></svg><span>Entregadores</span></a>
+<div style="font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #71717A; padding: 14px 12px 6px">Negócio</div>
+<a href="Dashboard.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Dashboard</span></a>
+<a href="Repasses.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Repasses de segunda</span></a>
+<a href="Lojas.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; background: #FFF1EB; color: #C2410C; font-weight: 800"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10M5 10v9h14v-9M4 10h16"/></svg><span>Lojas parceiras</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M16 6a3 3 0 0 1 0 6M18 14c2 .5 3 2.4 3 5"/></svg><span>Clientes</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-8h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/></svg><span>Cupons e avisos</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: #3F3F46; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Taxas e regras</span></a>
+<div style="margin-top: auto; background: #F7F7F9; border-radius: 16px; padding: 14px; font-size: 12px; line-height: 1.5; color: #3F3F46"><div style="font-weight: 800; font-size: 13px; color: #1B1B1F; margin-bottom: 4px">Piloto automático ligado</div>Despacho, avisos aos clientes e cobrança de lojas rodam sozinhos. Você só é chamado quando algo sai do normal.</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between">
+<div><div style="font-size: 13px; color: #71717A; font-weight: 600">Orizona · 42 lojas · 14 entregadores</div><h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em">Lojas e entregadores</h1></div>
+<button style="height: 42px; padding: 0 16px; border-radius: 12px; border: 0; background: #1B1B1F; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Enviar link de cadastro</button>
+</div>
+
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap"><div style="font-size: 15px; font-weight: 800">Esperando sua aprovação</div><div style="font-size: 12px; color: #71717A">{{nPend}} pendentes · o sistema já conferiu CNPJ, CPF e documentos</div></div>
+<sc-for list="{{pend}}" as="p" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #F7F7F9">
+<span style="font-size: 11px; font-weight: 800; color: {{p.tipoFg}}; background: {{p.tipoBg}}; border-radius: 999px; padding: 3px 9px">{{p.tipo}}</span>
+<div style="flex: 1 1 240px"><div style="font-size: 14px; font-weight: 800">{{p.nome}}</div><div style="font-size: 12px; color: #52525B">{{p.det}}</div></div>
+<span style="font-size: 12px; font-weight: 700; color: {{p.esperaFg}}">{{p.espera}}</span>
+<sc-if value="{{p.aberto}}">
+<button onClick="{{p.recusar}}" style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #DCDCE1; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Recusar</button>
+<button onClick="{{p.aprovar}}" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 0; background: #15803D; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer">Aprovar</button>
+</sc-if>
+<sc-if value="{{p.fechado}}"><span style="font-size: 12px; font-weight: 800; color: {{p.resFg}}; background: {{p.resBg}}; border-radius: 999px; padding: 4px 10px">{{p.res}}</span></sc-if>
+</div>
+</sc-for>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; align-items: start">
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px"><div style="font-size: 15px; font-weight: 800">Lojas parceiras</div><div style="font-size: 12px; color: #71717A">vendas dos últimos 7 dias</div></div>
+<sc-for list="{{lojas}}" as="l" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #F4F4F6">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: {{l.cor}}; color: #FFFFFF; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none">{{l.ini}}</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 800">{{l.nome}}</div><div style="font-size: 12px; color: #71717A">{{l.cat}} · ★ {{l.nota}}</div></div>
+<sc-if value="{{l.temAviso}}"><span style="font-size: 11px; font-weight: 800; color: #92400E; background: #FEF3C7; border-radius: 999px; padding: 3px 8px">{{l.aviso}}</span></sc-if>
+<span style="width: 92px; text-align: right; font-size: 13px; font-weight: 800">{{l.vendas}}</span>
+<span style="width: 70px; text-align: right; font-size: 11px; font-weight: 800; color: {{l.stFg}}">{{l.st}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #ECECF0; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px"><div style="font-size: 15px; font-weight: 800">Ranking de entregadores</div><div style="font-size: 12px; color: #71717A">semana de 30/11 a 06/12</div></div>
+<sc-for list="{{ents}}" as="e" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #F4F4F6">
+<span style="width: 22px; font-size: 14px; font-weight: 800; color: {{e.posCor}}">{{e.pos}}</span>
+<span style="width: 34px; height: 34px; border-radius: 50%; background: #F4F4F6; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none">{{e.ini}}</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 800">{{e.nome}}</div><div style="font-size: 12px; color: #71717A">{{e.ent}} entregas · {{e.tempo}} em média · aceita {{e.aceite}}</div></div>
+<span style="font-size: 13px; font-weight: 800">★ {{e.nota}}</span>
+<span style="width: 74px; text-align: right; font-size: 11px; font-weight: 800; color: {{e.stFg}}">{{e.st}}</span>
+</div>
+</sc-for>
+<div style="margin-top: 8px; background: #F7F7F9; border-radius: 14px; padding: 10px 12px; font-size: 12px; color: #3F3F46; line-height: 1.5">A CNH e o documento da moto vencem sozinhos no sistema: o entregador recebe aviso 15 dias antes e sai do despacho se não renovar.</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { dec: {} }; }
+renderVals() {
+const P = [
+ ['p1', 'Loja', 'Sabor da Roça Marmitex', 'Restaurante · cardápio com 24 itens e fotos · Centro', 'esperando há 11 meses', true],
+ ['p2', 'Loja', 'Gelato Mio', 'Sorveteria · cardápio com 12 itens, 3 sem foto · Santa Maria I', 'esperando há 4 dias', false],
+ ['p3', 'Entregador', 'Lucas Ferreira', 'Moto Honda CG 2019 · CNH e documento conferidos', 'esperando há 2 dias', false],
+ ['p4', 'Entregador', 'Bruna Oliveira', 'Moto Biz 2021 · falta foto do documento da moto', 'esperando há 1 dia', false]];
+const d = this.state.dec;
+const set = (id, v) => () => this.setState({ dec: { ...d, [id]: v } });
+const pend = P.map(([id, tipo, nome, det, espera, velho]) => ({ id, tipo, nome, det, espera, esperaFg: velho ? '#B91C1C' : '#71717A',
+ tipoBg: tipo === 'Loja' ? '#FFF1EB' : '#EDE9FE', tipoFg: tipo === 'Loja' ? '#C2410C' : '#6D28D9',
+ aberto: !d[id], fechado: !!d[id], res: d[id] === 'ok' ? 'Aprovado · boas-vindas enviadas' : 'Recusado · motivo enviado', resBg: d[id] === 'ok' ? '#DCFCE7' : '#F4F4F6', resFg: d[id] === 'ok' ? '#166534' : '#52525B',
+ aprovar: set(id, 'ok'), recusar: set(id, 'no') }));
+const L = [['Boutique Grill', 'Hamburgueria', '4,9', 'R$ 7.950', 'Aberta', '', '#1B1B1F'], ['Container Massas e Malte', 'Massas', '4,7', 'R$ 7.255', 'Aberta', '', '#0F766E'], ['Shedbox', 'Hamburgueria', '4,8', 'R$ 7.165', 'Aberta', '', '#C2410C'], ['Cia do Açaí', 'Açaí', '4,6', 'R$ 3.120', 'Aberta', '5 sem foto', '#7C3AED'], ['Point do Pastel', 'Pastelaria', '4,5', 'R$ 2.480', 'Fechada', '', '#B45309'], ['Smart Eletrônicos', 'Eletrônicos', '3,9', 'R$ 640', 'Aberta', 'cancela muito', '#475569'], ['Recanto dos Amigos Bar', 'Bar', '4,2', 'R$ 0', 'Parada', 'sem vender 7 dias', '#0369A1']];
+const lojas = L.map(([nome, cat, nota, vendas, st, aviso, cor]) => ({ nome, cat, nota, vendas, st, aviso, temAviso: !!aviso, cor, ini: nome.split(' ').filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join(''), stFg: st === 'Aberta' ? '#15803D' : st === 'Fechada' ? '#71717A' : '#B91C1C' }));
+const E = [['Carlos Eduardo', 96, '22 min', '97%', '4,9', 'Online'], ['Marcus Vinícius', 88, '24 min', '94%', '4,8', 'Online'], ['Gabriel Santos', 71, '26 min', '91%', '4,8', 'Em entrega'], ['Diego Alves', 54, '29 min', '85%', '4,6', 'Offline'], ['Rafael Costa', 40, '33 min', '78%', '4,4', 'CNH vence em 9 dias']];
+const ents = E.map(([nome, ent, tempo, aceite, nota, st], i) => ({ pos: i + 1, posCor: i < 3 ? '#E8461A' : '#A1A1AA', nome, ent, tempo, aceite, nota, st, ini: nome.split(' ').map((w) => w[0]).join(''), stFg: st === 'Online' || st === 'Em entrega' ? '#15803D' : st === 'Offline' ? '#71717A' : '#B45309' }));
+return { pend, nPend: pend.filter((p) => p.aberto).length, lojas, ents };
+}
+}
+</script>
+</body>
+</html>

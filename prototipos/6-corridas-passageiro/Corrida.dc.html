@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Acompanhar corrida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1B1B1F">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 460px">
+<svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 520" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0">
+<rect width="390" height="520" fill="#EEF0EA"/>
+<path d="M-10 120 L400 90" stroke="#FFFFFF" stroke-width="16"/><path d="M-10 300 L400 330" stroke="#FFFFFF" stroke-width="12"/><path d="M90 -10 L120 530" stroke="#FFFFFF" stroke-width="12"/><path d="M270 -10 L250 530" stroke="#FFFFFF" stroke-width="16"/><path d="M-10 450 L400 220" stroke="#FFFFFF" stroke-width="8"/>
+<rect x="140" y="150" width="90" height="110" rx="12" fill="#D9EBD3"/>
+<path d="M110 330 L115 300 L262 280 L268 120" stroke="#E8461A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+
+<div style="position: absolute; left: 110px; top: 330px; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: #1B1B1F; border: 4px solid #FFFFFF"></div>
+<div style="position: absolute; left: 268px; top: 120px; transform: translate(-50%, -50%); width: 16px; height: 16px; border-radius: 4px; background: #E8461A; border: 3px solid #FFFFFF"></div>
+<div style="position: absolute; left: {{carX}}; top: {{carY}}; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: #1B1B1F; display: grid; place-items: center; border: 3px solid #FFFFFF; box-shadow: 0 4px 12px rgba(0,0,0,.25)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-7h3"/></svg></div>
+<a href="Main.dc.html" aria-label="Voltar" style="position: absolute; left: 16px; top: 20px; width: 44px; height: 44px; border-radius: 50%; background: #FFFFFF; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.12)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B1B1F" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<button onClick="{{seg}}" style="position: absolute; right: 16px; top: 20px; height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: #B91C1C; color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Segurança</button>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; top: 420px; background: #FFFFFF; border-radius: 26px 26px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.1); padding: 18px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+<div style="font-size: 20px; font-weight: 800">Procurando motorista</div>
+<div style="height: 6px; border-radius: 3px; background: #F4F4F6; overflow: hidden"><div style="width: 45%; height: 6px; background: #E8461A; border-radius: 3px"></div></div>
+<div style="font-size: 14px; color: #52525B; line-height: 1.5">Chamando o motorista de moto mais perto. 4 estão a menos de 1 km. O preço já está fechado: R$ 7,00 no Pix.</div>
+<button style="height: 48px; border-radius: 14px; border: 1px solid #DCDCE1; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Cancelar sem custo</button>
+</sc-if>
+
+<sc-if value="{{s1}}">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 20px; font-weight: 800">Chega em 3 min</div><div style="font-size: 13px; color: #71717A">a 650 m</div></div>
+<div style="display: flex; align-items: center; gap: 12px">
+<div data-picture-slot="cover" style="width: 56px; height: 56px; border-radius: 50%; background: #F4F4F6; color: #71717A; font-size: 10px; display: grid; place-items: center; overflow: hidden; flex: none">Foto</div>
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 800">Gabriel · ★ 4,9</div><div style="font-size: 13px; color: #52525B">Honda CG 160 vermelha</div><div style="display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 800; letter-spacing: .08em; border: 2px solid #1B1B1F; border-radius: 6px; padding: 1px 8px">QAX-4E21</div></div>
+</div>
+<div style="background: #FFF7F3; border: 1px dashed #F5A688; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; color: #52525B; font-weight: 600">Diga este código<br>ao motorista</span><span style="font-size: 28px; font-weight: 800; letter-spacing: .2em; color: #C2410C">4821</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button style="height: 46px; border-radius: 12px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Mensagem</button>
+<button style="height: 46px; border-radius: 12px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Ligar</button>
+<button style="height: 46px; border-radius: 12px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Compartilhar</button>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 20px; font-weight: 800">Em viagem</div><div style="font-size: 13px; color: #71717A">chegada 19:52</div></div>
+<div style="height: 6px; border-radius: 3px; background: #F4F4F6"><div style="width: 55%; height: 6px; background: #15803D; border-radius: 3px"></div></div>
+<div style="font-size: 14px; color: #52525B; line-height: 1.5">Gabriel está levando você até a Praça da Matriz. Sua família acompanha a viagem pelo link que você compartilhou.</div>
+<div style="background: #F7F7F9; border-radius: 14px; padding: 10px 14px; font-size: 13px; color: #3F3F46; line-height: 1.5">Se a moto parar fora da rota por mais de 3 minutos, o app pergunta se está tudo bem e avisa a central.</div>
+</sc-if>
+
+<sc-if value="{{s3}}">
+<div style="font-size: 20px; font-weight: 800">Você chegou</div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #52525B">Corrida de moto · 1,9 km · 8 min</span><span style="font-weight: 800">R$ 7,00 pago no Pix</span></div>
+<div style="font-size: 14px; font-weight: 700">Como foi com o Gabriel?</div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{estrelas}}" as="e" hint-placeholder-count="5">
+<button onClick="{{e.pick}}" aria-label="{{e.label}}" style="width: 52px; height: 48px; border-radius: 12px; border: 0; background: {{e.bg}}; color: {{e.fg}}; font: inherit; font-size: 22px; cursor: pointer">★</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{gorjetas}}" as="g" hint-placeholder-count="4">
+<button onClick="{{g.pick}}" style="height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid {{g.bd}}; background: {{g.bg}}; color: {{g.fg}}; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer">{{g.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<button onClick="{{next}}" style="margin-top: auto; height: 52px; border-radius: 16px; border: 0; background: {{btnBg}}; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer">{{btnTxt}}</button>
+</div>
+<sc-if value="{{segOn}}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end">
+<div style="width: 100%; background: #FFFFFF; border-radius: 26px 26px 0 0; padding: 20px 16px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 20px; font-weight: 800">Central de segurança</div>
+<button style="height: 52px; border-radius: 14px; border: 0; background: #B91C1C; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer">Ligar 190 e enviar minha localização</button>
+<button style="height: 48px; border-radius: 14px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Compartilhar viagem com um contato</button>
+<button style="height: 48px; border-radius: 14px; border: 1px solid #ECECF0; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer">Falar com a central da cidade</button>
+<button onClick="{{seg}}" style="height: 44px; border-radius: 14px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: #52525B; cursor: pointer">Fechar</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { s: 0, nota: 0, gorj: 0, seg: false }; }
+renderVals() {
+const s = this.state.s;
+const POS = [['200px', '230px'], ['150px', '300px'], ['262px', '210px'], ['268px', '120px']];
+const BT = [['Motorista encontrado (demonstração)', '#1B1B1F'], ['Embarquei (demonstração)', '#1B1B1F'], ['Chegar ao destino (demonstração)', '#1B1B1F'], ['Enviar avaliação', '#E8461A']];
+const estrelas = [1, 2, 3, 4, 5].map((n) => ({ label: n + ' estrelas', bg: n <= this.state.nota ? '#FEF3C7' : '#F4F4F6', fg: n <= this.state.nota ? '#D97706' : '#A1A1AA', pick: () => this.setState({ nota: n }) }));
+const gorjetas = [['Sem gorjeta', 0], ['+ R$ 2', 2], ['+ R$ 5', 5], ['+ R$ 10', 10]].map(([label, v]) => { const on = this.state.gorj === v; return { label, bd: on ? '#1B1B1F' : '#ECECF0', bg: on ? '#1B1B1F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#3F3F46', pick: () => this.setState({ gorj: v }) }; });
+return { s0: s === 0, s1: s === 1, s2: s === 2, s3: s === 3, carX: POS[s][0], carY: POS[s][1], btnTxt: BT[s][0], btnBg: BT[s][1], estrelas, gorjetas, segOn: this.state.seg,
+ seg: () => this.setState({ seg: !this.state.seg }), next: () => this.setState({ s: s === 3 ? 0 : s + 1, nota: s === 3 ? 0 : this.state.nota }) };
+}
+}
+</script>
+</body>
+</html>

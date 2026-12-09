@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Oferta de pedido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #16171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #F4F4F6">
+<svg style="position: absolute; top: 0; left: 0" width="390" height="300" viewBox="0 0 390 300" aria-hidden="true">
+<rect width="390" height="300" fill="#1E2026"/>
+<path d="M0 70h390M0 170h390M0 260h390M80 0v300M210 0v300M330 0v300" stroke="#2A2D35" stroke-width="12"/>
+<path d="M80 260V170h130V70h120" fill="none" stroke="#E8461A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="80" cy="260" r="11" fill="#3B82F6" stroke="#FFFFFF" stroke-width="3"/>
+<rect x="198" y="158" width="24" height="24" rx="6" fill="#FFFFFF"/><path d="M204 166h12l-1 9h-10z" fill="#E8461A"/>
+<path d="M330 82s-13-13-13-22a13 13 0 0 1 26 0c0 9-13 22-13 22z" fill="#FFFFFF"/><circle cx="330" cy="60" r="5" fill="#16171B"/>
+</svg>
+<div style="position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center">
+<span style="background: #16171B; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 700">Novo pedido</span>
+<span style="background: #E8461A; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800">{{segundos}} s para aceitar</span>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; top: 270px; background: #16171B; border-radius: 28px 28px 0 0; padding: 22px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 6px; border-radius: 3px; background: #33363E"><div style="width: {{barra}}; height: 6px; border-radius: 3px; background: #E8461A"></div></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div><div style="font-size: 13px; color: #B4B4BC; font-weight: 600">Você ganha</div><div style="font-size: 44px; font-weight: 800; line-height: 1">R$ 7,50</div></div>
+<div style="text-align: right; font-size: 13px; color: #B4B4BC"><div><span style="color: #F4F4F6; font-weight: 700">2,8 km</span> no total</div><div>cerca de 14 min</div></div>
+</div>
+<div style="background: #22242A; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 12px">
+<span style="width: 28px; height: 28px; border-radius: 8px; background: #FFFFFF; color: #E8461A; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none">A</span>
+<div><div style="font-size: 12px; color: #B4B4BC">Coleta · 0,9 km de você</div><div style="font-size: 15px; font-weight: 700">Shedbox · Centro</div><div style="font-size: 12px; color: #B4B4BC">Pedido pronto em 3 min</div></div>
+</div>
+<div style="display: flex; gap: 12px">
+<span style="width: 28px; height: 28px; border-radius: 8px; background: #E8461A; color: #FFFFFF; font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none">B</span>
+<div><div style="font-size: 12px; color: #B4B4BC">Entrega · 1,9 km da loja</div><div style="font-size: 15px; font-weight: 700">Bairro Campo Formoso</div><div style="font-size: 12px; color: #B4B4BC">Endereço completo aparece ao aceitar</div></div>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="font-size: 12px; font-weight: 700; background: #1F3A2A; color: #86EFAC; padding: 7px 10px; border-radius: 10px">Pago pelo app</span>
+<span style="font-size: 12px; font-weight: 700; background: #33363E; color: #E4E4E7; padding: 7px 10px; border-radius: 10px">1 sacola média</span>
+<span style="font-size: 12px; font-weight: 700; background: #3A2A1F; color: #FDBA74; padding: 7px 10px; border-radius: 10px">Conta para a meta</span>
+</div>
+<div style="display: flex; gap: 10px; margin-top: auto">
+<a href="Main.dc.html" style="flex: 1; height: 58px; border-radius: 18px; background: #2A2D35; display: grid; place-items: center; font-size: 16px; font-weight: 700">Recusar</a>
+<a href="Rota.dc.html" style="flex: 2; height: 58px; border-radius: 18px; background: #E8461A; color: #FFFFFF; display: grid; place-items: center; font-size: 17px; font-weight: 800">Aceitar pedido</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { s: 30 }; }
+componentDidMount() { this.t = setInterval(() => this.setState({ s: this.state.s > 0 ? this.state.s - 1 : 30 }), 1000); }
+componentWillUnmount() { clearInterval(this.t); }
+renderVals() {
+return { segundos: this.state.s, barra: Math.round(this.state.s / 30 * 100) + '%' };
+}
+}
+</script>
+</body>
+</html>
