@@ -1,0 +1,193 @@
+import { describeGroupRule, formatBRL, isStoreOpenNow, priceItem, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Icon, Loading, Placeholder, T } from "../../components/ui";
+import { useCart } from "../../lib/cart";
+import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
+import { supabase } from "../../lib/supabase";
+import { theme } from "../../theme";
+
+type Data = {
+  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null;
+  sold_out_until: string | null; stock: number | null;
+  stores: { id: string; name: string; city_id: string; is_open: boolean; store_hours: StoreHour[] };
+  groups: MenuOptionGroup[];
+};
+
+/** Produto com complementos e preço ao vivo (protótipo 1-app-cliente/Produto). */
+export default function Produto() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { add, cart } = useCart();
+  const [data, setData] = useState<Data | null | undefined>(undefined);
+  const [selection, setSelection] = useState<Selection>({});
+  const [qty, setQty] = useState(1);
+  const [notes, setNotes] = useState("");
+  const [tried, setTried] = useState(false);
+  const [askReplace, setAskReplace] = useState(false);
+
+  useEffect(() => {
+    supabase.from("products")
+      .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock,
+        stores(id, name, city_id, is_open, store_hours(weekday, opens_at, closes_at)), ${GROUPS_SELECT}`)
+      .eq("id", id).maybeSingle()
+      .then(({ data: d }) => {
+        if (!d || !d.stores) return setData(null);
+        const { option_groups, ...rest } = d;
+        setData({ ...rest, stores: d.stores, groups: toMenuGroups(option_groups).map((g) => ({ ...g, options: g.options.filter((o) => o.active !== false) })) });
+      });
+  }, [id]);
+
+  const result = useMemo(() => (data ? priceItem({ priceCents: data.price_cents, groups: data.groups }, selection, qty) : null), [data, selection, qty]);
+
+  if (data === undefined) return <Loading />;
+  if (data === null) {
+    return (
+      <SafeAreaView style={{ flex: 1, padding: 20, gap: 12, backgroundColor: theme.background }}>
+        <T v="h2">Produto indisponível.</T>
+        <Pressable onPress={() => router.back()}><T v="accent">Voltar</T></Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  const open = isStoreOpenNow(data.stores.store_hours, data.stores.is_open);
+  const soldOut = (data.sold_out_until != null && new Date(data.sold_out_until) > new Date()) || data.stock === 0;
+
+  function toggle(g: MenuOptionGroup, optionId: string) {
+    setSelection((cur) => {
+      const list = cur[g.id] ?? [];
+      if (g.max === 1) return { ...cur, [g.id]: [optionId] };
+      if (list.includes(optionId)) return { ...cur, [g.id]: list.filter((x) => x !== optionId) };
+      if (list.length >= g.max) return cur;
+      return { ...cur, [g.id]: [...list, optionId] };
+    });
+  }
+
+  function addToCart(replace = false) {
+    setTried(true);
+    if (!result || result.errors.length || !data) return;
+    const optionsText = data.groups
+      .flatMap((g) => (selection[g.id] ?? []).map((oid) => g.options.find((o) => o.id === oid)?.name))
+      .filter(Boolean).join(" · ");
+    const r = add(
+      { id: data.stores.id, name: data.stores.name, cityId: data.stores.city_id },
+      { productId: data.id, name: data.name, photoUrl: data.photo_url, quantity: qty, selection, optionsText, unitCents: result.unitCents, notes: notes.trim() },
+      replace,
+    );
+    if (r === "other_store") return setAskReplace(true);
+    router.back();
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+        <View>
+          {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <Placeholder label="Foto grande do produto" style={s.photo} />}
+          <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4 }}>
+            <Pressable onPress={() => router.back()} style={s.round} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
+          </SafeAreaView>
+        </View>
+        <View style={s.block}>
+          <T v="h1">{data.name}</T>
+          {data.description ? <T v="muted">{data.description}</T> : null}
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+            {data.price_cents > 0 && <T v="h2">{formatBRL(data.price_cents)}</T>}
+            {data.original_price_cents && data.original_price_cents > data.price_cents ? (
+              <T v="muted" style={{ textDecorationLine: "line-through" }}>{formatBRL(data.original_price_cents)}</T>
+            ) : null}
+          </View>
+        </View>
+
+        {data.groups.map((g) => {
+          const chosen = selection[g.id] ?? [];
+          const min = Math.max(g.min, g.required ? 1 : 0);
+          const ok = chosen.length >= min;
+          const missing = tried && !ok;
+          return (
+            <View key={g.id} style={[s.group, missing && { borderColor: theme.accent }]}>
+              <View style={s.groupHead}>
+                <View style={{ flex: 1 }}>
+                  <T v="title">{g.name}</T>
+                  <T v="small">{describeGroupRule(g)}{g.max > 1 ? ` · ${chosen.length} de ${g.max}` : ""}</T>
+                </View>
+                {min > 0 && (
+                  <View style={[s.tag, { backgroundColor: ok ? "#15803D" : theme.text }]}>
+                    <T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>{ok ? "Pronto" : "Obrigatório"}</T>
+                  </View>
+                )}
+              </View>
+              {g.options.map((o) => {
+                const on = chosen.includes(o.id);
+                const radio = g.max === 1;
+                return (
+                  <Pressable key={o.id} style={s.option} onPress={() => toggle(g, o.id)}
+                             accessibilityRole={radio ? "radio" : "checkbox"} accessibilityState={{ checked: on }}>
+                    <T v="body" style={{ flex: 1 }}>{o.name}</T>
+                    {o.priceCents > 0 && <T v="muted">{g.pricing === "soma" ? "+ " : ""}{formatBRL(o.priceCents)}</T>}
+                    <View style={[radio ? s.radio : s.check, on && (radio ? s.radioOn : s.checkOn)]}>
+                      {on && !radio && <Icon name="checkmark" size={14} color="#fff" />}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          );
+        })}
+
+        <View style={s.block}>
+          <T v="title">Alguma observação?</T>
+          <TextInput style={s.notes} value={notes} onChangeText={setNotes} multiline maxLength={140}
+                     placeholder="Ex.: sem cebola, ponto da carne…" placeholderTextColor={theme.muted} />
+        </View>
+      </ScrollView>
+
+      <SafeAreaView edges={["bottom"]} style={s.footer}>
+        {askReplace && (
+          <View style={s.replace}>
+            <T v="title">Sua sacola tem itens de {cart?.storeName}.</T>
+            <T v="muted">Cada pedido é de uma loja só. Quer limpar a sacola e adicionar este?</T>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Button label="Manter" secondary style={{ flex: 1 }} onPress={() => setAskReplace(false)} />
+              <Button label="Limpar e adicionar" style={{ flex: 1 }} onPress={() => addToCart(true)} />
+            </View>
+          </View>
+        )}
+        {tried && result && result.errors.length > 0 && <T v="accent">{result.errors[0]}</T>}
+        <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+          <View style={s.qty}>
+            <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><T v="h2">−</T></Pressable>
+            <T v="title">{qty}</T>
+            <Pressable onPress={() => setQty((q) => Math.min(50, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><T v="h2">+</T></Pressable>
+          </View>
+          <Button
+            style={{ flex: 1 }}
+            label={!open ? "Loja fechada" : soldOut ? "Esgotado" : `Adicionar  ${formatBRL(result?.totalCents ?? 0)}`}
+            disabled={!open || soldOut}
+            onPress={() => addToCart()}
+          />
+        </View>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const s = StyleSheet.create({
+  photo: { width: "100%", height: 240 },
+  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
+  block: { backgroundColor: theme.surface, padding: 16, gap: 8, marginBottom: 10 },
+  group: { backgroundColor: theme.surface, marginBottom: 10, borderWidth: 1, borderColor: "transparent" },
+  groupHead: { flexDirection: "row", alignItems: "center", backgroundColor: "#F4F4F6", paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: "#F0F0F2" },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "#C4C4CC" },
+  radioOn: { borderWidth: 7, borderColor: theme.accent },
+  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: "#C4C4CC", alignItems: "center", justifyContent: "center" },
+  checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },
+  notes: { minHeight: 70, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: theme.border },
+  qty: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.border, borderRadius: 14, height: 52, paddingHorizontal: 4 },
+  qtyBtn: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
+  replace: { gap: 8, backgroundColor: "#FFF7E6", borderRadius: 14, padding: 12 },
+});

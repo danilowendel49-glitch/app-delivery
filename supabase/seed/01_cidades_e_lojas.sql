@@ -150,3 +150,6 @@ from public.orders o;
 insert into public.coupons (city_id, code, type, value) values
   ('c0000000-0000-0000-0000-00000000000a', 'BEMVINDO', 'valor', 500),
   ('c0000000-0000-0000-0000-00000000000b', 'BEMVINDO', 'valor', 500);
+
+-- Cupom e destaque de preço para a vitrine
+update public.products set original_price_cents = 4800 where name = 'Combo clássico';

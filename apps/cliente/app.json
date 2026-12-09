@@ -25,7 +25,14 @@
     "scheme": "appdeliverycliente",
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Usamos sua localização para mostrar as lojas da sua cidade."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

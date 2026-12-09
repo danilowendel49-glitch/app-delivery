@@ -4,4 +4,5 @@ export * from "./locale";
 export * from "./roles";
 export * from "./phone";
 export * from "./menu";
+export * from "./hours";
 export type { Database, Json } from "./database.types";
