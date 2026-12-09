@@ -852,8 +852,16 @@ isOneToOne: false
               "id": string,"name": string,"state": string
             }[]
                            },
+"list_cities":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"name": string,"state": string
+            }[]
+                           },
 "product_available":
 { Args: { "p": Omit<Database["public"]['Tables']["products"]['Row'], Database["public"]['Tables']["products"]['ComputedFields']> }; Returns: boolean
+                           },
+"set_my_city":
+{ Args: { "city": string }; Returns: undefined
                            }
           }
           Enums: {
