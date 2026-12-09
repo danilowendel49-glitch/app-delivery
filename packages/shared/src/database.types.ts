@@ -309,14 +309,14 @@ isOneToOne: false
                   ]
                 },"menu_categories": {
                   Row: {
-                    "available_from": string | null,"available_to": string | null,"id": string,"name": string,"position": number,"store_id": string
+                    "active": boolean,"available_from": string | null,"available_to": string | null,"id": string,"name": string,"position": number,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name": string,"position"?: number,"store_id": string
+                    "active"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name": string,"position"?: number,"store_id": string
                   }
                   Update: {
-                    "available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name"?: string,"position"?: number,"store_id"?: string
+                    "active"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name"?: string,"position"?: number,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -349,14 +349,14 @@ isOneToOne: false
                   ]
                 },"option_groups": {
                   Row: {
-                    "id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"product_id": string,"required": boolean
+                    "id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"pricing": Database["public"]['Enums']["option_pricing"],"product_id": string,"required": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name": string,"position"?: number,"product_id": string,"required"?: boolean
+                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name": string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"product_id": string,"required"?: boolean
                   }
                   Update: {
-                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name"?: string,"position"?: number,"product_id"?: string,"required"?: boolean
+                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name"?: string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"product_id"?: string,"required"?: boolean
                   }
                   Relationships: [
                     {
@@ -545,14 +545,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_today": boolean,"stock": number | null,"store_id": string
+                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"product_available": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_today"?: boolean,"stock"?: number | null,"store_id": string
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_today"?: boolean,"stock"?: number | null,"store_id"?: string
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -851,10 +851,13 @@ isOneToOne: false
 { Args: { "lat": number,"lng": number }; Returns: {
               "id": string,"name": string,"state": string
             }[]
+                           },
+"product_available":
+{ Args: { "p": Omit<Database["public"]['Tables']["products"]['Row'], Database["public"]['Tables']["products"]['ComputedFields']> }; Returns: boolean
                            }
           }
           Enums: {
-            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
+            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -970,7 +973,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
+            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
           }
         }
 } as const
