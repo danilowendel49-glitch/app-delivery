@@ -1,0 +1,129 @@
+import { BRAND_NAME, formatPhoneBR, normalizePhoneBR } from "@app/shared";
+import { Redirect } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useSession } from "../lib/session";
+import { supabase, supabaseConfigured } from "../lib/supabase";
+import { theme } from "../theme";
+
+/** Login por telefone: digita o número, recebe um código de 6 números e entra. Sem senha. */
+export default function Entrar() {
+  const { session } = useSession();
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phone, setPhone] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (session) return <Redirect href="/" />;
+
+  async function sendCode() {
+    setError(null);
+    const normalized = normalizePhoneBR(phoneInput);
+    if (!normalized) return setError("Confira o número com DDD. Ex.: (62) 99999-1234");
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithOtp({ phone: normalized });
+    setBusy(false);
+    if (err) return setError("Não conseguimos enviar o código agora. Tente de novo em instantes.");
+    setPhone(normalized);
+    setStep("code");
+  }
+
+  async function confirmCode() {
+    if (!phone) return;
+    setError(null);
+    setBusy(true);
+    const { error: err } = await supabase.auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
+    setBusy(false);
+    if (err) setError("Código errado ou vencido. Confira e tente de novo.");
+  }
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <StatusBar style={theme.statusBar} />
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.body}>
+        <Text style={styles.brand}>{theme.title}</Text>
+        {!supabaseConfigured && (
+          <Text style={styles.error}>Falta configurar o servidor no arquivo .env (veja o README).</Text>
+        )}
+        {step === "phone" ? (
+          <View style={styles.card}>
+            <Text style={styles.h1}>Entre com seu celular</Text>
+            <Text style={styles.muted}>Vamos mandar um código de 6 números. Não precisa de senha.</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="(62) 99999-1234"
+              placeholderTextColor={theme.muted}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              value={phoneInput}
+              onChangeText={setPhoneInput}
+              onSubmitEditing={sendCode}
+            />
+            <Button label="Receber código" onPress={sendCode} busy={busy} />
+          </View>
+        ) : (
+          <View style={styles.card}>
+            <Text style={styles.h1}>Digite o código</Text>
+            <Text style={styles.muted}>Enviamos para {phone ? formatPhoneBR(phone) : ""}.</Text>
+            <TextInput
+              style={[styles.input, styles.code]}
+              placeholder="000000"
+              placeholderTextColor={theme.muted}
+              keyboardType="number-pad"
+              autoComplete="sms-otp"
+              textContentType="oneTimeCode"
+              maxLength={6}
+              value={code}
+              onChangeText={setCode}
+              onSubmitEditing={confirmCode}
+            />
+            <Button label="Entrar" onPress={confirmCode} busy={busy} disabled={code.trim().length < 6} />
+            <Pressable onPress={() => { setStep("phone"); setCode(""); setError(null); }}>
+              <Text style={styles.link}>Trocar número</Text>
+            </Pressable>
+          </View>
+        )}
+        {error && <Text style={styles.error}>{error}</Text>}
+        <Text style={styles.footer}>Ao entrar você aceita os termos de uso e a política de privacidade do {BRAND_NAME}.</Text>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function Button({ label, onPress, busy, disabled }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={busy || disabled}
+      style={[styles.button, (busy || disabled) && styles.buttonOff]}
+    >
+      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  body: { flex: 1, padding: 24, gap: 16, justifyContent: "center" },
+  brand: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 28, color: theme.accent },
+  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 20, gap: 12 },
+  h1: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 20, color: theme.text },
+  muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.muted },
+  input: {
+    fontFamily: "PlusJakartaSans_400Regular", fontSize: 18, color: theme.text, borderWidth: 1,
+    borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+  },
+  code: { letterSpacing: 8, textAlign: "center", fontFamily: "PlusJakartaSans_700Bold" },
+  button: { backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+  buttonOff: { opacity: 0.5 },
+  buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, color: "#fff" },
+  link: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accent, textAlign: "center" },
+  error: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: "#D92D20" },
+  footer: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: theme.muted, textAlign: "center" },
+});

@@ -1,0 +1,976 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "addresses": {
+                  Row: {
+                    "city_id": string,"complement": string | null,"created_at": string,"id": string,"label": string | null,"location": unknown,"neighborhood_id": string | null,"number": string | null,"profile_id": string,"reference": string | null,"street": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"profile_id": string,"reference"?: string | null,"street": string
+                  }
+                  Update: {
+                    "city_id"?: string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"profile_id"?: string,"reference"?: string | null,"street"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "addresses_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "addresses_neighborhood_id_fkey"
+      columns: ["neighborhood_id"]
+isOneToOne: false
+      referencedRelation: "neighborhoods"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "addresses_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"after": Json | null,"at": string,"before": Json | null,"city_id": string | null,"id": number,"record_id": string | null,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"after"?: Json | null,"at"?: string,"before"?: Json | null,"city_id"?: string | null,"id"?: never,"record_id"?: string | null,"table_name": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"after"?: Json | null,"at"?: string,"before"?: Json | null,"city_id"?: string | null,"id"?: never,"record_id"?: string | null,"table_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "audit_log_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"banners": {
+                  Row: {
+                    "active": boolean,"city_id": string,"ends_at": string | null,"id": string,"image_url": string,"link": string | null,"position": number,"starts_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"city_id": string,"ends_at"?: string | null,"id"?: string,"image_url": string,"link"?: string | null,"position"?: number,"starts_at"?: string | null
+                  }
+                  Update: {
+                    "active"?: boolean,"city_id"?: string,"ends_at"?: string | null,"id"?: string,"image_url"?: string,"link"?: string | null,"position"?: number,"starts_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "banners_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"campaigns": {
+                  Row: {
+                    "active": boolean,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"coupon_id": string | null,"id": string,"message": string,"schedule": NonNullable<Json>,"trigger": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"coupon_id"?: string | null,"id"?: string,"message": string,"schedule"?: NonNullable<Json>,"trigger": string
+                  }
+                  Update: {
+                    "active"?: boolean,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"coupon_id"?: string | null,"id"?: string,"message"?: string,"schedule"?: NonNullable<Json>,"trigger"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "campaigns_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "campaigns_coupon_id_fkey"
+      columns: ["coupon_id"]
+isOneToOne: false
+      referencedRelation: "coupons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"carts": {
+                  Row: {
+                    "city_id": string,"id": string,"items": NonNullable<Json>,"profile_id": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"id"?: string,"items"?: NonNullable<Json>,"profile_id": string,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "city_id"?: string,"id"?: string,"items"?: NonNullable<Json>,"profile_id"?: string,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "carts_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "carts_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "carts_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cities": {
+                  Row: {
+                    "area": unknown,"created_at": string,"franchise_id": string | null,"id": string,"name": string,"rules": NonNullable<Json>,"state": string,"status": Database["public"]['Enums']["city_status"],"time_zone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area"?: unknown,"created_at"?: string,"franchise_id"?: string | null,"id"?: string,"name": string,"rules"?: NonNullable<Json>,"state": string,"status"?: Database["public"]['Enums']["city_status"],"time_zone"?: string
+                  }
+                  Update: {
+                    "area"?: unknown,"created_at"?: string,"franchise_id"?: string | null,"id"?: string,"name"?: string,"rules"?: NonNullable<Json>,"state"?: string,"status"?: Database["public"]['Enums']["city_status"],"time_zone"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cities_franchise_id_fkey"
+      columns: ["franchise_id"]
+isOneToOne: false
+      referencedRelation: "franchises"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"coupons": {
+                  Row: {
+                    "active": boolean,"city_id": string,"code": string,"id": string,"rules": NonNullable<Json>,"store_id": string | null,"type": Database["public"]['Enums']["coupon_type"],"usage_limit": number | null,"valid_from": string | null,"valid_to": string | null,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"city_id": string,"code": string,"id"?: string,"rules"?: NonNullable<Json>,"store_id"?: string | null,"type": Database["public"]['Enums']["coupon_type"],"usage_limit"?: number | null,"valid_from"?: string | null,"valid_to"?: string | null,"value": number
+                  }
+                  Update: {
+                    "active"?: boolean,"city_id"?: string,"code"?: string,"id"?: string,"rules"?: NonNullable<Json>,"store_id"?: string | null,"type"?: Database["public"]['Enums']["coupon_type"],"usage_limit"?: number | null,"valid_from"?: string | null,"valid_to"?: string | null,"value"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "coupons_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "coupons_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"delivery_fee_rules": {
+                  Row: {
+                    "city_id": string,"id": string,"rain_extra_cents": number,"rain_extra_on": boolean,"ranges": NonNullable<Json>,"type": Database["public"]['Enums']["fee_rule_type"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"id"?: string,"rain_extra_cents"?: number,"rain_extra_on"?: boolean,"ranges"?: NonNullable<Json>,"type"?: Database["public"]['Enums']["fee_rule_type"],"updated_at"?: string
+                  }
+                  Update: {
+                    "city_id"?: string,"id"?: string,"rain_extra_cents"?: number,"rain_extra_on"?: boolean,"ranges"?: NonNullable<Json>,"type"?: Database["public"]['Enums']["fee_rule_type"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "delivery_fee_rules_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"dispatch_offers": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"id": string,"order_id": string | null,"partner_id": string,"responded_at": string | null,"response": string | null,"ride_id": string | null,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"id"?: string,"order_id"?: string | null,"partner_id": string,"responded_at"?: string | null,"response"?: string | null,"ride_id"?: string | null,"sent_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"id"?: string,"order_id"?: string | null,"partner_id"?: string,"responded_at"?: string | null,"response"?: string | null,"ride_id"?: string | null,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "dispatch_offers_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dispatch_offers_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dispatch_offers_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dispatch_offers_ride_fk"
+      columns: ["ride_id"]
+isOneToOne: false
+      referencedRelation: "rides"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"franchise_invoices": {
+                  Row: {
+                    "amount_cents": number,"franchise_id": string,"id": string,"month": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"franchise_id": string,"id"?: string,"month": string,"status"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"franchise_id"?: string,"id"?: string,"month"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "franchise_invoices_franchise_id_fkey"
+      columns: ["franchise_id"]
+isOneToOne: false
+      referencedRelation: "franchises"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"franchise_leads": {
+                  Row: {
+                    "city_name": string,"contact": string | null,"created_at": string,"id": string,"name": string,"next_steps": string | null,"stage": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_name": string,"contact"?: string | null,"created_at"?: string,"id"?: string,"name": string,"next_steps"?: string | null,"stage"?: string
+                  }
+                  Update: {
+                    "city_name"?: string,"contact"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"next_steps"?: string | null,"stage"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"franchises": {
+                  Row: {
+                    "billing_plan": NonNullable<Json>,"contact": NonNullable<Json>,"created_at": string,"document": string | null,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_plan"?: NonNullable<Json>,"contact"?: NonNullable<Json>,"created_at"?: string,"document"?: string | null,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "billing_plan"?: NonNullable<Json>,"contact"?: NonNullable<Json>,"created_at"?: string,"document"?: string | null,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"holidays": {
+                  Row: {
+                    "city_id": string,"day": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"day": string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "city_id"?: string,"day"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "holidays_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"menu_categories": {
+                  Row: {
+                    "available_from": string | null,"available_to": string | null,"id": string,"name": string,"position": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name": string,"position"?: number,"store_id": string
+                  }
+                  Update: {
+                    "available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name"?: string,"position"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_categories_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"neighborhoods": {
+                  Row: {
+                    "area": unknown,"city_id": string,"delivery_fee_cents": number,"free_delivery_eligible": boolean,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area"?: unknown,"city_id": string,"delivery_fee_cents"?: number,"free_delivery_eligible"?: boolean,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "area"?: unknown,"city_id"?: string,"delivery_fee_cents"?: number,"free_delivery_eligible"?: boolean,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "neighborhoods_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"option_groups": {
+                  Row: {
+                    "id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"product_id": string,"required": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name": string,"position"?: number,"product_id": string,"required"?: boolean
+                  }
+                  Update: {
+                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name"?: string,"position"?: number,"product_id"?: string,"required"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "option_groups_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"options": {
+                  Row: {
+                    "active": boolean,"group_id": string,"id": string,"name": string,"position": number,"price_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"group_id": string,"id"?: string,"name": string,"position"?: number,"price_cents"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"group_id"?: string,"id"?: string,"name"?: string,"position"?: number,"price_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "options_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "option_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_events": {
+                  Row: {
+                    "at": string,"by_profile": string | null,"id": number,"note": string | null,"order_id": string,"status": Database["public"]['Enums']["order_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"by_profile"?: string | null,"id"?: never,"note"?: string | null,"order_id": string,"status": Database["public"]['Enums']["order_status"]
+                  }
+                  Update: {
+                    "at"?: string,"by_profile"?: string | null,"id"?: never,"note"?: string | null,"order_id"?: string,"status"?: Database["public"]['Enums']["order_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_events_by_profile_fkey"
+      columns: ["by_profile"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_items": {
+                  Row: {
+                    "id": string,"options_snapshot": NonNullable<Json>,"order_id": string,"product_id": string | null,"product_snapshot": NonNullable<Json>,"quantity": number,"total_cents": number,"unit_price_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"options_snapshot"?: NonNullable<Json>,"order_id": string,"product_id"?: string | null,"product_snapshot": NonNullable<Json>,"quantity": number,"total_cents": number,"unit_price_cents": number
+                  }
+                  Update: {
+                    "id"?: string,"options_snapshot"?: NonNullable<Json>,"order_id"?: string,"product_id"?: string | null,"product_snapshot"?: NonNullable<Json>,"quantity"?: number,"total_cents"?: number,"unit_price_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "address_snapshot": Json | null,"change_for_cents": number | null,"city_id": string,"created_at": string,"customer_id": string,"delivery_code": string,"delivery_fee_cents": number,"discount_cents": number,"id": string,"notes": string | null,"number": number,"partner_id": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for": string | null,"service_fee_cents": number,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type": Database["public"]['Enums']["order_type"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_snapshot"?: Json | null,"change_for_cents"?: number | null,"city_id": string,"created_at"?: string,"customer_id": string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"id"?: string,"notes"?: string | null,"number"?: number,"partner_id"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                  }
+                  Update: {
+                    "address_snapshot"?: Json | null,"change_for_cents"?: number | null,"city_id"?: string,"created_at"?: string,"customer_id"?: string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"id"?: string,"notes"?: string | null,"number"?: number,"partner_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal_cents"?: number,"total_cents"?: number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"partners": {
+                  Row: {
+                    "accept_rate": number | null,"city_id": string,"contract_accepted_at": string | null,"documents": NonNullable<Json>,"id": string,"online": boolean,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"status": Database["public"]['Enums']["partner_status"],"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_model": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accept_rate"?: number | null,"city_id": string,"contract_accepted_at"?: string | null,"documents"?: NonNullable<Json>,"id": string,"online"?: boolean,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"status"?: Database["public"]['Enums']["partner_status"],"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_model"?: string | null
+                  }
+                  Update: {
+                    "accept_rate"?: number | null,"city_id"?: string,"contract_accepted_at"?: string | null,"documents"?: NonNullable<Json>,"id"?: string,"online"?: boolean,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"status"?: Database["public"]['Enums']["partner_status"],"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_model"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partners_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partners_id_fkey"
+      columns: ["id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"gateway": string,"gateway_id": string | null,"id": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"split": NonNullable<Json>,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"gateway"?: string,"gateway_id"?: string | null,"id"?: string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"split"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"gateway"?: string,"gateway_id"?: string | null,"id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"split"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payouts": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"id": string,"owner_id": string,"owner_type": Database["public"]['Enums']["wallet_owner_type"],"receipt_url": string | null,"status": string,"week": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"id"?: string,"owner_id": string,"owner_type": Database["public"]['Enums']["wallet_owner_type"],"receipt_url"?: string | null,"status"?: string,"week": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"id"?: string,"owner_id"?: string,"owner_type"?: Database["public"]['Enums']["wallet_owner_type"],"receipt_url"?: string | null,"status"?: string,"week"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payouts_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_today": boolean,"stock": number | null,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_today"?: boolean,"stock"?: number | null,"store_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_today"?: boolean,"stock"?: number | null,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "products_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "menu_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "products_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"full_name": string | null,"id": string,"marketing_consent": boolean,"phone": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"marketing_consent"?: boolean,"phone"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"marketing_consent"?: boolean,"phone"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"refunds": {
+                  Row: {
+                    "amount_cents": number,"approved_by": string | null,"created_at": string,"id": string,"payment_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"approved_by"?: string | null,"created_at"?: string,"id"?: string,"payment_id": string,"reason": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"approved_by"?: string | null,"created_at"?: string,"id"?: string,"payment_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "refunds_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "refunds_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reviews": {
+                  Row: {
+                    "city_id": string,"comment": string | null,"created_at": string,"customer_id": string,"hidden": boolean,"id": string,"order_id": string,"partner_rating": number | null,"store_id": string,"store_rating": number | null,"store_reply": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"comment"?: string | null,"created_at"?: string,"customer_id": string,"hidden"?: boolean,"id"?: string,"order_id": string,"partner_rating"?: number | null,"store_id": string,"store_rating"?: number | null,"store_reply"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string,"comment"?: string | null,"created_at"?: string,"customer_id"?: string,"hidden"?: boolean,"id"?: string,"order_id"?: string,"partner_rating"?: number | null,"store_id"?: string,"store_rating"?: number | null,"store_reply"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rides": {
+                  Row: {
+                    "category": string,"city_id": string,"code": string,"created_at": string,"destination": NonNullable<Json>,"events": NonNullable<Json>,"id": string,"origin": NonNullable<Json>,"partner_id": string | null,"passenger_id": string,"price_cents": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"city_id": string,"code"?: string,"created_at"?: string,"destination": NonNullable<Json>,"events"?: NonNullable<Json>,"id"?: string,"origin": NonNullable<Json>,"partner_id"?: string | null,"passenger_id": string,"price_cents": number,"status"?: string
+                  }
+                  Update: {
+                    "category"?: string,"city_id"?: string,"code"?: string,"created_at"?: string,"destination"?: NonNullable<Json>,"events"?: NonNullable<Json>,"id"?: string,"origin"?: NonNullable<Json>,"partner_id"?: string | null,"passenger_id"?: string,"price_cents"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rides_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rides_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rides_passenger_id_fkey"
+      columns: ["passenger_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"segments": {
+                  Row: {
+                    "city_id": string,"icon": string | null,"id": string,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"icon"?: string | null,"id"?: string,"name": string,"position"?: number
+                  }
+                  Update: {
+                    "city_id"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "segments_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_hours": {
+                  Row: {
+                    "closes_at": string,"id": string,"opens_at": string,"store_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at": string,"id"?: string,"opens_at": string,"store_id": string,"weekday": number
+                  }
+                  Update: {
+                    "closes_at"?: string,"id"?: string,"opens_at"?: string,"store_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_hours_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stores": {
+                  Row: {
+                    "address": string | null,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"prep_minutes": number,"rating": number | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"city_id": string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name": string,"prep_minutes"?: number,"rating"?: number | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
+                  }
+                  Update: {
+                    "address"?: string | null,"city_id"?: string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name"?: string,"prep_minutes"?: number,"rating"?: number | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stores_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stores_segment_id_fkey"
+      columns: ["segment_id"]
+isOneToOne: false
+      referencedRelation: "segments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"support_tickets": {
+                  Row: {
+                    "author_id": string,"city_id": string,"created_at": string,"id": string,"order_id": string | null,"photos": (string)[],"status": string,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"city_id": string,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"status"?: string,"subject": string
+                  }
+                  Update: {
+                    "author_id"?: string,"city_id"?: string,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"status"?: string,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_tickets_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_roles": {
+                  Row: {
+                    "city_id": string | null,"created_at": string,"id": string,"permissions": (string)[],"profile_id": string,"role": Database["public"]['Enums']["app_role"],"store_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id"?: string | null,"created_at"?: string,"id"?: string,"permissions"?: (string)[],"profile_id": string,"role": Database["public"]['Enums']["app_role"],"store_id"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string | null,"created_at"?: string,"id"?: string,"permissions"?: (string)[],"profile_id"?: string,"role"?: Database["public"]['Enums']["app_role"],"store_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_roles_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_roles_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_roles_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wallet_entries": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"id": string,"kind": string,"order_id": string | null,"owner_id": string,"owner_type": Database["public"]['Enums']["wallet_owner_type"],"week": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"id"?: string,"kind": string,"order_id"?: string | null,"owner_id": string,"owner_type": Database["public"]['Enums']["wallet_owner_type"],"week": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"order_id"?: string | null,"owner_id"?: string,"owner_type"?: Database["public"]['Enums']["wallet_owner_type"],"week"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wallet_entries_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "detect_city":
+{ Args: { "lat": number,"lng": number }; Returns: {
+              "id": string,"name": string,"state": string
+            }[]
+                           }
+          }
+          Enums: {
+            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
+          }
+        }
+} as const

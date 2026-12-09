@@ -303,25 +303,37 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": false,
+      "enabled": true,
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users
-      "template": "Your code is {{ .Code }}",
+      "template": "Seu código é {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
       "max_frequency": "5s",
 
       // Use pre-defined map of phone number to OTP for testing.
       // Keys are the phone number with country code and without the + prefix.
-      // "test_otp": {
-      //   "14152127777": "123456"
-      // },
+      // Telefones de teste (dados fictícios do seed). Em produção o código vai por SMS de verdade.
+      "test_otp": {
+        "5562900000001": "123456",
+        "5562900000002": "123456",
+        "5562900000003": "123456",
+        "5562900000004": "123456",
+        "5562900000005": "123456",
+        "5562900000006": "123456",
+        "5562900000007": "123456",
+        "5562900000008": "123456",
+        "5562900000009": "123456",
+        "5562900000010": "123456"
+      },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+      // Em produção, troque pelos dados reais da Twilio (ou provedor nacional). Localmente o envio não acontece:
+      // os códigos de test_otp acima são usados.
       "twilio": {
-        "enabled": false,
-        "account_sid": "",
-        "message_service_sid": "",
+        "enabled": true,
+        "account_sid": "env(SUPABASE_AUTH_SMS_TWILIO_ACCOUNT_SID)",
+        "message_service_sid": "env(SUPABASE_AUTH_SMS_TWILIO_MESSAGE_SERVICE_SID)",
         // DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
         "auth_token": "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
       }

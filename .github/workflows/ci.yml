@@ -1,0 +1,30 @@
+# Confere cada mudança: tipos, lint, testes e os testes de permissão do banco.
+name: Verificação
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tipos, lint e testes
+        run: pnpm check
+      - name: Liga o banco local
+        run: pnpm db:start
+      - name: Testes de permissão do banco
+        run: pnpm db:test
