@@ -39,6 +39,7 @@ const TRIGGERS: Record<Trigger, { label: string; hint: string }> = {
   manual: { label: "Envio manual", hint: "Sai só quando você clicar em \"Enviar agora\"." },
 };
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const COUPON_TYPE: Record<Coupon["type"], string> = { valor: "Valor fixo", percentual: "Porcentagem", frete_gratis: "Entrega grátis" };
 
 const toCents = (s: string) => {
@@ -100,16 +101,16 @@ export function MarketingPage() {
 
       <div className="kpis">
         <div className="card kpi"><p>Cupons ativos</p><strong>{activeCoupons}</strong>
-          <p>{data.coupons.reduce((a, c) => a + c.uses, 0)} usos · {brl(data.coupons.reduce((a, c) => a + c.discount_cents, 0))} de desconto</p></div>
-        <div className="card kpi"><p>Mensagens automáticas</p><strong>{autoOn} ligadas</strong>
-          <p>{data.campaigns.reduce((a, c) => a + c.sent_30d, 0)} enviadas em 30 dias</p></div>
-        <div className="card kpi"><p>Cashback dado (30 dias)</p><strong>{brl(data.cashback.given_30d)}</strong>
+          <p>{plural(data.coupons.reduce((a, c) => a + c.uses, 0), "uso", "usos")} · {brl(data.coupons.reduce((a, c) => a + c.discount_cents, 0))} de desconto</p></div>
+        <div className="card kpi"><p>Mensagens automáticas</p><strong>{autoOn} {autoOn === 1 ? "ligada" : "ligadas"}</strong>
+          <p>{plural(data.campaigns.reduce((a, c) => a + c.sent_30d, 0), "enviada", "enviadas")} em 30 dias</p></div>
+        <div className="card kpi"><p>Cashback e bônus dados (30 dias)</p><strong>{brl(data.cashback.given_30d)}</strong>
           <p>{brl(data.cashback.used_30d)} já usado nos pedidos</p></div>
         <div className="card kpi"><p>Indicações (30 dias)</p><strong>{data.referral.signups_30d}</strong>
-          <p>{data.referral.converted_30d} já fizeram o 1º pedido</p></div>
+          <p>{data.referral.converted_30d} já {data.referral.converted_30d === 1 ? "fez" : "fizeram"} o 1º pedido</p></div>
       </div>
 
-      <div className="seg" style={{ alignSelf: "flex-start" }}>
+      <div className="seg" style={{ justifySelf: "start" }}>
         {(["cupons", "banners", "campanhas", "cashback"] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
             {t === "cupons" ? `Cupons (${data.coupons.length})` : t === "banners" ? `Banners (${data.banners.length})`

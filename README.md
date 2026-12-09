@@ -99,6 +99,24 @@ Entre em `/cidade` com o franqueado de Orizona, (62) 90000-0002. O operador, (62
 - **Lojas e entregadores:** aprovar ou recusar (com motivo) lojas e entregadores novos, vendo as fotos dos documentos. Também mostra a lista de lojas com as vendas de 7 dias e o ranking de entregadores, com a opção de suspender.
 - **Cadastro do entregador (app do parceiro):** quem ainda não é parceiro toca em "Quero ser entregador" e preenche: cidade, nome, CPF, chave Pix, veículo, placa, foto do documento, selfie e foto do veículo, e aceita o contrato. As fotos ficam guardadas de forma privada: só a pessoa e a central da cidade veem. Se a cidade recusar, o motivo aparece no app com o botão "Corrigir e reenviar".
 
+## Marketing: cupons, banners, cashback, indicação e mensagens
+
+No painel da cidade, em **Cupons e avisos** (só o franqueado altera; o operador acompanha):
+
+- **Cupons:** valor fixo, porcentagem (com teto) ou entrega grátis. Dá para pôr pedido mínimo, só no primeiro pedido, limite por cliente e no total, validade e loja específica. Os cupons marcados aparecem em "Meus cupons" no app.
+- **Banners:** chamada, frase, botão, foto opcional e período. Ao tocar, o banner abre uma loja ou a lista de lojas.
+- **Mensagens automáticas** (push e WhatsApp):
+  - carrinho abandonado (20 min);
+  - cliente sumido (15 dias);
+  - aniversário;
+  - chuva (quando a cidade liga o adicional);
+  - dia fraco (dias e hora escolhidos);
+  - envio manual.
+  O banco confere a cada 5 minutos e nunca manda a mesma coisa duas vezes. Só recebe quem aceitou receber promoções no app (LGPD). A função `enviar-mensagens` faz o envio: com as chaves no `.env` das funções vai de verdade; sem elas fica "simulado". WhatsApp de marketing precisa de um modelo aprovado na Meta, com uma variável no corpo.
+- **Cashback por loja:** a porcentagem volta para a carteira do cliente quando o pedido é entregue. No pagamento, "Usar meu saldo" desconta do total. O saldo só cobre a parte da cidade (comissão e entrega), então a loja recebe sempre o valor cheio.
+- **Indique e ganhe:** cada cliente tem um código na Carteira. O amigo que usa o código antes do primeiro pedido ganha R$ 10,00 na hora. Quem indicou ganha R$ 10,00 quando o pedido do amigo é entregue. Os dois valores são ajustáveis.
+- **Medição na web:** com `EXPO_PUBLIC_GA_ID` e/ou `EXPO_PUBLIC_META_PIXEL_ID`, o app do cliente na web liga o Google Analytics e o Pixel da Meta e registra cada pedido feito.
+
 ## Pagamento (Asaas)
 
 Como o dinheiro anda:
