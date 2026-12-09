@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { theme } from "../theme";
 
 type Variant = "h1" | "h2" | "title" | "body" | "muted" | "small" | "price" | "accent";
@@ -47,7 +47,24 @@ export function Placeholder({ label, style }: { label: string; style?: StyleProp
   return <View style={[s.placeholder, style]}><T v="small">{label}</T></View>;
 }
 
+export function Field({ label, value, onChange, placeholder, style, keyboard, maxLength }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+  style?: StyleProp<ViewStyle>; keyboard?: "numeric" | "default"; maxLength?: number;
+}) {
+  return (
+    <View style={[{ gap: 4 }, style]}>
+      <T v="muted">{label}</T>
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#A0A0A8"
+        keyboardType={keyboard ?? "default"} maxLength={maxLength} style={s.input} accessibilityLabel={label} />
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  input: {
+    borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, minHeight: 46, width: "100%",
+    fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, color: theme.text,
+  },
   button: { backgroundColor: theme.accent, borderRadius: 14, minHeight: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: "#fff" },

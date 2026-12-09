@@ -1,0 +1,24 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+export type Address = {
+  id: string;
+  street: string;
+  number: string | null;
+  complement: string | null;
+  reference: string | null;
+  label: string | null;
+  neighborhood_id: string | null;
+  neighborhoods: { name: string } | null;
+};
+
+export const ADDRESS_SELECT = "id, street, number, complement, reference, label, neighborhood_id, neighborhoods(name)";
+
+/** "Rua 1, 10 · Centro" */
+export function addressLine(a: Pick<Address, "street" | "number" | "neighborhoods">): string {
+  return `${a.street}${a.number ? `, ${a.number}` : ""}${a.neighborhoods?.name ? ` · ${a.neighborhoods.name}` : ""}`;
+}
+
+// Endereço escolhido por último, guardado por cidade
+const key = (cityId: string) => `endereco:${cityId}`;
+export const getChosenAddress = (cityId: string) => AsyncStorage.getItem(key(cityId));
+export const setChosenAddress = (cityId: string, id: string) => AsyncStorage.setItem(key(cityId), id);

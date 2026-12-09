@@ -1,0 +1,282 @@
+import { PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, maskCPF, parseBRL, type PaymentMethod } from "@app/shared";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Field, Icon, T } from "../components/ui";
+import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../lib/address";
+import { useCart } from "../lib/cart";
+import { useCity } from "../lib/city";
+import { fetchQuote, newClientKey, placeOrder, type Quote } from "../lib/orders";
+import { useSession } from "../lib/session";
+import { supabase } from "../lib/supabase";
+import { theme } from "../theme";
+
+type Pay = "pix_online" | "cartao_online" | "na_entrega";
+const PAY_OPTIONS: { id: Pay; name: string; info: string }[] = [
+  { id: "pix_online", name: "Pix pelo app", info: "Aprovação na hora, sem sair do app" },
+  { id: "cartao_online", name: "Cartão pelo app", info: "Crédito, na página segura do Asaas" },
+  { id: "na_entrega", name: "Pagar na entrega", info: "Dinheiro ou maquininha com o entregador" },
+];
+
+/** Pagamento (protótipo 1-app-cliente/Checkout): endereço, forma de pagamento, cupom e resumo calculado no servidor. */
+export default function Checkout() {
+  const { cart, clear } = useCart();
+  const { city } = useCity();
+  const { session } = useSession();
+  const [type, setType] = useState<"entrega" | "retirada">("entrega");
+  const [address, setAddress] = useState<Address | null>(null);
+  const [pay, setPay] = useState<Pay>("pix_online");
+  const [onDelivery, setOnDelivery] = useState<"dinheiro_entrega" | "cartao_entrega">("dinheiro_entrega");
+  const [changeFor, setChangeFor] = useState("");
+  const [couponText, setCouponText] = useState("");
+  const [coupon, setCoupon] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
+  const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null } | null>(null);
+  const [name, setName] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [clientKey] = useState(newClientKey);
+
+  // Volta da tela de endereços: recarrega o escolhido
+  useFocusEffect(
+    useCallback(() => {
+      if (!city) return;
+      let active = true;
+      getChosenAddress(city.id).then(async (id) => {
+        let q = supabase.from("addresses").select(ADDRESS_SELECT).eq("city_id", city.id);
+        q = id ? q.eq("id", id) : q.order("created_at", { ascending: false });
+        const { data } = await q.limit(1);
+        if (active) setAddress((data?.[0] as Address | undefined) ?? null);
+      });
+      return () => {
+        active = false;
+      };
+    }, [city]),
+  );
+
+  useEffect(() => {
+    if (!session) return;
+    supabase.from("profiles").select("full_name, cpf").eq("id", session.user.id).single()
+      .then(({ data }) => setProfile(data ?? { full_name: null, cpf: null }));
+  }, [session]);
+
+  // Resumo sempre vem do servidor (preço, taxa e cupom de verdade)
+  const addressId = address?.id ?? null;
+  useEffect(() => {
+    if (!cart) return;
+    let active = true;
+    fetchQuote(cart, type, type === "entrega" ? addressId : null, coupon).then(
+      (q) => { if (active) { setQuote(q); setQuoteError(null); } },
+      (e: Error) => { if (active) setQuoteError(e.message); },
+    );
+    return () => {
+      active = false;
+    };
+  }, [cart, type, addressId, coupon]);
+
+  if (!cart) {
+    return (
+      <SafeAreaView style={s.screen}>
+        <Header />
+        <View style={{ padding: 20, gap: 12 }}>
+          <T v="h2">Sua sacola está vazia</T>
+          <Button label="Ver lojas" onPress={() => router.replace("/")} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const method: PaymentMethod = pay === "na_entrega" ? onDelivery : pay;
+  const online = pay !== "na_entrega";
+  const needName = online && !profile?.full_name;
+  const needCpf = online && !profile?.cpf;
+  const total = quote?.total_cents ?? 0;
+  const problems = [...(quote?.errors ?? []), ...(quoteError ? [quoteError] : [])];
+  const buttonLabel = `${pay === "pix_online" ? "Pagar com Pix" : pay === "cartao_online" ? "Pagar" : "Fazer pedido"} · ${formatBRL(total)}`;
+
+  const submit = async () => {
+    setError(null);
+    if (type === "entrega" && !address) { setError("Escolha o endereço de entrega"); return; }
+    if (needName && name.trim().length < 3) { setError("Informe seu nome completo"); return; }
+    if (needCpf && !isValidCPF(cpf)) { setError("CPF inválido"); return; }
+    let changeForCents: number | null = null;
+    if (method === "dinheiro_entrega" && changeFor.trim()) {
+      try { changeForCents = parseBRL(changeFor); } catch { changeForCents = -1; }
+      if (changeForCents < total) { setError("O troco precisa ser para um valor maior que o total"); return; }
+    }
+    setBusy(true);
+    try {
+      const r = await placeOrder({
+        cart, type, address: type === "entrega" ? address!.id : null, method, coupon, changeForCents, notes, clientKey,
+        fullName: needName ? name.trim() : undefined, cpf: needCpf ? cpf : undefined,
+      });
+      clear();
+      router.dismissAll();
+      router.push({ pathname: "/pedido/[id]", params: { id: r.order_id } });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={s.screen}>
+      <Header storeName={cart.storeName} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 200 }} keyboardShouldPersistTaps="handled">
+        <View style={s.segment}>
+          {(["entrega", "retirada"] as const).map((t) => (
+            <Pressable key={t} onPress={() => setType(t)} style={[s.segBtn, type === t && s.segOn]} accessibilityRole="radio"
+              accessibilityState={{ selected: type === t }}>
+              <T v="title" style={type === t ? { color: "#fff" } : undefined}>{t === "entrega" ? "Entrega" : "Retirar na loja"}</T>
+            </Pressable>
+          ))}
+        </View>
+
+        {type === "entrega" ? (
+          <View style={s.card}>
+            <T v="muted">Entregar em</T>
+            <Pressable style={s.row} onPress={() => router.push("/enderecos")} accessibilityRole="button">
+              <Icon name="location" color={theme.accent} />
+              <View style={{ flex: 1 }}>
+                {address ? (
+                  <>
+                    <T v="title">{addressLine(address)}</T>
+                    <T v="small">{[address.complement, address.reference].filter(Boolean).join(" · ") || city?.name}</T>
+                  </>
+                ) : <T v="title">Escolher endereço</T>}
+              </View>
+              <T v="accent">{address ? "Trocar" : "Adicionar"}</T>
+            </Pressable>
+            <T v="small">Só aparecem endereços de {city?.name}.</T>
+          </View>
+        ) : (
+          <View style={s.card}>
+            <T v="title">Você busca no balcão</T>
+            <T v="small">A loja avisa quando estiver pronto. Sem taxa de entrega.</T>
+          </View>
+        )}
+
+        <View style={s.card}>
+          <T v="muted">Pagamento</T>
+          {PAY_OPTIONS.map((o) => (
+            <Pressable key={o.id} onPress={() => setPay(o.id)} style={s.row} accessibilityRole="radio"
+              accessibilityState={{ selected: pay === o.id }} accessibilityLabel={o.name}>
+              <View style={[s.radio, pay === o.id && s.radioOn]} />
+              <View style={{ flex: 1 }}>
+                <T v="title">{o.name}</T>
+                <T v="small">{o.info}</T>
+              </View>
+            </Pressable>
+          ))}
+          {pay === "na_entrega" && (
+            <View style={{ gap: 8, paddingLeft: 32 }}>
+              <View style={s.segment}>
+                {(["dinheiro_entrega", "cartao_entrega"] as const).map((m) => (
+                  <Pressable key={m} onPress={() => setOnDelivery(m)} style={[s.segBtn, onDelivery === m && s.segOn]}>
+                    <T v="body" style={onDelivery === m ? { color: "#fff" } : undefined}>{m === "dinheiro_entrega" ? "Dinheiro" : "Maquininha"}</T>
+                  </Pressable>
+                ))}
+              </View>
+              {onDelivery === "dinheiro_entrega" && (
+                <Field label="Troco para quanto? (deixe vazio se não precisar)" value={changeFor} onChange={setChangeFor}
+                  placeholder="Ex.: 50,00" keyboard="numeric" />
+              )}
+            </View>
+          )}
+          {(needName || needCpf) && (
+            <View style={{ gap: 8 }}>
+              <T v="small">Para pagar online, o Asaas pede seu nome e CPF (só na primeira vez).</T>
+              {needName && <Field label="Nome completo" value={name} onChange={setName} />}
+              {needCpf && <Field label="CPF" value={cpf} onChange={(v) => setCpf(maskCPF(v))} keyboard="numeric" placeholder="000.000.000-00" />}
+            </View>
+          )}
+        </View>
+
+        <View style={s.card}>
+          {coupon && quote?.coupon?.code ? (
+            <View style={s.row}>
+              <Icon name="pricetag" color="#1E7A3C" />
+              <View style={{ flex: 1 }}>
+                <T v="title">Cupom {quote.coupon.code} aplicado</T>
+                <T v="small">Você economiza {formatBRL(quote.discount_cents)}</T>
+              </View>
+              <Pressable onPress={() => { setCoupon(null); setCouponText(""); }}><T v="accent">Trocar</T></Pressable>
+            </View>
+          ) : (
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+                <Field label="Cupom" value={couponText} onChange={(v) => setCouponText(v.toUpperCase())} placeholder="Ex.: BEMVINDO" style={{ flex: 1 }} />
+                <Button secondary label="Aplicar" onPress={() => setCoupon(couponText.trim() || null)} style={{ minHeight: 46 }} />
+              </View>
+              {coupon && quote?.coupon_error ? <T v="accent">{quote.coupon_error}</T> : null}
+            </View>
+          )}
+        </View>
+
+        <View style={s.card}>
+          <T v="muted">Observação para a loja</T>
+          <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor="#A0A0A8"
+            maxLength={280} multiline style={s.notes} accessibilityLabel="Observação para a loja" />
+        </View>
+
+        <View style={s.card}>
+          <Line label="Produtos" value={formatBRL(quote?.subtotal_cents ?? 0)} />
+          {type === "entrega" && (
+            <Line label={`Entrega${quote?.neighborhood ? ` (${quote.neighborhood})` : ""}`}
+              value={quote?.free_by_store ? "Grátis" : formatBRL(quote?.delivery_fee_cents ?? 0)} />
+          )}
+          {quote && quote.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(quote.discount_cents)}`} green />}
+          <View style={[s.lineRow, { paddingTop: 6 }]}><T v="h2">Total</T><T v="h2">{formatBRL(total)}</T></View>
+        </View>
+      </ScrollView>
+
+      <SafeAreaView edges={["bottom"]} style={s.footer}>
+        {problems.map((p) => <T key={p} v="accent">{p}</T>)}
+        {error ? <T v="accent">{error}</T> : null}
+        <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || problems.length > 0} />
+        <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
+      </SafeAreaView>
+    </SafeAreaView>
+  );
+}
+
+function Line({ label, value, green }: { label: string; value: string; green?: boolean }) {
+  return (
+    <View style={s.lineRow}>
+      <T v="muted">{label}</T>
+      <T v="body" style={green ? { color: "#1E7A3C" } : undefined}>{value}</T>
+    </View>
+  );
+}
+
+function Header({ storeName }: { storeName?: string }) {
+  return (
+    <View style={s.header}>
+      <Pressable onPress={() => router.back()} accessibilityLabel="Voltar"><Icon name="arrow-back" /></Pressable>
+      <View style={{ flex: 1 }}>
+        <T v="h2">Pagamento</T>
+        {storeName ? <T v="small">{storeName}</T> : null}
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
+  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: "#C4C4CC" },
+  radioOn: { borderWidth: 7, borderColor: theme.accent },
+  segment: { flexDirection: "row", backgroundColor: "#EDEDF0", borderRadius: 12, padding: 4, gap: 4 },
+  segBtn: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 9 },
+  segOn: { backgroundColor: theme.text },
+  notes: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopWidth: 1, borderTopColor: theme.border },
+});

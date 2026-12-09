@@ -1,0 +1,272 @@
+import {
+  ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, timelineSteps,
+  type OrderStatus, type PaymentMethod,
+} from "@app/shared";
+import * as Clipboard from "expo-clipboard";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Icon, Loading, T } from "../../components/ui";
+import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
+import { supabase } from "../../lib/supabase";
+import { theme } from "../../theme";
+
+type OrderRow = {
+  id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
+  subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
+  change_for_cents: number | null; delivery_code: string; notes: string | null; created_at: string;
+  address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
+  stores: { name: string; prep_minutes: number } | null;
+  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string }; options_snapshot: { name: string }[] }[];
+  order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
+};
+
+const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
+  change_for_cents, delivery_code, notes, created_at, address_snapshot, stores(name, prep_minutes),
+  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
+
+const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const STEP_LABEL: Partial<Record<OrderStatus, string>> = { aceito: "Aceito", em_preparo: "Preparo", pronto: "Pronto", coletado: "A caminho", entregue: "Entregue" };
+const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"];
+
+/** Acompanhar pedido (protótipo 1-app-cliente/Pedido), atualizado ao vivo. */
+export default function Pedido() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [order, setOrder] = useState<OrderRow | null>(null);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    let active = true;
+    supabase.from("orders").select(SELECT).eq("id", id).maybeSingle().then(({ data }) => {
+      if (active && data) setOrder(data as unknown as OrderRow);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, version]);
+
+  // Ao vivo: qualquer mudança no pedido recarrega. Com 4G fraco, confere também a cada 20 s.
+  const live = order ? isActive(order.status) : true;
+  useEffect(() => {
+    if (!live) return;
+    const channel = supabase.channel(`pedido-${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` }, reload)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_events", filter: `order_id=eq.${id}` }, reload)
+      .subscribe();
+    const timer = setInterval(reload, 20_000);
+    return () => {
+      clearInterval(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [id, live, reload]);
+
+  if (!order) return <Loading />;
+
+  const cancelled = CANCELLED.includes(order.status);
+  const events = [...order.order_events].sort((a, b) => a.id - b.id);
+  const at = (st: OrderStatus) => events.find((e) => e.status === st)?.at;
+  const steps = timelineSteps(order.type, isOnlinePayment(order.payment_method)).filter((st) => st !== "aguardando_pagamento" && st !== "enviado_loja");
+  const reached = new Set(events.map((e) => e.status));
+  const accepted = at("aceito");
+  const prep = order.stores?.prep_minutes ?? 30;
+  const etaBase = new Date(accepted ?? order.created_at).getTime();
+  const extra = order.type === "entrega" ? [10, 20] : [0, 5];
+  const eta = `${hm.format(etaBase + (prep + extra[0]) * 60_000)} – ${hm.format(etaBase + (prep + extra[1]) * 60_000)}`;
+  const lastNote = [...events].reverse().find((e) => e.note)?.note;
+
+  return (
+    <SafeAreaView style={s.screen}>
+      <View style={s.header}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/pedidos"))} accessibilityLabel="Voltar">
+          <Icon name="arrow-back" />
+        </Pressable>
+        <T v="title" style={{ flex: 1 }}>Pedido #{order.number} · {order.stores?.name}</T>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+        <View style={s.hero}>
+          {cancelled ? (
+            <>
+              <T v="h1">{ORDER_STATUS_LABEL[order.status]}</T>
+              {lastNote ? <T v="muted">{lastNote}</T> : null}
+              {isOnlinePayment(order.payment_method) ? <T v="small">Se você já tinha pago, o valor volta sozinho para você.</T> : null}
+            </>
+          ) : order.status === "entregue" ? (
+            <T v="h1">{order.type === "entrega" ? "Pedido entregue. Bom apetite!" : "Pedido retirado. Bom apetite!"}</T>
+          ) : order.status === "aguardando_pagamento" ? (
+            <T v="h1">Falta pagar</T>
+          ) : (
+            <>
+              <T v="muted">{order.type === "entrega" ? "Chega entre" : "Pronto para retirar entre"}</T>
+              <T v="h1" style={{ fontSize: 30 }}>{eta}</T>
+              <T v="accent">{ORDER_STATUS_LABEL[order.status]}{order.status === "enviado_loja" ? " · aguardando a loja confirmar" : ""}</T>
+            </>
+          )}
+          {!cancelled && order.status !== "aguardando_pagamento" && (
+            <View style={s.progress}>
+              {steps.map((st) => (
+                <View key={st} style={{ flex: 1, gap: 6 }}>
+                  <View style={[s.bar, reached.has(st) && { backgroundColor: theme.accent }]} />
+                  <T v="small" lines={1} style={[{ fontSize: 11 }, reached.has(st) && { color: theme.text }]}>{STEP_LABEL[st] ?? ORDER_STATUS_LABEL[st]}</T>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {order.status === "aguardando_pagamento" && <PaymentBox orderId={order.id} onChange={reload} />}
+
+        {order.type === "entrega" && !cancelled && order.status !== "entregue" && order.status !== "aguardando_pagamento" && (
+          <View style={[s.card, s.row]}>
+            <View style={{ flex: 1 }}>
+              <T v="title">Código de entrega</T>
+              <T v="small">Informe ao entregador ao receber</T>
+            </View>
+            <T v="h1" style={{ letterSpacing: 4 }}>{order.delivery_code}</T>
+          </View>
+        )}
+
+        <View style={s.card}>
+          <T v="title">Detalhes do pedido</T>
+          {order.order_items.map((i) => (
+            <View key={i.id} style={s.lineRow}>
+              <View style={{ flex: 1 }}>
+                <T v="body">{i.quantity}× {i.product_snapshot?.name}</T>
+                {i.options_snapshot?.length ? <T v="small">{i.options_snapshot.map((o) => o.name).join(" · ")}</T> : null}
+              </View>
+              <T v="body">{formatBRL(i.total_cents)}</T>
+            </View>
+          ))}
+          <View style={s.divider} />
+          <Line label="Produtos" value={formatBRL(order.subtotal_cents)} />
+          {order.type === "entrega" && <Line label="Entrega" value={order.delivery_fee_cents ? formatBRL(order.delivery_fee_cents) : "Grátis"} />}
+          {order.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(order.discount_cents)}`} />}
+          <View style={s.lineRow}><T v="title">Total</T><T v="title">{formatBRL(order.total_cents)}</T></View>
+          <T v="small">
+            {PAYMENT_METHOD_LABEL[order.payment_method]}
+            {order.change_for_cents ? ` · troco para ${formatBRL(order.change_for_cents)}` : ""}
+          </T>
+          {order.address_snapshot ? (
+            <T v="small">Entregar em {order.address_snapshot.street}{order.address_snapshot.number ? `, ${order.address_snapshot.number}` : ""} · {order.address_snapshot.neighborhood}</T>
+          ) : <T v="small">Retirada no balcão</T>}
+          {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
+        </View>
+
+        <View style={s.card}>
+          <T v="title">Linha do tempo</T>
+          {events.map((e) => (
+            <View key={e.id} style={s.lineRow}>
+              <T v="body">{ORDER_STATUS_LABEL[e.status]}</T>
+              <T v="small">{hm.format(new Date(e.at))}</T>
+            </View>
+          ))}
+        </View>
+
+        {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function PaymentBox({ orderId, onChange }: { orderId: string; onChange: () => void }) {
+  const [info, setInfo] = useState<PaymentInfo | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getPayment(orderId).then((p) => { if (active) setInfo(p); }, (e: Error) => { if (active) setError(e.message); });
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      active = false;
+      clearInterval(t);
+    };
+  }, [orderId]);
+
+  if (error) return <View style={s.card}><T v="accent">{error}</T></View>;
+  if (!info) return <View style={s.card}><T v="muted">Gerando o pagamento…</T></View>;
+
+  const left = info.expires_at ? Math.max(0, new Date(info.expires_at).getTime() - now) : 0;
+  const mm = String(Math.floor(left / 60_000)).padStart(2, "0");
+  const ss = String(Math.floor((left % 60_000) / 1000)).padStart(2, "0");
+
+  const copy = async () => {
+    if (!info.pix_payload) return;
+    await Clipboard.setStringAsync(info.pix_payload);
+    setCopied(true);
+  };
+  const simulate = async () => {
+    setBusy(true);
+    try { await getPayment(orderId, true); onChange(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+
+  return (
+    <View style={s.card}>
+      {info.method === "pix_online" ? (
+        <>
+          <T v="title">Pague com Pix: {formatBRL(info.amount_cents)}</T>
+          <T v="small">Abra o app do seu banco, escolha Pix e use o código abaixo. O pedido vai para a loja assim que o pagamento cair.</T>
+          {info.pix_image ? (
+            <Image source={{ uri: `data:image/png;base64,${info.pix_image}` }} style={s.qr} contentFit="contain" accessibilityLabel="QR Code do Pix" />
+          ) : null}
+          <View style={s.pixCode}><T v="small" lines={2}>{info.pix_payload}</T></View>
+          <Button label={copied ? "Código copiado ✓" : "Copiar código Pix"} onPress={copy} />
+          <T v="small" style={{ textAlign: "center" }}>{left > 0 ? `O código vale por mais ${mm}:${ss}` : "O prazo para pagar acabou"}</T>
+        </>
+      ) : (
+        <>
+          <T v="title">Pague com cartão: {formatBRL(info.amount_cents)}</T>
+          <T v="small">Você vai para a página segura do Asaas. Depois de pagar, volte aqui: o pedido segue sozinho.</T>
+          {info.invoice_url ? <Button label="Pagar com cartão" onPress={() => Linking.openURL(info.invoice_url!)} /> : null}
+        </>
+      )}
+      {info.simulated ? (
+        <Button secondary label="Simular pagamento (só no teste)" onPress={simulate} busy={busy} />
+      ) : null}
+    </View>
+  );
+}
+
+function CancelButton({ orderId, onDone }: { orderId: string; onDone: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!asking) return <Button secondary label="Cancelar pedido" onPress={() => setAsking(true)} />;
+  const confirm = async () => {
+    setBusy(true);
+    try { await cancelOrder(orderId); onDone(); } catch (e) { setError((e as Error).message); setBusy(false); }
+  };
+  return (
+    <View style={s.card}>
+      <T v="title">Cancelar este pedido?</T>
+      <T v="small">Se você já pagou, o valor volta sozinho.</T>
+      {error ? <T v="accent">{error}</T> : null}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Button secondary label="Voltar" onPress={() => setAsking(false)} style={{ flex: 1 }} />
+        <Button label="Sim, cancelar" onPress={confirm} busy={busy} style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return <View style={s.lineRow}><T v="muted">{label}</T><T v="body">{value}</T></View>;
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
+  hero: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 6 },
+  progress: { flexDirection: "row", gap: 6, marginTop: 10 },
+  bar: { height: 5, borderRadius: 3, backgroundColor: "#E3E3E8" },
+  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
+  divider: { height: 1, backgroundColor: theme.border, marginVertical: 4 },
+  qr: { width: 200, height: 200, alignSelf: "center" },
+  pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 10, backgroundColor: "#FAFAFB" },
+});

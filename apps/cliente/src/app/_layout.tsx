@@ -15,6 +15,8 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
             <Stack.Screen name="produto/[id]" options={{ presentation: "modal" }} />
             <Stack.Screen name="sacola" options={{ presentation: "modal" }} />
+            <Stack.Screen name="checkout" options={{ presentation: "modal" }} />
+            <Stack.Screen name="enderecos" options={{ presentation: "modal" }} />
           </Stack>
         </CartProvider>
       </CityProvider>
