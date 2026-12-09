@@ -17,7 +17,9 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --schema public > packages/shared/src/database.types.ts"
+    "db:types": "supabase gen types typescript --schema public > packages/shared/src/database.types.ts",
+    "db:demo": "supabase db reset --sql-paths './seed/*.sql' --sql-paths './demo/*.sql'",
+    "demo:build": "bash scripts/demo-build.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

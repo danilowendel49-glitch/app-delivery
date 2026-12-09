@@ -1,4 +1,4 @@
-import { BRAND_NAME, formatPhoneBR, normalizePhoneBR } from "@app/shared";
+import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, normalizePhoneBR, type DemoAccount } from "@app/shared";
 import { Redirect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
@@ -7,6 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { theme } from "../theme";
+
+const DEMO = process.env.EXPO_PUBLIC_DEMO === "1";
 
 /** Login por telefone: digita o número, recebe um código de 6 números e entra. Sem senha. */
 export default function Entrar() {
@@ -39,6 +41,14 @@ export default function Entrar() {
     const { error: err } = await supabase.auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
     setBusy(false);
     if (err) setError("Código errado ou vencido. Confira e tente de novo.");
+  }
+
+  async function demoLogin(account: DemoAccount) {
+    setError(null);
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithPassword({ email: account.email, password: DEMO_PASSWORD });
+    setBusy(false);
+    if (err) setError("Não deu para entrar na demonstração. Confira se o banco de demonstração foi carregado.");
   }
 
   return (
@@ -89,6 +99,18 @@ export default function Entrar() {
           </View>
         )}
         {error && <Text style={styles.error}>{error}</Text>}
+        {DEMO && step === "phone" && (
+          <View style={styles.card}>
+            <Text style={styles.h1}>Demonstração</Text>
+            <Text style={styles.muted}>Entre com um toque, sem código. Os dados são de teste.</Text>
+            {demoAccountsFor("cliente").map((a) => (
+              <Pressable key={a.email} accessibilityRole="button" disabled={busy} onPress={() => demoLogin(a)} style={styles.demo}>
+                <Text style={styles.demoLabel}>{a.label}</Text>
+                <Text style={styles.muted}>{a.hint}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         <Text style={styles.footer}>Ao entrar você aceita os termos de uso e a política de privacidade do {BRAND_NAME}.</Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -125,5 +147,10 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, color: "#fff" },
   link: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accent, textAlign: "center" },
   error: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: "#D92D20" },
+  demo: {
+    borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8,
+  },
+  demoLabel: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
   footer: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: theme.muted, textAlign: "center" },
 });

@@ -117,6 +117,29 @@ No painel da cidade, em **Cupons e avisos** (só o franqueado altera; o operador
 - **Indique e ganhe:** cada cliente tem um código na Carteira. O amigo que usa o código antes do primeiro pedido ganha R$ 10,00 na hora. Quem indicou ganha R$ 10,00 quando o pedido do amigo é entregue. Os dois valores são ajustáveis.
 - **Medição na web:** com `EXPO_PUBLIC_GA_ID` e/ou `EXPO_PUBLIC_META_PIXEL_ID`, o app do cliente na web liga o Google Analytics e o Pixel da Meta e registra cada pedido feito.
 
+## Demonstração online (um link só)
+
+Um endereço com tudo junto, para abrir no computador e no celular:
+`/` (página da demonstração), `/app` (app do cliente), `/parceiro` (app do entregador) e os painéis
+(`/loja`, `/cidade`, `/rede`). Na tela de entrar aparece o botão **Demonstração**: entra com um toque,
+sem SMS. Senha de todas as contas de teste: `demo1234`. Pagamentos e mensagens ficam simulados.
+
+Use um projeto Supabase só de **teste** (ex.: `app-delivery-teste`). O botão abaixo APAGA os dados dele.
+
+1. **Segredos no GitHub** (Settings > Secrets and variables > Actions > New repository secret):
+   `SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens), `SUPABASE_PROJECT_ID`
+   (Project Settings > General > Reference ID) e `SUPABASE_DB_PASSWORD` (a senha do banco).
+2. **Carregar o banco**: aba Actions > "Demonstração" > Run workflow > digite `APAGAR` > Run.
+   Leva uns 5 minutos. Rode de novo sempre que quiser voltar os dados ao começo.
+3. **Vercel** (vercel.com, entrar com o GitHub): Add New > Project > importar `app-delivery`.
+   Em *Root Directory* escolha `apps/paineis`. Em *Environment Variables* coloque
+   `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase > Project Settings > API:
+   a URL e a chave pública "anon"/"publishable"; nunca a "service_role"/"secret"). Deploy.
+   O comando de build já está em `apps/paineis/vercel.json` (`scripts/demo-build.sh`).
+
+No seu computador: `pnpm db:demo` carrega o mesmo movimento no banco local, e
+`pnpm demo:build` monta o endereço único (precisa do `.env` dos painéis).
+
 ## Pagamento (Asaas)
 
 Como o dinheiro anda:
