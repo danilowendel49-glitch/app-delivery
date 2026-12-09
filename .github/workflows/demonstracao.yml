@@ -58,9 +58,9 @@ jobs:
         run: pnpm exec supabase db reset --remote --sql-paths './seed/*.sql' --sql-paths './demo/*.sql' --yes
       - name: Publica as funções em modo simulado (sem cobrar e sem mandar mensagem de verdade)
         run: |
-          pnpm exec supabase secrets set \
+          pnpm exec supabase secrets set --yes \
             PAGAMENTO_SIMULADO=1 MENSAGENS_SIMULADAS=1 CRON_SECRET="$CRON_SECRET" \
             ASAAS_WEBHOOK_TOKEN="$(openssl rand -hex 24)"
-          pnpm exec supabase functions deploy --use-api
+          pnpm exec supabase functions deploy --use-api --yes
       - name: Pronto
         run: echo "Demonstração carregada. Entre pelo link da Vercel com os botões de Demonstração (senha demo1234)."
