@@ -1,0 +1,166 @@
+// Estado do entregador: online/offline, GPS, oferta aberta e pedidos em andamento.
+// Recebe as ofertas ao vivo (Realtime) e também confere a cada 10 s, para internet fraca.
+import type { Database } from "@app/shared";
+import * as Location from "expo-location";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Platform, Vibration } from "react-native";
+import { friendly } from "./errors";
+import { useSession } from "./session";
+import { supabase } from "./supabase";
+
+export type Offer = Database["public"]["Tables"]["dispatch_offers"]["Row"];
+export type OfferDetails = {
+  order_number: number; store_name: string; store_address: string | null; neighborhood: string | null;
+  pickup_km: number | null; delivery_km: number | null; total_km: number; minutes: number; ready_in_minutes: number;
+  paid_online: boolean; payment_method: string; collect_cents: number; items: number;
+};
+export type ActiveOrder = { id: string; number: number; status: string; store_name: string; neighborhood: string | null };
+export type Home = {
+  online: boolean; status: string; level: string; rating: number | null; accept_rate: number | null; city: string;
+  earned_today_cents: number; deliveries_today: number; online_minutes_today: number;
+  active_orders: ActiveOrder[]; rain_bonus_cents: number; busy_neighborhood: string | null;
+};
+
+type PartnerCtx = {
+  /** undefined = carregando; null = este telefone não é parceiro */
+  home: Home | null | undefined;
+  name: string | null;
+  offers: Offer[];
+  error: string | null;
+  busy: boolean;
+  refresh: () => Promise<void>;
+  setOnline: (online: boolean) => Promise<void>;
+  accept: (offerId: string) => Promise<string | null>;
+  decline: (offerId: string) => Promise<void>;
+  clearError: () => void;
+};
+
+const Ctx = createContext<PartnerCtx | null>(null);
+
+async function currentPosition() {
+  const perm = await Location.requestForegroundPermissionsAsync();
+  if (!perm.granted) throw new Error("Permita a localização para receber pedidos perto de você");
+  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+}
+
+/** Recria o estado a cada login (outro telefone não herda nada do anterior). */
+export function PartnerProvider({ children }: { children: ReactNode }) {
+  const { session } = useSession();
+  const uid = session?.user.id ?? null;
+  return <PartnerState key={uid ?? "anon"} uid={uid}>{children}</PartnerState>;
+}
+
+function PartnerState({ uid, children }: { uid: string | null; children: ReactNode }) {
+  const [home, setHome] = useState<Home | null | undefined>(undefined);
+  const [name, setName] = useState<string | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const lastGroup = useRef<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!uid) return;
+    const { data, error: err } = await supabase.rpc("partner_home");
+    if (err) {
+      if (/não é parceiro/.test(err.message)) setHome(null);
+      return;
+    }
+    setHome(data as unknown as Home);
+  }, [uid]);
+
+  const loadOffers = useCallback(async () => {
+    if (!uid) return;
+    const { data } = await supabase.from("dispatch_offers").select("*")
+      .eq("partner_id", uid).is("responded_at", null).order("sent_at");
+    const open = (data ?? []).filter((o) => new Date(o.expires_at).getTime() > Date.now() - 2000);
+    const group = open[0]?.group_id ?? null;
+    const list = open.filter((o) => o.group_id === group);
+    if (group && group !== lastGroup.current && Platform.OS !== "web") Vibration.vibrate([0, 400, 200, 400]);
+    lastGroup.current = group;
+    setOffers(list);
+  }, [uid]);
+
+  // Primeira carga e nome
+  useEffect(() => {
+    if (!uid) return;
+    const first = setTimeout(() => { void refresh(); void loadOffers(); }, 0);
+    void supabase.from("profiles").select("full_name").eq("id", uid).single().then(({ data }) => setName(data?.full_name ?? null));
+    return () => clearTimeout(first);
+  }, [uid, refresh, loadOffers]);
+
+  // Ofertas ao vivo + conferência a cada 10 s
+  useEffect(() => {
+    if (!uid) return;
+    const channel = supabase.channel(`ofertas-${uid}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "dispatch_offers", filter: `partner_id=eq.${uid}` }, () => {
+        void loadOffers();
+        void refresh();
+      })
+      .subscribe();
+    const timer = setInterval(() => { void loadOffers(); void refresh(); }, 10000);
+    return () => { clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [uid, loadOffers, refresh]);
+
+  // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 15 min)
+  const online = home?.online ?? false;
+  useEffect(() => {
+    if (!uid || !online) return;
+    let stop = false;
+    const ping = async () => {
+      try {
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (!stop) await supabase.rpc("partner_ping", { lat: pos.coords.latitude, lng: pos.coords.longitude });
+      } catch { /* sem sinal: tenta na próxima */ }
+    };
+    const timer = setInterval(ping, 20000);
+    return () => { stop = true; clearInterval(timer); };
+  }, [uid, online]);
+
+  const setOnline = useCallback(async (next: boolean) => {
+    setError(null);
+    setBusy(true);
+    try {
+      const pos = next ? await currentPosition() : { lat: null, lng: null };
+      const { error: err } = await supabase.rpc("partner_set_online", next
+        ? { online: true, lat: pos.lat as number, lng: pos.lng as number }
+        : { online: false });
+      if (err) throw new Error(friendly(err));
+      await refresh();
+      await loadOffers();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [refresh, loadOffers]);
+
+  const accept = useCallback(async (offerId: string) => {
+    setError(null);
+    const { data, error: err } = await supabase.rpc("partner_accept_offer", { offer_id: offerId });
+    await loadOffers();
+    await refresh();
+    if (err) { setError(friendly(err)); return null; }
+    return data as string;
+  }, [loadOffers, refresh]);
+
+  const decline = useCallback(async (offerId: string) => {
+    await supabase.rpc("partner_decline_offer", { offer_id: offerId });
+    await loadOffers();
+    await refresh();
+  }, [loadOffers, refresh]);
+
+  const value = useMemo<PartnerCtx>(() => ({
+    home, name, offers, error, busy, refresh, setOnline, accept, decline, clearError: () => setError(null),
+  }), [home, name, offers, error, busy, refresh, setOnline, accept, decline]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function usePartner() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("usePartner fora do PartnerProvider");
+  return v;
+}
+
+export const firstName = (name: string | null) => (name ?? "").replace(/\s*\(teste\)\s*/i, " ").trim().split(" ")[0] ?? "";

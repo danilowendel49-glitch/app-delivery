@@ -26,7 +26,10 @@ with people (id, phone, name) as (values
   ('a0000000-0000-0000-0000-000000000007'::uuid, '5562900000007', 'Cliente Leopoldo (teste)'),
   ('a0000000-0000-0000-0000-000000000008'::uuid, '5562900000008', 'Entregador Orizona (teste)'),
   ('a0000000-0000-0000-0000-000000000009'::uuid, '5562900000009', 'Entregador Leopoldo (teste)'),
-  ('a0000000-0000-0000-0000-000000000010'::uuid, '5562900000010', 'Operador Orizona (teste)')
+  ('a0000000-0000-0000-0000-000000000010'::uuid, '5562900000010', 'Operador Orizona (teste)'),
+  ('a0000000-0000-0000-0000-000000000011'::uuid, '5562900000011', 'Reuber Paiva (teste)'),
+  ('a0000000-0000-0000-0000-000000000012'::uuid, '5562900000012', 'Carlos Eduardo (teste)'),
+  ('a0000000-0000-0000-0000-000000000013'::uuid, '5562900000013', 'Marcos Lima (teste)')
 )
 insert into auth.users (
   instance_id, id, aud, role, phone, phone_confirmed_at, raw_app_meta_data, raw_user_meta_data,
@@ -46,7 +49,8 @@ from auth.users u where u.phone like '55629000000%';
 update public.profiles set city_id = 'c0000000-0000-0000-0000-00000000000a'
   where id in ('a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000004',
                'a0000000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000008',
-               'a0000000-0000-0000-0000-000000000010');
+               'a0000000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-000000000011',
+               'a0000000-0000-0000-0000-000000000012', 'a0000000-0000-0000-0000-000000000013');
 update public.profiles set city_id = 'c0000000-0000-0000-0000-00000000000b'
   where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000005',
                'a0000000-0000-0000-0000-000000000007', 'a0000000-0000-0000-0000-000000000009');
@@ -66,6 +70,17 @@ insert into public.neighborhoods (city_id, name, delivery_fee_cents) values
   ('c0000000-0000-0000-0000-00000000000a', 'Vila Nova', 600),
   ('c0000000-0000-0000-0000-00000000000b', 'Centro', 500),
   ('c0000000-0000-0000-0000-00000000000b', 'Setor Sul', 650);
+
+-- Centro aproximado de cada bairro (distância da entrega quando o endereço não tem pino)
+update public.neighborhoods n set center = extensions.st_setsrid(extensions.st_makepoint(v.lng, v.lat), 4326)::extensions.geography
+from (values
+  ('c0000000-0000-0000-0000-00000000000a'::uuid, 'Centro', -48.2962, -17.0331),
+  ('c0000000-0000-0000-0000-00000000000a'::uuid, 'Campo Formoso', -48.3090, -17.0440),
+  ('c0000000-0000-0000-0000-00000000000a'::uuid, 'Vila Nova', -48.2890, -17.0270),
+  ('c0000000-0000-0000-0000-00000000000b'::uuid, 'Centro', -48.7439, -16.6211),
+  ('c0000000-0000-0000-0000-00000000000b'::uuid, 'Setor Sul', -48.7445, -16.6310)
+) v (city, name, lng, lat)
+where n.city_id = v.city and n.name = v.name;
 
 insert into public.delivery_fee_rules (city_id, type) values
   ('c0000000-0000-0000-0000-00000000000a', 'bairro'),
@@ -125,11 +140,22 @@ insert into public.user_roles (profile_id, role, city_id, store_id, permissions)
   ('a0000000-0000-0000-0000-000000000004', 'loja_dono', 'c0000000-0000-0000-0000-00000000000a', '5a000000-0000-0000-0000-000000000001', '{}'),
   ('a0000000-0000-0000-0000-000000000005', 'loja_dono', 'c0000000-0000-0000-0000-00000000000b', '5b000000-0000-0000-0000-000000000001', '{}'),
   ('a0000000-0000-0000-0000-000000000008', 'parceiro', 'c0000000-0000-0000-0000-00000000000a', null, '{}'),
-  ('a0000000-0000-0000-0000-000000000009', 'parceiro', 'c0000000-0000-0000-0000-00000000000b', null, '{}');
+  ('a0000000-0000-0000-0000-000000000009', 'parceiro', 'c0000000-0000-0000-0000-00000000000b', null, '{}'),
+  ('a0000000-0000-0000-0000-000000000011', 'parceiro', 'c0000000-0000-0000-0000-00000000000a', null, '{}'),
+  ('a0000000-0000-0000-0000-000000000012', 'parceiro', 'c0000000-0000-0000-0000-00000000000a', null, '{}'),
+  ('a0000000-0000-0000-0000-000000000013', 'parceiro', 'c0000000-0000-0000-0000-00000000000a', null, '{}');
 
 insert into public.partners (id, city_id, vehicle, vehicle_model, plate, status, contract_accepted_at) values
   ('a0000000-0000-0000-0000-000000000008', 'c0000000-0000-0000-0000-00000000000a', 'moto', 'Honda CG', 'TST1A11', 'aprovado', now()),
-  ('a0000000-0000-0000-0000-000000000009', 'c0000000-0000-0000-0000-00000000000b', 'moto', 'Honda Biz', 'TST2B22', 'aprovado', now());
+  ('a0000000-0000-0000-0000-000000000009', 'c0000000-0000-0000-0000-00000000000b', 'moto', 'Honda Biz', 'TST2B22', 'aprovado', now()),
+  ('a0000000-0000-0000-0000-000000000011', 'c0000000-0000-0000-0000-00000000000a', 'moto', 'Yamaha Factor', 'TST3C33', 'aprovado', now()),
+  ('a0000000-0000-0000-0000-000000000012', 'c0000000-0000-0000-0000-00000000000a', 'moto', 'Honda Pop', 'TST4D44', 'aprovado', now()),
+  ('a0000000-0000-0000-0000-000000000013', 'c0000000-0000-0000-0000-00000000000a', 'bicicleta', null, null, 'aprovado', now());
+
+-- Metas dos entregadores de Orizona
+insert into public.partner_goals (city_id, title, period, target, bonus_cents, until_time) values
+  ('c0000000-0000-0000-0000-00000000000a', 'Meta de hoje', 'dia', 10, 2000, '23:00'),
+  ('c0000000-0000-0000-0000-00000000000a', '50 entregas na semana', 'semana', 50, 5000, null);
 
 -- ---------------------------------------------------------------------------
 -- Um pedido em cada cidade (para os testes de isolamento)
