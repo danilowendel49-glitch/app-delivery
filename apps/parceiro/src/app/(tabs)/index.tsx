@@ -4,7 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, ErrorText, Icon, Loading, Progress, T } from "../../components/ui";
+import { Button, Card, ErrorText, Icon, Loading, Progress, T } from "../../components/ui";
 import { firstName, usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -37,7 +37,11 @@ export default function Home() {
     return (
       <SafeAreaView style={s.screen}>
         <T v="h1">Olá{name ? `, ${firstName(name)}` : ""}!</T>
-        <Card><T v="title">Você ainda não é parceiro</T><T v="muted">Procure a central da sua cidade para fazer o cadastro de entregador.</T></Card>
+        <Card style={{ gap: 10 }}>
+          <T v="title">Você ainda não é parceiro</T>
+          <T v="muted">Faça seu cadastro de entregador aqui mesmo: seus dados, o veículo e as fotos dos documentos. A central da cidade confere e libera.</T>
+          <Button label="Quero ser entregador" onPress={() => router.push("/cadastro")} />
+        </Card>
       </SafeAreaView>
     );
   }
@@ -65,7 +69,7 @@ export default function Home() {
               </View>
             </View>
           </View>
-          {home.busy_neighborhood ? (
+          {home.busy_neighborhood && home.status === "aprovado" ? (
             <View style={s.hint}><View style={s.dot} /><T v="small" style={{ color: theme.text }}>Muitos pedidos no {home.busy_neighborhood} agora</T></View>
           ) : null}
         </View>
@@ -98,10 +102,21 @@ export default function Home() {
             <View style={s.switch}><View style={[s.knob, { left: on ? 25 : 3 }]} /></View>
           </Pressable>
         ) : (
-          <Card><T v="title">{STATUS_TEXT[home.status] ?? home.status}</T><T v="muted">Assim que a cidade aprovar, você já pode ficar online.</T></Card>
+          <Card style={{ gap: 8 }}>
+            <T v="title">{STATUS_TEXT[home.status] ?? home.status}</T>
+            {home.status === "recusado" ? (
+              <>
+                {home.review_note ? <T v="muted">Motivo: {home.review_note}</T> : null}
+                <Button label="Corrigir e reenviar" onPress={() => router.push("/cadastro")} />
+              </>
+            ) : home.status === "em_analise" ? (
+              <T v="muted">A central confere seus documentos, normalmente no mesmo dia. Assim que aprovar, você já pode ficar online.</T>
+            ) : null}
+          </Card>
         )}
         <ErrorText>{error}</ErrorText>
 
+        {home.status === "aprovado" ? <>
         <View style={s.stats}>
           <Card style={s.stat} onPress={() => router.push("/carteira")}>
             <T v="small">Ganhos hoje</T><T v="h2">{formatBRL(home.earned_today_cents)}</T>
@@ -121,6 +136,7 @@ export default function Home() {
               `Faltam ${left} ${left === 1 ? "entrega" : "entregas"}${goal.until_time ? ` até as ${goal.until_time.replace(":00", "h")}` : ""}`}</T>
           </Card>
         ) : null}
+        </> : null}
       </ScrollView>
     </SafeAreaView>
   );

@@ -151,7 +151,7 @@ export function PeoplePage() {
                 <div className="grow">
                   <strong>{clean(p.name)}</strong>
                   <div className="muted small-up">
-                    {p.deliveries} entregas{p.avg_min != null ? ` · ${p.avg_min} min em média` : ""}{p.accept_rate != null ? ` · aceita ${Math.round(p.accept_rate)}%` : ""} · nível {p.level}
+                    {p.deliveries} {p.deliveries === 1 ? "entrega" : "entregas"}{p.avg_min != null ? ` · ${p.avg_min} min em média` : ""}{p.accept_rate != null ? ` · aceita ${Math.round(p.accept_rate)}%` : ""} · nível {p.level}
                   </div>
                 </div>
                 <div className="right">

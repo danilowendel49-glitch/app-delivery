@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(52);
+select plan(53);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -219,6 +219,13 @@ select isnt_empty(format($$select 1 from storage.objects where bucket_id = 'part
 select throws_ok(format($$select city_review_partner('%s', true)$$, :cli_leo), 'Só o franqueado da cidade pode fazer isso', 'operador não aprova');
 select pg_temp.login(:franq);
 select throws_ok(format($$select city_review_partner('%s', false)$$, :cli_leo), 'Informe o motivo da recusa', 'recusa pede motivo');
+select city_review_partner(:cli_leo, false, 'Foto da CNH tremida');
+select pg_temp.login(:cli_leo);
+select ok((select partner_home() ->> 'status' = 'recusado' and partner_home() ->> 'review_note' = 'Foto da CNH tremida'),
+  'quem foi recusado vê o motivo no app');
+select pg_temp.logout();
+update partners set status = 'em_analise' where id = :cli_leo; -- reenviou o cadastro
+select pg_temp.login(:franq);
 select city_review_partner(:cli_leo, true);
 select pg_temp.logout();
 select ok((select status = 'aprovado' from partners where id = :cli_leo)

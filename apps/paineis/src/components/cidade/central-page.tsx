@@ -4,6 +4,7 @@
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { formatPhoneBR } from "@app/shared";
 import { brl, useCity } from "./city-context";
 
 type Order = {
@@ -295,7 +296,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         <div className="row"><h2 className="h1">Pedido #{order.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         <div className="card">
           <p><strong>{order.stores?.name}</strong> · {STATUS_LABEL[order.status] ?? order.status} · {brl(order.total_cents)} · {PAY[order.payment_method]?.[0]}</p>
-          <p>Cliente: {customer?.name ?? "…"}{customer?.phone ? ` · ${customer.phone}` : ""}</p>
+          <p>Cliente: {customer?.name ?? "…"}{customer?.phone ? ` · ${formatPhoneBR(customer.phone)}` : ""}</p>
           {order.type === "entrega" ? <p>{[a?.street, a?.number].filter(Boolean).join(", ")} · {a?.neighborhood}</p> : <p>Retirada no balcão</p>}
           {order.cancel_reason ? <p className="error">{order.cancel_reason}</p> : null}
         </div>
@@ -303,7 +304,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         {waiting ? (
           <div className="card form">
             <h2>Passar para um entregador</h2>
-            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Entregador">
+            <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Entregador">
               <option value="">Escolha…</option>
               {partners.filter((p) => p.status === "aprovado").map((p) => (
                 <option key={p.id} value={p.id}>{p.name}{p.online ? (p.busy ? " · em entrega" : " · livre") : " · offline"}</option>

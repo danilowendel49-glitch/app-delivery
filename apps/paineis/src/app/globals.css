@@ -106,6 +106,7 @@ a.card:hover { outline: 2px solid var(--accent); }
 .empty { padding: 24px 0; color: #5c5c66; font-size: 14px; }
 
 .drawer input, .drawer select, .drawer textarea { min-width: 0; width: 100%; box-sizing: border-box; }
+.drawer select.input { padding: 10px 12px; background: #fff; font-weight: 600; }
 .drawer .check input { width: auto; }
 .drawer .row > input { flex: 1 1 0; }
 .price { white-space: nowrap; }

@@ -16,7 +16,7 @@ export type OfferDetails = {
 };
 export type ActiveOrder = { id: string; number: number; status: string; store_name: string; neighborhood: string | null };
 export type Home = {
-  online: boolean; status: string; level: string; rating: number | null; accept_rate: number | null; city: string;
+  online: boolean; status: string; review_note: string | null; vehicle: string; level: string; rating: number | null; accept_rate: number | null; city: string;
   earned_today_cents: number; deliveries_today: number; online_minutes_today: number;
   active_orders: ActiveOrder[]; rain_bonus_cents: number; busy_neighborhood: string | null;
 };

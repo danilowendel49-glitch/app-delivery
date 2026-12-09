@@ -31,6 +31,13 @@
         {
           "locationWhenInUsePermission": "Usamos sua localização para enviar pedidos perto de você enquanto estiver online."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Usamos suas fotos para enviar os documentos do cadastro de entregador.",
+          "cameraPermission": "Usamos a câmera para tirar as fotos dos documentos e a selfie do cadastro."
+        }
       ]
     ],
     "experiments": {
