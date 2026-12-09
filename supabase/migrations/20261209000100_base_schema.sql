@@ -240,7 +240,7 @@ create table public.partners (
 -- ---------------------------------------------------------------------------
 -- Pedidos e pagamentos
 -- ---------------------------------------------------------------------------
-create sequence public.order_number_seq start 1000;
+create sequence if not exists public.order_number_seq start 1000;
 
 create table public.orders (
   id uuid primary key default gen_random_uuid(),
