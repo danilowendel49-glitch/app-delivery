@@ -1,13 +1,22 @@
 import { BRAND_NAME } from "@app/shared";
 import { colors } from "@app/ui";
 
+/** Tema escuro do app do parceiro (protótipos 2-app-entregador). */
 export const theme = {
   title: `${BRAND_NAME} Parceiro`,
   statusBar: "light" as const,
   accent: colors.accent,
+  accentSoft: "#FB8C5F",
   background: colors.partnerBackground,
   surface: "#22242A",
-  text: colors.partnerText,
-  muted: "#A9AAB2",
+  surface2: "#2A2D35",
+  line: "#33363E",
+  text: "#F4F4F6",
+  muted: "#B4B4BC",
   border: "#3A3C44",
+  green: "#15803D",
+  greenText: "#4ADE80",
+  gold: "#FDBA74",
+  danger: "#F87171",
+  blue: "#3B82F6",
 };

@@ -155,7 +155,8 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform app.as_server();
   update public.partners p set accept_rate = (
-    select round(100.0 * count(*) filter (where g.answer = 'aceitou') / nullif(count(*), 0), 2)
+    -- Com menos de 10 ofertas respondidas ainda não dá para medir (não rebaixa quem está começando)
+    select case when count(*) >= 10 then round(100.0 * count(*) filter (where g.answer = 'aceitou') / count(*), 2) end
     from (select distinct on (d.group_id) d.response as answer from public.dispatch_offers d
           where d.partner_id = pid and d.response in ('aceitou', 'recusou', 'expirou')
             and d.sent_at > now() - interval '30 days') g)
@@ -555,7 +556,10 @@ begin
     'deliveries_today', (select count(*) from public.orders o where o.partner_id = p.id and o.status = 'entregue' and app.sp_day(o.updated_at) = today),
     'online_minutes_today', (select coalesce(sum(extract(epoch from (coalesce(s.ended_at, now()) - greatest(s.started_at, (today::timestamp at time zone 'America/Sao_Paulo')))) / 60), 0)::int
       from public.partner_sessions s where s.partner_id = p.id and coalesce(s.ended_at, now()) > (today::timestamp at time zone 'America/Sao_Paulo')),
-    'active_order', (select o.id from public.orders o where o.partner_id = p.id and o.status in ('aceito', 'em_preparo', 'pronto', 'coletado') order by o.partner_accepted_at limit 1),
+    'active_orders', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'number', o.number, 'status', o.status,
+        'store_name', s.name, 'neighborhood', o.address_snapshot->>'neighborhood') order by o.partner_accepted_at, o.number), '[]')
+      from public.orders o join public.stores s on s.id = o.store_id
+      where o.partner_id = p.id and o.status in ('aceito', 'em_preparo', 'pronto', 'coletado')),
     'rain_bonus_cents', app.rain_bonus(p.city_id),
     'busy_neighborhood', (select o.address_snapshot->>'neighborhood' from public.orders o
       where o.city_id = p.city_id and o.type = 'entrega' and o.created_at > now() - interval '1 hour'

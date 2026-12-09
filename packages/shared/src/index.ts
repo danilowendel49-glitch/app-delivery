@@ -7,4 +7,5 @@ export * from "./menu";
 export * from "./hours";
 export * from "./cpf";
 export * from "./escpos";
+export * from "./partner";
 export type { Database, Json } from "./database.types";

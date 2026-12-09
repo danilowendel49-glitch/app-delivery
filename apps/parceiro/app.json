@@ -25,7 +25,13 @@
     "scheme": "appdeliveryparceiro",
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Usamos sua localização para enviar pedidos perto de você enquanto estiver online."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(50);
+select plan(52);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -115,7 +115,14 @@ select pg_temp.login(:gabriel);
 select partner_decline_offer(:'oa');
 select pg_temp.logout();
 select is((pg_temp.offer(:'pa')).partner_id, :reuber::uuid, 'recusou: vai para o próximo mais perto');
-select is((select accept_rate from partners where id = :gabriel), 0.00, 'recusa entra na taxa de aceite');
+select is((select accept_rate from partners where id = :gabriel), null, 'taxa de aceite só conta a partir de 10 ofertas');
+insert into dispatch_offers (city_id, order_id, partner_id, amount_cents, sent_at, responded_at, response)
+select :orizona, :'pa', :gabriel, 500, now() - interval '1 day', now() - interval '1 day', 'recusou' from generate_series(1, 9);
+select app.refresh_accept_rate(:gabriel);
+select is((select accept_rate from partners where id = :gabriel), 0.00, 'dez recusas: taxa de aceite zero');
+select is((select app.partner_level(p) from partners p where id = :gabriel), 'Bronze', 'e perde o nível Ouro');
+delete from dispatch_offers where sent_at < now() - interval '12 hours';
+select app.refresh_accept_rate(:gabriel);
 
 -- Reuber deixa o tempo passar
 update dispatch_offers set expires_at = now() - interval '1 second' where order_id = :'pa' and responded_at is null;

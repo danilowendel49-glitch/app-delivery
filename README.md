@@ -56,6 +56,7 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 | (62) 90000-0007 | Cliente de Leopoldo |
 | (62) 90000-0008 | Entregador de Orizona |
 | (62) 90000-0009 | Entregador de Leopoldo |
+| (62) 90000-0011 a 0013 | Mais três entregadores de Orizona (para testar o despacho) |
 
 ## Rodar cada parte
 
@@ -71,6 +72,17 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 - O caminho é **Aceitar e imprimir → Pedido pronto → Entreguei ao entregador**. Na retirada, a loja confirma com o código de 4 dígitos que o cliente mostra.
 - Recusar e cancelar pedem um motivo. Se o pedido foi pago online, o reembolso segue a regra de pagamento abaixo.
 - Ao aceitar, o pedido entra na fila de impressão. O programa `apps/impressora` (veja o README dele) fica aberto no computador do balcão e imprime sozinho. Se a impressora falhar, o pedido continua na fila e sai quando ela voltar.
+
+## App do entregador e despacho
+
+- O entregador fica online no app (precisa de cadastro aprovado e da localização ligada). O app manda a posição a cada 20 s. Quem fica 15 min sem sinal sai do ar sozinho.
+- Quando a loja aceita um pedido de entrega, o sistema oferece ao entregador livre mais perto da loja (até 5 km). O nível Ouro vem primeiro, e depois contam a nota e a taxa de aceite. Ele tem 30 s para aceitar.
+- Se ele recusar ou deixar o tempo passar, a oferta vai para o próximo. Depois de 3 rodadas sem ninguém aceitar, o valor sobe R$ 2,00 e o pedido fica marcado para a cidade ("precisa de você").
+- Dois pedidos da mesma loja (ou de lojas a até 300 m) indo para o mesmo bairro saem juntos na mesma oferta.
+- Antes de aceitar, o entregador vê só o valor, as distâncias, o bairro e se precisa cobrar. Nome, endereço e telefone mascarado aparecem depois do aceite.
+- Ganho por entrega: R$ 5,00 até 3 km, mais R$ 1,00 por km a mais, mais o adicional de chuva quando a cidade liga. Tudo isso se ajusta nas regras da cidade (`cities.rules`).
+- Ao entregar, a carteira recebe o ganho, o bônus e as metas batidas. Se ele recebeu dinheiro do cliente, esse valor é descontado no fechamento de segunda.
+- O relógio do despacho roda a cada 10 s no banco (`app.run_dispatch`, pelo pg_cron).
 
 ## Pagamento (Asaas)
 
