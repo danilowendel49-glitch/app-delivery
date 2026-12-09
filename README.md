@@ -10,7 +10,7 @@ Leia o `CLAUDE.md` e a pasta `docs/` para entender o projeto. As telas aprovadas
 | `apps/cliente` | App do cliente (Expo: Android, iOS e web) |
 | `apps/parceiro` | App do entregador e motorista (Expo, tema escuro) |
 | `apps/paineis` | Site Next.js com `/loja`, `/cidade` e `/rede` |
-| `apps/impressora` | Programa de impressão no Windows (etapa 6) |
+| `apps/impressora` | Programa que imprime os pedidos na impressora térmica da loja (Windows) |
 | `packages/shared` | Regras usadas por todos: dinheiro em centavos, estados do pedido, papéis |
 | `packages/ui` | Cores, fonte e medidas da marca |
 | `supabase/` | Banco de dados: `migrations/` (tabelas e regras de acesso), `seed/` (dados de teste), `tests/` (testes do banco), `functions/` |
@@ -64,6 +64,13 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 | `pnpm dev:paineis` | Painéis em http://localhost:3000 |
 | `pnpm dev:cliente` | App do cliente. Aperte `w` para abrir no navegador ou leia o QR Code com o app Expo Go no celular |
 | `pnpm dev:parceiro` | App do parceiro, do mesmo jeito |
+
+## Painel da loja e impressora
+
+- Em `/loja` a loja vê os pedidos ao vivo (lista ou kanban), com som de alerta para pedido novo. Clique em "🔔 Ativar som" uma vez ao abrir.
+- O caminho é **Aceitar e imprimir → Pedido pronto → Entreguei ao entregador**. Na retirada, a loja confirma com o código de 4 dígitos que o cliente mostra.
+- Recusar e cancelar pedem um motivo. Se o pedido foi pago online, o reembolso segue a regra de pagamento abaixo.
+- Ao aceitar, o pedido entra na fila de impressão. O programa `apps/impressora` (veja o README dele) fica aberto no computador do balcão e imprime sozinho. Se a impressora falhar, o pedido continua na fila e sai quando ela voltar.
 
 ## Pagamento (Asaas)
 

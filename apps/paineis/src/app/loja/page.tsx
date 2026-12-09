@@ -1,13 +1,9 @@
-"use client";
+import { OrdersPage } from "@/components/loja/orders-page";
 
-import { OrdersTable } from "@/components/orders-table";
+// A área da loja só aparece depois do login (a página espera a sessão), então não entra
+// na checagem de navegação instantânea do Next.js.
+export const instant = false;
 
-export default function Pedidos() {
-  return (
-    <>
-      <h1 className="h1">Pedidos</h1>
-      <p className="muted">Lista com alerta sonoro, kanban e impressão chegam na etapa 6.</p>
-      <OrdersTable />
-    </>
-  );
+export default function Page() {
+  return <OrdersPage />;
 }
