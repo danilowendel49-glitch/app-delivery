@@ -1,0 +1,20 @@
+:root { --accent: #e8461a; --text: #1b1b1f; --muted: #6b6b76; --bg: #f6f6f8; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: 20px; display: grid; gap: 14px; max-width: 520px; margin: 0 auto; }
+h1 { margin: 0; font-size: 22px; }
+.muted { color: var(--muted); font-size: 13px; }
+.card { background: #fff; border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+input, select { font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid #dcdce1; border-radius: 10px; background: #fff; }
+button { font: inherit; font-weight: 700; border: 1px solid #dcdce1; background: #fff; border-radius: 12px; padding: 12px; cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border: 0; }
+button:disabled { opacity: .5; }
+.status { display: flex; gap: 10px; align-items: center; font-weight: 800; }
+.dot { width: 12px; height: 12px; border-radius: 6px; background: #15803d; }
+.dot.off { background: #d92d20; }
+.error { color: #d92d20; font-weight: 700; font-size: 13px; }
+.log { display: grid; gap: 6px; font-size: 13px; }
+.log div { display: flex; justify-content: space-between; gap: 8px; background: #f6f6f8; border-radius: 8px; padding: 8px 10px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }

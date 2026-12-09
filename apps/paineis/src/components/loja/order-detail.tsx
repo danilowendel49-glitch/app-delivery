@@ -1,0 +1,214 @@
+"use client";
+
+import { ORDER_STATUS_LABEL, formatBRL, formatPhoneBR } from "@app/shared";
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
+import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
+
+const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const STEPS = [
+  { label: "Aceito", status: "aceito" },
+  { label: "Preparo", status: "em_preparo" },
+  { label: "Pronto", status: "pronto" },
+  { label: "Em rota", status: "coletado" },
+] as const;
+
+type Customer = { name: string; phone: string | null; orders_here: number };
+
+/** Botão principal de cada etapa (mesmos textos do protótipo). */
+export function primaryAction(o: StoreOrder): { label: string; short: string; kind: "accept" | "advance" | "complete" } | null {
+  switch (o.status) {
+    case "enviado_loja": return { label: "Aceitar e imprimir", short: "Aceitar", kind: "accept" };
+    case "aceito":
+    case "em_preparo": return { label: "Pedido pronto", short: "Pronto", kind: "advance" };
+    case "pronto": return o.type === "entrega"
+      ? { label: "Entreguei ao entregador", short: "Saiu", kind: "advance" }
+      : { label: "Cliente retirou (pedir código)", short: "Retirou", kind: "complete" };
+    case "coletado": return { label: "Marcar como entregue (pedir código)", short: "Entregue", kind: "complete" };
+    default: return null;
+  }
+}
+
+export async function runAction(o: StoreOrder, kind: "accept" | "advance") {
+  const sb = getSupabase();
+  const { error } = kind === "accept"
+    ? await sb.rpc("store_accept_order", { order_id: o.id })
+    : await sb.rpc("store_advance_order", { order_id: o.id });
+  if (error) throw new Error(error.message);
+}
+
+export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged: () => void }) {
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [mode, setMode] = useState<"none" | "reject" | "cancel" | "code">("none");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [printed, setPrinted] = useState(false);
+  const [shownFor, setShownFor] = useState(order.id);
+
+  // Trocou de pedido: limpa o que estava digitado
+  if (shownFor !== order.id) {
+    setShownFor(order.id);
+    setMode("none");
+    setText("");
+    setError(null);
+    setPrinted(false);
+    setCustomer(null);
+  }
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("order_customer", { order_id: order.id }).then(({ data }) => {
+      if (active && data) setCustomer(data as unknown as Customer);
+    });
+    return () => {
+      active = false;
+    };
+  }, [order.id]);
+
+  const st = styleOf(order.status);
+  const pay = paymentText(order);
+  const action = primaryAction(order);
+  const reached = new Set(order.order_events.map((e) => e.status));
+  const at = (s: string) => order.order_events.find((e) => e.status === s)?.at;
+  const col = columnOf(order.status);
+  const cancelNote = [...order.order_events].reverse().find((e) => e.note)?.note;
+  const addr = order.address_snapshot;
+  const whats = customer?.phone ? `https://wa.me/${customer.phone.replace(/\D/g, "")}` : null;
+
+  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await fn();
+    setBusy(false);
+    if (e) { setError(e.message); return false; }
+    setMode("none");
+    setText("");
+    onChanged();
+    return true;
+  };
+
+  const primary = async () => {
+    if (!action) return;
+    if (action.kind === "complete") { setMode("code"); return; }
+    setBusy(true);
+    setError(null);
+    try { await runAction(order, action.kind); onChanged(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const sb = getSupabase();
+  return (
+    <section className="detail" aria-label={`Pedido ${order.number}`}>
+      <div className="detail-head">
+        <div>
+          <div className="muted small-up">Pedido · feito às {hm.format(new Date(order.created_at))}</div>
+          <div className="detail-num">#{order.number}</div>
+        </div>
+        <span className="tag" style={{ color: st.fg, background: st.bg }}>{col ? st.label : ORDER_STATUS_LABEL[order.status]}</span>
+      </div>
+
+      {col && col !== "novos" && (
+        <div className="steps">
+          {STEPS.filter((s) => order.type === "entrega" || s.status !== "coletado").map((s) => (
+            <div key={s.status} className="step">
+              <div className="bar" style={{ background: reached.has(s.status) ? "#15803D" : "#ECECF0" }} />
+              <span>{s.label}</span>
+              <span className="muted">{at(s.status) ? hm.format(new Date(at(s.status)!)) : ""}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {!col && cancelNote ? <div className="tip"><strong>{ORDER_STATUS_LABEL[order.status]}</strong><span>{cancelNote}</span></div> : null}
+
+      <div className="who">
+        <div className="avatar">{(customer?.name ?? "?").split(" ").map((w) => w[0]).slice(0, 2).join("")}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong>{customer?.name ?? "…"}</strong>{" "}
+          {customer ? <span className="muted small-up">{customer.orders_here <= 1 ? "primeiro pedido aqui" : `${customer.orders_here}º pedido`}</span> : null}
+          <div className="muted small-up">
+            {order.type === "entrega" && addr
+              ? `${addr.street}${addr.number ? `, ${addr.number}` : ""}${addr.complement ? ` (${addr.complement})` : ""} · ${addr.neighborhood ?? ""}${addr.reference ? ` · ${addr.reference}` : ""}`
+              : "Retirada no balcão"}
+          </div>
+          {customer?.phone ? <div className="muted small-up">{formatPhoneBR(customer.phone)}</div> : null}
+        </div>
+        {whats ? <a className="btn sm" href={whats} target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp">💬</a> : null}
+      </div>
+
+      <div className="items">
+        {order.order_items.map((i) => (
+          <div key={i.id} className="item">
+            <strong>{i.quantity}×</strong>
+            <div style={{ flex: 1 }}>
+              <div>{i.product_snapshot?.name}</div>
+              {i.options_snapshot?.length ? <div className="muted small-up">{i.options_snapshot.map((o) => o.name).join(", ")}</div> : null}
+              {i.product_snapshot?.notes ? <div className="obs">✎ {i.product_snapshot.notes}</div> : null}
+            </div>
+            <span>{formatBRL(i.total_cents)}</span>
+          </div>
+        ))}
+        {order.notes ? <div className="obs">✎ “{order.notes}”</div> : null}
+      </div>
+
+      <div className="totals">
+        <div><span>Subtotal</span><span>{formatBRL(order.subtotal_cents)}</span></div>
+        {order.type === "entrega" && <div><span>Entrega</span><span>{order.delivery_fee_cents ? formatBRL(order.delivery_fee_cents) : "Grátis"}</span></div>}
+        {order.discount_cents > 0 && <div><span>Cupom {order.coupons?.code ?? ""}</span><span>− {formatBRL(order.discount_cents)}</span></div>}
+        <div className="total"><span>Total</span><span>{formatBRL(order.total_cents)}</span></div>
+        <div className={`pay ${pay.paid ? "paid" : "due"}`}>{pay.long}</div>
+      </div>
+
+      {error ? <p className="error">{error}</p> : null}
+
+      {mode === "code" && (
+        <div className="inline-form">
+          <label className="field">Código de entrega (4 números que o cliente tem no app)
+            <input value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" autoFocus aria-label="Código de entrega" />
+          </label>
+          <div className="row-left">
+            <button className="btn" onClick={() => setMode("none")}>Voltar</button>
+            <button className="btn primary" disabled={text.length !== 4 || busy}
+              onClick={() => run(() => sb.rpc("complete_order", { order_id: order.id, code: text }))}>Confirmar entrega</button>
+          </div>
+        </div>
+      )}
+      {(mode === "reject" || mode === "cancel") && (
+        <div className="inline-form">
+          <label className="field">{mode === "reject" ? "Por que recusar? (o cliente vê)" : "Por que cancelar? (o cliente vê)"}
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={140} autoFocus placeholder="Ex.: acabou o pão" aria-label="Motivo" />
+          </label>
+          <div className="quick">
+            {["Acabou um item", "Loja muito cheia", "Fora da área de entrega"].map((q) => (
+              <button key={q} className="chip" onClick={() => setText(q)}>{q}</button>
+            ))}
+          </div>
+          {mode === "cancel" && pay.paid ? <p className="muted small-up">O reembolso do cliente vai para a aprovação da cidade.</p> : null}
+          <div className="row-left">
+            <button className="btn" onClick={() => setMode("none")}>Voltar</button>
+            <button className="btn danger" disabled={!text.trim() || busy}
+              onClick={() => run(() => mode === "reject"
+                ? sb.rpc("store_reject_order", { order_id: order.id, reason: text })
+                : sb.rpc("store_cancel_order", { order_id: order.id, reason: text }))}>
+              {mode === "reject" ? "Recusar pedido" : "Cancelar pedido"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {mode === "none" && (
+        <div className="actions">
+          {order.status === "enviado_loja" && <button className="btn" onClick={() => setMode("reject")}>Recusar</button>}
+          {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Problema</button>}
+          {col && col !== "novos" && (
+            <button className="btn" disabled={printed} title="Imprimir de novo"
+              onClick={async () => {
+                const { error: e } = await sb.from("print_jobs").insert({ city_id: order.city_id, store_id: order.store_id, order_id: order.id, reason: "reimpressao" });
+                if (e) setError("Não deu para mandar imprimir"); else setPrinted(true);
+              }}>{printed ? "🖨 Enviado" : "🖨"}</button>
+          )}
+          {action && <button className="btn primary grow" onClick={primary} disabled={busy}>{action.label}</button>}
+        </div>
+      )}
+    </section>
+  );
+}

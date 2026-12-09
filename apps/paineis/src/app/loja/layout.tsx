@@ -24,6 +24,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [stores, setStores] = useState<StoreInfo[] | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!access.loading && !access.session) router.replace("/entrar");
@@ -33,14 +34,14 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const key = storeIds.join();
   useEffect(() => {
     if (access.loading || !access.session || storeIds.length === 0) return;
-    getSupabase().from("stores").select("id, name, is_open, logo_url, city_id").in("id", storeIds).order("name")
+    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id").in("id", storeIds).order("name")
       .then(({ data }) => {
         setStores(data ?? []);
         const saved = typeof window !== "undefined" ? localStorage.getItem("loja-atual") : null;
-        setStoreId((data ?? []).find((s) => s.id === saved)?.id ?? data?.[0]?.id ?? null);
+        setStoreId((current) => current ?? (data ?? []).find((s) => s.id === saved)?.id ?? data?.[0]?.id ?? null);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [access.loading, access.session, key]);
+  }, [access.loading, access.session, key, version]);
 
   const noStores = !access.loading && access.session && storeIds.length === 0;
   if (!noStores && (access.loading || !access.session || !stores)) return <main className="page"><p className="muted">Carregando…</p></main>;
@@ -55,13 +56,15 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  const paused = store.paused_until ? new Date(store.paused_until) > new Date() : false;
+
   const choose = (id: string) => {
     localStorage.setItem("loja-atual", id);
     setStoreId(id);
   };
 
   return (
-    <StoreContext.Provider value={{ store, stores, setStoreId: choose }}>
+    <StoreContext.Provider value={{ store, stores, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
       <div className="shell">
         <aside className="sidebar">
           <div className="sidebar-brand"><span className="logo-dot" />Painel do parceiro</div>
@@ -73,7 +76,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
                   {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               ) : <strong>{store.name}</strong>}
-              <div className={store.is_open ? "ok-text" : "muted"}>● {store.is_open ? "Aberta" : "Fechada"}</div>
+              <div className={store.is_open && !paused ? "ok-text" : "muted"}>● {store.is_open ? (paused ? "Pausada" : "Aberta") : "Fechada"}</div>
             </div>
           </div>
           {NAV.map((g) => (
