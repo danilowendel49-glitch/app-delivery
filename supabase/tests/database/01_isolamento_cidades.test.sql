@@ -58,11 +58,11 @@ select throws_ok(
     values ('c0000000-0000-0000-0000-00000000000b', '5b000000-0000-0000-0000-000000000001',
             'a0000000-0000-0000-0000-000000000006', 1000, 1000, 'dinheiro_entrega')$$,
   '42501', null, 'cliente de Orizona não consegue pedir em loja de Leopoldo');
-select lives_ok(
+select throws_ok(
   $$insert into orders (city_id, store_id, customer_id, subtotal_cents, total_cents, payment_method)
     values ('c0000000-0000-0000-0000-00000000000a', '5a000000-0000-0000-0000-000000000002',
             'a0000000-0000-0000-0000-000000000006', 1000, 1000, 'dinheiro_entrega')$$,
-  'cliente de Orizona consegue pedir em loja de Orizona');
+  '42501', null, 'nem na própria cidade o cliente grava pedido direto (só pelo place_order, que confere os preços)');
 select pg_temp.logout();
 
 -- ---------------------------------------------------------------------------

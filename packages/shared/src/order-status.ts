@@ -62,3 +62,31 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   cancelado_sistema: "Cancelado",
   recusado: "Recusado pela loja",
 };
+
+/** Pedido ainda em andamento (aparece em "Em andamento" e recebe atualização ao vivo). */
+export function isActive(status: OrderStatus): boolean {
+  return !isFinal(status);
+}
+
+/** O cliente só cancela sozinho antes da loja aceitar (depois, fala com o suporte). */
+export function customerCanCancel(status: OrderStatus): boolean {
+  return status === "criado" || status === "aguardando_pagamento" || status === "enviado_loja";
+}
+
+/** Passos mostrados na linha do tempo do cliente, conforme o tipo do pedido. */
+export function timelineSteps(type: OrderType, online: boolean): OrderStatus[] {
+  const start: OrderStatus[] = online ? ["aguardando_pagamento", "enviado_loja"] : ["enviado_loja"];
+  return type === "entrega"
+    ? [...start, "aceito", "em_preparo", "pronto", "coletado", "entregue"]
+    : [...start, "aceito", "em_preparo", "pronto", "entregue"];
+}
+
+/** Formas de pagamento como o cliente vê. */
+export const PAYMENT_METHOD_LABEL = {
+  pix_online: "Pix",
+  cartao_online: "Cartão de crédito (online)",
+  dinheiro_entrega: "Dinheiro na entrega",
+  cartao_entrega: "Maquininha na entrega",
+} as const;
+export type PaymentMethod = keyof typeof PAYMENT_METHOD_LABEL;
+export const isOnlinePayment = (m: PaymentMethod) => m === "pix_online" || m === "cartao_online";

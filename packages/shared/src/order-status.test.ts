@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, isFinal } from "./order-status";
+import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, timelineSteps } from "./order-status";
 
 describe("ciclo do pedido", () => {
   it("segue o caminho normal de entrega", () => {
@@ -23,5 +23,20 @@ describe("ciclo do pedido", () => {
 
   it("todo estado tem texto em português", () => {
     for (const s of ORDER_STATUSES) expect(ORDER_STATUS_LABEL[s]).toBeTruthy();
+  });
+});
+
+describe("cliente e linha do tempo", () => {
+  it("cliente cancela só antes da loja aceitar", () => {
+    expect(customerCanCancel("aguardando_pagamento")).toBe(true);
+    expect(customerCanCancel("enviado_loja")).toBe(true);
+    expect(customerCanCancel("aceito")).toBe(false);
+    expect(customerCanCancel("entregue")).toBe(false);
+  });
+  it("retirada não tem 'a caminho'; Pix começa aguardando pagamento", () => {
+    expect(timelineSteps("retirada", false)).not.toContain("coletado");
+    expect(timelineSteps("entrega", true)[0]).toBe("aguardando_pagamento");
+    expect(isActive("pronto")).toBe(true);
+    expect(isActive("cancelado_loja")).toBe(false);
   });
 });

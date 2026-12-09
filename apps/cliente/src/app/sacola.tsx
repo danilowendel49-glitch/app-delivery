@@ -10,7 +10,7 @@ import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
-/** Sacola (início do protótipo 1-app-cliente/Checkout). Endereço e pagamento entram na etapa 5. */
+/** Sacola (início do protótipo 1-app-cliente/Checkout). O passo seguinte é checkout.tsx. */
 export default function Sacola() {
   const { cart, subtotalCents, setQuantity, remove, clear } = useCart();
   const [minOrder, setMinOrder] = useState(0);
@@ -94,9 +94,9 @@ export default function Sacola() {
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={s.footer}>
         <View style={s.line}><T v="muted">Produtos</T><T v="title">{formatBRL(subtotalCents)}</T></View>
-        <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo (etapa 5).</T>
+        <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T>
         {belowMin && <T v="accent">Pedido mínimo da loja: {formatBRL(minOrder)}. Faltam {formatBRL(minOrder - subtotalCents)}.</T>}
-        <Button label="Continuar" disabled={!checked || blocked || belowMin} onPress={() => undefined} />
+        <Button label="Continuar" disabled={!checked || blocked || belowMin} onPress={() => router.push("/checkout")} />
       </SafeAreaView>
     </SafeAreaView>
   );

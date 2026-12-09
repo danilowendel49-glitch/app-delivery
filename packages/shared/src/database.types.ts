@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "address_snapshot": Json | null,"change_for_cents": number | null,"city_id": string,"created_at": string,"customer_id": string,"delivery_code": string,"delivery_fee_cents": number,"discount_cents": number,"id": string,"notes": string | null,"number": number,"partner_id": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for": string | null,"service_fee_cents": number,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type": Database["public"]['Enums']["order_type"],"updated_at": string
+                    "address_snapshot": Json | null,"cancel_reason": string | null,"change_for_cents": number | null,"city_id": string,"client_key": string | null,"coupon_id": string | null,"created_at": string,"customer_id": string,"delivery_code": string,"delivery_fee_cents": number,"discount_cents": number,"id": string,"notes": string | null,"number": number,"partner_id": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for": string | null,"service_fee_cents": number,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type": Database["public"]['Enums']["order_type"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_snapshot"?: Json | null,"change_for_cents"?: number | null,"city_id": string,"created_at"?: string,"customer_id": string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"id"?: string,"notes"?: string | null,"number"?: number,"partner_id"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                    "address_snapshot"?: Json | null,"cancel_reason"?: string | null,"change_for_cents"?: number | null,"city_id": string,"client_key"?: string | null,"coupon_id"?: string | null,"created_at"?: string,"customer_id": string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"id"?: string,"notes"?: string | null,"number"?: number,"partner_id"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
                   }
                   Update: {
-                    "address_snapshot"?: Json | null,"change_for_cents"?: number | null,"city_id"?: string,"created_at"?: string,"customer_id"?: string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"id"?: string,"notes"?: string | null,"number"?: number,"partner_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal_cents"?: number,"total_cents"?: number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                    "address_snapshot"?: Json | null,"cancel_reason"?: string | null,"change_for_cents"?: number | null,"city_id"?: string,"client_key"?: string | null,"coupon_id"?: string | null,"created_at"?: string,"customer_id"?: string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"id"?: string,"notes"?: string | null,"number"?: number,"partner_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal_cents"?: number,"total_cents"?: number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -456,6 +456,12 @@ isOneToOne: false
       columns: ["city_id"]
 isOneToOne: false
       referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_coupon_id_fkey"
+      columns: ["coupon_id"]
+isOneToOne: false
+      referencedRelation: "coupons"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "orders_customer_id_fkey"
@@ -505,20 +511,20 @@ isOneToOne: true
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"gateway": string,"gateway_id": string | null,"id": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"split": NonNullable<Json>,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                    "amount_cents": number,"created_at": string,"expires_at": string | null,"gateway": string,"gateway_closed": boolean,"gateway_id": string | null,"id": string,"invoice_url": string | null,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"pix_image": string | null,"pix_payload": string | null,"split": NonNullable<Json>,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"gateway"?: string,"gateway_id"?: string | null,"id"?: string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"split"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents": number,"created_at"?: string,"expires_at"?: string | null,"gateway"?: string,"gateway_closed"?: boolean,"gateway_id"?: string | null,"id"?: string,"invoice_url"?: string | null,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"pix_image"?: string | null,"pix_payload"?: string | null,"split"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"gateway"?: string,"gateway_id"?: string | null,"id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"split"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents"?: number,"created_at"?: string,"expires_at"?: string | null,"gateway"?: string,"gateway_closed"?: boolean,"gateway_id"?: string | null,"id"?: string,"invoice_url"?: string | null,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"pix_image"?: string | null,"pix_payload"?: string | null,"split"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "payments_order_id_fkey"
       columns: ["order_id"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "orders"
       referencedColumns: ["id"]
     }
@@ -571,14 +577,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"full_name": string | null,"id": string,"marketing_consent": boolean,"phone": string | null,"updated_at": string
+                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"full_name": string | null,"gateway_customer_id": string | null,"id": string,"marketing_consent": boolean,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"marketing_consent"?: boolean,"phone"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id": string,"marketing_consent"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"marketing_consent"?: boolean,"phone"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id"?: string,"marketing_consent"?: boolean,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -591,14 +597,14 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount_cents": number,"approved_by": string | null,"created_at": string,"id": string,"payment_id": string,"reason": string
+                    "amount_cents": number,"approved_by": string | null,"created_at": string,"gateway_id": string | null,"id": string,"payment_id": string,"reason": string,"status": Database["public"]['Enums']["refund_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"approved_by"?: string | null,"created_at"?: string,"id"?: string,"payment_id": string,"reason": string
+                    "amount_cents": number,"approved_by"?: string | null,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"payment_id": string,"reason": string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"approved_by"?: string | null,"created_at"?: string,"id"?: string,"payment_id"?: string,"reason"?: string
+                    "amount_cents"?: number,"approved_by"?: string | null,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"payment_id"?: string,"reason"?: string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -610,7 +616,7 @@ isOneToOne: false
     },{
       foreignKeyName: "refunds_payment_id_fkey"
       columns: ["payment_id"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "payments"
       referencedColumns: ["id"]
     }
@@ -727,14 +733,14 @@ isOneToOne: false
                   ]
                 },"stores": {
                   Row: {
-                    "address": string | null,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"prep_minutes": number,"rating": number | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"]
+                    "address": string | null,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"free_delivery_above_cents": number | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"prep_minutes": number,"rating": number | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city_id": string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name": string,"prep_minutes"?: number,"rating"?: number | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
+                    "address"?: string | null,"city_id": string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"free_delivery_above_cents"?: number | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name": string,"prep_minutes"?: number,"rating"?: number | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
                   }
                   Update: {
-                    "address"?: string | null,"city_id"?: string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name"?: string,"prep_minutes"?: number,"rating"?: number | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
+                    "address"?: string | null,"city_id"?: string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"free_delivery_above_cents"?: number | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name"?: string,"prep_minutes"?: number,"rating"?: number | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
                   }
                   Relationships: [
                     {
@@ -847,7 +853,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "detect_city":
+            "approve_refund":
+{ Args: { "refund": string }; Returns: undefined
+                           },
+"cancel_my_order":
+{ Args: { "order_id": string,"reason"?: string }; Returns: undefined
+                           },
+"detect_city":
 { Args: { "lat": number,"lng": number }; Returns: {
               "id": string,"name": string,"state": string
             }[]
@@ -857,15 +869,24 @@ isOneToOne: false
               "id": string,"name": string,"state": string
             }[]
                            },
+"payment_event":
+{ Args: { "amount_cents"?: number,"event": string,"gateway_id": string }; Returns: string
+                           },
+"place_order":
+{ Args: { "address": string,"change_for_cents"?: number,"client_key"?: string,"coupon"?: string,"cpf"?: string,"full_name"?: string,"items": Json,"notes"?: string,"payment_method": Database["public"]['Enums']["payment_method"],"store": string,"type": Database["public"]['Enums']["order_type"] }; Returns: Json
+                           },
 "product_available":
 { Args: { "p": Omit<Database["public"]['Tables']["products"]['Row'], Database["public"]['Tables']["products"]['ComputedFields']> }; Returns: boolean
+                           },
+"quote_order":
+{ Args: { "address": string,"coupon"?: string,"items": Json,"store": string,"type": Database["public"]['Enums']["order_type"] }; Returns: Json
                            },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
+            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -981,7 +1002,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
+            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
           }
         }
 } as const

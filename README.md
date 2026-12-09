@@ -65,6 +65,28 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 | `pnpm dev:cliente` | App do cliente. Aperte `w` para abrir no navegador ou leia o QR Code com o app Expo Go no celular |
 | `pnpm dev:parceiro` | App do parceiro, do mesmo jeito |
 
+## Pagamento (Asaas)
+
+Como o dinheiro anda:
+- O app nunca manda preço: o banco recalcula itens, taxa do bairro e cupom (`place_order`).
+- Pix e cartão: o pedido fica "aguardando pagamento" e só vai para a loja quando o Asaas avisa que caiu (função `asaas-webhook`). Pix não pago em 10 minutos é cancelado.
+- A loja tem o tempo da cidade para aceitar (padrão 3 min). Passou do dobro, o pedido é cancelado e o reembolso sai sozinho (função `pagamentos-pendentes`, chamada a cada minuto).
+- Cancelou antes da loja aceitar: reembolso automático. Depois do aceite: o reembolso espera a aprovação da cidade.
+- Split: a loja recebe subtotal − comissão direto na subconta dela no Asaas (`stores.gateway_account_id`). O resto (comissão + entrega) fica na conta principal, que também paga a tarifa do Asaas.
+
+**No computador, sem chave do Asaas** (modo simulado):
+```
+printf 'PAGAMENTO_SIMULADO=1\nASAAS_WEBHOOK_TOKEN=teste-local\nCRON_SECRET=teste-local\n' > supabase/functions/.env
+npx supabase functions serve --env-file supabase/functions/.env
+```
+Na tela do pedido aparece o botão "Simular pagamento (só no teste)".
+
+**Na nuvem (sandbox do Asaas):**
+1. No Asaas sandbox, crie a chave de API e um webhook apontando para `https://<projeto>.supabase.co/functions/v1/asaas-webhook`, com um token que você inventa, e marque os eventos de cobrança.
+2. `npx supabase secrets set ASAAS_API_KEY=... ASAAS_WEBHOOK_TOKEN=<o mesmo token> CRON_SECRET=<outra senha>`
+3. `npx supabase functions deploy`
+4. No SQL do Supabase: `select vault.create_secret('https://<projeto>.supabase.co', 'project_url'); select vault.create_secret('<mesmo CRON_SECRET>', 'cron_secret');`
+
 ## Conferir que está tudo certo
 
 ```

@@ -33,8 +33,12 @@ select pg_temp.login(:loja_ori);
 select throws_ok(
   $$update orders set status = 'entregue' where id = '0d000000-0000-0000-0000-00000000000a'$$,
   null, null, 'loja não pula etapas (criado -> entregue)');
-select lives_ok(
-  $$update orders set status = 'enviado_loja' where id = '0d000000-0000-0000-0000-00000000000a'$$, 'criado -> enviado à loja');
+select throws_ok(
+  $$update orders set status = 'enviado_loja' where id = '0d000000-0000-0000-0000-00000000000a'$$,
+  'Este status só o sistema altera', 'loja não marca o pedido como enviado (isso é do sistema, depois do pagamento)');
+select pg_temp.logout();
+update orders set status = 'enviado_loja' where id = '0d000000-0000-0000-0000-00000000000a';
+select pg_temp.login(:loja_ori);
 select lives_ok(
   $$update orders set status = 'aceito' where id = '0d000000-0000-0000-0000-00000000000a'$$, 'loja aceita o pedido');
 select is((select count(*) from order_events where order_id = :pedido)::int, 3, 'cada mudança de status grava um evento');
