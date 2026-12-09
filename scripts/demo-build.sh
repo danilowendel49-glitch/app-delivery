@@ -19,6 +19,7 @@ fi
 
 public=apps/paineis/public
 rm -rf "$public/app" "$public/parceiro"
+mkdir -p "$public"
 
 (cd apps/cliente && EXPO_BASE_URL=/app npx expo export --platform web --output-dir dist-demo --clear)
 (cd apps/parceiro && EXPO_BASE_URL=/parceiro npx expo export --platform web --output-dir dist-demo --clear)
