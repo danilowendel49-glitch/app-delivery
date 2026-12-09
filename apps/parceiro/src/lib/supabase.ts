@@ -17,6 +17,8 @@ export const supabase = createClient<Database>(url || "http://localhost", key ||
     persistSession: !isServer,
     autoRefreshToken: !isServer,
     detectSessionInUrl: false,
+    // Cada app guarda o login com nome próprio: na demonstração os três ficam no mesmo endereço.
+    storageKey: "parceiro-auth",
   },
 });
 

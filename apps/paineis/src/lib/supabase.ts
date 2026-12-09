@@ -12,6 +12,7 @@ let client: SupabaseClient<Database> | null = null;
 
 /** Cliente do banco no navegador. As regras de acesso (RLS) valem para tudo que ele lê. */
 export function getSupabase() {
-  client ??= createClient<Database>(url || "http://localhost", key || "missing");
+  // Login com nome próprio: na demonstração os apps ficam no mesmo endereço dos painéis.
+  client ??= createClient<Database>(url || "http://localhost", key || "missing", { auth: { storageKey: "paineis-auth" } });
   return client;
 }
