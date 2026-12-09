@@ -1,0 +1,176 @@
+"use client";
+
+// Lojas e entregadores (protótipo 4-painel-cidade/Lojas): aprovações, lojas parceiras e ranking de entregadores.
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
+import { brl, useCity } from "./city-context";
+
+type Pending = { kind: "loja" | "entregador"; id: string; name: string; since: string; detail: string; documents: { label: string; path: string }[] };
+type Store = { id: string; name: string; status: string; segment: string | null; open_now: boolean; sales_cents: number; cancels_30d: number; no_photo: number };
+type Partner = {
+  id: string; name: string; status: string; online: boolean; busy: boolean; rating: number | null; accept_rate: number | null;
+  level: string; deliveries: number; avg_min: number | null;
+};
+type People = { pending: Pending[]; stores: Store[]; partners: Partner[] };
+
+const DOC_LABEL: Record<string, string> = { cnh: "CNH", selfie: "Selfie", veiculo: "Documento do veículo" };
+const clean = (n: string) => n.replace(/\s*\(teste\)/i, "");
+const waiting = (iso: string) => {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days >= 60) return { text: `esperando há ${Math.floor(days / 30)} meses`, late: true };
+  if (days >= 1) return { text: `esperando há ${days} dia${days > 1 ? "s" : ""}`, late: days > 3 };
+  return { text: "chegou hoje", late: false };
+};
+const STORE_STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
+
+function PendingCard({ p, isAdmin, onDone }: { p: Pending; isAdmin: boolean; onDone: () => void }) {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (p.documents.length === 0) return;
+    let active = true;
+    getSupabase().storage.from("partner-docs").createSignedUrls(p.documents.map((d) => d.path), 600).then(({ data }) => {
+      if (!active || !data) return;
+      setUrls(Object.fromEntries(data.filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl])));
+    });
+    return () => { active = false; };
+  }, [p.documents]);
+
+  const review = async (approve: boolean) => {
+    setBusy(true);
+    setError(null);
+    const db = getSupabase();
+    const { error: err } = p.kind === "loja"
+      ? await db.rpc("city_review_store", { store_id: p.id, approve, note: approve ? undefined : note })
+      : await db.rpc("city_review_partner", { partner_id: p.id, approve, note: approve ? undefined : note });
+    setBusy(false);
+    if (err) return setError(err.message);
+    onDone();
+  };
+  const w = waiting(p.since);
+
+  return (
+    <div className="pending">
+      <span className={`tag kind-${p.kind}`}>{p.kind === "loja" ? "Loja" : "Entregador"}</span>
+      <div className="grow">
+        <strong>{clean(p.name)}</strong>
+        <div className="muted small-up">{p.detail}</div>
+        <div className={`small-up ${w.late ? "error-text" : "muted"}`}>{w.text}</div>
+        {p.documents.length ? (
+          <div className="docs">
+            {p.documents.map((d) => (
+              <a key={d.path} href={urls[d.path]} target="_blank" rel="noreferrer" className="doc">
+                {urls[d.path] ? <img src={urls[d.path]} alt={DOC_LABEL[d.label] ?? d.label} /> : <span className="muted">…</span>}
+                <span>{DOC_LABEL[d.label] ?? d.label}</span>
+              </a>
+            ))}
+          </div>
+        ) : null}
+        {rejecting ? (
+          <div className="row" style={{ marginTop: 8 }}>
+            <input className="grow input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo (vai para a pessoa)" aria-label="Motivo da recusa" />
+            <button className="btn sm danger" disabled={busy || !note.trim()} onClick={() => review(false)}>Recusar</button>
+            <button className="btn sm" onClick={() => setRejecting(false)}>Voltar</button>
+          </div>
+        ) : null}
+        {error ? <p className="error">{error}</p> : null}
+      </div>
+      {isAdmin && !rejecting ? (
+        <div className="row">
+          <button className="btn sm" disabled={busy} onClick={() => setRejecting(true)}>Recusar</button>
+          <button className="btn sm primary" disabled={busy} onClick={() => review(true)}>Aprovar</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function PeoplePage() {
+  const { city, isAdmin } = useCity();
+  const [data, setData] = useState<People | null>(null);
+  const [version, setVersion] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("city_people", { city: city.id }).then(({ data: d }) => { if (active) setData(d as unknown as People); });
+    return () => { active = false; };
+  }, [city.id, version]);
+
+  if (!data) return <p className="muted">Carregando…</p>;
+  const reload = () => setVersion((v) => v + 1);
+  const setStatus = async (id: string, status: "aprovado" | "suspenso") => {
+    setError(null);
+    const { error: err } = await getSupabase().rpc("city_set_partner_status", { partner_id: id, status });
+    if (err) setError(err.message);
+    reload();
+  };
+  const ranked = data.partners.filter((p) => p.status === "aprovado" || p.status === "suspenso");
+
+  return (
+    <>
+      <div className="row">
+        <div><p className="muted">{city.name} · {data.stores.length} lojas · {ranked.length} entregadores</p><h1 className="h1">Lojas e entregadores</h1></div>
+      </div>
+
+      <section className="card">
+        <div className="row"><h2>Esperando sua aprovação</h2><span className="muted">{data.pending.length} pendente(s)</span></div>
+        {data.pending.length === 0 ? <p>Ninguém esperando. Novos entregadores se cadastram pelo app do parceiro.</p> : null}
+        {data.pending.map((p) => <PendingCard key={p.id} p={p} isAdmin={isAdmin} onDone={reload} />)}
+        {!isAdmin && data.pending.length ? <p className="muted small-up">Só o franqueado aprova ou recusa.</p> : null}
+      </section>
+
+      <div className="dash-grid">
+        <section className="card">
+          <div className="row"><h2>Lojas parceiras</h2><span className="muted">vendas dos últimos 7 dias</span></div>
+          <ul className="people">
+            {data.stores.map((s) => {
+              const warn = s.status === "ativa" && s.sales_cents === 0 ? "sem vender 7 dias" : s.cancels_30d >= 5 ? "cancela muito" : s.no_photo > 0 ? `${s.no_photo} sem foto` : "";
+              return (
+                <li key={s.id}>
+                  <span className="avatar">{clean(s.name).split(" ").filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join("")}</span>
+                  <div className="grow"><strong>{clean(s.name)}</strong><div className="muted small-up">{s.segment ?? "—"}{warn ? <> · <span className="warn-text">{warn}</span></> : null}</div></div>
+                  <div className="right"><strong>{brl(s.sales_cents)}</strong>
+                    <div className={`small-up ${s.status !== "ativa" ? "error-text" : s.open_now ? "ok-text" : "muted"}`}>{s.status !== "ativa" ? STORE_STATUS[s.status] : s.open_now ? "Aberta" : "Fechada"}</div></div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        <section className="card">
+          <div className="row"><h2>Ranking de entregadores</h2><span className="muted">esta semana</span></div>
+          {error ? <p className="error">{error}</p> : null}
+          <ul className="people">
+            {ranked.map((p, i) => (
+              <li key={p.id}>
+                <span className={`pos${i < 3 ? " top" : ""}`}>{i + 1}º</span>
+                <div className="grow">
+                  <strong>{clean(p.name)}</strong>
+                  <div className="muted small-up">
+                    {p.deliveries} {p.deliveries === 1 ? "entrega" : "entregas"}{p.avg_min != null ? ` · ${p.avg_min} min em média` : ""}{p.accept_rate != null ? ` · aceita ${Math.round(p.accept_rate)}%` : ""} · nível {p.level}
+                  </div>
+                </div>
+                <div className="right">
+                  {p.rating ? <strong>★ {String(p.rating).replace(".", ",")}</strong> : null}
+                  <div className={`small-up ${p.status === "suspenso" ? "error-text" : p.online ? "ok-text" : "muted"}`}>
+                    {p.status === "suspenso" ? "Suspenso" : p.online ? (p.busy ? "Em entrega" : "Online") : "Offline"}
+                  </div>
+                  {isAdmin ? (
+                    <button className="linkbtn small-up" onClick={() => setStatus(p.id, p.status === "suspenso" ? "aprovado" : "suspenso")}>
+                      {p.status === "suspenso" ? "reativar" : "suspender"}
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small-up">Quem fica no nível Ouro (nota acima de 4,8 e menos de 5% de recusas) recebe os pedidos primeiro.</p>
+        </section>
+      </div>
+    </>
+  );
+}

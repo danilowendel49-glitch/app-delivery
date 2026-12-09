@@ -84,6 +84,21 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 - Ao entregar, a carteira recebe o ganho, o bônus e as metas batidas. Se ele recebeu dinheiro do cliente, esse valor é descontado no fechamento de segunda.
 - O relógio do despacho roda a cada 10 s no banco (`app.run_dispatch`, pelo pg_cron).
 
+## Painel da cidade e cadastro do entregador
+
+Entre em `/cidade` com o franqueado de Orizona, (62) 90000-0002. O operador, (62) 90000-0010, vê e age na central, mas não aprova pessoas nem marca repasses.
+
+- **Central de pedidos:** todos os pedidos da cidade ao vivo, em colunas ou em lista. Em "Precisa de você agora" aparecem só os casos que pedem uma pessoa:
+  - pedido sem entregador depois das rodadas (botões "oferecer + R$ 2,00" e "passar para um entregador");
+  - loja que não aceitou (botão para ligar);
+  - reembolso de pedido que a loja já tinha aceitado (o franqueado aprova);
+  - entrega em rota há mais de 40 min.
+  Abrindo um pedido dá para ver a linha do tempo, passar para um entregador ou cancelar com motivo.
+- **Dashboard:** vendas, comissão, pedidos e ticket médio, comparados com o período anterior (hoje, 7 dias, mês ou 12 meses). Também mostra as lojas que mais vendem, os bairros, o horário de pico e a saúde da operação.
+- **Repasses de segunda:** toda segunda às 00h05 o sistema fecha a semana anterior, de segunda a domingo. Mostra quanto cada loja e cada entregador recebe, já descontando o que ficou em dinheiro com eles e a comissão. O franqueado paga pelo app do banco e marca "pago". Saldo negativo vira "Cobrar por Pix". O botão "Baixar relatório" gera uma planilha (CSV).
+- **Lojas e entregadores:** aprovar ou recusar (com motivo) lojas e entregadores novos, vendo as fotos dos documentos. Também mostra a lista de lojas com as vendas de 7 dias e o ranking de entregadores, com a opção de suspender.
+- **Cadastro do entregador (app do parceiro):** quem ainda não é parceiro toca em "Quero ser entregador" e preenche: cidade, nome, CPF, chave Pix, veículo, placa, foto do documento, selfie e foto do veículo, e aceita o contrato. As fotos ficam guardadas de forma privada: só a pessoa e a central da cidade veem. Se a cidade recusar, o motivo aparece no app com o botão "Corrigir e reenviar".
+
 ## Pagamento (Asaas)
 
 Como o dinheiro anda:
