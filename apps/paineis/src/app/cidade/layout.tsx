@@ -17,7 +17,7 @@ const NAV = [
     { href: "/cidade/dashboard", label: "Dashboard" },
     { href: "/cidade/repasses", label: "Repasses de segunda" },
     { href: null, label: "Clientes" },
-    { href: null, label: "Cupons e avisos" },
+    { href: "/cidade/marketing", label: "Cupons e avisos" },
     { href: null, label: "Taxas e regras" },
   ] },
 ];

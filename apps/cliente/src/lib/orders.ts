@@ -14,6 +14,10 @@ export type Quote = {
   neighborhood: string | null;
   discount_cents: number;
   service_fee_cents: number;
+  cashback_balance_cents: number;
+  cashback_usable_cents: number;
+  cashback_used_cents: number;
+  cashback_earn_cents: number;
   total_cents: number;
   coupon: { code?: string; discount_cents: number } | null;
   coupon_error: string | null;
@@ -25,9 +29,10 @@ export const cartToItems = (cart: NonNullable<Cart>) =>
   cart.items.map((i) => ({ product_id: i.productId, quantity: i.quantity, selection: i.selection, notes: i.notes || null }));
 
 // address pode ser null (retirada); o tipo gerado não sabe disso.
-export async function fetchQuote(cart: NonNullable<Cart>, type: "entrega" | "retirada", address: string | null, coupon: string | null) {
+export async function fetchQuote(cart: NonNullable<Cart>, type: "entrega" | "retirada", address: string | null, coupon: string | null,
+  useCashback = false) {
   const { data, error } = await supabase.rpc("quote_order", {
-    store: cart.storeId, type, address: address as string, items: cartToItems(cart), coupon: coupon ?? undefined,
+    store: cart.storeId, type, address: address as string, items: cartToItems(cart), coupon: coupon ?? undefined, use_cashback: useCashback,
   });
   if (error) throw new Error(friendly(error.message));
   return data as unknown as Quote;
@@ -36,6 +41,7 @@ export async function fetchQuote(cart: NonNullable<Cart>, type: "entrega" | "ret
 export type PlaceArgs = {
   cart: NonNullable<Cart>; type: "entrega" | "retirada"; address: string | null; method: PaymentMethod;
   coupon: string | null; changeForCents: number | null; notes: string; clientKey: string; fullName?: string; cpf?: string;
+  useCashback?: boolean;
 };
 
 export async function placeOrder(a: PlaceArgs) {
@@ -43,6 +49,7 @@ export async function placeOrder(a: PlaceArgs) {
     store: a.cart.storeId, type: a.type, address: a.address as string, items: cartToItems(a.cart),
     payment_method: a.method, coupon: a.coupon ?? undefined, change_for_cents: a.changeForCents ?? undefined,
     notes: a.notes || undefined, client_key: a.clientKey, full_name: a.fullName || undefined, cpf: a.cpf || undefined,
+    use_cashback: a.useCashback ?? false,
   });
   if (error) throw new Error(friendly(error.message));
   return data as unknown as { order_id: string; number: number; status: OrderStatus; needs_payment: boolean };

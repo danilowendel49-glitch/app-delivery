@@ -221,3 +221,24 @@ a.card:hover { outline: 2px solid var(--accent); }
 .people .right { text-align: right; display: grid; gap: 2px; justify-items: end; }
 .pos { width: 28px; font-weight: 800; color: #a1a1aa; }
 .pos.top { color: var(--accent); }
+
+/* Cupons e avisos (etapa 9) */
+.mkt { display: grid; gap: 18px; }
+.mkt .table tr.faded td { opacity: 0.55; }
+.mkt .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.5px; }
+.mkt .msg-preview { max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.mkt .pct { display: inline-flex; align-items: center; gap: 6px; }
+.mkt .pct .input { width: 64px; text-align: right; }
+.banner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.banner-card { display: grid; gap: 10px; }
+.banner-card.faded { opacity: 0.6; }
+.banner-preview { border-radius: 18px; min-height: 140px; padding: 18px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  background: linear-gradient(120deg, #1B1B1F, #3a2a24); background-size: cover; background-position: center; color: #fff; }
+.banner-preview strong { font-size: 18px; line-height: 1.25; max-width: 260px; }
+.banner-kicker { font-size: 12px; font-weight: 800; color: #FDBA74; text-transform: uppercase; letter-spacing: 0.4px; }
+.banner-cta { align-self: flex-start; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; border-radius: 999px; padding: 6px 12px; margin-top: 4px; }
+.form-card { display: grid; gap: 12px; }
+.form-card textarea { resize: vertical; }
+.chip.on { background: var(--text); color: #fff; border-color: var(--text); }
+.msg-bubble { display: grid; gap: 4px; background: #dcfce7; border-radius: 14px 14px 14px 4px; padding: 10px 12px; font-size: 14px; }

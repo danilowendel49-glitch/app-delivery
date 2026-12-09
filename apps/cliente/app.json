@@ -32,6 +32,12 @@
         {
           "locationWhenInUsePermission": "Usamos sua localização para mostrar as lojas da sua cidade."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E8461A"
+        }
       ]
     ],
     "experiments": {

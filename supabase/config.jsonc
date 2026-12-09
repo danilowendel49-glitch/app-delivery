@@ -481,7 +481,8 @@
   // elas conferem um segredo próprio (ASAAS_WEBHOOK_TOKEN e CRON_SECRET).
   "functions": {
     "asaas-webhook": { "verify_jwt": false },
-    "pagamentos-pendentes": { "verify_jwt": false }
+    "pagamentos-pendentes": { "verify_jwt": false },
+    "enviar-mensagens": { "verify_jwt": false }
   },
 
   "analytics": {
