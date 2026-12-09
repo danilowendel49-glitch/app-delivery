@@ -1,0 +1,66 @@
+"use client";
+
+import { BRAND_NAME, formatPhoneBR, normalizePhoneBR } from "@app/shared";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+
+export default function Entrar() {
+  const router = useRouter();
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phone, setPhone] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function sendCode(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const normalized = normalizePhoneBR(phoneInput);
+    if (!normalized) return setError("Confira o número com DDD. Ex.: (62) 99999-1234");
+    setBusy(true);
+    const { error: err } = await getSupabase().auth.signInWithOtp({ phone: normalized });
+    setBusy(false);
+    if (err) return setError("Não conseguimos enviar o código agora. Tente de novo em instantes.");
+    setPhone(normalized);
+    setStep("code");
+  }
+
+  async function confirmCode(e: FormEvent) {
+    e.preventDefault();
+    if (!phone) return;
+    setError(null);
+    setBusy(true);
+    const { error: err } = await getSupabase().auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
+    setBusy(false);
+    if (err) return setError("Código errado ou vencido. Confira e tente de novo.");
+    router.replace("/");
+  }
+
+  return (
+    <main className="page narrow">
+      <h1 className="brand">{BRAND_NAME}</h1>
+      {!supabaseConfigured && <p className="error">Falta configurar o servidor no arquivo .env (veja o README).</p>}
+      {step === "phone" ? (
+        <form className="card form" onSubmit={sendCode}>
+          <h2>Entre com seu celular</h2>
+          <p>Vamos mandar um código de 6 números. Não precisa de senha.</p>
+          <input inputMode="tel" autoComplete="tel" placeholder="(62) 99999-1234" value={phoneInput}
+                 onChange={(e) => setPhoneInput(e.target.value)} aria-label="Celular" />
+          <button className="button" disabled={busy}>{busy ? "Enviando…" : "Receber código"}</button>
+        </form>
+      ) : (
+        <form className="card form" onSubmit={confirmCode}>
+          <h2>Digite o código</h2>
+          <p>Enviamos para {phone ? formatPhoneBR(phone) : ""}.</p>
+          <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code}
+                 onChange={(e) => setCode(e.target.value)} aria-label="Código" className="code" />
+          <button className="button" disabled={busy || code.trim().length < 6}>{busy ? "Entrando…" : "Entrar"}</button>
+          <button type="button" className="linkbtn" onClick={() => { setStep("phone"); setCode(""); }}>Trocar número</button>
+        </form>
+      )}
+      {error && <p className="error">{error}</p>}
+    </main>
+  );
+}

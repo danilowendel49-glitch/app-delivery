@@ -1,0 +1,29 @@
+/**
+ * Telefone brasileiro para o login por código.
+ * Aceita "(62) 99999-1234", "62999991234", "+55 62 99999-1234" e devolve "+5562999991234".
+ * Devolve null quando não parece um celular/fixo brasileiro com DDD.
+ */
+export function normalizePhoneBR(input: string): string | null {
+  let digits = input.replace(/\D/g, "");
+  if (digits.startsWith("55") && digits.length >= 12) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length !== 10 && digits.length !== 11) return null;
+  const ddd = Number(digits.slice(0, 2));
+  if (ddd < 11 || ddd > 99) return null;
+  if (digits.length === 11 && digits[2] !== "9") return null;
+  return `+55${digits}`;
+}
+
+/** Mostra o telefone no formato "(62) 99999-1234". */
+export function formatPhoneBR(e164: string): string {
+  const d = e164.replace(/\D/g, "").replace(/^55/, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return e164;
+}
+
+/** Esconde parte do telefone (o entregador só vê assim). Ex.: "(62) 9****-1234" */
+export function maskPhoneBR(e164: string): string {
+  const f = formatPhoneBR(e164);
+  return f.replace(/(\(\d{2}\) \d)\d{3,4}/, (_m, start: string) => `${start}****`);
+}
