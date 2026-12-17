@@ -11,6 +11,7 @@ import { useAccess } from "@/lib/use-access";
 const NAV = [
   { group: "Operação", items: [
     { href: "/cidade", label: "Central de pedidos" },
+    { href: "/cidade/pedidos", label: "Todos os pedidos" },
     { href: "/cidade/pessoas", label: "Lojas e entregadores" },
   ] },
   { group: "Negócio", items: [

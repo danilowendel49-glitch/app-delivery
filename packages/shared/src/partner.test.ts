@@ -13,6 +13,7 @@ describe("app do entregador", () => {
   it("o que cobrar do cliente", () => {
     expect(collectInstruction("pix_online", 4490)).toBe("Pago pelo app: não cobre nada do cliente");
     expect(collectInstruction("cartao_entrega", 4490)).toBe("Cobre R$ 44,90 na maquininha");
+    expect(collectInstruction("pix_loja", 4490)).toBe("Já pago à loja por Pix: não cobre nada do cliente");
     expect(collectInstruction("dinheiro_entrega", 4490, 5000)).toBe("Cobre R$ 44,90 em dinheiro. Troco para R$ 50,00: leve R$ 5,10");
     expect(collectInstruction("dinheiro_entrega", 4490, null)).toBe("Cobre R$ 44,90 em dinheiro");
   });

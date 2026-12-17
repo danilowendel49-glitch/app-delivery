@@ -255,3 +255,31 @@ a.card:hover { outline: 2px solid var(--accent); }
 .demo-card .open { margin-top: auto; color: var(--accent); font-weight: 700; font-size: 14px; }
 .demo-note { margin-top: 24px; font-size: 14px; }
 .demo-note li { margin: 6px 0; }
+
+/* Central de pedidos: selos, busca, detalhe completo e lançar pedido */
+.tag.badge-first { color: #1d4ed8; background: #dbeafe; }
+.tag.badge-drink { color: #6d28d9; background: #ede9fe; }
+.tag.badge-launched { color: #0f766e; background: #ccfbf1; }
+.tag.badge-refund { color: #991b1b; background: #fee2e2; }
+.row-left.wrap { flex-wrap: wrap; gap: 4px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.filters .field { min-width: 140px; }
+.filters .field.grow { flex: 1 1 260px; }
+.filters input, .filters select { width: 100%; box-sizing: border-box; }
+.input.sm { padding: 4px 8px; width: auto; }
+.orders-table td { vertical-align: top; }
+.orders-table tr.clickable:hover { filter: brightness(0.97); }
+.pager { justify-content: center; gap: 8px; }
+.people-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+.people-grid > div { display: grid; gap: 4px; align-content: start; }
+.people-grid .btn { justify-self: start; margin-top: 4px; }
+.full-head { display: grid; gap: 8px; }
+.timeline.history li { margin-bottom: 4px; }
+.launch-form textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.launch-total { font-size: 20px; padding-top: 8px; }
+@media print {
+  .sidebar, .no-print, .drawer-bg { display: none !important; }
+  .shell { display: block; }
+  .content { padding: 0; }
+}
+.drawer > * { flex-shrink: 0; }

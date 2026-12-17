@@ -485,14 +485,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "address_snapshot": Json | null,"cancel_reason": string | null,"cashback_earn_cents": number,"cashback_used_cents": number,"change_for_cents": number | null,"city_id": string,"client_key": string | null,"commission_cents": number,"coupon_id": string | null,"created_at": string,"customer_id": string,"delivery_code": string,"delivery_fee_cents": number,"discount_cents": number,"dispatch_alert": boolean,"dispatch_bonus_cents": number,"dispatch_round": number,"dispatch_started_at": string | null,"id": string,"notes": string | null,"number": number,"partner_accepted_at": string | null,"partner_amount_cents": number | null,"partner_at_customer_at": string | null,"partner_at_store_at": string | null,"partner_bonus_cents": number,"partner_id": string | null,"partner_km": number | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for": string | null,"service_fee_cents": number,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type": Database["public"]['Enums']["order_type"],"updated_at": string
+                    "address_snapshot": Json | null,"cancel_reason": string | null,"cashback_earn_cents": number,"cashback_used_cents": number,"change_for_cents": number | null,"city_id": string,"client_key": string | null,"commission_cents": number,"coupon_id": string | null,"created_at": string,"customer_id": string,"delivery_code": string,"delivery_fee_cents": number,"discount_cents": number,"dispatch_alert": boolean,"dispatch_bonus_cents": number,"dispatch_round": number,"dispatch_started_at": string | null,"has_drink": boolean,"id": string,"launched_by": string | null,"notes": string | null,"number": number,"partner_accepted_at": string | null,"partner_amount_cents": number | null,"partner_at_customer_at": string | null,"partner_at_store_at": string | null,"partner_bonus_cents": number,"partner_id": string | null,"partner_km": number | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for": string | null,"service_fee_cents": number,"source": string,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type": Database["public"]['Enums']["order_type"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_snapshot"?: Json | null,"cancel_reason"?: string | null,"cashback_earn_cents"?: number,"cashback_used_cents"?: number,"change_for_cents"?: number | null,"city_id": string,"client_key"?: string | null,"commission_cents"?: number,"coupon_id"?: string | null,"created_at"?: string,"customer_id": string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"dispatch_alert"?: boolean,"dispatch_bonus_cents"?: number,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"id"?: string,"notes"?: string | null,"number"?: number,"partner_accepted_at"?: string | null,"partner_amount_cents"?: number | null,"partner_at_customer_at"?: string | null,"partner_at_store_at"?: string | null,"partner_bonus_cents"?: number,"partner_id"?: string | null,"partner_km"?: number | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                    "address_snapshot"?: Json | null,"cancel_reason"?: string | null,"cashback_earn_cents"?: number,"cashback_used_cents"?: number,"change_for_cents"?: number | null,"city_id": string,"client_key"?: string | null,"commission_cents"?: number,"coupon_id"?: string | null,"created_at"?: string,"customer_id": string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"dispatch_alert"?: boolean,"dispatch_bonus_cents"?: number,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"has_drink"?: boolean,"id"?: string,"launched_by"?: string | null,"notes"?: string | null,"number"?: number,"partner_accepted_at"?: string | null,"partner_amount_cents"?: number | null,"partner_at_customer_at"?: string | null,"partner_at_store_at"?: string | null,"partner_bonus_cents"?: number,"partner_id"?: string | null,"partner_km"?: number | null,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"source"?: string,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
                   }
                   Update: {
-                    "address_snapshot"?: Json | null,"cancel_reason"?: string | null,"cashback_earn_cents"?: number,"cashback_used_cents"?: number,"change_for_cents"?: number | null,"city_id"?: string,"client_key"?: string | null,"commission_cents"?: number,"coupon_id"?: string | null,"created_at"?: string,"customer_id"?: string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"dispatch_alert"?: boolean,"dispatch_bonus_cents"?: number,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"id"?: string,"notes"?: string | null,"number"?: number,"partner_accepted_at"?: string | null,"partner_amount_cents"?: number | null,"partner_at_customer_at"?: string | null,"partner_at_store_at"?: string | null,"partner_bonus_cents"?: number,"partner_id"?: string | null,"partner_km"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal_cents"?: number,"total_cents"?: number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
+                    "address_snapshot"?: Json | null,"cancel_reason"?: string | null,"cashback_earn_cents"?: number,"cashback_used_cents"?: number,"change_for_cents"?: number | null,"city_id"?: string,"client_key"?: string | null,"commission_cents"?: number,"coupon_id"?: string | null,"created_at"?: string,"customer_id"?: string,"delivery_code"?: string,"delivery_fee_cents"?: number,"discount_cents"?: number,"dispatch_alert"?: boolean,"dispatch_bonus_cents"?: number,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"has_drink"?: boolean,"id"?: string,"launched_by"?: string | null,"notes"?: string | null,"number"?: number,"partner_accepted_at"?: string | null,"partner_amount_cents"?: number | null,"partner_at_customer_at"?: string | null,"partner_at_store_at"?: string | null,"partner_bonus_cents"?: number,"partner_id"?: string | null,"partner_km"?: number | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"scheduled_for"?: string | null,"service_fee_cents"?: number,"source"?: string,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal_cents"?: number,"total_cents"?: number,"type"?: Database["public"]['Enums']["order_type"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -510,6 +510,12 @@ isOneToOne: false
     },{
       foreignKeyName: "orders_customer_id_fkey"
       columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_launched_by_fkey"
+      columns: ["launched_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -679,14 +685,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"product_available": boolean | null
+                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"product_available": boolean | null
                   }
                   ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -1042,6 +1048,15 @@ isOneToOne: false
 "city_marketing":
 { Args: { "city": string }; Returns: Json
                            },
+"city_neighborhoods":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_order_flags":
+{ Args: { "city": string,"ids": (string)[] }; Returns: Json
+                           },
+"city_orders_search":
+{ Args: { "city": string,"date_from"?: string,"date_to"?: string,"page"?: number,"page_size"?: number,"q"?: string,"statuses"?: (string)[],"store"?: string }; Returns: Json
+                           },
 "city_payouts":
 { Args: { "city": string,"week"?: string }; Returns: Json
                            },
@@ -1083,6 +1098,9 @@ isOneToOne: false
               "id": string,"name": string,"state": string
             }[]
                            },
+"launch_order":
+{ Args: { "change_for_cents"?: number,"complement"?: string,"confirmed"?: boolean,"delivery_fee_cents"?: number,"full_name": string,"has_drink"?: boolean,"neighborhood"?: string,"notes"?: string,"number"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"phone": string,"reference"?: string,"store": string,"street"?: string,"subtotal_cents"?: number,"type": Database["public"]['Enums']["order_type"] }; Returns: Json
+                           },
 "list_cities":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string,"state": string
@@ -1092,6 +1110,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "order_customer":
+{ Args: { "order_id": string }; Returns: Json
+                           },
+"order_full":
 { Args: { "order_id": string }; Returns: Json
                            },
 "partner_accept_offer":
@@ -1164,7 +1185,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
+            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega"|"pix_loja","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1280,7 +1301,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
+            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega", "pix_loja"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
           }
         }
 } as const

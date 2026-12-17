@@ -87,6 +87,7 @@ export const PAYMENT_METHOD_LABEL = {
   cartao_online: "Cartão de crédito (online)",
   dinheiro_entrega: "Dinheiro na entrega",
   cartao_entrega: "Maquininha na entrega",
+  pix_loja: "Pix pago direto à loja",
 } as const;
 export type PaymentMethod = keyof typeof PAYMENT_METHOD_LABEL;
 export const isOnlinePayment = (m: PaymentMethod) => m === "pix_online" || m === "cartao_online";

@@ -15,7 +15,7 @@ type Group = {
 };
 type Product = {
   id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null;
-  category_id: string | null; photo_url: string | null; active: boolean; stock: number | null;
+  category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean;
 };
 
 const PRICING_TEXT: Record<OptionPricing, string> = {
@@ -38,7 +38,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const [product, setProduct] = useState<Product | null>(() =>
     productId ? null : {
       id: crypto.randomUUID(), name: "", description: "", price_cents: null, original_price_cents: null,
-      category_id: defaultCategoryId, photo_url: null, active: true, stock: null,
+      category_id: defaultCategoryId, photo_url: null, active: true, stock: null, is_drink: false,
     });
   const [groups, setGroups] = useState<Group[]>([]);
   const [removedGroups, setRemovedGroups] = useState<string[]>([]);
@@ -50,7 +50,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   useEffect(() => {
     if (!productId) return;
     db.from("products")
-      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
+      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
       .eq("id", productId).single()
       .then(({ data }) => {
         if (!data) return setError("Produto não encontrado.");
@@ -94,7 +94,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       const { error: e1 } = await db.from("products").upsert({
         id: p.id, store_id: storeId, name: p.name.trim(), description: p.description.trim() || null,
         price_cents: p.price_cents!, original_price_cents: p.original_price_cents, category_id: p.category_id,
-        photo_url: p.photo_url, active: p.active, stock: p.stock,
+        photo_url: p.photo_url, active: p.active, stock: p.stock, is_drink: p.is_drink,
       });
       if (e1) throw e1;
       if (removedOptions.length) {
@@ -195,6 +195,10 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       <label className="check">
         <input type="checkbox" checked={product.active} onChange={(e) => set({ active: e.target.checked })} />
         Mostrar no app
+      </label>
+      <label className="check" title="O pedido ganha o selo Bebida para o entregador levar separado">
+        <input type="checkbox" checked={product.is_drink} onChange={(e) => set({ is_drink: e.target.checked })} />
+        É bebida (o pedido mostra o selo &quot;Bebida&quot; para o entregador)
       </label>
 
       <div className="row">

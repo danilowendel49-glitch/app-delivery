@@ -106,6 +106,7 @@ function paymentLines(o: ReceiptOrder): string[] {
     case "pix_online": return ["PAGO NO APP (PIX)", "NAO COBRAR DO CLIENTE"];
     case "cartao_online": return ["PAGO NO APP (CARTAO)", "NAO COBRAR DO CLIENTE"];
     case "cartao_entrega": return [`COBRAR ${money(o.totalCents)}`, "NA MAQUININHA"];
+    case "pix_loja": return ["PAGO POR PIX A LOJA", "NAO COBRAR DO CLIENTE"];
     default: return [
       `COBRAR ${money(o.totalCents)} EM DINHEIRO`,
       o.changeForCents ? `Troco para ${money(o.changeForCents)} (${money(o.changeForCents - o.totalCents)})` : "Sem troco",

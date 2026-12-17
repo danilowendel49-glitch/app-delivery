@@ -9,14 +9,15 @@ export type StoreOrder = {
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
   change_for_cents: number | null; notes: string | null; created_at: string; customer_id: string; city_id: string; store_id: string;
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
-  order_items: { id: string; quantity: number; unit_price_cents: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[] }[];
+  order_items: { id: string; quantity: number; unit_price_cents: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[]; products?: { is_drink: boolean } | null }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   coupons: { code: string } | null;
+  source: string; has_drink: boolean;
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, customer_id, city_id, store_id, address_snapshot,
-  order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot),
+  change_for_cents, notes, created_at, customer_id, city_id, store_id, address_snapshot, source, has_drink,
+  order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
   order_events(id, status, at, note), coupons(code)`;
 
 /** Colunas do painel (protótipo 3-painel-loja/Main). */
@@ -48,6 +49,7 @@ export function paymentText(o: Pick<StoreOrder, "payment_method" | "total_cents"
     case "pix_online": return { short: "✓ Pix pago", long: "✓ Pix pago no app · nada a cobrar", paid: true };
     case "cartao_online": return { short: "✓ Cartão pago", long: "✓ Cartão pago no app · nada a cobrar", paid: true };
     case "cartao_entrega": return { short: "$ Maquininha", long: `Cobrar ${formatBRL(o.total_cents)} na maquininha`, paid: false };
+    case "pix_loja": return { short: "✓ Pix na loja", long: "✓ Pix pago direto à loja · nada a cobrar", paid: true };
     default: return {
       short: "$ Dinheiro",
       long: `Cobrar ${formatBRL(o.total_cents)} em dinheiro` +
