@@ -27,3 +27,11 @@ export function maskPhoneBR(e164: string): string {
   const f = formatPhoneBR(e164);
   return f.replace(/(\(\d{2}\) \d)\d{3,4}/, (_m, start: string) => `${start}****`);
 }
+
+/** Link do WhatsApp (wa.me) com mensagem pronta. Devolve null se o telefone não for válido. */
+export function whatsappLink(phone: string | null | undefined, text?: string): string | null {
+  const e164 = phone ? normalizePhoneBR(phone) : null;
+  if (!e164) return null;
+  const base = `https://wa.me/${e164.slice(1)}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}

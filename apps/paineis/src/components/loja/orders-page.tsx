@@ -8,6 +8,8 @@ import {
   type ColumnKey, type StoreOrder,
 } from "@/components/loja/orders-data";
 import { useStore } from "@/components/loja/store-context";
+import { OrderBadges } from "@/components/pedidos/badges";
+import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { getSupabase } from "@/lib/supabase";
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -23,6 +25,7 @@ export function OrdersPage() {
   const [now, setNow] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [launching, setLaunching] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15_000);
@@ -96,6 +99,7 @@ export function OrdersPage() {
         </span>
         <div className="row-left">
           {!alarm.enabled && <button className="btn sm" onClick={alarm.enable}>🔔 Ativar som</button>}
+          <button className="btn sm primary" onClick={() => setLaunching(true)}>+ Lançar pedido</button>
           <div className="seg">
             {(["lista", "kanban"] as const).map((v) => (
               <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{v === "lista" ? "Lista + detalhe" : "Kanban"}</button>
@@ -116,6 +120,16 @@ export function OrdersPage() {
         </div>
       )}
       {error ? <p className="error">{error}</p> : null}
+      {launching ? (
+        <div className="drawer-bg" onClick={() => setLaunching(false)}>
+          <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label="Lançar pedido">
+            <div className="row"><h2 className="h1">Lançar pedido</h2><button className="btn sm" onClick={() => setLaunching(false)}>Fechar</button></div>
+            <p className="muted small-up">Cliente pediu por telefone ou WhatsApp? Lance aqui: entra em preparo, imprime e chama entregador como os pedidos do app.</p>
+            <LaunchOrderForm cityId={store.city_id} fixedStoreId={store.id} onCancel={() => setLaunching(false)}
+              onDone={(r) => { setLaunching(false); reload(); setSelected(r.order_id); setView("lista"); setFilter("todos"); }} />
+          </aside>
+        </div>
+      ) : null}
 
       {view === "lista" ? (
         <>
@@ -176,6 +190,9 @@ function OrderCard({ o, now, selected, compact, onClick }: { o: StoreOrder; now:
         <span className="grow" />
         <strong>{formatBRL(o.total_cents)}</strong>
       </div>
+      {o.has_drink || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink) ? (
+        <div className="row-left wrap"><OrderBadges hasDrink={o.has_drink || o.order_items.some((i) => i.products?.is_drink)} source={o.source} /></div>
+      ) : null}
       <div className="muted small-up">{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "Entrega" : "Retirada no balcão"}</div>
       <div className="small-up">{itemsSummary(o)}</div>
       <div className="ocard-foot">

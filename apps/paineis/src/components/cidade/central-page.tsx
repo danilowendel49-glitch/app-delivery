@@ -4,15 +4,20 @@
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { formatPhoneBR } from "@app/shared";
+import { OrderBadges } from "@/components/pedidos/badges";
+import { LaunchOrderForm } from "@/components/pedidos/launch-order";
+import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
+import { statusInfo } from "@/components/pedidos/status";
+import { useNewOrderAlarm } from "@/components/loja/orders-data";
 import { brl, useCity } from "./city-context";
 
 type Order = {
   id: string; number: number; status: string; type: string; store_id: string; partner_id: string | null;
   total_cents: number; payment_method: string; created_at: string; updated_at: string; dispatch_alert: boolean;
   address_snapshot: { neighborhood?: string | null; street?: string | null; number?: string | null } | null;
-  cancel_reason: string | null; stores: { name: string } | null;
+  cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean;
 };
+type Flags = Record<string, { has_drink: boolean; first_order: boolean }>;
 type Alert = {
   kind: "sem_entregador" | "loja_parada" | "reembolso" | "atraso"; order_id: string; refund_id: string | null; number: number;
   store_name: string; since: string; rounds: number | null; bonus_cents: number | null; phone: string | null; amount_cents: number | null;
@@ -56,6 +61,10 @@ export function CentralPage() {
   const [ignored, setIgnored] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [flags, setFlags] = useState<Flags>({});
+  const [launching, setLaunching] = useState(false);
+  const [launched, setLaunched] = useState<string | null>(null);
+  const [allStores, setAllStores] = useState<{ id: string; name: string }[]>([]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
@@ -64,7 +73,7 @@ export function CentralPage() {
     const since = startOfTodaySP();
     Promise.all([
       db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at,
-        dispatch_alert, address_snapshot, cancel_reason, stores(name)`).eq("city_id", city.id)
+        dispatch_alert, address_snapshot, cancel_reason, source, has_drink, stores(name)`).eq("city_id", city.id)
         .or(`status.in.(enviado_loja,aceito,em_preparo,pronto,coletado),created_at.gte.${since}`)
         .order("created_at", { ascending: false }).limit(300),
       db.rpc("city_alerts", { city: city.id }),
@@ -76,9 +85,21 @@ export function CentralPage() {
       setAlerts((a.data ?? []) as unknown as Alert[]);
       setPartners(((p.data as { partners?: Partner[] } | null)?.partners ?? []));
       setDash(d.data as unknown as Dash);
+      const ids = ((o.data ?? []) as unknown as Order[]).map((x) => x.id);
+      if (ids.length) {
+        db.rpc("city_order_flags", { city: city.id, ids }).then(({ data: f }) => {
+          if (!active) return;
+          setFlags(Object.fromEntries(((f ?? []) as unknown as { id: string; has_drink: boolean; first_order: boolean }[]).map((x) => [x.id, x])));
+        });
+      }
     });
     return () => { active = false; };
   }, [city.id, version]);
+
+  useEffect(() => {
+    getSupabase().from("stores").select("id, name").eq("city_id", city.id).eq("status", "ativa").order("name")
+      .then(({ data }) => setAllStores(data ?? []));
+  }, [city.id]);
 
   // Ao vivo + conferência a cada 20 s
   useEffect(() => {
@@ -99,6 +120,15 @@ export function CentralPage() {
   const active = list.filter((o) => ["enviado_loja", "aceito", "em_preparo", "pronto", "coletado"].includes(o.status));
   const visibleAlerts = alerts.filter((a) => !hidden.includes(`${a.kind}:${a.order_id}`));
   const current = list.find((o) => o.id === selected) ?? null;
+  const waitingStore = list.filter((o) => o.status === "enviado_loja");
+  const alarm = useNewOrderAlarm(waitingStore.length > 0);
+
+  // Aba do navegador avisa quando tem pedido esperando a loja, como o "NOVO PEDIDO (1)" do painel antigo
+  useEffect(() => {
+    const base = "Central de pedidos";
+    document.title = waitingStore.length ? `(${waitingStore.length}) Novo pedido · ${base}` : base;
+    return () => { document.title = base; };
+  }, [waitingStore.length]);
 
   const ignore = (a: Alert) => {
     const next = [...hidden, `${a.kind}:${a.order_id}`];
@@ -136,8 +166,12 @@ export function CentralPage() {
     const p = partnerText(o);
     const pay = PAY[o.payment_method] ?? [o.payment_method, "due"];
     return (
-      <button key={o.id} className={`kcard city-card${s.cls === "late" ? " late" : ""}`} onClick={() => setSelected(o.id)}>
+      <button key={o.id} className={`kcard city-card${s.cls === "late" ? " late" : ""}`} onClick={() => setSelected(o.id)}
+        style={{ borderLeft: `5px solid ${statusInfo(o.status).fg}` }}>
         <div className="row"><strong>#{o.number}</strong><span className={`sla ${s.cls}`}>{s.text}</span></div>
+        {flags[o.id]?.first_order || flags[o.id]?.has_drink || o.has_drink || o.source !== "app" ? (
+          <div className="row-left wrap"><OrderBadges hasDrink={flags[o.id]?.has_drink ?? o.has_drink} firstOrder={flags[o.id]?.first_order} source={o.source} /></div>
+        ) : null}
         <div><strong>{o.stores?.name}</strong><div className="muted small-up">{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "—" : "Retirada"}</div></div>
         <div className="row"><span className={`tag pay-${pay[1]}`}>{pay[0]}</span><strong>{brl(o.total_cents)}</strong></div>
         <div className={`small-up ${p.cls}`}>{p.text}</div>
@@ -152,7 +186,12 @@ export function CentralPage() {
           <p className="muted">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(new Date())} · ao vivo</p>
           <h1 className="h1">Central de pedidos</h1>
         </div>
+        <div className="row-left">
+          {!alarm.enabled ? <button className="btn sm" onClick={alarm.enable}>🔔 Ativar som de pedido novo</button> : <span className="muted small-up">som ligado</span>}
+          <button className="btn primary" onClick={() => setLaunching(true)}>+ Lançar pedido</button>
+        </div>
       </div>
+      {launched ? <p className="ok-text" role="status">{launched}</p> : null}
 
       <div className="kpis">
         <div className="card kpi"><p>Em andamento</p><strong>{active.length} pedidos</strong><p>em {dash?.stores_open ?? 0} lojas abertas</p></div>
@@ -249,6 +288,21 @@ export function CentralPage() {
       {current ? (
         <OrderDrawer order={current} partners={partners} onClose={() => setSelected(null)} onChanged={reload} />
       ) : null}
+      {launching ? (
+        <div className="drawer-bg" onClick={() => setLaunching(false)}>
+          <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label="Lançar pedido">
+            <div className="row"><h2 className="h1">Lançar pedido</h2><button className="btn sm" onClick={() => setLaunching(false)}>Fechar</button></div>
+            <p className="muted small-up">Para quando o cliente liga ou chama no WhatsApp. Se o telefone ainda não tem conta, criamos uma: quando ele entrar no app com esse número, vê o pedido.</p>
+            <LaunchOrderForm cityId={city.id} stores={allStores} onCancel={() => setLaunching(false)}
+              onDone={(r) => {
+                setLaunching(false);
+                setLaunched(`Pedido #${r.number} lançado. ${r.status === "enviado_loja" ? "Esperando a loja aceitar." : "Já está em preparo."}`);
+                reload();
+                setSelected(r.order_id);
+              }} />
+          </aside>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -260,22 +314,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; partners: Partner[]; onClose: () => void; onChanged: () => void }) {
-  const [customer, setCustomer] = useState<{ name: string; phone: string | null } | null>(null);
-  const [events, setEvents] = useState<{ status: string; at: string; note: string | null }[]>([]);
   const [pick, setPick] = useState("");
   const [reason, setReason] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const db = getSupabase();
-    let active = true;
-    db.rpc("order_customer", { order_id: order.id }).then(({ data }) => { if (active) setCustomer(data as unknown as { name: string; phone: string | null }); });
-    db.from("order_events").select("status, at, note").eq("order_id", order.id).order("at")
-      .then(({ data }) => { if (active) setEvents(data ?? []); });
-    return () => { active = false; };
-  }, [order.id, order.status, order.partner_id]);
+  const full = useOrderFull(order.id, new Date(order.updated_at).getTime());
 
   const waiting = order.type === "entrega" && !order.partner_id && ["aceito", "em_preparo", "pronto"].includes(order.status);
   const open = !["entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"].includes(order.status);
@@ -287,20 +332,11 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
     if (err) return setError(err.message);
     onChanged();
   };
-  const hm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  const a = order.address_snapshot;
 
   return (
     <div className="drawer-bg" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={`Pedido ${order.number}`}>
         <div className="row"><h2 className="h1">Pedido #{order.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
-        <div className="card">
-          <p><strong>{order.stores?.name}</strong> · {STATUS_LABEL[order.status] ?? order.status} · {brl(order.total_cents)} · {PAY[order.payment_method]?.[0]}</p>
-          <p>Cliente: {customer?.name ?? "…"}{customer?.phone ? ` · ${formatPhoneBR(customer.phone)}` : ""}</p>
-          {order.type === "entrega" ? <p>{[a?.street, a?.number].filter(Boolean).join(", ")} · {a?.neighborhood}</p> : <p>Retirada no balcão</p>}
-          {order.cancel_reason ? <p className="error">{order.cancel_reason}</p> : null}
-        </div>
-
         {waiting ? (
           <div className="card form">
             <h2>Passar para um entregador</h2>
@@ -317,13 +353,9 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
           </div>
         ) : null}
 
-        <div className="card">
-          <h2>Linha do tempo</h2>
-          <ul className="timeline">
-            {events.map((e, i) => <li key={i}><span className="muted">{hm(e.at)}</span> {e.note ?? STATUS_LABEL[e.status] ?? e.status}</li>)}
-          </ul>
-        </div>
-
+        {error ? <p className="error">{error}</p> : null}
+        {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
+          : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
         {open ? (
           cancelOpen ? (
             <div className="card form">
@@ -336,7 +368,6 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
             </div>
           ) : <button className="btn danger" onClick={() => setCancelOpen(true)}>Cancelar este pedido</button>
         ) : null}
-        {error ? <p className="error">{error}</p> : null}
       </aside>
     </div>
   );

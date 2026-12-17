@@ -20,6 +20,7 @@ export function formatOnlineTime(minutes: number): string {
 /** O que o entregador faz com o pagamento ao chegar no cliente. */
 export function collectInstruction(method: PaymentMethod, totalCents: number, changeForCents?: number | null): string {
   if (method === "pix_online" || method === "cartao_online") return "Pago pelo app: não cobre nada do cliente";
+  if (method === "pix_loja") return "Já pago à loja por Pix: não cobre nada do cliente";
   if (method === "cartao_entrega") return `Cobre ${formatBRL(totalCents)} na maquininha`;
   if (changeForCents && changeForCents > totalCents) {
     return `Cobre ${formatBRL(totalCents)} em dinheiro. Troco para ${formatBRL(changeForCents)}: leve ${formatBRL(changeForCents - totalCents)}`;
