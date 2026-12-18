@@ -76,13 +76,18 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 ## App do entregador e despacho
 
 - O entregador fica online no app (precisa de cadastro aprovado e da localização ligada). O app manda a posição a cada 20 s. Quem fica 15 min sem sinal sai do ar sozinho.
-- Quando a loja aceita um pedido de entrega, o sistema oferece ao entregador livre mais perto da loja (até 5 km). O nível Ouro vem primeiro, e depois contam a nota e a taxa de aceite. Ele tem 30 s para aceitar.
-- Se ele recusar ou deixar o tempo passar, a oferta vai para o próximo. Depois de 3 rodadas sem ninguém aceitar, o valor sobe R$ 2,00 e o pedido fica marcado para a cidade ("precisa de você").
-- Dois pedidos da mesma loja (ou de lojas a até 300 m) indo para o mesmo bairro saem juntos na mesma oferta.
+- Quando a loja aceita um pedido de entrega, o sistema oferece ao entregador mais perto da loja. Em caso de empate na distância, vale quem está sem entrega, depois a nota e a taxa de aceite. Ele tem 30 s para aceitar.
+- A busca começa a até 2 km da loja. A cada 30 s sem ninguém aceitar, a área cresce 1 km, até 5 km. Assim mais entregadores entram aos poucos.
+- Cada entregador leva até 2 entregas ao mesmo tempo. Quem já tem 1 ainda recebe ofertas (até no meio da rota). Quem tem 2 fica de fora, e a oferta passa para o próximo mais perto. Quando ele entrega uma, já pode receber outra.
+- Se ele recusar ou deixar o tempo passar, a oferta vai para o próximo. Com a área já no máximo e todos tendo recusado, começa outra rodada. Depois de 3 rodadas sem ninguém aceitar, o valor sobe R$ 2,00 e o pedido fica marcado para a cidade ("precisa de você").
+- Tudo isso se ajusta por cidade em `cities.rules`: `dispatch_start_radius_km`, `dispatch_radius_step_km`, `dispatch_step_seconds`, `dispatch_radius_km` e `partner_max_orders`.
+- Dois pedidos da mesma loja (ou de lojas a até 300 m) indo para o mesmo bairro saem juntos na mesma oferta, para quem está sem nenhuma entrega.
 - Antes de aceitar, o entregador vê só o valor, as distâncias, o bairro e se precisa cobrar. Nome, endereço e telefone mascarado aparecem depois do aceite.
 - Ganho por entrega: R$ 5,00 até 3 km, mais R$ 1,00 por km a mais, mais o adicional de chuva quando a cidade liga. Tudo isso se ajusta nas regras da cidade (`cities.rules`).
 - Ao entregar, a carteira recebe o ganho, o bônus e as metas batidas. Se ele recebeu dinheiro do cliente, esse valor é descontado no fechamento de segunda.
 - O relógio do despacho roda a cada 10 s no banco (`app.run_dispatch`, pelo pg_cron).
+- Se o entregador fica online longe das lojas (mais que o raio da cidade), o app avisa na tela "Você está longe das lojas", porque nenhum pedido vai chegar.
+- Na demonstração online (`EXPO_PUBLIC_DEMO=1`) a posição do entregador fica no centro das lojas da cidade dele, já que o computador não está em Orizona.
 
 ## Painel da cidade e cadastro do entregador
 

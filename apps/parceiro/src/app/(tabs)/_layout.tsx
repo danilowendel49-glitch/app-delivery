@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { View } from "react-native";
-import { OfferSheet } from "../../components/offer-sheet";
 import { Loading } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { theme } from "../../theme";
@@ -25,7 +24,7 @@ export default function TabsLayout() {
           tabBarActiveTintColor: theme.accentSoft,
           tabBarInactiveTintColor: theme.muted,
           tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
-          tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2 },
+          tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2, height: 72, paddingTop: 8, paddingBottom: 10 },
           sceneStyle: { backgroundColor: theme.background },
         }}
       >
@@ -34,7 +33,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="metas" options={{ title: "Metas", tabBarIcon: icon("trophy-outline") }} />
         <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("person-outline") }} />
       </Tabs>
-      <OfferSheet />
     </View>
   );
 }

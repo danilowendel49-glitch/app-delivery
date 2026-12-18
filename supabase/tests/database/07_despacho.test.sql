@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(52);
+select plan(65);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -71,7 +71,7 @@ select throws_ok($$update partners set accept_rate = 100 where id = auth.uid()$$
 select pg_temp.login(:reuber);
 select partner_set_online(true, -17.0439, -48.2962);   -- 1,2 km
 select pg_temp.login(:carlos);
-select partner_set_online(true, -17.0511, -48.2962);   -- 2 km
+select partner_set_online(true, -17.0601, -48.2962);   -- 3 km: fora da área inicial de 2 km
 select pg_temp.login(:marcos);
 select partner_set_online(true, -17.1050, -48.2962);   -- 8 km: fora do raio de 5 km
 select pg_temp.login(:leo);
@@ -79,6 +79,17 @@ select partner_set_online(true, -17.0331, -48.2962);   -- em cima da loja, mas �
 select pg_temp.logout();
 select is((select count(*)::int from partners where online), 5, 'cinco entregadores online');
 select is((select count(*)::int from partner_sessions where ended_at is null), 5, 'tempo online começa a contar');
+
+-- Início do app avisa quem está longe das lojas (senão o pedido nunca chega e ninguém sabe por quê)
+select pg_temp.login(:gabriel);
+select ok((partner_home() ->> 'nearest_store_km')::numeric < 1, 'Gabriel está perto de uma loja');
+select is((partner_home() ->> 'radius_km')::numeric, 5::numeric, 'início mostra o raio do despacho');
+select ok((partner_home() -> 'city_center' ->> 'lat')::float8 between -17.1 and -17.0, 'centro da cidade fica em Orizona');
+select pg_temp.login(:marcos);
+select ok((partner_home() ->> 'nearest_store_km')::numeric > 5, 'Marcos, a 8 km, aparece como longe das lojas');
+select pg_temp.login(:leo);
+select ok((partner_home() -> 'city_center' ->> 'lat')::float8 between -16.7 and -16.6, 'centro de Leopoldo é o de Leopoldo');
+select is((partner_home() ->> 'waiting_orders')::int, 0, 'nenhum pedido esperando ainda');
 
 -- ---------------------------------------------------------------------------
 -- Pedido A: aceito pela loja, vai para o mais perto
@@ -128,7 +139,15 @@ select app.refresh_accept_rate(:gabriel);
 update dispatch_offers set expires_at = now() - interval '1 second' where order_id = :'pa' and responded_at is null;
 select app.run_dispatch();
 select is((select response from dispatch_offers where order_id = :'pa' and partner_id = :reuber), 'expirou', 'tempo esgotado: oferta vence');
-select is((pg_temp.offer(:'pa')).partner_id, :carlos::uuid, 'e vai para o terceiro');
+select ok((pg_temp.offer(:'pa')).id is null, 'Carlos, a 3 km, ainda está fora da área inicial de 2 km');
+select is(app.dispatch_radius_m(o), 2000::numeric, 'área começa com 2 km') from orders o where id = :'pa';
+-- 1 minuto depois a área já cresceu para 4 km
+update orders set dispatch_started_at = now() - interval '61 seconds' where id = :'pa';
+select is(app.dispatch_radius_m(o), 4000::numeric, 'a cada 30 s a área cresce 1 km') from orders o where id = :'pa';
+select app.run_dispatch();
+select is((pg_temp.offer(:'pa')).partner_id, :carlos::uuid, 'área cresceu: vai para o terceiro');
+update orders set dispatch_started_at = now() - interval '10 minutes', dispatch_alert = false where id = :'pa';
+select is(app.dispatch_radius_m(o), 5000::numeric, 'área para no máximo da cidade (5 km)') from orders o where id = :'pa';
 
 -- Ninguém aceita por 3 rodadas: sobe o valor e alerta a cidade
 select is(pg_temp.decline_until(:'pa', 4), 7, 'três rodadas recusadas');
@@ -150,7 +169,7 @@ select ok((select partner_id = :gabriel and not dispatch_alert and partner_amoun
            from orders where id = :'pa'), 'pedido fica com o Gabriel, valor e bônus guardados');
 
 -- ---------------------------------------------------------------------------
--- Pedido B: Gabriel está ocupado, vai para o Reuber
+-- Pedido B: Gabriel tem 1 entrega e ainda pode pegar outra (até 2)
 -- ---------------------------------------------------------------------------
 select pg_temp.login(:cli);
 select place_order(:burger, 'entrega', 'ad000000-0000-0000-0000-000000000001', :'itens', 'pix_online') ->> 'order_id' as pb \gset
@@ -162,11 +181,30 @@ reset role;
 select pg_temp.login(:loja);
 select store_accept_order(:'pb');
 select pg_temp.logout();
-select is((pg_temp.offer(:'pb')).partner_id, :reuber::uuid, 'entregador ocupado não recebe outra oferta');
+select is((pg_temp.offer(:'pb')).partner_id, :gabriel::uuid, 'com 1 entrega, o mais perto ainda recebe');
 select ok(((pg_temp.offer(:'pb')).details ->> 'paid_online')::boolean, 'oferta avisa que foi pago pelo app');
 select (pg_temp.offer(:'pb')).id as ob \gset
+select pg_temp.login(:gabriel);
+select is(partner_accept_offer(:'ob'), :'pb'::uuid, 'Gabriel fica com 2 entregas');
+
+-- Pedido B2: Gabriel já tem 2, passa para o próximo mais perto
+select pg_temp.login(:cli);
+select place_order(:burger, 'entrega', 'ad000000-0000-0000-0000-000000000001', :'itens', 'dinheiro_entrega') ->> 'order_id' as pb2 \gset
+select pg_temp.login(:loja);
+select store_accept_order(:'pb2');
+select pg_temp.logout();
+select is((pg_temp.offer(:'pb2')).partner_id, :reuber::uuid, 'com 2 entregas, a oferta vai para o próximo mais perto');
+-- Mesmo com uma oferta antiga aberta, quem tem 2 entregas não consegue aceitar a terceira
+insert into dispatch_offers (id, city_id, order_id, partner_id, amount_cents, expires_at)
+values ('0f000000-0000-0000-0000-000000000001', :orizona, :'pb2', :gabriel, 500, now() + interval '30 seconds');
+select pg_temp.login(:gabriel);
+select throws_ok($$select partner_accept_offer('0f000000-0000-0000-0000-000000000001')$$,
+  'Você já está com o máximo de entregas. Termine uma para pegar outra.', 'limite de 2 entregas ao aceitar');
+select pg_temp.logout();
+delete from dispatch_offers where id = '0f000000-0000-0000-0000-000000000001';
 select pg_temp.login(:reuber);
-select partner_accept_offer(:'ob');
+select partner_accept_offer((pg_temp.offer(:'pb2')).id);
+select partner_set_online(false);
 
 -- ---------------------------------------------------------------------------
 -- Pedidos C e D, mesma loja e mesmo bairro: oferta dupla
@@ -180,9 +218,9 @@ select pg_temp.login(:loja);
 select store_accept_order(:'pc');
 select store_accept_order(:'pd');
 select pg_temp.logout();
-select is((select count(*)::int from dispatch_offers where order_id in (:'pc', :'pd')), 0, 'sem ninguém livre, os pedidos esperam');
+select is((select count(*)::int from dispatch_offers where order_id in (:'pc', :'pd')), 0, 'sem ninguém com vaga, os pedidos esperam');
 select pg_temp.login(:carlos);
-select partner_set_online(true, -17.0511, -48.2962);
+select partner_set_online(true, -17.0500, -48.2962);   -- 1,9 km
 select pg_temp.logout();
 select ok((select count(*) = 2 and count(distinct group_id) = 1 and bool_and(partner_id = :carlos)
            from dispatch_offers where order_id in (:'pc', :'pd') and responded_at is null), 'os dois vão juntos para o Carlos');

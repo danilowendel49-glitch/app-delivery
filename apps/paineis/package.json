@@ -18,6 +18,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@app/cliente": "workspace:*",
+    "@app/parceiro": "workspace:*",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
