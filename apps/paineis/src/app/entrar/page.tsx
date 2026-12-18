@@ -1,20 +1,30 @@
 "use client";
 
 import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, normalizePhoneBR, type DemoAccount } from "@app/shared";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { currentArea, getSupabase, isPanelArea, supabaseConfigured } from "@/lib/supabase";
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 
+/**
+ * Depois de entrar, abre o painel recarregando a página: o painel que pediu o login pode ter ficado
+ * guardado na memória do navegador ainda "sem login" e mandaria a pessoa de volta para cá.
+ */
+const noSubscribe = () => () => {};
+
+function enter(path: string) {
+  window.location.replace(path);
+}
+
 export default function Entrar() {
-  const router = useRouter();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Cada painel tem o próprio login: /entrar?area=loja guarda a sessão só do painel da loja.
+  const area = useSyncExternalStore(noSubscribe, currentArea, () => null);
 
   async function sendCode(e: FormEvent) {
     e.preventDefault();
@@ -37,16 +47,17 @@ export default function Entrar() {
     const { error: err } = await getSupabase().auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
     setBusy(false);
     if (err) return setError("Código errado ou vencido. Confira e tente de novo.");
-    router.replace("/");
+    enter(area ? `/${area}` : "/");
   }
 
   async function demoLogin(account: DemoAccount) {
     setError(null);
     setBusy(true);
-    const { error: err } = await getSupabase().auth.signInWithPassword({ email: account.email, password: DEMO_PASSWORD });
+    const target = account.home?.split("/")[1];
+    const { error: err } = await getSupabase(isPanelArea(target) ? target : area).auth.signInWithPassword({ email: account.email, password: DEMO_PASSWORD });
     setBusy(false);
     if (err) return setError("Não deu para entrar na demonstração. Confira se o banco de demonstração foi carregado.");
-    router.replace(account.home ?? "/");
+    enter(account.home ?? "/");
   }
 
   return (
@@ -76,7 +87,7 @@ export default function Entrar() {
         <section className="card form demo-logins">
           <h2>Demonstração</h2>
           <p>Entre com um toque, sem código. Os dados são de teste.</p>
-          {demoAccountsFor("paineis").map((a) => (
+          {demoAccountsFor("paineis").filter((a) => !area || a.home === `/${area}`).map((a) => (
             <button key={a.email} type="button" className="button ghost" disabled={busy} onClick={() => demoLogin(a)}>
               <strong>{a.label}</strong> <span>{a.hint}</span>
             </button>

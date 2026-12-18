@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 const NAV = [
@@ -31,7 +31,7 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   const [cityId, setCityId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!access.loading && !access.session) router.replace("/entrar");
+    if (!access.loading && !access.session) router.replace(loginPath());
   }, [access.loading, access.session, router]);
 
   const network = access.roles.some((r) => r.role === "rede_admin");

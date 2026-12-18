@@ -8,11 +8,38 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 export const supabaseConfigured = Boolean(url && key);
 
-let client: SupabaseClient<Database> | null = null;
+/** Cada painel funciona como um app à parte, com o próprio login (dá para ter a loja e a cidade abertas juntas). */
+export const PANEL_AREAS = ["loja", "cidade", "rede"] as const;
+export type PanelArea = (typeof PANEL_AREAS)[number];
+
+export function isPanelArea(value: unknown): value is PanelArea {
+  return typeof value === "string" && (PANEL_AREAS as readonly string[]).includes(value);
+}
+
+/** De qual painel é este endereço: /loja…, /cidade…, /rede… ou /entrar?area=… */
+export function currentArea(): PanelArea | null {
+  if (typeof window === "undefined") return null;
+  const first = window.location.pathname.split("/")[1];
+  if (isPanelArea(first)) return first;
+  const asked = new URLSearchParams(window.location.search).get("area");
+  return isPanelArea(asked) ? asked : null;
+}
+
+/** Endereço de entrar que volta para o painel certo. */
+export function loginPath(area: PanelArea | null = currentArea()) {
+  return area ? `/entrar?area=${area}` : "/entrar";
+}
+
+const clients = new Map<string, SupabaseClient<Database>>();
 
 /** Cliente do banco no navegador. As regras de acesso (RLS) valem para tudo que ele lê. */
-export function getSupabase() {
+export function getSupabase(area: PanelArea | null = currentArea()) {
   // Login com nome próprio: na demonstração os apps ficam no mesmo endereço dos painéis.
-  client ??= createClient<Database>(url || "http://localhost", key || "missing", { auth: { storageKey: "paineis-auth" } });
+  const storageKey = area ? `paineis-auth-${area}` : "paineis-auth";
+  let client = clients.get(storageKey);
+  if (!client) {
+    client = createClient<Database>(url || "http://localhost", key || "missing", { auth: { storageKey } });
+    clients.set(storageKey, client);
+  }
   return client;
 }

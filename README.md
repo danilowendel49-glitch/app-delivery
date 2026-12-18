@@ -124,6 +124,13 @@ Um endereço com tudo junto, para abrir no computador e no celular:
 (`/loja`, `/cidade`, `/rede`). Na tela de entrar aparece o botão **Demonstração**: entra com um toque,
 sem SMS. Senha de todas as contas de teste: `demo1234`. Pagamentos e mensagens ficam simulados.
 
+**Formato de app:**
+- Cada parte (Cliente, Entregador, Loja, Cidade e Rede) pode ser instalada como app (PWA), com ícone e login próprios.
+  No Android e no computador aparece o botão "Instalar" no canto. No iPhone: Compartilhar > Adicionar à Tela de Início.
+  Os arquivos ficam em `apps/paineis/public/` (`manifestos/`, `icones/` e `instalar.js`).
+- `/aparelhos` ("Ver tudo junto"): cliente e entregador em formato de celular, lado a lado, com um painel ao lado, tudo ao vivo.
+- Cada painel guarda o próprio login (`/entrar?area=loja|cidade|rede`). Assim dá para ter a loja e a cidade abertas ao mesmo tempo com pessoas diferentes.
+
 Use um projeto Supabase só de **teste** (ex.: `app-delivery-teste`). O botão abaixo APAGA os dados dele.
 
 1. **Segredos no GitHub** (Settings > Secrets and variables > Actions > New repository secret):

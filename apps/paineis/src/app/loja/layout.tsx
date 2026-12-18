@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 const NAV = [
@@ -27,7 +27,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    if (!access.loading && !access.session) router.replace("/entrar");
+    if (!access.loading && !access.session) router.replace(loginPath());
   }, [access.loading, access.session, router]);
 
   const storeIds = access.roles.filter((r) => r.role === "loja_dono" || r.role === "loja_funcionario").map((r) => r.store_id!);
