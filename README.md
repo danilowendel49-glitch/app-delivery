@@ -83,6 +83,8 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 - Ganho por entrega: R$ 5,00 até 3 km, mais R$ 1,00 por km a mais, mais o adicional de chuva quando a cidade liga. Tudo isso se ajusta nas regras da cidade (`cities.rules`).
 - Ao entregar, a carteira recebe o ganho, o bônus e as metas batidas. Se ele recebeu dinheiro do cliente, esse valor é descontado no fechamento de segunda.
 - O relógio do despacho roda a cada 10 s no banco (`app.run_dispatch`, pelo pg_cron).
+- Se o entregador fica online longe das lojas (mais que o raio da cidade), o app avisa na tela "Você está longe das lojas", porque nenhum pedido vai chegar.
+- Na demonstração online (`EXPO_PUBLIC_DEMO=1`) a posição do entregador fica no centro das lojas da cidade dele, já que o computador não está em Orizona.
 
 ## Painel da cidade e cadastro do entregador
 

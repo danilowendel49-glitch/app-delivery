@@ -4,6 +4,7 @@ import type { Database } from "@app/shared";
 import * as Location from "expo-location";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, Vibration } from "react-native";
+import { DEMO } from "./demo";
 import { friendly } from "./errors";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -19,7 +20,17 @@ export type Home = {
   online: boolean; status: string; review_note: string | null; vehicle: string; level: string; rating: number | null; accept_rate: number | null; city: string;
   earned_today_cents: number; deliveries_today: number; online_minutes_today: number;
   active_orders: ActiveOrder[]; rain_bonus_cents: number; busy_neighborhood: string | null;
+  /** Distância até a loja mais perto (null sem GPS) e raio em que o despacho procura entregador */
+  nearest_store_km: number | null; radius_km: number;
+  city_center: { lat: number; lng: number } | null;
+  /** Pedidos da cidade esperando entregador agora */
+  waiting_orders: number;
 };
+
+/** Longe demais das lojas: o despacho não vai mandar pedido (mostra o aviso na tela). */
+export function isFarFromStores(home: Pick<Home, "nearest_store_km" | "radius_km">) {
+  return home.nearest_store_km != null && home.nearest_store_km > home.radius_km;
+}
 
 type PartnerCtx = {
   /** undefined = carregando; null = este telefone não é parceiro */
@@ -37,7 +48,8 @@ type PartnerCtx = {
 
 const Ctx = createContext<PartnerCtx | null>(null);
 
-async function currentPosition() {
+async function currentPosition(home: Home | null | undefined) {
+  if (DEMO && home?.city_center) return home.city_center;
   const perm = await Location.requestForegroundPermissionsAsync();
   if (!perm.granted) throw new Error("Permita a localização para receber pedidos perto de você");
   const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -104,13 +116,16 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
 
   // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 15 min)
   const online = home?.online ?? false;
+  const homeRef = useRef(home);
+  useEffect(() => { homeRef.current = home; }, [home]);
   useEffect(() => {
     if (!uid || !online) return;
     let stop = false;
     const ping = async () => {
       try {
-        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        if (!stop) await supabase.rpc("partner_ping", { lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const pos = DEMO && homeRef.current?.city_center ? homeRef.current.city_center : await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+          .then((x) => ({ lat: x.coords.latitude, lng: x.coords.longitude }));
+        if (!stop) await supabase.rpc("partner_ping", pos);
       } catch { /* sem sinal: tenta na próxima */ }
     };
     const timer = setInterval(ping, 20000);
@@ -121,7 +136,7 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
     setError(null);
     setBusy(true);
     try {
-      const pos = next ? await currentPosition() : { lat: null, lng: null };
+      const pos = next ? await currentPosition(homeRef.current) : { lat: null, lng: null };
       const { error: err } = await supabase.rpc("partner_set_online", next
         ? { online: true, lat: pos.lat as number, lng: pos.lng as number }
         : { online: false });

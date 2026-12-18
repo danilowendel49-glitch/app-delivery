@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Loading, T } from "../../components/ui";
+import { Card, Header, Loading, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
@@ -37,7 +37,7 @@ export default function Carteira() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <T v="h1" style={{ marginTop: 8 }}>Carteira</T>
+        <Header title="Carteira" subtitle="Seus ganhos e o Pix de segunda" />
         <View style={s.hero}>
           <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
             {w.balance_cents >= 0 ? `A receber na segunda, ${dayMonth(w.payout_date)}` : `Você repassa na segunda, ${dayMonth(w.payout_date)}`}
@@ -100,7 +100,7 @@ export default function Carteira() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
-  hero: { backgroundColor: theme.accent, borderRadius: 20, padding: 18, gap: 4 },
+  hero: { backgroundColor: theme.accent, borderRadius: 22, padding: 20, gap: 4 },
   tabs: { flexDirection: "row", backgroundColor: theme.surface, borderRadius: 12, padding: 4, gap: 4 },
   tab: { flex: 1, borderRadius: 9, paddingVertical: 8, alignItems: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

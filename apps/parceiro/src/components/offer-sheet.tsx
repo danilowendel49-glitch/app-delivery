@@ -7,7 +7,8 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePartner, type OfferDetails } from "../lib/partner";
 import { theme } from "../theme";
-import { Button, ErrorText, Icon, Progress, T } from "./ui";
+import { MapArt } from "./map-art";
+import { Button, Chip, ErrorText, Progress, T } from "./ui";
 
 export function OfferSheet() {
   const { offers, accept, decline, error } = usePartner();
@@ -32,6 +33,7 @@ export function OfferSheet() {
   const km = details.reduce((s, x) => s + Number(x.delivery_km ?? 0), Number(d.pickup_km ?? 0));
   const minutes = details.reduce((s, x) => Math.max(s, x.minutes), 0) + (offers.length - 1) * 5;
   const collect = details.reduce((s, x) => s + x.collect_cents, 0);
+  const items = details.reduce((n, x) => n + x.items, 0);
 
   async function onAccept() {
     setBusy("aceitar");
@@ -46,75 +48,78 @@ export function OfferSheet() {
   }
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <SafeAreaView style={s.screen} accessibilityViewIsModal>
-        <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 12 }}>
-          <View style={s.head}>
-            <T v="h2">{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Novo pedido"}</T>
-            <T v="accent">{left} s para aceitar</T>
-          </View>
-          <Progress percent={(left / total) * 100} />
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]} accessibilityViewIsModal>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
+        <MapArt height={260} route>
+          <SafeAreaView edges={["top"]} style={s.mapTop}>
+            <View style={s.tag}><T v="title" style={{ fontSize: 13 }}>{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Novo pedido"}</T></View>
+            <View style={[s.tag, { backgroundColor: left <= 10 ? theme.danger : theme.accent }]}>
+              <T v="title" style={{ fontSize: 13, color: "#fff" }}>{left} s para aceitar</T>
+            </View>
+          </SafeAreaView>
+        </MapArt>
 
-          <View style={s.money}>
-            <T v="muted">Você ganha</T>
-            <T v="big">{formatBRL(amount)}</T>
-            <View style={s.row}>
-              <T v="title">{formatKm(km)}</T><T v="muted"> no total · cerca de {minutes} min</T>
+        <View style={s.sheet}>
+          <Progress percent={(left / total) * 100} color={left <= 10 ? theme.danger : theme.accent} />
+
+          <View style={s.moneyRow}>
+            <View>
+              <T v="muted" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Você ganha</T>
+              <T v="big">{formatBRL(amount)}</T>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <T v="muted"><T v="title" style={{ fontSize: 13 }}>{formatKm(km)}</T> no total</T>
+              <T v="muted">cerca de {minutes} min</T>
             </View>
           </View>
 
-          <View style={s.stop}>
-            <View style={s.pin}><T v="title">A</T></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
-              <T v="title">{d.store_name}</T>
-              <T v="muted">{d.ready_in_minutes > 0 ? `Pedido pronto em ${d.ready_in_minutes} min` : "Pedido pronto"}</T>
-            </View>
-          </View>
-          {details.map((x, i) => (
-            <View style={s.stop} key={i}>
-              <View style={[s.pin, { backgroundColor: theme.accent }]}><T v="title">{String.fromCharCode(66 + i)}</T></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T v="small">Entrega · {formatKm(x.delivery_km)} da loja</T>
-                <T v="title">Bairro {x.neighborhood ?? "—"}</T>
-                <T v="muted">Endereço completo aparece ao aceitar</T>
+          <View style={s.stops}>
+            <View style={s.stop}>
+              <View style={[s.pin, { backgroundColor: "#fff" }]}><T v="title" style={{ fontSize: 12, color: theme.accent }}>A</T></View>
+              <View style={{ flex: 1, gap: 1 }}>
+                <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
+                <T v="title">{d.store_name}</T>
+                <T v="small">{d.ready_in_minutes > 0 ? `Pedido pronto em ${d.ready_in_minutes} min` : "Pedido pronto"}</T>
               </View>
             </View>
-          ))}
+            {details.map((x, i) => (
+              <View style={s.stop} key={i}>
+                <View style={[s.pin, { backgroundColor: theme.accent }]}><T v="title" style={{ fontSize: 12, color: "#fff" }}>{String.fromCharCode(66 + i)}</T></View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <T v="small">Entrega · {formatKm(x.delivery_km)} da loja</T>
+                  <T v="title">Bairro {x.neighborhood ?? "—"}</T>
+                  <T v="small">Endereço completo aparece ao aceitar</T>
+                </View>
+              </View>
+            ))}
+          </View>
 
           <View style={s.chips}>
-            <View style={s.chip}>
-              <Icon name={collect ? "cash-outline" : "checkmark-circle-outline"} size={16} color={collect ? theme.gold : theme.greenText} />
-              <T v="small" style={{ color: theme.text }}>{collect ? `Cobrar ${formatBRL(collect)} na entrega` : "Pago pelo app"}</T>
-            </View>
-            <View style={s.chip}>
-              <Icon name="bag-handle-outline" size={16} color={theme.muted} />
-              <T v="small" style={{ color: theme.text }}>{details.reduce((n, x) => n + x.items, 0)} itens</T>
-            </View>
-            <View style={s.chip}>
-              <Icon name="trophy-outline" size={16} color={theme.gold} />
-              <T v="small" style={{ color: theme.text }}>Conta para a meta</T>
-            </View>
+            {collect ? <Chip tone="gold" icon="cash-outline" label={`Cobrar ${formatBRL(collect)} na entrega`} />
+              : <Chip tone="green" icon="checkmark-circle-outline" label="Pago pelo app" />}
+            <Chip icon="bag-handle-outline" label={items === 1 ? "1 item" : `${items} itens`} />
+            <Chip tone="gold" icon="trophy-outline" label="Conta para a meta" />
           </View>
           <ErrorText>{error}</ErrorText>
-        </ScrollView>
-        <View style={s.actions}>
-          <Button label="Recusar" kind="secondary" style={{ flex: 1 }} onPress={onDecline} busy={busy === "recusar"} disabled={busy === "aceitar"} />
-          <Button label="Aceitar pedido" kind="green" style={{ flex: 2 }} onPress={onAccept} busy={busy === "aceitar"} disabled={busy === "recusar"} />
+
+          <View style={s.actions}>
+            <Button label="Recusar" kind="secondary" style={{ flex: 1, minHeight: 58 }} onPress={onDecline} busy={busy === "recusar"} disabled={busy === "aceitar"} />
+            <Button label="Aceitar pedido" style={{ flex: 2, minHeight: 58 }} onPress={onAccept} busy={busy === "aceitar"} disabled={busy === "recusar"} />
+          </View>
         </View>
-      </SafeAreaView>
+      </ScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 12 },
-  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  money: { backgroundColor: theme.surface, borderRadius: 20, padding: 18, gap: 2 },
-  row: { flexDirection: "row", alignItems: "baseline" },
-  stop: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 14 },
-  pin: { width: 32, height: 32, borderRadius: 16, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  mapTop: { position: "absolute", top: 0, left: 16, right: 16, paddingTop: 12, flexDirection: "row", justifyContent: "space-between" },
+  tag: { backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  sheet: { flexGrow: 1, marginTop: -28, backgroundColor: theme.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, gap: 16 },
+  moneyRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  stops: { backgroundColor: theme.surface, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, gap: 14 },
+  stop: { flexDirection: "row", gap: 12 },
+  pin: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  actions: { flexDirection: "row", gap: 10 },
+  actions: { flexDirection: "row", gap: 10, marginTop: "auto" },
 });

@@ -19,4 +19,14 @@ export const theme = {
   gold: "#FDBA74",
   danger: "#F87171",
   blue: "#3B82F6",
+  /** Fundo em volta do app quando ele abre numa tela grande (computador) */
+  page: "#0C0D10",
+  map: "#1E2026",
+  greenBg: "#1F3A2A",
+  greenSoft: "#86EFAC",
+  goldBg: "#3A2A1F",
+  dangerBg: "#3A1F22",
 };
+
+/** Largura máxima do app: no computador ele aparece como um celular no meio da tela. */
+export const APP_MAX_WIDTH = 460;

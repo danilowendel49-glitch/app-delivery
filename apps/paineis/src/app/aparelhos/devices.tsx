@@ -81,7 +81,7 @@ export function Devices() {
               <a href={current.src} target="_blank" rel="noreferrer">Abrir sozinho ↗</a>
             </header>
             <div className="panel-frame" style={{ height }}>
-              <iframe key={`${current.id}-${version}`} src={current.src} title={current.title} />
+              <iframe key={`${current.id}-${version}`} src={current.src} title={current.title} allow="geolocation; clipboard-write" />
             </div>
           </section>
         )}

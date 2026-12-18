@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(52);
+select plan(58);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -79,6 +79,17 @@ select partner_set_online(true, -17.0331, -48.2962);   -- em cima da loja, mas �
 select pg_temp.logout();
 select is((select count(*)::int from partners where online), 5, 'cinco entregadores online');
 select is((select count(*)::int from partner_sessions where ended_at is null), 5, 'tempo online começa a contar');
+
+-- Início do app avisa quem está longe das lojas (senão o pedido nunca chega e ninguém sabe por quê)
+select pg_temp.login(:gabriel);
+select ok((partner_home() ->> 'nearest_store_km')::numeric < 1, 'Gabriel está perto de uma loja');
+select is((partner_home() ->> 'radius_km')::numeric, 5::numeric, 'início mostra o raio do despacho');
+select ok((partner_home() -> 'city_center' ->> 'lat')::float8 between -17.1 and -17.0, 'centro da cidade fica em Orizona');
+select pg_temp.login(:marcos);
+select ok((partner_home() ->> 'nearest_store_km')::numeric > 5, 'Marcos, a 8 km, aparece como longe das lojas');
+select pg_temp.login(:leo);
+select ok((partner_home() -> 'city_center' ->> 'lat')::float8 between -16.7 and -16.6, 'centro de Leopoldo é o de Leopoldo');
+select is((partner_home() ->> 'waiting_orders')::int, 0, 'nenhum pedido esperando ainda');
 
 -- ---------------------------------------------------------------------------
 -- Pedido A: aceito pela loja, vai para o mais perto

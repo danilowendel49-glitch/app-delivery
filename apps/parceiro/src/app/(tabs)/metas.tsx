@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Icon, Loading, Progress, T } from "../../components/ui";
+import { Card, Header, Icon, Loading, Progress, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
@@ -25,7 +25,7 @@ export default function Metas() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <T v="h1" style={{ marginTop: 8 }}>Metas e incentivos</T>
+        <Header title="Metas e incentivos" subtitle={`Bônus e ranking de ${g.city}`} />
 
         {g.goals.length === 0 ? <Card><T v="muted">A cidade ainda não criou metas para hoje.</T></Card> : null}
         {g.goals.map((goal) => (
