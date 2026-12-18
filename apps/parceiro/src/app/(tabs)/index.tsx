@@ -49,7 +49,7 @@ export default function Home() {
 
   const on = home.online;
   const left = goal ? Math.max(0, goal.target - goal.done) : 0;
-  const far = home.status === "aprovado" && isFarFromStores(home);
+  const far = home.status === "aprovado" && home.online && isFarFromStores(home);
 
   return (
     <View style={s.screen}>
