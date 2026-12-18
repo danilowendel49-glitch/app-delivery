@@ -11,7 +11,8 @@ import { MapArt } from "./map-art";
 import { Button, Chip, ErrorText, Progress, T } from "./ui";
 
 export function OfferSheet() {
-  const { offers, accept, decline, error } = usePartner();
+  const { offers, accept, decline, error, home } = usePartner();
+  const activeCount = home?.active_orders.length ?? 0;
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<"aceitar" | "recusar" | null>(null);
   const first = offers[0];
@@ -39,7 +40,7 @@ export function OfferSheet() {
     setBusy("aceitar");
     const orderId = await accept(first!.id);
     setBusy(null);
-    if (orderId) router.push({ pathname: "/rota/[id]", params: { id: orderId } });
+    if (orderId) router.navigate({ pathname: "/rota/[id]", params: { id: orderId } });
   }
   async function onDecline() {
     setBusy("recusar");
@@ -99,6 +100,7 @@ export function OfferSheet() {
               : <Chip tone="green" icon="checkmark-circle-outline" label="Pago pelo app" />}
             <Chip icon="bag-handle-outline" label={items === 1 ? "1 item" : `${items} itens`} />
             <Chip tone="gold" icon="trophy-outline" label="Conta para a meta" />
+            {activeCount > 0 ? <Chip tone="accent" icon="layers-outline" label="Junto com a entrega que você já tem" /> : null}
           </View>
           <ErrorText>{error}</ErrorText>
 
