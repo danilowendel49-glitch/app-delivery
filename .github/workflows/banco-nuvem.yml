@@ -48,7 +48,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Liga ao projeto
         if: steps.segredos.outputs.ok == 'true'
-        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID"
       - name: Envia as mudanças do banco
         if: steps.segredos.outputs.ok == 'true'
-        run: pnpm exec supabase db push --password "$SUPABASE_DB_PASSWORD"
+        run: pnpm exec supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
