@@ -1,0 +1,33 @@
+{
+  "id": "/app",
+  "name": "[MARCA] Cliente",
+  "short_name": "Cliente",
+  "description": "Peça comida e compras na sua cidade.",
+  "lang": "pt-BR",
+  "start_url": "/app",
+  "scope": "/app",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#E8461A",
+  "background_color": "#F6F6F8",
+  "icons": [
+    {
+      "src": "/icones/cliente-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/cliente-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/cliente-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

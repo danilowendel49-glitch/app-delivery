@@ -283,3 +283,37 @@ a.card:hover { outline: 2px solid var(--accent); }
   .content { padding: 0; }
 }
 .drawer > * { flex-shrink: 0; }
+
+/* Demonstração: "Ver tudo junto" (celulares lado a lado e um painel) */
+.devices-page { min-height: 100vh; padding: 14px 20px 20px; background: #e9e9ee; }
+.devices-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.devices-bar h1 { font-size: 20px; margin: 0; }
+.devices-tabs { display: flex; gap: 4px; background: #fff; border-radius: 12px; padding: 4px; }
+.devices-tabs button { border: 0; background: transparent; border-radius: 9px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.devices-tabs button.active { background: var(--text); color: #fff; }
+.button.small { padding: 7px 12px; font-size: 13px; }
+.devices-tip { margin: 8px 0 12px; color: var(--muted); font-size: 13px; }
+.devices-row { display: flex; gap: 20px; align-items: flex-start; }
+.device { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.device-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
+.device-head a { color: var(--accent); font-weight: 600; font-size: 12px; }
+.phone { position: relative; }
+.phone-inner { transform-origin: top left; background: #111; border-radius: 46px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.phone-inner iframe { display: block; border: 0; border-radius: 36px; background: #fff; }
+.panel-device { flex: 1; min-width: 520px; }
+.panel-frame { border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+.panel-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.devices-narrow { display: none; }
+@media (max-width: 900px) {
+  .devices-row, .devices-tip, .devices-tabs { display: none; }
+  .devices-narrow { display: block; margin-top: 24px; }
+}
+
+/* Demonstração: instalar como app */
+.install-row { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.install-row img { width: 40px; height: 40px; border-radius: 10px; }
+.demo-big { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 20px; background: var(--text); color: #fff; }
+.demo-big h2 { color: #fff; margin: 0 0 4px; }
+.demo-big p { color: #cfcfd6; margin: 0; }
+.demo-steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.demo-steps ol { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }

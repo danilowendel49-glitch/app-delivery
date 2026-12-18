@@ -1,0 +1,33 @@
+{
+  "id": "/rede",
+  "name": "[MARCA] Rede",
+  "short_name": "Rede",
+  "description": "Todas as cidades, franquias e royalties.",
+  "lang": "pt-BR",
+  "start_url": "/rede",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#3A2A20",
+  "background_color": "#F6F6F8",
+  "icons": [
+    {
+      "src": "/icones/rede-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/rede-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/rede-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

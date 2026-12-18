@@ -26,4 +26,14 @@ mkdir -p "$public"
 mv apps/cliente/dist-demo "$public/app"
 mv apps/parceiro/dist-demo "$public/parceiro"
 
+# Cada app vira um aplicativo instalável (ícone próprio, janela sem a barra do navegador).
+# O manifesto, os ícones e o botão "Instalar" ficam em apps/paineis/public (manifestos/, icones/, instalar.js).
+instalavel() { # instalavel <pasta> <id do manifesto> <cor da barra>
+  local tags="<link rel=\"manifest\" href=\"/manifestos/$2.webmanifest\"><link rel=\"apple-touch-icon\" href=\"/icones/$2-192.png\"><meta name=\"theme-color\" content=\"$3\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><script src=\"/instalar.js\" defer></script>"
+  sed -i "s|</head>|${tags}</head>|" "$1/index.html"
+  grep -q "manifestos/$2" "$1/index.html" || { echo "Não consegui ligar o app $2 como instalável." >&2; exit 1; }
+}
+instalavel "$public/app" cliente "#E8461A"
+instalavel "$public/parceiro" entregador "#16171B"
+
 pnpm --filter @app/paineis build
