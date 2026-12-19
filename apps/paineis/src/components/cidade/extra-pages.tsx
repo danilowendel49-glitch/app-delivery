@@ -1,0 +1,388 @@
+"use client";
+
+// Telas da cidade trazidas do inventário: clientes, taxas e regras, e moderação das avaliações.
+import { formatPhoneBR, whatsappLink } from "@app/shared";
+import { useEffect, useState } from "react";
+import { MoneyInput } from "@/components/loja/money-input";
+import { Drawer } from "@/components/loja/product-editor";
+import { Stars } from "@/components/loja/extra-pages";
+import { statusInfo } from "@/components/pedidos/status";
+import { getSupabase } from "@/lib/supabase";
+import { brl, useCity } from "./city-context";
+
+const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim() || "Cliente";
+const pct = (bp: number | null) => (bp == null ? "" : String(bp / 100).replace(".", ","));
+const toBp = (text: string) => {
+  const n = Number(text.replace(",", "."));
+  return text.trim() === "" || Number.isNaN(n) ? null : Math.round(n * 100);
+};
+
+// ---------------------------------------------------------------------------
+// Clientes
+// ---------------------------------------------------------------------------
+type Customer = { id: string; full_name: string | null; phone: string | null; created_at: string; orders: number; spent_cents: number; last_order_at: string | null; cancelled: number };
+type CustomerList = { total: number; counts: Record<string, number>; rows: Customer[] };
+const FILTERS = [["todos", "Todos"], ["novos", "Novos (30 dias)"], ["fieis", "Fiéis (5+ pedidos)"], ["sumidos", "Sumidos (30+ dias)"], ["sem_pedido", "Nunca pediram"]] as const;
+
+export function CustomersPage() {
+  const { city } = useCity();
+  const [filter, setFilter] = useState<string>("todos");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<CustomerList | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Customer | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("city_customers", { city: city.id, search: query || undefined, filter, page }).then(({ data: d, error: err }) => {
+      if (!active) return;
+      if (err) setError(err.message); else setData(d as unknown as CustomerList);
+    });
+    return () => { active = false; };
+  }, [city.id, query, filter, page]);
+
+  const csv = () => {
+    if (!data) return;
+    const lines = [["Nome", "Telefone", "Pedidos", "Total gasto", "Último pedido", "Cadastro"],
+      ...data.rows.map((c) => [cleanName(c.full_name), c.phone ?? "", c.orders, (c.spent_cents / 100).toFixed(2).replace(".", ","), c.last_order_at ? dateBR(c.last_order_at) : "", dateBR(c.created_at)])];
+    const text = lines.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `clientes-${filter}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <>
+      <div className="row">
+        <div><p className="muted">{city.name} · quem já comprou ou se cadastrou</p><h1 className="h1">Clientes</h1></div>
+        <button className="btn" onClick={csv} disabled={!data || data.rows.length === 0}>Baixar planilha</button>
+      </div>
+      {data ? (
+        <div className="kpis">
+          <div className="card kpi"><p>Clientes</p><strong>{data.counts.todos}</strong><p>na cidade</p></div>
+          <div className="card kpi"><p>Novos</p><strong>{data.counts.novos}</strong><p><span className="muted">nos últimos 30 dias</span></p></div>
+          <div className="card kpi"><p>Fiéis</p><strong>{data.counts.fieis}</strong><p><span className="muted">5 pedidos ou mais</span></p></div>
+          <div className="card kpi"><p>Sumidos</p><strong>{data.counts.sumidos}</strong><p><span className="muted">sem pedir há 30 dias</span></p></div>
+        </div>
+      ) : null}
+      <div className="row">
+        <div className="tabs">
+          {FILTERS.map(([k, label]) => (
+            <button key={k} className={filter === k ? "on" : ""} onClick={() => { setFilter(k); setPage(0); }}>{label}{data ? <span className="count">{data.counts[k] ?? 0}</span> : null}</button>
+          ))}
+        </div>
+        <form className="row-left" onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()); setPage(0); }}>
+          <input className="input" placeholder="Nome ou telefone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar cliente" />
+          <button className="btn sm" type="submit">Buscar</button>
+        </form>
+      </div>
+      {error ? <p className="error">{error}</p> : null}
+      {!data ? <p className="muted">Carregando clientes…</p> : (
+        <>
+          <table className="table">
+            <thead><tr><th>Cliente</th><th>Telefone</th><th className="num">Pedidos</th><th className="num">Total gasto</th><th>Último pedido</th><th>Cadastro</th></tr></thead>
+            <tbody>
+              {data.rows.length === 0 ? <tr><td colSpan={6} className="muted">Ninguém neste filtro.</td></tr> : null}
+              {data.rows.map((c) => (
+                <tr key={c.id} className="clickable" onClick={() => setOpen(c)}>
+                  <td><strong>{cleanName(c.full_name)}</strong></td>
+                  <td>{c.phone ? formatPhoneBR(c.phone.startsWith("+") ? c.phone : `+${c.phone}`) : "—"}</td>
+                  <td className="num">{c.orders}</td>
+                  <td className="num">{brl(c.spent_cents)}</td>
+                  <td>{c.last_order_at ? dateBR(c.last_order_at) : <span className="muted">nunca</span>}</td>
+                  <td>{dateBR(c.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {data.total > 50 ? (
+            <div className="row pager">
+              <button className="btn sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Anterior</button>
+              <span className="muted">Página {page + 1} de {Math.ceil(data.total / 50)}</span>
+              <button className="btn sm" disabled={(page + 1) * 50 >= data.total} onClick={() => setPage(page + 1)}>Próxima</button>
+            </div>
+          ) : null}
+        </>
+      )}
+      {open ? <Drawer onClose={() => setOpen(null)}><CustomerDetail c={open} onClose={() => setOpen(null)} /></Drawer> : null}
+    </>
+  );
+}
+
+function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
+  const { city } = useCity();
+  const [orders, setOrders] = useState<{ id: string; number: number; status: string; total_cents: number; created_at: string; stores: { name: string } | null }[] | null>(null);
+  useEffect(() => {
+    getSupabase().from("orders").select("id, number, status, total_cents, created_at, stores(name)").eq("customer_id", c.id).eq("city_id", city.id)
+      .order("created_at", { ascending: false }).limit(30).then(({ data }) => setOrders((data ?? []) as never));
+  }, [c.id, city.id]);
+  const wa = whatsappLink(c.phone);
+  return (
+    <>
+      <div className="row"><h2 className="h1">{cleanName(c.full_name)}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
+      <div className="kpis">
+        <div className="card kpi"><p>Total gasto</p><strong>{brl(c.spent_cents)}</strong><p>{c.orders} pedidos entregues</p></div>
+        <div className="card kpi"><p>Cancelados</p><strong>{c.cancelled}</strong><p><span className="muted">cliente desde {dateBR(c.created_at)}</span></p></div>
+      </div>
+      {wa ? <a className="btn" href={wa} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", alignSelf: "flex-start" }}>Chamar no WhatsApp</a> : null}
+      <section className="card stack">
+        <h2>Últimos pedidos</h2>
+        {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
+          <ul className="people">
+            {orders.map((o) => {
+              const st = statusInfo(o.status);
+              return (
+                <li key={o.id}><span className="grow"><strong>#{o.number}</strong> · {o.stores?.name ?? "Loja"}<div className="muted small-up">{dateBR(o.created_at)}</div></span>
+                  <span className="tag" style={{ color: st.fg, background: st.bg }}>{st.label}</span><strong>{brl(o.total_cents)}</strong></li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Taxas e regras
+// ---------------------------------------------------------------------------
+type Hood = { id: string; name: string; delivery_fee_cents: number; free_delivery_eligible: boolean };
+type StoreFee = { id: string; name: string; commission_bp: number; launched_commission_bp: number | null; status: string };
+type Holiday = { id: string; day: string; name: string };
+const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
+  { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
+  { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },
+  { key: "partner_base_km", label: "Entregador: distância base (km)", hint: "Até aqui vale só o valor base", fallback: 3 },
+  { key: "partner_per_km_cents", label: "Entregador: por km a mais (R$)", hint: "Somado a cada km além da base", fallback: 100, money: true },
+  { key: "partner_max_orders", label: "Entregas ao mesmo tempo", hint: "Com esse número, a oferta passa ao próximo", fallback: 2 },
+  { key: "dispatch_start_radius_km", label: "Raio inicial da oferta (km)", hint: "Começa pelos entregadores mais perto", fallback: 2 },
+  { key: "dispatch_radius_km", label: "Raio máximo da oferta (km)", hint: "Até onde a busca cresce", fallback: 5 },
+];
+
+export function FeesPage() {
+  const { city, isAdmin } = useCity();
+  const [tab, setTab] = useState<"bairros" | "comissoes" | "regras" | "feriados">("bairros");
+  const [hoods, setHoods] = useState<Hood[] | null>(null);
+  const [stores, setStores] = useState<StoreFee[]>([]);
+  const [holidays, setHolidays] = useState<Holiday[]>([]);
+  const [rules, setRules] = useState<Record<string, unknown>>({});
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [version, setVersion] = useState(0);
+  const [newHood, setNewHood] = useState<{ name: string; fee: number | null }>({ name: "", fee: null });
+  const [newHoliday, setNewHoliday] = useState({ day: "", name: "" });
+
+  useEffect(() => {
+    let active = true;
+    const db = getSupabase();
+    Promise.all([
+      db.from("neighborhoods").select("id, name, delivery_fee_cents, free_delivery_eligible").eq("city_id", city.id).order("name"),
+      db.from("stores").select("id, name, commission_bp, launched_commission_bp, status").eq("city_id", city.id).order("name"),
+      db.from("holidays").select("id, day, name").eq("city_id", city.id).order("day"),
+      db.from("cities").select("rules").eq("id", city.id).single(),
+    ]).then(([h, s, f, c]) => {
+      if (!active) return;
+      setHoods((h.data ?? []) as Hood[]);
+      setStores((s.data ?? []) as StoreFee[]);
+      setHolidays((f.data ?? []) as Holiday[]);
+      setRules(((c.data?.rules ?? {}) as Record<string, unknown>) ?? {});
+    });
+    return () => { active = false; };
+  }, [city.id, version]);
+
+  const done = (error: { message: string } | null, okText: string) => {
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: okText });
+    setVersion((v) => v + 1);
+  };
+  const db = getSupabase();
+  const saveHood = async (h: Hood, patch: Partial<Hood>) => done((await db.from("neighborhoods").update(patch).eq("id", h.id)).error, `${h.name} atualizado.`);
+  const addHood = async () => {
+    if (!newHood.name.trim()) return;
+    const { error } = await db.from("neighborhoods").insert({ city_id: city.id, name: newHood.name.trim(), delivery_fee_cents: newHood.fee ?? 0 });
+    if (!error) setNewHood({ name: "", fee: null });
+    done(error?.code === "23505" ? { message: "Já existe um bairro com esse nome." } : error, "Bairro adicionado.");
+  };
+  const saveStore = async (s: StoreFee, patch: { commission_bp?: number; launched_commission_bp?: number | null }) => done((await db.from("stores").update(patch).eq("id", s.id)).error, `Comissão de ${s.name} atualizada.`);
+  const saveRule = async (key: string, value: number | null) => {
+    const next = { ...rules };
+    if (value == null) delete next[key]; else next[key] = value;
+    done((await db.from("cities").update({ rules: next as never }).eq("id", city.id)).error, "Regra salva.");
+  };
+  const addHoliday = async () => {
+    if (!newHoliday.day || !newHoliday.name.trim()) return;
+    const { error } = await db.from("holidays").insert({ city_id: city.id, day: newHoliday.day, name: newHoliday.name.trim() });
+    if (!error) setNewHoliday({ day: "", name: "" });
+    done(error?.code === "23505" ? { message: "Já existe um feriado nesse dia." } : error, "Feriado adicionado.");
+  };
+
+  if (!hoods) return <p className="muted">Carregando…</p>;
+  return (
+    <>
+      <div className="row">
+        <div><p className="muted">{city.name} · valores de entrega, comissões e regras da operação</p><h1 className="h1">Taxas e regras</h1></div>
+        <div className="seg">
+          {([["bairros", "Bairros"], ["comissoes", "Comissões"], ["regras", "Regras"], ["feriados", "Feriados"]] as const).map(([k, label]) => (
+            <button key={k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setMsg(null); }}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {!isAdmin ? <p className="tip"><strong>Só para consulta</strong><span>Operador vê as taxas, mas só o franqueado altera.</span></p> : null}
+      {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
+
+      {tab === "bairros" ? (
+        <table className="table">
+          <thead><tr><th>Bairro</th><th>Taxa de entrega (R$)</th><th>Entra no frete grátis das lojas?</th></tr></thead>
+          <tbody>
+            {hoods.map((h) => (
+              <tr key={h.id}>
+                <td><strong>{h.name}</strong></td>
+                <td>{isAdmin ? <span className="input-wrap"><MoneyInput value={h.delivery_fee_cents} onChange={(v) => { if ((v ?? 0) !== h.delivery_fee_cents) void saveHood(h, { delivery_fee_cents: v ?? 0 }); }} label={`Taxa de ${h.name}`} /></span> : brl(h.delivery_fee_cents)}</td>
+                <td><label className="check"><input type="checkbox" disabled={!isAdmin} checked={h.free_delivery_eligible} onChange={(e) => saveHood(h, { free_delivery_eligible: e.target.checked })} />{h.free_delivery_eligible ? "Sim" : "Não (bairro distante)"}</label></td>
+              </tr>
+            ))}
+            {isAdmin ? (
+              <tr>
+                <td><input className="input" placeholder="Novo bairro" value={newHood.name} onChange={(e) => setNewHood({ ...newHood, name: e.target.value })} aria-label="Nome do novo bairro" /></td>
+                <td><span className="input-wrap"><MoneyInput value={newHood.fee} onChange={(v) => setNewHood({ ...newHood, fee: v })} label="Taxa do novo bairro" /></span></td>
+                <td><button className="btn sm primary" disabled={!newHood.name.trim()} onClick={addHood}>Adicionar bairro</button></td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      ) : null}
+
+      {tab === "comissoes" ? (
+        <>
+          <p className="muted">A comissão do pedido lançado (telefone ou WhatsApp) pode ser menor que a do app. Deixe em branco para valer a mesma do app.</p>
+          <table className="table">
+            <thead><tr><th>Loja</th><th>Comissão no app (%)</th><th>Comissão no pedido lançado (%)</th></tr></thead>
+            <tbody>
+              {stores.map((s) => (
+                <tr key={s.id}>
+                  <td><strong>{s.name}</strong>{s.status !== "ativa" ? <span className="muted"> · {s.status.replace("_", " ")}</span> : null}</td>
+                  <td><PercentInput disabled={!isAdmin} value={s.commission_bp} label={`Comissão de ${s.name}`} onSave={(bp) => { if (bp != null && bp !== s.commission_bp) void saveStore(s, { commission_bp: bp }); }} /></td>
+                  <td><PercentInput disabled={!isAdmin} value={s.launched_commission_bp} placeholder="igual ao app" label={`Comissão do lançado de ${s.name}`} onSave={(bp) => { if (bp !== s.launched_commission_bp) void saveStore(s, { launched_commission_bp: bp }); }} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
+
+      {tab === "regras" ? (
+        <section className="card stack">
+          {RULES.map((r) => {
+            const cur = rules[r.key] == null ? null : Number(rules[r.key]);
+            return (
+              <div key={r.key} className="row">
+                <div><strong>{r.label}</strong><div className="muted small-up">{r.hint} · padrão: {r.money ? brl(r.fallback) : r.fallback}</div></div>
+                <span className="input-wrap">
+                  {r.money
+                    ? <MoneyInput value={cur} placeholder={(r.fallback / 100).toFixed(2).replace(".", ",")} onChange={(v) => { if (isAdmin && v !== cur) void saveRule(r.key, v); }} label={r.label} />
+                    : <NumberInput disabled={!isAdmin} value={cur} placeholder={String(r.fallback)} label={r.label} onSave={(v) => { if (v !== cur) void saveRule(r.key, v); }} />}
+                </span>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {tab === "feriados" ? (
+        <table className="table">
+          <thead><tr><th>Dia</th><th>Feriado</th><th /></tr></thead>
+          <tbody>
+            {holidays.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum feriado cadastrado.</td></tr> : null}
+            {holidays.map((h) => (
+              <tr key={h.id}><td>{dateBR(`${h.day}T12:00:00Z`)}</td><td>{h.name}</td>
+                <td className="num">{isAdmin ? <button className="btn sm danger" onClick={async () => done((await db.from("holidays").delete().eq("id", h.id)).error, "Feriado removido.")}>Remover</button> : null}</td></tr>
+            ))}
+            {isAdmin ? (
+              <tr>
+                <td><input className="input" type="date" value={newHoliday.day} onChange={(e) => setNewHoliday({ ...newHoliday, day: e.target.value })} aria-label="Dia do feriado" /></td>
+                <td><input className="input" placeholder="Nome do feriado" value={newHoliday.name} onChange={(e) => setNewHoliday({ ...newHoliday, name: e.target.value })} aria-label="Nome do feriado" /></td>
+                <td className="num"><button className="btn sm primary" disabled={!newHoliday.day || !newHoliday.name.trim()} onClick={addHoliday}>Adicionar</button></td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      ) : null}
+    </>
+  );
+}
+
+function PercentInput({ value, onSave, placeholder, disabled, label }: { value: number | null; onSave: (bp: number | null) => void; placeholder?: string; disabled?: boolean; label: string }) {
+  const [text, setText] = useState(pct(value));
+  const [last, setLast] = useState(value);
+  if (value !== last) { setLast(value); setText(pct(value)); }
+  return <input className="input" inputMode="decimal" aria-label={label} disabled={disabled} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)}
+    onBlur={() => { const bp = toBp(text); if (bp != null && (bp < 0 || bp > 10000)) return setText(pct(value)); onSave(bp); }} />;
+}
+function NumberInput({ value, onSave, placeholder, disabled, label }: { value: number | null; onSave: (v: number | null) => void; placeholder?: string; disabled?: boolean; label: string }) {
+  const [text, setText] = useState(value == null ? "" : String(value));
+  const [last, setLast] = useState(value);
+  if (value !== last) { setLast(value); setText(value == null ? "" : String(value)); }
+  return <input className="input" inputMode="decimal" aria-label={label} disabled={disabled} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)}
+    onBlur={() => { const n = Number(text.replace(",", ".")); onSave(text.trim() === "" || Number.isNaN(n) || n < 0 ? null : n); }} />;
+}
+
+// ---------------------------------------------------------------------------
+// Avaliações da cidade (moderação)
+// ---------------------------------------------------------------------------
+type CityReview = { id: string; store_rating: number | null; partner_rating: number | null; comment: string | null; store_reply: string | null; hidden: boolean; created_at: string; stores: { name: string } | null; orders: { number: number } | null };
+
+export function CityReviewsPage() {
+  const { city } = useCity();
+  const [rows, setRows] = useState<CityReview[] | null>(null);
+  const [only, setOnly] = useState<"todas" | "baixas" | "escondidas">("todas");
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().from("reviews").select("id, store_rating, partner_rating, comment, store_reply, hidden, created_at, stores(name), orders(number)")
+      .eq("city_id", city.id).order("created_at", { ascending: false }).limit(200)
+      .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as unknown as CityReview[]); } });
+    return () => { active = false; };
+  }, [city.id, version]);
+
+  const toggle = async (r: CityReview) => {
+    const { error: err } = await getSupabase().from("reviews").update({ hidden: !r.hidden }).eq("id", r.id);
+    if (err) setError(err.message);
+    setVersion((v) => v + 1);
+  };
+  const list = (rows ?? []).filter((r) => (only === "baixas" ? (r.store_rating ?? 5) <= 2 || (r.partner_rating ?? 5) <= 2 : only === "escondidas" ? r.hidden : true));
+  return (
+    <>
+      <div className="row">
+        <div><p className="muted">{city.name} · o que os clientes falaram de lojas e entregadores</p><h1 className="h1">Avaliações</h1></div>
+        <div className="seg">
+          {([["todas", "Todas"], ["baixas", "Notas baixas"], ["escondidas", "Escondidas"]] as const).map(([k, label]) => (
+            <button key={k} className={only === k ? "on" : ""} onClick={() => setOnly(k)}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {error ? <p className="error">{error}</p> : null}
+      {!rows ? <p className="muted">Carregando…</p> : (
+        <section className="card">
+          {list.length === 0 ? <p>Nenhuma avaliação neste filtro.</p> : null}
+          {list.map((r) => (
+            <div key={r.id} className="review">
+              <div className="row">
+                <div className="row-left"><strong>{r.stores?.name ?? "Loja"}</strong><Stars n={r.store_rating} />
+                  {r.partner_rating != null ? <span className="muted">entregador: {r.partner_rating}/5</span> : null}
+                  <span className="muted">Pedido #{r.orders?.number ?? "—"} · {dateBR(r.created_at)}</span>
+                  {r.hidden ? <span className="sla warn">escondida</span> : null}</div>
+                <button className="btn sm" onClick={() => toggle(r)}>{r.hidden ? "Mostrar de novo" : "Esconder do app"}</button>
+              </div>
+              {r.comment ? <div>{r.comment}</div> : <div className="muted">Sem comentário.</div>}
+              {r.store_reply ? <div className="reply"><strong>Resposta da loja:</strong> {r.store_reply}</div> : null}
+            </div>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}

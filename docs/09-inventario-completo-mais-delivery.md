@@ -406,3 +406,31 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 3. **Motivos de cancelamento**: qual é a lista usada hoje?
 4. **E-mail marketing e sorteios (pedido premiado)**: mantém ou descarta?
 5. **Visual**: o vídeo era inspiração? Qual dos três estilos você prefere?
+
+---
+
+## 7. O que já foi construído a partir deste inventário (19/12/2026)
+
+Primeira leva, junto com o visual novo dos painéis (claro, navegação em pílulas no topo, cartões brancos e destaque laranja):
+
+| Onde | O que entrou |
+|---|---|
+| Cidade · Taxas e regras | Taxa de entrega por bairro e se o bairro entra no frete grátis; **comissão do app e comissão do pedido lançado, loja a loja**; regras da operação (tempo para aceitar, pagamento do entregador, raio da oferta, entregas ao mesmo tempo); feriados |
+| Cidade · Clientes | Lista com filtros (novos, fiéis, sumidos, nunca pediram), busca por nome ou telefone, histórico de pedidos, botão de WhatsApp e planilha |
+| Cidade · Avaliações | Todas as avaliações, filtro de notas baixas e botão para esconder do app |
+| Loja · Dashboard | Vendido, pedidos, ticket médio, nota, vendas por dia, 10 produtos mais vendidos e 10 clientes mais fiéis |
+| Loja · Cupons | Cupom da própria loja (%, R$ ou frete grátis), pedido mínimo, desconto máximo, limite total e por cliente, validade, só primeiro pedido |
+| Loja · Avaliações | Lista com a resposta da loja |
+| Loja · Repasses | Fechamento de cada semana e situação |
+| Loja · Horários e loja | Nome, endereço, pedido mínimo, tempo de preparo, frete grátis, chave Pix e até 3 períodos por dia |
+| Loja · Equipe | Dono adiciona funcionário pelo telefone e remove |
+
+Escolhas feitas sem resposta do Danilo (dá para mudar depois):
+
+- **Comissão do lançado**: em branco vale a mesma do app. Não copiei as comissões loja a loja do Mais Delivery; o franqueado preenche na tela.
+- **"Não atendido" (0,50)**: não foi criado, porque não sabemos o que é.
+- **Motivos de cancelamento**: continua texto livre, como já era.
+- **Visual**: escolhido o estilo claro com laranja, dos três do vídeo.
+
+Ainda falta do inventário (próximas levas): acréscimo de entrega por horário ("Bandeira 2"), regra de preço da pizza meio a meio, formas de pagamento e entrega/retirada por loja, mapa de pedidos, restrições por entregador, entrar no painel de qualquer loja com um clique, avisos para as lojas, relatórios detalhados, logins extras do franqueado com permissões, promoções completas (combo), subcategorias, divulgar loja com QR Code, códigos de anúncio por loja, editor de contratos e tema escuro.
+

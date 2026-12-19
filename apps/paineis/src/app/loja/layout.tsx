@@ -1,27 +1,27 @@
 "use client";
 
-import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
 import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 const NAV = [
-  { group: "Operação", items: [
-    { href: "/loja", label: "Pedidos" },
-    { href: "/loja/cardapio", label: "Cardápio" },
-    { href: null, label: "Horários e loja" },
-  ] },
-  { group: "Vendas", items: [{ href: null, label: "Promoções e cupons" }, { href: null, label: "Avaliações" }, { href: null, label: "Dashboard e desempenho" }] },
-  { group: "Financeiro", items: [{ href: null, label: "Repasses" }, { href: null, label: "Equipe" }] },
+  { href: "/loja", label: "Pedidos" },
+  { href: "/loja/cardapio", label: "Cardápio" },
+  { href: "/loja/numeros", label: "Dashboard" },
+  { href: "/loja/cupons", label: "Cupons" },
+  { href: "/loja/avaliacoes", label: "Avaliações" },
+  { href: "/loja/repasses", label: "Repasses" },
+  { href: "/loja/dados", label: "Horários e loja" },
+  { href: "/loja/equipe", label: "Equipe" },
 ];
 
 export default function StoreLayout({ children }: { children: ReactNode }) {
   const access = useAccess();
   const router = useRouter();
-  const pathname = usePathname();
   const [stores, setStores] = useState<StoreInfo[] | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -65,10 +65,13 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
 
   return (
     <StoreContext.Provider value={{ store, stores, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
-      <div className="shell">
-        <aside className="sidebar">
-          <div className="sidebar-brand"><span className="logo-dot" />Painel do parceiro</div>
-          <div className="store-card">
+      <PanelShell
+        area="Painel da loja"
+        nav={NAV}
+        userName={access.name}
+        onSignOut={() => getSupabase().auth.signOut()}
+        context={
+          <div className="context-chip">
             <div className="store-logo">{store.logo_url ? <img src={store.logo_url} alt="" /> : "Logo"}</div>
             <div>
               {stores.length > 1 ? (
@@ -76,29 +79,13 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
                   {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               ) : <strong>{store.name}</strong>}
-              <div className={store.is_open && !paused ? "ok-text" : "muted"}>● {store.is_open ? (paused ? "Pausada" : "Aberta") : "Fechada"}</div>
+              <div className={store.is_open && !paused ? "ok-text" : "muted small-up"}>● {store.is_open ? (paused ? "Pausada" : "Aberta") : "Fechada"}</div>
             </div>
           </div>
-          {NAV.map((g) => (
-            <div key={g.group}>
-              <div className="nav-group">{g.group}</div>
-              {g.items.map((i) =>
-                i.href ? (
-                  <Link key={i.label} href={i.href} className={`nav-item${pathname === i.href ? " active" : ""}`}>{i.label}</Link>
-                ) : (
-                  <span key={i.label} className="nav-item soon" title="Em uma próxima etapa">{i.label}</span>
-                ),
-              )}
-            </div>
-          ))}
-          <div className="sidebar-foot">
-            <span className="muted">{access.name}</span>
-            <button className="linkbtn" onClick={() => getSupabase().auth.signOut()}>Sair</button>
-            <span className="muted small">{BRAND_NAME}</span>
-          </div>
-        </aside>
-        <main className="content">{children}</main>
-      </div>
+        }
+      >
+        {children}
+      </PanelShell>
     </StoreContext.Provider>
   );
 }

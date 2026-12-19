@@ -893,14 +893,14 @@ isOneToOne: false
                   ]
                 },"stores": {
                   Row: {
-                    "address": string | null,"cashback_bp": number,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"free_delivery_above_cents": number | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"paused_until": string | null,"pix_key": string | null,"prep_minutes": number,"rating": number | null,"review_note": string | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"]
+                    "address": string | null,"cashback_bp": number,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"free_delivery_above_cents": number | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"launched_commission_bp": number | null,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"paused_until": string | null,"pix_key": string | null,"prep_minutes": number,"rating": number | null,"review_note": string | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"cashback_bp"?: number,"city_id": string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"free_delivery_above_cents"?: number | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name": string,"paused_until"?: string | null,"pix_key"?: string | null,"prep_minutes"?: number,"rating"?: number | null,"review_note"?: string | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
+                    "address"?: string | null,"cashback_bp"?: number,"city_id": string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"free_delivery_above_cents"?: number | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"launched_commission_bp"?: number | null,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name": string,"paused_until"?: string | null,"pix_key"?: string | null,"prep_minutes"?: number,"rating"?: number | null,"review_note"?: string | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
                   }
                   Update: {
-                    "address"?: string | null,"cashback_bp"?: number,"city_id"?: string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"free_delivery_above_cents"?: number | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name"?: string,"paused_until"?: string | null,"pix_key"?: string | null,"prep_minutes"?: number,"rating"?: number | null,"review_note"?: string | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
+                    "address"?: string | null,"cashback_bp"?: number,"city_id"?: string,"commission_bp"?: number,"cover_url"?: string | null,"created_at"?: string,"delivery_area"?: unknown,"document"?: string | null,"free_delivery_above_cents"?: number | null,"gateway_account_id"?: string | null,"id"?: string,"is_open"?: boolean,"launched_commission_bp"?: number | null,"location"?: unknown,"logo_url"?: string | null,"min_order_cents"?: number,"name"?: string,"paused_until"?: string | null,"pix_key"?: string | null,"prep_minutes"?: number,"rating"?: number | null,"review_note"?: string | null,"segment_id"?: string | null,"status"?: Database["public"]['Enums']["store_status"]
                   }
                   Relationships: [
                     {
@@ -1035,6 +1035,9 @@ isOneToOne: false
                            },
 "city_cancel_order":
 { Args: { "order_id": string,"reason": string }; Returns: undefined
+                           },
+"city_customers":
+{ Args: { "city": string,"filter"?: string,"page"?: number,"search"?: string }; Returns: Json
                            },
 "city_dashboard":
 { Args: { "city": string,"period"?: string }; Returns: Json
@@ -1174,14 +1177,26 @@ isOneToOne: false
 "store_accept_order":
 { Args: { "order_id": string }; Returns: undefined
                            },
+"store_add_staff":
+{ Args: { "phone": string,"store": string }; Returns: Json
+                           },
 "store_advance_order":
 { Args: { "order_id": string }; Returns: string
                            },
 "store_cancel_order":
 { Args: { "order_id": string,"reason": string }; Returns: undefined
                            },
+"store_dashboard":
+{ Args: { "days"?: number,"store": string }; Returns: Json
+                           },
 "store_reject_order":
 { Args: { "order_id": string,"reason": string }; Returns: undefined
+                           },
+"store_remove_staff":
+{ Args: { "role_id": string }; Returns: undefined
+                           },
+"store_team":
+{ Args: { "store": string }; Returns: Json
                            }
           }
           Enums: {

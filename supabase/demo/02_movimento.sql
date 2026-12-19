@@ -144,4 +144,20 @@ begin
          (orizona, 'Saudade', 'sumido', 'whatsapp', 'Oi, {nome}! Faz tempo que você não pede. Hoje tem cupom {cupom} para você.',
           (select id from public.coupons where code = 'SEXTA10' and city_id = orizona), '{"days": 15}'),
          (orizona, 'Aviso geral', 'manual', 'push', 'Novidade em Orizona: agora tem cashback no app!', null, '{}');
+  -- Inventário (fase 1): avaliações, cupom da loja, comissão do lançado e semana passada fechada
+  insert into public.reviews (city_id, order_id, store_id, customer_id, store_rating, partner_rating, comment, store_reply, created_at)
+  select o.city_id, o.id, o.store_id, o.customer_id,
+         (array[5, 5, 4, 5, 3, 5, 4, 2])[1 + (row_number() over (order by o.created_at))::int % 8],
+         (array[5, 4, 5, 5])[1 + (row_number() over (order by o.created_at))::int % 4],
+         (array['Chegou quentinho e rápido!', 'Muito bom, recomendo.', null, 'Lanche caprichado.', 'Demorou um pouco, mas estava bom.',
+                'O melhor da cidade.', 'Veio certinho.', 'Faltou o molho que pedi.'])[1 + (row_number() over (order by o.created_at))::int % 8],
+         case when (row_number() over (order by o.created_at)) % 4 = 0 then 'Obrigado pelo carinho! Volte sempre.' end,
+         o.created_at + interval '1 hour'
+  from (select * from public.orders where city_id = orizona and status = 'entregue' order by created_at desc limit 24) o;
+  insert into public.coupons (city_id, store_id, code, title, type, value, rules, valid_to)
+  values (orizona, burger, 'BURGER5', 'R$ 5,00 no Burger', 'valor', 500, '{"min_order_cents": 4000, "per_customer_limit": 1}', now() + interval '20 days');
+  update public.stores set launched_commission_bp = 500 where id = burger;
+  insert into public.holidays (city_id, day, name) values (orizona, '2026-12-25', 'Natal'), (orizona, '2027-01-01', 'Ano Novo')
+  on conflict do nothing;
+  perform app.close_week(orizona, (app.week_of(now()) - 7)::date);
 end $$;
