@@ -1,6 +1,6 @@
 # Inventário completo do Mais Delivery, tela por tela (Orizona)
 
-Lido em 18/12/2026 à noite, **só olhando**. Nada foi salvo, enviado, apagado ou alterado no Mais Delivery. Onde precisei ver um formulário, abri o formulário vazio de "Adicionar" e saí sem salvar. Para o painel da loja usei o **Estabelecimento Teste**.
+Lido em 18/12/2026 à noite, **só olhando**. Nada foi salvo, enviado, apagado ou alterado no Mais Delivery. Onde precisei ver um formulário, abri o formulário vazio de "Adicionar" e saí sem salvar. Para o painel da loja usei o **Estabelecimento Teste**. Em 18/12, a pedido do Danilo, fiz uma segunda passada só no painel da loja e completei o item 4 com as telas e abas que tinham ficado de fora.
 
 Este documento completa o `06-inventario-mais-delivery.md` (lista geral de 08/12) e o `08-analise-tela-pedidos-mais-delivery.md` (tela de pedidos de 17/12). Aqui está o detalhe: cada campo, cada botão e cada regra que encontrei.
 
@@ -27,7 +27,9 @@ Essa coluna é a minha leitura do nosso banco de dados e das telas que já const
 | Botões "Lançamento" e "Gerar cupom" na lista de clientes | Não cliquei: não dá para saber se criam algo na hora | Me dizer o que cada um faz, ou abrir comigo olhando |
 | App do cliente e app do entregador | Só existem no celular | Mandar prints ou gravação de tela |
 | Painel de Leopoldo de Bulhões | É outro acesso | Entrar com o outro login |
-| Comanda / Mesas e Integração iFood | Já descartados em 08/12 | Nada a fazer |
+| Comanda (tela de mesas) | Abre uma tela de login separada, que pede senha. Eu não digito senha | Já descartado em 08/12. Se quiser que eu veja, entre você e me avise |
+| Abas "Entrega por KM" e "Entrega por Bairro" da loja de teste | Ficam apagadas porque a loja de teste usa a taxa de entrega da cidade. Só vi os botões (Adicionar KM, Adicionar Bairro, Adicionar Todos, Remover Todos) e o aviso "Nenhuma faixa por KM cadastrada" | São iguais às tabelas da cidade (item 3.6) |
+| Abas Sabores, Adicionais e Níveis dentro de um produto já pronto | Num produto novo elas ficam apagadas; li só os textos e opções delas | Suficiente para copiar a função |
 
 **Sobre o vídeo enviado:** eu não consigo assistir vídeo nem ouvir o som. Tirei 15 imagens paradas dele (uma por segundo) e só vi essas imagens. Elas **não mostram o Mais Delivery**: mostram três estilos de painel moderno (um escuro com gráficos azuis, um claro com cartões laranja e navegação em "pílulas" no topo, e um de vidro fosco sobre foto). Entendi como **inspiração de visual**. O estilo claro com laranja é o que mais combina com a nossa cor (#E8461A). Se a ideia era outra, me diga.
 
@@ -287,6 +289,8 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 |---|---|---|
 | Interruptor Aberto/Fechado | No cabeçalho, com aviso ao entrar se estiver fechado | Tem |
 | Menu | Dashboard, Pedidos, Comanda, Produto, Configurações, Outros | Parcial (Pedidos e Cardápio) |
+| Dashboard da loja | Os mesmos 4 cartões e 4 gráficos da cidade (12 meses, 7 dias, comparação com o mês anterior, mês atual com %), mais **Top 10 produtos mais vendidos no mês** e **Top 10 clientes mais fiéis no mês** | Falta |
+| Tema escuro, sino de avisos, trocar de loja | Ícones no canto direito | Falta |
 
 ### 4.2 Produtos
 
@@ -300,8 +304,13 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 | Maior de idade | Não; sim mostrando a descrição ao entregador; sim escondendo | Falta |
 | Imprimir a descrição no pedido | | Falta |
 | Horários do produto | Produto só aparece em certos horários | Parcial (hoje é por categoria) |
-| Sabores | Por categoria, com valor; copiar | Tem (como grupo de opções) |
-| Adicionais | Idem | Tem |
+| Categoria | Só nome e ativa. A lista de categorias é uma só para todas as lojas da cidade | Tem (no nosso, cada loja tem as suas) |
+| Subcategoria | Categoria, nome, imagem (até 2 MB), ativa | Falta (temos um nível só) |
+| Sabores | Nome, descrição, categoria, subcategoria, valor, imagem, ativo; copiar | Tem (como grupo de opções; sem imagem) |
+| **Preço com mais de um sabor** | Dentro do produto: média entre os sabores ou maior valor entre os sabores | Falta |
+| Adicionais | Categoria, subcategoria, nome, valor, ordem, imagem, ativo; editar, copiar, remover | Tem (sem imagem) |
+| Opção de nível | Nível, nome, descrição, tipo da opção (normal ou outro), valor, imagem, ativo | Tem (sem imagem e sem tipo) |
+| Abas do produto | Geral, Horários, Sabores, Adicionais, Níveis. Sabores, Adicionais e Níveis só abrem depois de salvar o produto. Os níveis se ligam ao produto pela mesma categoria e subcategoria | Parcial |
 | Níveis do cardápio | Pergunta de montagem por categoria ou produto, mínimo e máximo | Tem |
 | **Regra de preço do nível** | Somar; substituir; média e somar; média e substituir; maior valor e somar; maior valor e substituir; não mexer | Falta (hoje só soma) |
 | Mostrar preço nas opções; controlar estoque da opção | | Parcial |
@@ -317,7 +326,9 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 | Percentual de reembolso | Quem paga o desconto | Falta |
 | Formas de pagamento | | Falta |
 | Até 5 imagens 1280x720 | Arrasta para ordenar | Falta |
-| Produtos e horários da promoção | | Falta |
+| Mostrar o tempo que falta | Sim ou não | Falta |
+| Aba Produtos | Escolhe categoria, subcategoria, produto e sabor; a tabela mostra valor normal e valor promocional de cada um, com total. Ou seja, a promoção pode ser um **combo** de vários produtos | Falta |
+| Aba Horários | Dois períodos por dia da semana; em branco vale a semana inteira | Falta |
 
 ### 4.4 Configurações da loja (7 abas)
 
@@ -335,7 +346,9 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 | Entrega | Entrega, retirada ou os dois | Parcial |
 | Entrega | Entregador da própria loja ou da plataforma | Falta |
 | Entrega | Taxa de entrega da loja ou da cidade; frete grátis | Falta |
-| Pagamentos | Quais formas a loja aceita, online e na entrega | Falta |
+| Pagamentos | Duas partes: online e na entrega. Na entrega: cartão de crédito, cartão de débito, dinheiro (e Pix com a chave da loja) | Falta |
+| Pagamentos | Para onde vai o valor do pagamento online (pedido + entrega): conforme a configuração da cidade | Tem (divisão automática) |
+| Pagamentos | Janela "Pix na entrega": tipo da chave (CPF/CNPJ, e-mail, telefone, aleatória, nenhuma) e a chave, mostrada ao cliente | Tem |
 | Entrega por km / por bairro | Tabela própria da loja | Falta |
 | Painel de pedidos | Juntar pedidos de várias lojas do mesmo dono em um painel | Falta |
 
@@ -343,15 +356,19 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 
 | Item | Detalhe | No nosso app |
 |---|---|---|
-| Dados da loja | Mesma ficha de 5 abas do item 3.4 | Parcial |
-| Cupons da loja | Mesmo formulário do cupom geral | Parcial (o banco aceita cupom por loja; falta a tela na loja) |
+| Dados da loja | Abas Geral, Endereço (CEP, bairro, rua, número, complemento, referência, ponto no mapa), Horários (até 3 períodos por dia), Google / Meta Pixel, Contratos (contratos assinados pela loja) | Parcial |
+| Google / Meta Pixel | A loja informa o código do Meta Pixel, do Google Tag Manager e do Google Analytics para medir anúncios: viu a loja, viu o cardápio, pôs no carrinho, começou a fechar, comprou | Falta |
+| Cupons da loja | Código, quantas vezes vale, tipo (%, R$ ou frete grátis), valor, limite em R$, compra mínima, início e fim, exclusivo para quem recebe o código, só primeiro pedido, vezes por cliente, formas de pagamento, entrega ou balcão, % de reembolso para a loja, ativo. Tem aba de **horários** | Parcial (o banco aceita cupom por loja; falta a tela na loja) |
 | Funcionários | Nome, e-mail, senha, telefone, ativo | Falta |
-| Entregadores da loja | Cadastro próprio | Falta |
+| Entregadores da loja | Cadastro próprio. Quando a loja usa os entregadores da plataforma, aparece o aviso de que não precisa cadastrar | Falta |
 | Avaliações | Cliente, comentário, nota, data e **resposta da loja** | Falta (o banco já tem o campo da resposta) |
-| Relatórios | Os mesmos, só da loja | Falta |
+| Relatórios (21) | Adicionais mais vendidos; avaliação de entregadores; avaliações de usuários; cancelamentos por tipo; cupons utilizados (detalhado e resumido); entregas por entregador (detalhado e resumido); histórico de situação dos pedidos; opções de nível sem estoque; pedidos cancelados; pedidos concluídos (consolidado, detalhado, analítico e resumido); produtos mais vendidos; produtos sem estoque; promoções mais vendidas; sabores mais vendidos; tempo de entregas; usuários mais fiéis | Falta |
+| Cobranças da loja | "A vencer": valor total que a loja tem a pagar para o app. "Pagas": período, vencimento, valor, pago ou não, com exportar para planilha e PDF | Descartado (no nosso a divisão é automática) |
 | Divulgar loja | QR Code, link, imprimir, copiar, enviar por WhatsApp | Falta |
 | Suporte | Botão de WhatsApp para o franqueado | Falta |
-| Mesas, Comanda, Cobranças, iFood | | Descartado |
+| Mesas | Número, nome e ativa | Descartado |
+| Comanda | Tela separada com login próprio | Descartado |
+| Integração iFood | Tipo de integração, situação e botão de integrar | Descartado |
 
 ---
 
@@ -360,7 +377,7 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 **Primeiro (mexe em dinheiro ou trava a operação no piloto)**
 1. Comissão separada para pedido lançado, por loja.
 2. Tela de bairros e valores de entrega, com acréscimo por horário ("Bandeira 2") e frete grátis a partir de um valor.
-3. Regras de preço da montagem (pizza meio a meio pelo maior valor ou pela média).
+3. Regras de preço da montagem (pizza meio a meio pelo maior valor ou pela média), inclusive a regra de preço quando o cliente escolhe mais de um sabor.
 4. Cupom: quem paga o desconto, formas de pagamento, segmentos e horários.
 5. Configurações da loja: formas de pagamento aceitas, entrega ou retirada, entregador próprio, pedido mínimo, tempo para aceitar.
 6. Lista de clientes com filtros e histórico.
@@ -371,16 +388,16 @@ Links da franqueadora (treinamento, Drive, Slack, YouTube, mapa do Brasil): **De
 9. Entrar no painel de qualquer loja com um clique; ativar ou fechar todas; ordenar lojas; copiar loja para Leopoldo.
 10. Avisos para as lojas com "li e concordo".
 11. Avaliações: resposta da loja e moderação.
-12. Relatórios mais usados: mais vendidos, tempo de entrega, lojas que mais cancelam, clientes sumidos, cupons usados. Com filtro por dia da semana e horário.
+12. Painel de números da loja (vendas do mês, 10 produtos mais vendidos, 10 clientes mais fiéis) e relatórios mais usados: mais vendidos, tempo de entrega, lojas que mais cancelam, clientes sumidos, cupons usados. Com filtro por dia da semana e horário.
 13. Funcionários da loja e logins extras do franqueado com permissões.
 14. Carrinhos abandonados com mensagem de recuperação.
 
 **Por último (crescimento)**
-15. Promoções completas da loja.
+15. Promoções completas da loja, incluindo combo de vários produtos com preço promocional e horários; subcategorias no cardápio; imagem em sabores e adicionais.
 16. Banner e notificação que abrem direto uma loja, produto ou promoção; textos prontos.
 17. Cashback turbinado por horário; indique e ganhe pagando em todos os pedidos.
 18. Divulgar loja com QR Code; grupo de WhatsApp; feriados na tela.
-19. Editor de contratos; códigos de anúncio (Pixel); sorteios; tema escuro.
+19. Editor de contratos; códigos de anúncio por loja (Meta Pixel, Google); sorteios; tema escuro.
 
 ## 6. Perguntas para o Danilo / Reinaldo
 
