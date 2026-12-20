@@ -60,6 +60,7 @@ export const db = {
   one: async <T>(table: string, query: string) => (await rest<T[]>(`${table}?${query}`))[0] ?? null,
   update: async <T>(table: string, filter: string, body: Record<string, unknown>) =>
     (await rest<T[]>(`${table}?${filter}`, { method: "PATCH", body }))[0] ?? null,
+  insert: <T>(table: string, body: Record<string, unknown>) => rest<T[]>(table, { method: "POST", body }),
   rpc: <T>(fn: string, args: Record<string, unknown>) => rest<T>(`rpc/${fn}`, { method: "POST", body: args }),
 };
 

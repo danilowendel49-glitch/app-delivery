@@ -64,13 +64,13 @@ export function PayoutsPage() {
   const csv = () => {
     const head = lojas
       ? ["Loja", "Chave Pix", "Pedidos", "Pago no app", "Recebido pela loja", "Dinheiro com entregador", "Comissão", "Não atendido", "Período", "Saldo", "Situação"]
-      : ["Entregador", "Chave Pix", "Entregas", "Taxas de entrega", "Bônus e metas", "Dinheiro em mãos", "Saldo", "Situação"];
+      : ["Entregador", "Chave Pix", "Entregas", "Taxas de entrega", "Bônus e metas", "Dinheiro em mãos", "Dinheiro devolvido à loja", "Vales, bonificações e descontos", "Saldo", "Situação"];
     const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
     const lines = rows.map((r) => (lojas
       ? [r.name, r.pix_key ?? "", r.details.orders, money(r.details.online_cents ?? 0), money(r.details.store_collected_cents ?? 0),
          money(r.details.partner_collected_cents ?? 0), money(r.details.commission_cents ?? 0), money(r.details.unattended_fee_cents ?? 0), r.period_start && r.period_end ? `${ddmm(r.period_start)} a ${ddmm(r.period_end)}` : "", money(r.amount_cents), STATUS[r.status] || "A conferir"]
       : [r.name, r.pix_key ?? "", r.details.deliveries, money(r.details.fees_cents ?? 0), money(r.details.bonus_cents ?? 0),
-         money(r.details.cash_cents ?? 0), money(r.amount_cents), STATUS[r.status] || "A conferir"]));
+         money(r.details.cash_cents ?? 0), money(r.details.cash_returned_cents ?? 0), money(r.details.adjustments_cents ?? 0), money(r.amount_cents), STATUS[r.status] || "A conferir"]));
     const text = [head, ...lines].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
@@ -148,7 +148,9 @@ export function PayoutsPage() {
                 <td><strong>{r.name}</strong><div className="muted small-up">{lojas ? plural(r.details.orders, "pedido") : plural(r.details.deliveries, "entrega")} · {maskPix(r.pix_key)}{lojas && r.period_start && r.period_end ? ` · ${FREQUENCY[r.payout_frequency ?? "semanal"]}, de ${ddmm(r.period_start)} a ${ddmm(r.period_end)}` : ""}</div></td>
                 <td className="price">{brl(lojas ? r.details.online_cents ?? 0 : r.details.fees_cents ?? 0)}</td>
                 <td className="price">{brl(lojas ? r.details.store_collected_cents ?? 0 : r.details.bonus_cents ?? 0)}</td>
-                <td className="price">{lojas ? brl(r.details.partner_collected_cents ?? 0) : (r.details.cash_cents ? `− ${brl(r.details.cash_cents)}` : brl(0))}</td>
+                <td className="price">{lojas ? brl(r.details.partner_collected_cents ?? 0) : (r.details.cash_cents ? `− ${brl(r.details.cash_cents)}` : brl(0))}
+                  {r.details.cash_returned_cents ? <div className="muted small-up">{lojas ? "ficou na loja" : "devolveu"} {brl(r.details.cash_returned_cents)}</div> : null}
+                  {!lojas && r.details.adjustments_cents ? <div className="muted small-up">vales e ajustes {brl(r.details.adjustments_cents)}</div> : null}</td>
                 <td className="price">{lojas ? `− ${brl(r.details.commission_cents ?? 0)}` : r.details.deliveries}{lojas && r.details.unattended_fee_cents ? <div className="muted small-up">− {brl(r.details.unattended_fee_cents)} não atendido</div> : null}</td>
                 <td className={`price ${neg ? "error-text" : ""}`}><strong>{brl(r.amount_cents)}</strong></td>
                 <td>

@@ -482,6 +482,7 @@
     // },
   },
 
+  // A função importar-cardapio (leitura de cardápio com IA) exige o login de quem cuida da loja.
   // Funções do servidor. As que recebem chamadas do Asaas e do relógio não usam login de usuário:
   // elas conferem um segredo próprio (ASAAS_WEBHOOK_TOKEN e CRON_SECRET).
   "functions": {

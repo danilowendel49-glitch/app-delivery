@@ -365,3 +365,27 @@ a.card:hover { outline: 2px solid var(--accent); }
 .table input.input { width: 110px; }
 .ok-msg { color: #15803d; font-weight: 700; font-size: 13px; }
 .input-wrap input { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #e2e0da; border-radius: 12px; width: 120px; }
+
+/* Cadastro de produtos com inteligência artificial: lista de revisão */
+.import-row { border-top: 1px solid #ececf0; padding-top: 10px; display: grid; gap: 6px; }
+.import-row.off { opacity: 0.55; }
+.import-line { display: grid; grid-template-columns: auto minmax(0, 1fr) 110px; gap: 8px; align-items: center; }
+.import-line input:not([type="checkbox"]) { font: inherit; font-weight: 600; padding: 8px 10px; border: 1px solid #dcdce1; border-radius: 8px; background: #fff; }
+.import-line input[type="checkbox"] { width: 18px; height: 18px; }
+
+/* Caixa do dia */
+.cash-partner { margin-top: 16px; display: grid; gap: 12px; }
+.cash-partner .table { margin: 0; }
+.cash-sum { display: grid; text-align: right; font-size: 12px; color: var(--muted); margin-right: 6px; }
+.cash-sum strong { font-size: 17px; color: var(--text); }
+.cash-sum.error-text strong { color: #b91c1c; }
+.cash-note { width: 100%; box-sizing: border-box; margin: 8px 0; resize: vertical; }
+.tag.cash-aguardando { color: #92400e; background: #fef3c7; }
+.tag.cash-entregou { color: #166534; background: #dcfce7; }
+.tag.cash-parcial { color: #1d4ed8; background: #dbeafe; }
+.tag.cash-problema { color: #991b1b; background: #fee2e2; }
+.tag.adj-vale { color: #92400e; background: #fef3c7; }
+.tag.adj-bonificacao { color: #166534; background: #dcfce7; }
+.tag.adj-desconto { color: #991b1b; background: #fee2e2; }
+.cash-canceled td { opacity: 0.5; }
+.tip.row { display: flex; }

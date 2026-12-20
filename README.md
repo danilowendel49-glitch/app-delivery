@@ -165,7 +165,7 @@ Como o dinheiro anda:
 
 **No computador, sem chave do Asaas** (modo simulado):
 ```
-printf 'PAGAMENTO_SIMULADO=1\nASAAS_WEBHOOK_TOKEN=teste-local\nCRON_SECRET=teste-local\n' > supabase/functions/.env
+printf 'PAGAMENTO_SIMULADO=1\nIA_SIMULADA=1\nASAAS_WEBHOOK_TOKEN=teste-local\nCRON_SECRET=teste-local\n' > supabase/functions/.env
 npx supabase functions serve --env-file supabase/functions/.env
 ```
 Na tela do pedido aparece o botão "Simular pagamento (só no teste)".
@@ -193,6 +193,18 @@ A rede escolhe o gateway de cada cidade no painel (Taxas e regras > Regras > "Ga
 
 Sem as chaves, com `PAGAMENTO_SIMULADO=1`, a cidade no Mercado Pago usa o mesmo botão "Simular pagamento".
 
+## Cadastro de produtos com inteligência artificial
+
+No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio da loja e deixa os produtos preenchidos.
+
+- A loja envia fotos, PDF, texto colado ou o link do cardápio (pode misturar). A função `importar-cardapio` manda para a Claude API e devolve um rascunho.
+- Nada é gravado na leitura. A loja confere, corrige nomes e preços, desmarca o que não quer e só então salva. As dúvidas da leitura aparecem em amarelo.
+- Produto com o mesmo nome de um que já existe não é duplicado nem perde os complementos: só o preço é atualizado. Produto sem preço não entra.
+- A chave é uma só, da operação (`ANTHROPIC_API_KEY` nos segredos das funções). Cada leitura fica na tabela `menu_imports` e cada loja tem um limite por dia (`MENU_AI_DAILY_LIMIT`, padrão 20).
+- Sem a chave, com `IA_SIMULADA=1`, a leitura devolve um cardápio de exemplo. É assim no computador e na demonstração.
+
+**Na nuvem:** `npx supabase secrets set ANTHROPIC_API_KEY=...` (direto no terminal ou no cofre, nunca em conversa) e `npx supabase functions deploy`.
+
 ## Conferir que está tudo certo
 
 ```
@@ -201,3 +213,20 @@ pnpm check
 Roda a checagem de tipos, o lint e os testes de todas as partes. Com o banco ligado, rode também `pnpm db:test`.
 
 Mudou alguma tabela? Crie uma migration nova em `supabase/migrations/` e depois rode `pnpm db:reset && pnpm db:types`.
+
+## Caixa do dia (painel da cidade)
+
+Em `/cidade/caixa` a central confere, pedido a pedido, o dinheiro que o entregador recebeu do cliente e devolveu para a loja
+(Entregou, Parcial, Problema e Tudo entregue), manda a mensagem de cobrança pelo WhatsApp e anota a observação do dia.
+Na aba "Vales e descontos" o franqueado lança vale, bonificação e desconto, à vista ou em parcelas semanais.
+
+- O que o entregador devolveu deixa de ser descontado dele e conta como já recebido pela loja no repasse.
+- Semana já paga não muda mais.
+- Regras em `packages/shared/src/cash.ts` e em `supabase/migrations/20261220001000_caixa_do_dia.sql`; testes em `supabase/tests/database/17_caixa_do_dia.test.sql`.
+
+## Notas do mês (painel da cidade)
+
+Em `/cidade/notas` aparece a comissão do mês de cada loja (pedidos entregues no mês). O botão "Baixar arquivo para o emissor"
+gera um `.txt` no mesmo formato do relatório de repasse que o Emissor de NFS-e já lê; a emissão, o certificado e os dados
+fiscais das lojas continuam no computador da operação. O franqueado marca a loja como "já emitida" para ela não entrar de novo.
+Formato em `packages/shared/src/invoice-export.ts` (o teste usa as mesmas expressões de leitura do emissor).

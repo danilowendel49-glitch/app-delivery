@@ -2,6 +2,7 @@
 
 import { endOfTodayISO, formatBRL, startingPriceCents, type OptionPricing } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
+import { MenuImport } from "@/components/loja/menu-import";
 import { Drawer, ProductEditor } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
@@ -35,6 +36,7 @@ export function MenuPage() {
   const [selected, setSelected] = useState<string | "none" | null>(null);
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [version, setVersion] = useState(0);
@@ -90,7 +92,7 @@ export function MenuPage() {
       <div className="row">
         <h1 className="h1">Cardápio</h1>
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn" disabled title="Em breve: a IA lê a foto do cardápio e você só revisa">Importar por foto do cardápio</button>
+          <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">Cadastrar com IA</button>
           <button className="btn primary" onClick={() => setEditing({ id: null })}>+ Novo produto</button>
         </div>
       </div>
@@ -167,6 +169,15 @@ export function MenuPage() {
           defaultCategoryId={selected && selected !== "none" ? selected : null}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }}
+        />
+      )}
+      {importing && (
+        <MenuImport
+          storeId={store.id}
+          categories={categories}
+          products={products.map((p) => ({ id: p.id, name: p.name, priceCents: p.price_cents }))}
+          onClose={() => setImporting(false)}
+          onSaved={() => { setImporting(false); load(); }}
         />
       )}
       {editingCategory && (

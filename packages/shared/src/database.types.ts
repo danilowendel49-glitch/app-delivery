@@ -173,6 +173,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cash_checks": {
+                  Row: {
+                    "checked_by": string | null,"city_id": string,"expected_cents": number,"messaged_at": string | null,"note": string | null,"order_id": string,"partner_id": string,"returned_cents": number,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_by"?: string | null,"city_id": string,"expected_cents": number,"messaged_at"?: string | null,"note"?: string | null,"order_id": string,"partner_id": string,"returned_cents"?: number,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "checked_by"?: string | null,"city_id"?: string,"expected_cents"?: number,"messaged_at"?: string | null,"note"?: string | null,"order_id"?: string,"partner_id"?: string,"returned_cents"?: number,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_checks_checked_by_fkey"
+      columns: ["checked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_checks_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_checks_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_checks_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cash_day_notes": {
+                  Row: {
+                    "city_id": string,"day": string,"note": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"day": string,"note": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string,"day"?: string,"note"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_day_notes_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_day_notes_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cities": {
                   Row: {
                     "area": unknown,"created_at": string,"franchise_id": string | null,"id": string,"name": string,"rules": NonNullable<Json>,"state": string,"status": Database["public"]['Enums']["city_status"],"time_zone": string
@@ -190,6 +254,26 @@ isOneToOne: false
       columns: ["franchise_id"]
 isOneToOne: false
       referencedRelation: "franchises"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"city_cash_settings": {
+                  Row: {
+                    "city_id": string,"pix_holder": string | null,"pix_key": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"pix_holder"?: string | null,"pix_key"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "city_id"?: string,"pix_holder"?: string | null,"pix_key"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_cash_settings_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: true
+      referencedRelation: "cities"
       referencedColumns: ["id"]
     }
                   ]
@@ -371,6 +455,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"menu_imports": {
+                  Row: {
+                    "city_id": string,"created_at": string,"created_by": string | null,"id": string,"input_tokens": number,"model": string | null,"output_tokens": number,"products_read": number,"simulated": boolean,"sources": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"products_read"?: number,"simulated"?: boolean,"sources"?: number,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"products_read"?: number,"simulated"?: boolean,"sources"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_imports_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "menu_imports_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "menu_imports_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"neighborhoods": {
                   Row: {
                     "area": unknown,"center": unknown,"city_id": string,"delivery_fee_cents": number,"free_delivery_eligible": boolean,"id": string,"name": string
@@ -530,6 +646,38 @@ isOneToOne: false
       columns: ["store_id"]
 isOneToOne: false
       referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"partner_adjustments": {
+                  Row: {
+                    "canceled_at": string | null,"city_id": string,"created_at": string,"created_by": string | null,"first_week": string,"id": string,"installments": number,"kind": string,"note": string | null,"partner_id": string,"total_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "canceled_at"?: string | null,"city_id": string,"created_at"?: string,"created_by"?: string | null,"first_week": string,"id"?: string,"installments"?: number,"kind": string,"note"?: string | null,"partner_id": string,"total_cents": number
+                  }
+                  Update: {
+                    "canceled_at"?: string | null,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_week"?: string,"id"?: string,"installments"?: number,"kind"?: string,"note"?: string | null,"partner_id"?: string,"total_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_adjustments_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_adjustments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_adjustments_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
       referencedColumns: ["id"]
     }
                   ]
@@ -891,6 +1039,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_invoice_marks": {
+                  Row: {
+                    "city_id": string,"issued_at": string,"marked_by": string | null,"month": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"issued_at"?: string,"marked_by"?: string | null,"month": string,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"issued_at"?: string,"marked_by"?: string | null,"month"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_invoice_marks_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_invoice_marks_marked_by_fkey"
+      columns: ["marked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_invoice_marks_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stores": {
                   Row: {
                     "address": string | null,"cashback_bp": number,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"free_delivery_above_cents": number | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"launched_commission_bp": number | null,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"paused_until": string | null,"payout_frequency": string,"pix_key": string | null,"prep_minutes": number,"rating": number | null,"review_note": string | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"],"unattended_fee_cents": number
@@ -1027,14 +1207,35 @@ isOneToOne: false
 "cancel_my_order":
 { Args: { "order_id": string,"reason"?: string }; Returns: undefined
                            },
+"city_add_adjustment":
+{ Args: { "city": string,"first_week"?: string,"installments"?: number,"kind": string,"note"?: string,"partner": string,"total_cents": number }; Returns: string
+                           },
+"city_adjustments":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_alerts":
 { Args: { "city": string }; Returns: Json
                            },
 "city_assign_partner":
 { Args: { "order_id": string,"partner_id": string }; Returns: undefined
                            },
+"city_cancel_adjustment":
+{ Args: { "adjustment": string }; Returns: number
+                           },
 "city_cancel_order":
 { Args: { "by_store"?: boolean,"order_id": string,"reason": string }; Returns: undefined
+                           },
+"city_cash_day":
+{ Args: { "city": string,"day"?: string }; Returns: Json
+                           },
+"city_cash_messaged":
+{ Args: { "city": string,"day": string,"partner": string }; Returns: number
+                           },
+"city_check_cash":
+{ Args: { "note"?: string,"order_id": string,"returned_cents"?: number,"status": string }; Returns: Json
+                           },
+"city_check_cash_all":
+{ Args: { "city": string,"day": string,"partner": string }; Returns: number
                            },
 "city_customers":
 { Args: { "city": string,"filter"?: string,"page"?: number,"search"?: string }; Returns: Json
@@ -1044,6 +1245,12 @@ isOneToOne: false
                            },
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
+                           },
+"city_invoices_month":
+{ Args: { "city": string,"month"?: string }; Returns: Json
+                           },
+"city_mark_invoice":
+{ Args: { "issued": boolean,"month": string,"store": string }; Returns: undefined
                            },
 "city_mark_payouts":
 { Args: { "ids": (string)[],"status": string }; Returns: number
@@ -1083,6 +1290,12 @@ isOneToOne: false
                            },
 "city_send_campaign":
 { Args: { "campaign": string }; Returns: number
+                           },
+"city_set_cash_note":
+{ Args: { "city": string,"day": string,"note": string }; Returns: undefined
+                           },
+"city_set_cash_pix":
+{ Args: { "city": string,"pix_holder"?: string,"pix_key": string }; Returns: undefined
                            },
 "city_set_partner_status":
 { Args: { "note"?: string,"partner_id": string,"status": Database["public"]['Enums']["partner_status"] }; Returns: undefined
