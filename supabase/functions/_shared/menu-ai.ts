@@ -2,7 +2,11 @@
 // nunca no código. Sem biblioteca: as funções locais não baixam pacotes npm, então a chamada é HTTP direto.
 
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-const MODEL = Deno.env.get("MENU_AI_MODEL") || "claude-opus-5-5";
+// Modelo econômico por padrão (escolha da operação em 20/12): centavos por leitura.
+// Para o modelo mais forte, que lê melhor foto difícil, definir MENU_AI_MODEL=claude-opus-5-5.
+const MODEL = Deno.env.get("MENU_AI_MODEL") || "claude-haiku-5-5";
+// O modelo econômico não tem a segunda tentativa automática em outro modelo; nele a recusa volta direto.
+const FALLBACK = !MODEL.includes("haiku");
 const EFFORT = Deno.env.get("MENU_AI_EFFORT") || "medium";
 
 export const hasMenuAi = () => KEY.length > 0;
@@ -94,10 +98,10 @@ export async function readMenu(sources: MenuSource[], storeName: string): Promis
     headers: {
       "x-api-key": KEY, "anthropic-version": "2026-10-21", "Content-Type": "application/json",
       // Se a leitura for recusada por engano pelo filtro de segurança, a própria API tenta de novo em outro modelo.
-      "anthropic-beta": "server-side-fallback-2026-07-01",
+      ...(FALLBACK ? { "anthropic-beta": "server-side-fallback-2026-07-01" } : {}),
     },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 64000, stream: true, fallbacks: "default", system: SYSTEM,
+      model: MODEL, max_tokens: 64000, stream: true, ...(FALLBACK ? { fallbacks: "default" } : {}), system: SYSTEM,
       output_config: { effort: EFFORT, format: { type: "json_schema", schema: MENU_SCHEMA } },
       messages: [{ role: "user", content }],
     }),
