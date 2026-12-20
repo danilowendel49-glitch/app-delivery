@@ -1019,6 +1019,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shift_signups": {
+                  Row: {
+                    "city_id": string,"confirmed_at": string | null,"created_at": string,"id": string,"partner_id": string,"released_at": string | null,"slot_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"partner_id": string,"released_at"?: string | null,"slot_id": string,"status"?: string
+                  }
+                  Update: {
+                    "city_id"?: string,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"partner_id"?: string,"released_at"?: string | null,"slot_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_signups_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_signups_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_signups_slot_id_fkey"
+      columns: ["slot_id"]
+isOneToOne: false
+      referencedRelation: "shift_slots"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shift_slots": {
+                  Row: {
+                    "capacity": number,"city_id": string,"created_at": string,"created_by": string | null,"ends_at": string,"id": string,"note": string | null,"starts_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity": number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"id"?: string,"note"?: string | null,"starts_at": string
+                  }
+                  Update: {
+                    "capacity"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"id"?: string,"note"?: string | null,"starts_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shift_slots_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shift_slots_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"store_hours": {
                   Row: {
                     "closes_at": string,"id": string,"opens_at": string,"store_id": string,"weekday": number
@@ -1318,6 +1376,9 @@ isOneToOne: false
 "city_set_store_cashback":
 { Args: { "bp": number,"store": string }; Returns: undefined
                            },
+"city_shifts":
+{ Args: { "city": string,"days"?: number,"from_day": string }; Returns: Json
+                           },
 "city_store_charges":
 { Args: { "city": string }; Returns: Json
                            },
@@ -1384,6 +1445,18 @@ isOneToOne: false
                            },
 "partner_set_online":
 { Args: { "lat"?: number,"lng"?: number,"online": boolean }; Returns: undefined
+                           },
+"partner_shift_cancel":
+{ Args: { "slot_id": string }; Returns: undefined
+                           },
+"partner_shift_confirm":
+{ Args: { "slot_id": string }; Returns: undefined
+                           },
+"partner_shift_take":
+{ Args: { "slot_id": string }; Returns: string
+                           },
+"partner_shifts":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_sign_up":
 { Args: { "accept_contract": boolean,"city": string,"cpf": string,"documents": Json,"full_name": string,"pix_key": string,"plate": string,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_model": string }; Returns: undefined

@@ -13,6 +13,7 @@ const NAV = [
   { href: "/cidade/pedidos", label: "Pedidos" },
   { href: "/cidade/dashboard", label: "Dashboard" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores" },
+  { href: "/cidade/escala", label: "Escala" },
   { href: "/cidade/clientes", label: "Clientes" },
   { href: "/cidade/caixa", label: "Caixa" },
   { href: "/cidade/repasses", label: "Repasses" },
