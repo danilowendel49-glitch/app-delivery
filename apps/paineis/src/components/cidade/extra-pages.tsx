@@ -290,6 +290,14 @@ export function FeesPage() {
               <option value="mercado_pago">Mercado Pago</option>
             </select>
           </div>
+          <div className="row">
+            <div><strong>Royalties da cidade (%)</strong><div className="muted small-up">Percentual do valor vendido na cidade que vai para a rede a cada mês. Só a rede altera · padrão: 1</div></div>
+            <span className="input-wrap"><NumberInput value={rules.royalty_bp == null ? null : Number(rules.royalty_bp) / 100} placeholder="1" label="Royalties da cidade (%)" onSave={(v) => { const bp = v == null ? null : Math.round(v * 100); if (bp !== (rules.royalty_bp == null ? null : Number(rules.royalty_bp))) void saveRule("royalty_bp", bp); }} /></span>
+          </div>
+          <div className="row">
+            <div><strong>Dia de vencimento dos royalties</strong><div className="muted small-up">Os royalties de um mês vencem neste dia do mês seguinte (de 1 a 28). Só a rede altera · padrão: 10</div></div>
+            <span className="input-wrap"><NumberInput value={rules.royalty_due_day == null ? null : Number(rules.royalty_due_day)} placeholder="10" label="Dia de vencimento dos royalties" onSave={(v) => { if (v !== (rules.royalty_due_day == null ? null : Number(rules.royalty_due_day))) void saveRule("royalty_due_day", v); }} /></span>
+          </div>
           {RULES.map((r) => {
             const cur = rules[r.key] == null ? null : Number(rules[r.key]);
             return (
