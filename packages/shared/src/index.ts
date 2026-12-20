@@ -11,3 +11,4 @@ export * from "./escpos";
 export * from "./partner";
 export * from "./demo";
 export type { Database, Json } from "./database.types";
+export * from "./coupon";

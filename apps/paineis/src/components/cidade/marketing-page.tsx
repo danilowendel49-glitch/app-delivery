@@ -3,6 +3,7 @@
 // Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push e WhatsApp),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
 import { useEffect, useState } from "react";
+import { couponCostPreview } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
@@ -10,7 +11,7 @@ type Coupon = {
   id: string; code: string; title: string | null; type: "valor" | "percentual" | "frete_gratis"; value: number;
   rules: { min_order_cents?: number; max_discount_cents?: number; first_order_only?: boolean; per_customer_limit?: number; show_in_app?: boolean };
   valid_from: string | null; valid_to: string | null; usage_limit: number | null; active: boolean; store_id: string | null; store_name: string | null;
-  uses: number; discount_cents: number; sales_cents: number;
+  uses: number; discount_cents: number; discount_store_cents: number; sales_cents: number; store_share_bp: number;
 };
 type Banner = {
   id: string; title: string | null; subtitle: string | null; cta_label: string | null; image_url: string | null; store_id: string | null;
@@ -154,6 +155,7 @@ function CouponsTab({ coupons, admin, onEdit }: { coupons: Coupon[]; admin: bool
             c.rules.min_order_cents ? `pedido a partir de ${brl(c.rules.min_order_cents)}` : null,
             c.rules.first_order_only ? "só 1º pedido" : null,
             c.store_name ? `só ${c.store_name}` : null,
+            c.store_share_bp === 10000 ? "loja paga o desconto" : c.store_share_bp > 0 ? `loja paga ${c.store_share_bp / 100}% do desconto` : "app paga o desconto",
             c.rules.show_in_app ? "aparece no app" : null,
           ].filter(Boolean).join(" · ");
           return (
@@ -164,7 +166,7 @@ function CouponsTab({ coupons, admin, onEdit }: { coupons: Coupon[]; admin: bool
               <td className="small-up">{!c.active ? <span className="tag pay-due">Pausado</span> : expired ? <span className="tag pay-due">Vencido</span>
                 : c.valid_to ? `até ${shortDate(c.valid_to)}` : "sem prazo"}</td>
               <td>{c.uses}{c.usage_limit ? ` de ${c.usage_limit}` : ""}</td>
-              <td className="price">{brl(c.sales_cents)}<div className="muted small-up">{brl(c.discount_cents)} de desconto</div></td>
+              <td className="price">{brl(c.sales_cents)}<div className="muted small-up">{brl(c.discount_cents)} de desconto: loja {brl(c.discount_store_cents ?? 0)}, app {brl(c.discount_cents - (c.discount_store_cents ?? 0))}</div></td>
               <td>{admin ? <button className="btn sm" onClick={() => onEdit(c)}>Editar</button> : null}</td>
             </tr>
           );
@@ -360,9 +362,18 @@ function CouponForm({ item, stores, onDone, onClose }: {
   const [store, setStore] = useState(item.store_id ?? "");
   const [show, setShow] = useState(item.rules?.show_in_app ?? true);
   const [active, setActive] = useState(item.active ?? true);
+  const [storeShare, setStoreShare] = useState(String((item.store_share_bp ?? 0) / 100).replace(".", ","));
+  const [example, setExample] = useState("50,00");
+
+  const valueNow = type === "percentual" ? Math.round(Number(value.replace(",", ".")) * 100) || 0 : type === "valor" ? toCents(value) ?? 0 : 0;
+  const shareBp = Math.min(10000, Math.max(0, Math.round(Number(storeShare.replace(",", ".")) * 100) || 0));
+  const EXAMPLE_FEE = 600;
+  const preview = couponCostPreview(
+    { type, value: valueNow, maxDiscountCents: type === "percentual" && maxDiscount ? toCents(maxDiscount) : null, storeShareBp: shareBp },
+    toCents(example) ?? 0, EXAMPLE_FEE, limit ? Number(limit) : null);
 
   const submit = () => save({
-    id: item.id ?? null, code, title, type, store_id: store || null, active,
+    id: item.id ?? null, code, title, type, store_id: store || null, active, store_share_bp: shareBp,
     value: type === "percentual" ? Math.round(Number(value.replace(",", ".")) * 100) : type === "valor" ? toCents(value) : 0,
     usage_limit: limit ? Number(limit) : null, valid_from: fromLocalInput(from), valid_to: fromLocalInput(to),
     rules: {
@@ -389,7 +400,7 @@ function CouponForm({ item, stores, onDone, onClose }: {
         </label>
         {type === "valor" ? <label className="field">Desconto (R$)<input value={value} inputMode="decimal" onChange={(e) => setValue(e.target.value)} placeholder="5,00" /></label> : null}
         {type === "percentual" ? <label className="field">Desconto (%)<input value={value} inputMode="decimal" onChange={(e) => setValue(e.target.value)} placeholder="10" /></label> : null}
-        {type === "frete_gratis" ? <p className="muted small-up" style={{ alignSelf: "end" }}>O cliente não paga a entrega. A cidade cobre a taxa.</p> : null}
+        {type === "frete_gratis" ? <p className="muted small-up" style={{ alignSelf: "end" }}>O cliente não paga a entrega. A taxa é dividida como definido abaixo.</p> : null}
       </div>
       <div className="fields-2">
         <label className="field">Pedido mínimo (R$)<input value={minOrder} inputMode="decimal" onChange={(e) => setMinOrder(e.target.value)} placeholder="sem mínimo" /></label>
@@ -407,10 +418,24 @@ function CouponForm({ item, stores, onDone, onClose }: {
       </div>
       <label className="field">Vale em
         <select value={store} onChange={(e) => setStore(e.target.value)}>
-          <option value="">Todas as lojas da cidade (a cidade paga o desconto)</option>
+          <option value="">Todas as lojas da cidade</option>
           {stores.map((s) => <option key={s.id} value={s.id}>Só em {s.name}</option>)}
         </select>
       </label>
+      <div className="fields-2">
+        <label className="field">Parte da loja no desconto (%)<input value={storeShare} inputMode="decimal" onChange={(e) => setStoreShare(e.target.value)} placeholder="0" aria-label="Parte da loja no desconto" /></label>
+        <label className="field">Pedido de exemplo (R$)<input value={example} inputMode="decimal" onChange={(e) => setExample(e.target.value)} aria-label="Pedido de exemplo" /></label>
+      </div>
+      <div className="tip" data-testid="coupon-preview">
+        <strong>Prévia do custo</strong>
+        <span>
+          Em um pedido de {brl(toCents(example) ?? 0)}{type === "frete_gratis" ? ` com entrega de ${brl(EXAMPLE_FEE)}` : ""}, o cliente ganha {brl(preview.discountCents)} de desconto:
+          a loja paga {brl(preview.storeCents)} e o app paga {brl(preview.appCents)}.
+          {preview.maxStoreCents != null && preview.maxAppCents != null
+            ? ` Se os ${limit} usos forem feitos com esse valor, custa até ${brl(preview.maxStoreCents)} para ${store ? "a loja" : "as lojas"} e ${brl(preview.maxAppCents)} para o app.`
+            : " Sem limite total de usos, o custo não tem teto."}
+        </span>
+      </div>
       <label className="check"><input type="checkbox" checked={firstOnly} onChange={(e) => setFirstOnly(e.target.checked)} /> Só no primeiro pedido do cliente</label>
       <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Mostrar em &quot;Meus cupons&quot; no app</label>
       <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Cupom ativo</label>
