@@ -1346,6 +1346,9 @@ isOneToOne: false
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
+"city_reports":
+{ Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
+                           },
 "city_review_partner":
 { Args: { "approve": boolean,"note"?: string,"partner_id": string }; Returns: undefined
                            },
