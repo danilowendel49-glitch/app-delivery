@@ -3,7 +3,7 @@
 import { getSupabase } from "@/lib/supabase";
 
 /** Diminui a foto no navegador (até 1200 px, JPEG) para o app carregar rápido no 4G. */
-async function shrink(file: File, maxSide = 1200): Promise<Blob> {
+export async function shrink(file: File, maxSide = 1200): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");

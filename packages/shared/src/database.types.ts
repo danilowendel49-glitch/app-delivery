@@ -371,6 +371,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"menu_imports": {
+                  Row: {
+                    "city_id": string,"created_at": string,"created_by": string | null,"id": string,"input_tokens": number,"model": string | null,"output_tokens": number,"products_read": number,"simulated": boolean,"sources": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"products_read"?: number,"simulated"?: boolean,"sources"?: number,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"products_read"?: number,"simulated"?: boolean,"sources"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_imports_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "menu_imports_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "menu_imports_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"neighborhoods": {
                   Row: {
                     "area": unknown,"center": unknown,"city_id": string,"delivery_fee_cents": number,"free_delivery_eligible": boolean,"id": string,"name": string

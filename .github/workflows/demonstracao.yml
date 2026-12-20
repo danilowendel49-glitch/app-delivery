@@ -61,7 +61,7 @@ jobs:
       - name: Publica as funções em modo simulado (sem cobrar e sem mandar mensagem de verdade)
         run: |
           pnpm exec supabase secrets set --yes \
-            PAGAMENTO_SIMULADO=1 MENSAGENS_SIMULADAS=1 CRON_SECRET="$CRON_SECRET" \
+            PAGAMENTO_SIMULADO=1 MENSAGENS_SIMULADAS=1 IA_SIMULADA=1 CRON_SECRET="$CRON_SECRET" \
             ASAAS_WEBHOOK_TOKEN="$(openssl rand -hex 24)"
           pnpm exec supabase functions deploy --use-api --yes
       - name: Pronto

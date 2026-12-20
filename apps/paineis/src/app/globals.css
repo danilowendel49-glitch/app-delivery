@@ -365,3 +365,10 @@ a.card:hover { outline: 2px solid var(--accent); }
 .table input.input { width: 110px; }
 .ok-msg { color: #15803d; font-weight: 700; font-size: 13px; }
 .input-wrap input { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #e2e0da; border-radius: 12px; width: 120px; }
+
+/* Cadastro de produtos com inteligência artificial: lista de revisão */
+.import-row { border-top: 1px solid #ececf0; padding-top: 10px; display: grid; gap: 6px; }
+.import-row.off { opacity: 0.55; }
+.import-line { display: grid; grid-template-columns: auto minmax(0, 1fr) 110px; gap: 8px; align-items: center; }
+.import-line input:not([type="checkbox"]) { font: inherit; font-weight: 600; padding: 8px 10px; border: 1px solid #dcdce1; border-radius: 8px; background: #fff; }
+.import-line input[type="checkbox"] { width: 18px; height: 18px; }

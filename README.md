@@ -165,7 +165,7 @@ Como o dinheiro anda:
 
 **No computador, sem chave do Asaas** (modo simulado):
 ```
-printf 'PAGAMENTO_SIMULADO=1\nASAAS_WEBHOOK_TOKEN=teste-local\nCRON_SECRET=teste-local\n' > supabase/functions/.env
+printf 'PAGAMENTO_SIMULADO=1\nIA_SIMULADA=1\nASAAS_WEBHOOK_TOKEN=teste-local\nCRON_SECRET=teste-local\n' > supabase/functions/.env
 npx supabase functions serve --env-file supabase/functions/.env
 ```
 Na tela do pedido aparece o botão "Simular pagamento (só no teste)".
@@ -192,6 +192,18 @@ A rede escolhe o gateway de cada cidade no painel (Taxas e regras > Regras > "Ga
 3. `npx supabase functions deploy`
 
 Sem as chaves, com `PAGAMENTO_SIMULADO=1`, a cidade no Mercado Pago usa o mesmo botão "Simular pagamento".
+
+## Cadastro de produtos com inteligência artificial
+
+No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio da loja e deixa os produtos preenchidos.
+
+- A loja envia fotos, PDF, texto colado ou o link do cardápio (pode misturar). A função `importar-cardapio` manda para a Claude API e devolve um rascunho.
+- Nada é gravado na leitura. A loja confere, corrige nomes e preços, desmarca o que não quer e só então salva. As dúvidas da leitura aparecem em amarelo.
+- Produto com o mesmo nome de um que já existe não é duplicado nem perde os complementos: só o preço é atualizado. Produto sem preço não entra.
+- A chave é uma só, da operação (`ANTHROPIC_API_KEY` nos segredos das funções). Cada leitura fica na tabela `menu_imports` e cada loja tem um limite por dia (`MENU_AI_DAILY_LIMIT`, padrão 20).
+- Sem a chave, com `IA_SIMULADA=1`, a leitura devolve um cardápio de exemplo. É assim no computador e na demonstração.
+
+**Na nuvem:** `npx supabase secrets set ANTHROPIC_API_KEY=...` (direto no terminal ou no cofre, nunca em conversa) e `npx supabase functions deploy`.
 
 ## Conferir que está tudo certo
 
