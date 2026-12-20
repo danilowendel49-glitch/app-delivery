@@ -19,6 +19,7 @@ const NAV = [
   { href: "/cidade/notas", label: "Notas" },
   { href: "/cidade/marketing", label: "Cupons e avisos" },
   { href: "/cidade/avaliacoes", label: "Avaliações" },
+  { href: "/cidade/suporte", label: "Suporte" },
   { href: "/cidade/taxas", label: "Taxas e regras" },
 ];
 

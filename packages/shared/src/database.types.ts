@@ -1099,14 +1099,14 @@ isOneToOne: false
                   ]
                 },"support_tickets": {
                   Row: {
-                    "author_id": string,"city_id": string,"created_at": string,"id": string,"order_id": string | null,"photos": (string)[],"status": string,"subject": string
+                    "author_id": string,"body": string,"category": string,"city_id": string,"closed_at": string | null,"created_at": string,"id": string,"order_id": string | null,"photos": (string)[],"replied_at": string | null,"replied_by": string | null,"reply": string | null,"status": string,"store_id": string | null,"subject": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"city_id": string,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"status"?: string,"subject": string
+                    "author_id": string,"body"?: string,"category"?: string,"city_id": string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"status"?: string,"store_id"?: string | null,"subject": string
                   }
                   Update: {
-                    "author_id"?: string,"city_id"?: string,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"status"?: string,"subject"?: string
+                    "author_id"?: string,"body"?: string,"category"?: string,"city_id"?: string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"status"?: string,"store_id"?: string | null,"subject"?: string
                   }
                   Relationships: [
                     {
@@ -1126,6 +1126,18 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_replied_by_fkey"
+      columns: ["replied_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
       referencedColumns: ["id"]
     }
                   ]
@@ -1332,6 +1344,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_royalties":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_support":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "order_customer":
