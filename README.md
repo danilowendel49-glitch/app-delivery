@@ -57,6 +57,8 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 | (62) 90000-0008 | Entregador de Orizona |
 | (62) 90000-0009 | Entregador de Leopoldo |
 | (62) 90000-0011 a 0013 | Mais três entregadores de Orizona (para testar o despacho) |
+| (62) 90000-0014 | Dono da loja Container (teste em Orizona) |
+| (62) 90000-0015 | Dono da loja Rústica (teste em Orizona) |
 
 ## Rodar cada parte
 

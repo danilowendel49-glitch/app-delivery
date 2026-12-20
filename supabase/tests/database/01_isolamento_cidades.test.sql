@@ -43,11 +43,11 @@ select pg_temp.logout();
 -- Cliente de Orizona
 -- ---------------------------------------------------------------------------
 select pg_temp.login(:cli_ori);
-select is((select count(*) from stores)::int, 5, 'cliente de Orizona vê as 5 lojas de Orizona');
+select is((select count(*) from stores)::int, 7, 'cliente de Orizona vê as 7 lojas de Orizona');
 select is((select count(*) from stores where city_id = :leo)::int, 0, 'cliente de Orizona não vê lojas de Leopoldo');
 select is((select count(*) from products p join stores s on s.id = p.store_id where s.city_id = :leo)::int, 0, '... nem produtos de Leopoldo');
 select is((select count(*) from products where store_id = :store_leo)::int, 0, '... nem buscando produto pelo id da loja');
-select is((select count(*) from option_groups)::int, 5, '... complementos só das lojas de Orizona');
+select is((select count(*) from option_groups)::int, 7, '... complementos só das lojas de Orizona');
 select is((select count(*) from cities where id = :leo)::int, 0, '... nem a cidade de Leopoldo');
 select is((select count(*) from segments where city_id = :leo)::int, 0, '... nem segmentos de Leopoldo');
 select is((select count(*) from neighborhoods where city_id = :leo)::int, 0, '... nem bairros de Leopoldo');
@@ -79,7 +79,7 @@ select pg_temp.logout();
 -- ---------------------------------------------------------------------------
 select pg_temp.login(:fran_ori);
 select is((select count(*) from stores where city_id = :leo)::int, 0, 'franqueado de Orizona não vê lojas de Leopoldo');
-select is((select count(*) from stores)::int, 5, 'franqueado de Orizona vê as lojas da cidade dele');
+select is((select count(*) from stores)::int, 7, 'franqueado de Orizona vê as lojas da cidade dele');
 select is((select count(*) from orders where city_id = :leo)::int, 0, 'franqueado de Orizona não vê pedidos de Leopoldo');
 select is((select count(*) from partners where city_id = :leo)::int, 0, '... nem entregadores de Leopoldo');
 select is((select count(*) from profiles where id = :cli_leo)::int, 0, '... nem o cadastro do cliente de Leopoldo');
@@ -151,7 +151,7 @@ select pg_temp.logout();
 -- Dono da rede vê tudo
 -- ---------------------------------------------------------------------------
 select pg_temp.login(:rede);
-select is((select count(*) from stores)::int, 10, 'dono da rede vê as lojas das duas cidades');
+select is((select count(*) from stores)::int, 12, 'dono da rede vê as lojas das duas cidades');
 select pg_temp.logout();
 
 select * from finish();
