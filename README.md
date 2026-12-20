@@ -176,6 +176,23 @@ Na tela do pedido aparece o botão "Simular pagamento (só no teste)".
 3. `npx supabase functions deploy`
 4. No SQL do Supabase: `select vault.create_secret('https://<projeto>.supabase.co', 'project_url'); select vault.create_secret('<mesmo CRON_SECRET>', 'cron_secret');`
 
+## Pagamento (Mercado Pago, por cidade)
+
+A rede escolhe o gateway de cada cidade no painel (Taxas e regras > Regras > "Gateway de pagamento"). O padrão é Asaas. A escolha vale para os pedidos novos; cada pagamento guarda o gateway em que nasceu.
+
+- Pix: o app mostra o copia e cola e o QR Code do Mercado Pago. Cartão: abre a página de pagamento do Mercado Pago.
+- O pedido só vai para a loja quando o Mercado Pago avisa (função `mercadopago-webhook`). O aviso é conferido pela assinatura e o pagamento é consultado direto no Mercado Pago antes de valer.
+- O Mercado Pago não aceita Pix com prazo menor que 30 minutos. O pedido continua vencendo em 10 minutos pelo nosso relógio, que cancela a cobrança lá.
+- Nesta versão não há divisão automática no Mercado Pago: o valor entra na conta da operação e a parte da loja vai no repasse.
+- O Pix do Mercado Pago exige o e-mail de quem paga. O login do app é por telefone, então isso ainda depende de decisão (pedir o e-mail no cadastro ou não).
+
+**Na nuvem (credenciais de teste):**
+1. No painel do Mercado Pago, crie a aplicação, copie o Access Token de teste e cadastre o aviso (webhook) para `https://<projeto>.supabase.co/functions/v1/mercadopago-webhook`, evento "Pagamentos". O painel mostra o segredo da assinatura.
+2. `npx supabase secrets set MERCADOPAGO_ACCESS_TOKEN=... MERCADOPAGO_WEBHOOK_SECRET=...` (direto no terminal ou no cofre, nunca em conversa).
+3. `npx supabase functions deploy`
+
+Sem as chaves, com `PAGAMENTO_SIMULADO=1`, a cidade no Mercado Pago usa o mesmo botão "Simular pagamento".
+
 ## Conferir que está tudo certo
 
 ```

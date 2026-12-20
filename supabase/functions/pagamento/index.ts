@@ -1,9 +1,11 @@
 // Cria (ou devolve) a cobrança Pix/cartão de um pedido que está aguardando pagamento.
-// Chamado pelo app do cliente com o login dele. O pedido só vai para a loja quando o Asaas avisa (asaas-webhook).
-import { asaas, cors, db, getUser, hasAsaas, json, now, simulationOn, toReais, todaySP } from "../_shared/asaas.ts";
+// Chamado pelo app do cliente com o login dele. O pedido só vai para a loja quando o gateway avisa
+// (asaas-webhook ou mercadopago-webhook). O gateway é o da cidade do pedido, gravado no pagamento.
+import { asaas, cors, db, getUser, hasAsaas, json, now, simulationFor, toReais, todaySP } from "../_shared/asaas.ts";
+import { hasMercadoPago, mercadoPago } from "../_shared/mercadopago.ts";
 
 type Payment = {
-  id: string; order_id: string; gateway_id: string | null; method: string; amount_cents: number; status: string;
+  id: string; order_id: string; gateway: string; gateway_id: string | null; method: string; amount_cents: number; status: string;
   split: { store_cents?: number; store_wallet?: string | null }; pix_payload: string | null; pix_image: string | null;
   invoice_url: string | null; expires_at: string | null;
 };
@@ -32,9 +34,11 @@ Deno.serve(async (req) => {
 
     if (order.status !== "aguardando_pagamento" || pay.status !== "pendente") return json(view(pay, order.status));
 
-    // ---- Modo de teste local (sem chave do Asaas) ----
-    if (!hasAsaas()) {
-      if (!simulationOn()) return json({ error: "Pagamento online ainda não configurado" }, 503);
+    // ---- Modo de teste local (gateway da cidade sem chave) ----
+    const isMp = pay.gateway === "mercado_pago";
+    const hasKey = isMp ? hasMercadoPago() : hasAsaas();
+    if (!hasKey) {
+      if (!simulationFor(hasKey)) return json({ error: "Pagamento online ainda não configurado" }, 503);
       if (!pay.gateway_id) {
         pay = (await db.update<Payment>("payments", `id=eq.${pay.id}`, {
           gateway_id: `sim_${crypto.randomUUID()}`,
@@ -49,6 +53,12 @@ Deno.serve(async (req) => {
         return json(view(p2!, o2!.status, { simulated: true }));
       }
       return json(view(pay, order.status, { simulated: true }));
+    }
+
+    // ---- Mercado Pago ----
+    if (isMp) {
+      if (!pay.gateway_id) pay = await chargeMercadoPago(pay, order, user);
+      return json(view(pay, order.status));
     }
 
     // ---- Asaas ----
@@ -97,3 +107,68 @@ Deno.serve(async (req) => {
     return json({ error: e instanceof Error ? e.message : "Erro no pagamento" }, 500);
   }
 });
+
+/** Prazo no formato que o Mercado Pago pede (com fuso). */
+const mpDate = (d: Date) => d.toISOString().replace("Z", "+00:00");
+
+/**
+ * Cobrança pelo Mercado Pago. Pix: pagamento direto, devolve o copia e cola e o QR Code.
+ * Cartão: página de pagamento do Mercado Pago (Checkout Pro), só com cartão, 1 parcela.
+ * Sem divisão automática nesta versão: a parte da loja vai no repasse.
+ */
+async function chargeMercadoPago(pay: Payment, order: Order, user: { id: string; email: string | null }): Promise<Payment> {
+  const description = `Pedido #${order.number} - ${order.stores?.name ?? "loja"}`;
+  const base = Deno.env.get("SUPABASE_URL") ?? "";
+  // O Mercado Pago só aceita endereço público para os avisos
+  const notification_url = base.startsWith("https://") ? `${base}/functions/v1/mercadopago-webhook` : undefined;
+  // O Mercado Pago não aceita prazo menor que 30 minutos. O pedido continua vencendo em 10 minutos
+  // pelo nosso relógio, que cancela a cobrança lá (pagamentos-pendentes).
+  const deadline = mpDate(new Date(Date.now() + 31 * 60 * 1000));
+
+  if (pay.method === "pix_online") {
+    const prof = await db.one<Profile>("profiles", `id=eq.${user.id}&select=full_name,cpf,phone,gateway_customer_id`);
+    // O Mercado Pago exige o e-mail de quem paga. O login do app é por telefone, então pode não existir.
+    if (!user.email) throw new Error("Para pagar com Pix pelo Mercado Pago falta o e-mail do cliente no cadastro");
+    const cpf = (prof?.cpf ?? "").replace(/\D/g, "");
+    const mp = await mercadoPago<{
+      id: number;
+      point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string } };
+    }>("/v1/payments", {
+      method: "POST",
+      idempotencyKey: pay.id,
+      body: {
+        transaction_amount: toReais(pay.amount_cents),
+        description,
+        payment_method_id: "pix",
+        external_reference: order.id,
+        date_of_expiration: deadline,
+        notification_url,
+        payer: {
+          email: user.email,
+          first_name: prof?.full_name ?? undefined,
+          identification: cpf ? { type: "CPF", number: cpf } : undefined,
+        },
+      },
+    });
+    const tx = mp.point_of_interaction?.transaction_data;
+    return (await db.update<Payment>("payments", `id=eq.${pay.id}`, {
+      gateway_id: String(mp.id), pix_payload: tx?.qr_code ?? null, pix_image: tx?.qr_code_base64 ?? null, updated_at: now(),
+    }))!;
+  }
+
+  const pref = await mercadoPago<{ id: string; init_point?: string }>("/checkout/preferences", {
+    method: "POST",
+    idempotencyKey: pay.id,
+    body: {
+      items: [{ title: description, quantity: 1, unit_price: toReais(pay.amount_cents), currency_id: "BRL" }],
+      external_reference: order.id,
+      notification_url,
+      payment_methods: { excluded_payment_types: [{ id: "ticket" }, { id: "bank_transfer" }, { id: "atm" }], installments: 1 },
+      expires: true,
+      expiration_date_to: deadline,
+    },
+  });
+  return (await db.update<Payment>("payments", `id=eq.${pay.id}`, {
+    gateway_id: pref.id, invoice_url: pref.init_point ?? null, updated_at: now(),
+  }))!;
+}

@@ -7,6 +7,8 @@ const KEY = Deno.env.get("ASAAS_API_KEY") ?? "";
 export const hasAsaas = () => KEY.length > 0;
 /** Sem chave do Asaas e com PAGAMENTO_SIMULADO=1: só para teste local, nunca em produção. */
 export const simulationOn = () => !hasAsaas() && Deno.env.get("PAGAMENTO_SIMULADO") === "1";
+/** O mesmo, para qualquer gateway: só simula quando o gateway da cidade está sem chave. */
+export const simulationFor = (hasKey: boolean) => !hasKey && Deno.env.get("PAGAMENTO_SIMULADO") === "1";
 
 export async function asaas<T = Record<string, unknown>>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(`${ASAAS_URL}${path}`, {
@@ -62,12 +64,12 @@ export const db = {
 };
 
 /** Quem está chamando (pelo login do app). */
-export async function getUser(jwt: string): Promise<{ id: string } | null> {
+export async function getUser(jwt: string): Promise<{ id: string; email: string | null } | null> {
   if (!jwt) return null;
   const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${jwt}` } });
   if (!res.ok) return null;
   const u = await res.json();
-  return u?.id ? { id: u.id } : null;
+  return u?.id ? { id: u.id, email: typeof u.email === "string" && u.email ? u.email : null } : null;
 }
 
 export const now = () => new Date().toISOString();

@@ -207,7 +207,7 @@ export function FeesPage() {
     done(error?.code === "23505" ? { message: "Já existe um bairro com esse nome." } : error, "Bairro adicionado.");
   };
   const saveStore = async (s: StoreFee, patch: { commission_bp?: number; launched_commission_bp?: number | null; unattended_fee_cents?: number; payout_frequency?: string }) => done((await db.from("stores").update(patch).eq("id", s.id)).error, `Regras de ${s.name} atualizadas.`);
-  const saveRule = async (key: string, value: number | null) => {
+  const saveRule = async (key: string, value: number | string | null) => {
     const next = { ...rules };
     if (value == null) delete next[key]; else next[key] = value;
     done((await db.from("cities").update({ rules: next as never }).eq("id", city.id)).error, "Regra salva.");
@@ -282,6 +282,13 @@ export function FeesPage() {
           <div className="row">
             <div><strong>Despacho automático</strong><div className="muted small-up">Oferece o pedido ao entregador mais perto, até 2 entregas por vez. Fica desligado fora do teste até a revisão trabalhista. Desligado, a central passa cada pedido na mão. Só a rede altera.</div></div>
             <label className="check"><input type="checkbox" checked={Number(rules.auto_dispatch ?? 0) === 1} onChange={(e) => saveRule("auto_dispatch", e.target.checked ? 1 : null)} aria-label="Despacho automático" />{Number(rules.auto_dispatch ?? 0) === 1 ? "Ligado" : "Desligado"}</label>
+          </div>
+          <div className="row">
+            <div><strong>Gateway de pagamento</strong><div className="muted small-up">Por onde passam o Pix e o cartão pagos no app nesta cidade. No Mercado Pago, nesta versão, a parte da loja vai no repasse. Vale para os pedidos novos. Só a rede altera.</div></div>
+            <select className="input" value={rules.payment_gateway === "mercado_pago" ? "mercado_pago" : "asaas"} aria-label="Gateway de pagamento" onChange={(e) => saveRule("payment_gateway", e.target.value === "asaas" ? null : e.target.value)}>
+              <option value="asaas">Asaas</option>
+              <option value="mercado_pago">Mercado Pago</option>
+            </select>
           </div>
           {RULES.map((r) => {
             const cur = rules[r.key] == null ? null : Number(rules[r.key]);
