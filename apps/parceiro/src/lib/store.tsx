@@ -1,0 +1,66 @@
+// Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
+// os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
+import type { OrderStatus, OrderType, PaymentMethod } from "@app/shared";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useSession } from "./session";
+import { supabase } from "./supabase";
+
+export type StoreInfo = { id: string; name: string; is_open: boolean; paused_until: string | null };
+
+type StoreCtx = {
+  /** undefined = carregando; null = este acesso não é de loja */
+  store: StoreInfo | null | undefined;
+  refresh: () => void;
+};
+const Ctx = createContext<StoreCtx>({ store: undefined, refresh: () => {} });
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const { session, loading } = useSession();
+  const uid = session?.user.id ?? null;
+  const [state, setState] = useState<{ uid: string | null; store: StoreInfo | null } | undefined>(undefined);
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    if (!uid) {
+      Promise.resolve().then(() => { if (active) setState({ uid: null, store: null }); });
+      return () => { active = false; };
+    }
+    supabase.from("user_roles").select("store_id, stores(id, name, is_open, paused_until)")
+      .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
+      .then(({ data }) => {
+        if (!active) return;
+        const row = (data?.[0] as { stores: StoreInfo | null } | undefined)?.stores ?? null;
+        setState({ uid, store: row });
+      });
+    return () => { active = false; };
+  }, [uid, loading, version]);
+
+  const store = loading || !state || state.uid !== uid ? undefined : state.store;
+  return <Ctx.Provider value={{ store, refresh }}>{children}</Ctx.Provider>;
+}
+
+export const useStore = () => useContext(Ctx);
+
+export type StoreOrder = {
+  id: string; number: number; status: OrderStatus; type: OrderType; payment_method: PaymentMethod;
+  subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
+  change_for_cents: number | null; notes: string | null; created_at: string;
+  address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
+  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[] }[];
+  order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
+};
+
+export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
+  change_for_cents, notes, created_at, address_snapshot,
+  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
+
+export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(", ");
+
+/** Início do dia de hoje em Goiás (UTC-3, sem horário de verão). */
+export function startOfTodaySP(now = new Date()) {
+  const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return new Date(`${d}T00:00:00-03:00`).toISOString();
+}

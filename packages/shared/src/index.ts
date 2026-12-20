@@ -17,3 +17,4 @@ export * from "./store-alert";
 export * from "./product-templates";
 export * from "./email";
 export * from "./cancel-reasons";
+export * from "./store-orders";
