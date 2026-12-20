@@ -11,6 +11,7 @@ import { useAccess } from "@/lib/use-access";
 const NAV = [
   { href: "/cidade", label: "Central" },
   { href: "/cidade/pedidos", label: "Pedidos" },
+  { href: "/cidade/mapa", label: "Mapa" },
   { href: "/cidade/dashboard", label: "Dashboard" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores" },
   { href: "/cidade/escala", label: "Escala" },

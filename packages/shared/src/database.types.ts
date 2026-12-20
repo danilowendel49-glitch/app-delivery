@@ -1319,6 +1319,9 @@ isOneToOne: false
 "city_invoices_month":
 { Args: { "city": string,"month"?: string }; Returns: Json
                            },
+"city_map":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_mark_invoice":
 { Args: { "issued": boolean,"month": string,"store": string }; Returns: undefined
                            },
@@ -1405,6 +1408,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_details":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_map":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_overview":

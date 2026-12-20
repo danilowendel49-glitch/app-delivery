@@ -2,6 +2,7 @@
 
 // Painel da rede (briefing, seção 25): a rede inteira numa tela, com atalho para cada cidade.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
 
 type Counts = Record<string, number>;
@@ -102,6 +103,9 @@ const minutes = (m: number | null) => (m == null ? "—" : m < 60 ? `${m} min` :
 
 type Charges = { city_id: string; name: string; open: number; open_cents: number; overdue: number; overdue_cents: number; blocked_stores: number };
 
+type CityPoint = { city_id: string; name: string; state: string; status: string; lat: number | null; lng: number | null; orders_24h: number; partners_online: number };
+const CITY_COLOR: Record<string, string> = { ativa: "#1FA971", implantacao: "#FFB020", pausada: "#A1A1AA" };
+
 type Royalty = {
   city_id: string; royalty_bp: number; due_day: number;
   prev_month: string; prev_sold_cents: number; prev_royalty_cents: number; prev_due_date: string;
@@ -118,6 +122,7 @@ export function NetworkPage() {
   const [details, setDetails] = useState<Details | null>(null);
   const [support, setSupport] = useState<Support[]>([]);
   const [charges, setCharges] = useState<Charges[]>([]);
+  const [cityPoints, setCityPoints] = useState<CityPoint[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("geral");
   const [cityFilter, setCityFilter] = useState("");
@@ -138,6 +143,7 @@ export function NetworkPage() {
     getSupabase().rpc("network_details").then(({ data: d }) => { if (d) setDetails(d as unknown as Details); });
     getSupabase().rpc("network_support").then(({ data: d }) => { if (d) setSupport(d as unknown as Support[]); });
     getSupabase().rpc("network_charges").then(({ data: d }) => { if (d) setCharges(d as unknown as Charges[]); });
+    getSupabase().rpc("network_map").then(({ data: d }) => { if (d) setCityPoints(d as unknown as CityPoint[]); });
     getSupabase().rpc("network_royalties").then(({ data: d }) => { if (d) setRoyalties(d as unknown as Royalty[]); });
   }, []);
   useEffect(() => {
@@ -209,7 +215,13 @@ export function NetworkPage() {
               </button>
             ))}
           </div>
-          <p className="muted small-up" style={{ marginTop: 8 }}>O mapa entra quando houver a chave do Google Maps. Clique numa cidade para abrir o painel dela (na primeira vez ele pede o seu login de novo).</p>
+          <p className="muted small-up" style={{ marginTop: 8 }}>Clique numa cidade para abrir o painel dela (na primeira vez ele pede o seu login de novo).</p>
+          <h3 style={{ marginTop: 24 }}>Mapa das cidades</h3>
+          <MapLegend items={[[CITY_COLOR.ativa!, "Ativa"], [CITY_COLOR.implantacao!, "Em implantação"], [CITY_COLOR.pausada!, "Pausada"]]} />
+          <PointsMap label="Mapa das cidades da rede" height={380} points={cityPoints.filter((c) => c.lat != null && c.lng != null).map((c) => ({
+            id: c.city_id, lat: c.lat!, lng: c.lng!, big: true, color: CITY_COLOR[c.status] ?? "#A1A1AA", label: `${c.name} · ${c.state}`,
+            detail: `${c.orders_24h} pedidos em 24 horas · ${c.partners_online} entregadores online`,
+          }))} />
 
           <div className="dash-grid">
             <section className="card">
