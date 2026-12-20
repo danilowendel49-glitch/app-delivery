@@ -1,6 +1,9 @@
 "use client";
 
-import { describeGroupRule, formatBRL, type OptionPricing } from "@app/shared";
+import {
+  PRODUCT_SEGMENTS, PRODUCT_TEMPLATES, SALE_UNITS, SALE_UNIT_LABEL, describeGroupRule, formatBRL, productMissingFields, saleUnitSuffix,
+  type OptionPricing, type SaleUnit,
+} from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { MoneyInput } from "./money-input";
@@ -15,7 +18,7 @@ type Group = {
 };
 type Product = {
   id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null;
-  category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean;
+  category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean; unit: string;
 };
 
 const PRICING_TEXT: Record<OptionPricing, string> = {
@@ -38,7 +41,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const [product, setProduct] = useState<Product | null>(() =>
     productId ? null : {
       id: crypto.randomUUID(), name: "", description: "", price_cents: null, original_price_cents: null,
-      category_id: defaultCategoryId, photo_url: null, active: true, stock: null, is_drink: false,
+      category_id: defaultCategoryId, photo_url: null, active: true, stock: null, is_drink: false, unit: "unidade",
     });
   const [groups, setGroups] = useState<Group[]>([]);
   const [removedGroups, setRemovedGroups] = useState<string[]>([]);
@@ -50,7 +53,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   useEffect(() => {
     if (!productId) return;
     db.from("products")
-      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
+      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
       .eq("id", productId).single()
       .then(({ data }) => {
         if (!data) return setError("Produto não encontrado.");
@@ -70,6 +73,24 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const setGroup = (i: number, patch: Partial<Group>) => setGroups(groups.map((g, j) => (j === i ? { ...g, ...patch } : g)));
   const setOption = (gi: number, oi: number, patch: Partial<Option>) =>
     setGroup(gi, { options: groups[gi]!.options.map((o, j) => (j === oi ? { ...o, ...patch } : o)) });
+
+  const missing = productMissingFields({
+    name: product.name, priceCents: product.price_cents,
+    groups: groups.map((g) => ({ name: g.name, min: g.min_choices, max: g.max_choices, required: g.required, options: g.options })),
+  });
+
+  // Modelo do segmento: preenche a unidade e os blocos de escolha. A loja ajusta tudo antes de publicar.
+  function applyTemplate(key: string) {
+    const t = PRODUCT_TEMPLATES.find((x) => x.key === key);
+    if (!t) return;
+    if (groups.length > 0 && !window.confirm("Trocar os blocos de escolha pelos do modelo?")) return;
+    setRemovedGroups([...removedGroups, ...groups.filter((g) => !g.isNew).map((g) => g.id)]);
+    set({ unit: t.unit, is_drink: !!t.isDrink });
+    setGroups(t.groups.map((g) => ({
+      id: crypto.randomUUID(), name: g.name, min_choices: g.min, max_choices: g.max, required: g.required, pricing: g.pricing, isNew: true,
+      options: g.options.map((name) => ({ id: crypto.randomUUID(), name, price_cents: 0, active: true, isNew: true })),
+    })));
+  }
 
   function validate(): string | null {
     if (!product!.name.trim()) return "Dê um nome ao produto.";
@@ -94,7 +115,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       const { error: e1 } = await db.from("products").upsert({
         id: p.id, store_id: storeId, name: p.name.trim(), description: p.description.trim() || null,
         price_cents: p.price_cents!, original_price_cents: p.original_price_cents, category_id: p.category_id,
-        photo_url: p.photo_url, active: p.active, stock: p.stock, is_drink: p.is_drink,
+        photo_url: p.photo_url, active: p.active, stock: p.stock, is_drink: p.is_drink, unit: p.unit,
       });
       if (e1) throw e1;
       if (removedOptions.length) {
@@ -156,6 +177,19 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
 
+      {!productId ? (
+        <label className="field">Começar por um modelo do segmento
+          <select value="" onChange={(e) => applyTemplate(e.target.value)} aria-label="Modelo do segmento">
+            <option value="">Do zero (sem modelo)</option>
+            {PRODUCT_SEGMENTS.map((seg) => (
+              <optgroup key={seg} label={seg}>
+                {PRODUCT_TEMPLATES.filter((t) => t.segment === seg).map((t) => <option key={t.key} value={t.key}>{t.name} · {t.hint}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
       <div className="photo-box">
         <div className="thumb">{product.photo_url ? <img src={product.photo_url} alt="" /> : "Sem foto"}</div>
         <label className="btn" style={{ display: "inline-flex", alignItems: "center" }}>
@@ -192,6 +226,11 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
                  onChange={(e) => set({ stock: e.target.value === "" ? null : Math.max(0, Number(e.target.value.replace(/\D/g, ""))) })} />
         </label>
       </div>
+      <label className="field">Unidade de venda
+        <select value={product.unit} onChange={(e) => set({ unit: e.target.value })} aria-label="Unidade de venda">
+          {SALE_UNITS.map((u: SaleUnit) => <option key={u} value={u}>{SALE_UNIT_LABEL[u]}</option>)}
+        </select>
+      </label>
       <label className="check">
         <input type="checkbox" checked={product.active} onChange={(e) => set({ active: e.target.checked })} />
         Mostrar no app
@@ -202,8 +241,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       </label>
 
       <div className="row">
-        <h3 style={{ margin: 0 }}>Complementos</h3>
-        <button className="btn sm" onClick={() => setGroups([...groups, newGroup()])}>+ Grupo de complementos</button>
+        <h3 style={{ margin: 0 }}>Blocos de escolha</h3>
+        <button className="btn sm" onClick={() => setGroups([...groups, newGroup()])}>+ Bloco de escolha</button>
       </div>
       {groups.length === 0 && <p className="muted" style={{ margin: 0 }}>Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;.</p>}
       {groups.map((g, gi) => (
@@ -262,10 +301,30 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         </div>
       ))}
 
+      <div className="group-box" data-testid="product-preview">
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Como o cliente vai ver</p>
+        <div className="photo-box">
+          <div className="thumb">{product.photo_url ? <img src={product.photo_url} alt="" /> : "Sem foto"}</div>
+          <div>
+            <strong>{product.name.trim() || "Nome do produto"}</strong>
+            {product.description.trim() ? <div className="muted small-up">{product.description.trim()}</div> : null}
+            <div><strong>{product.price_cents != null ? `${formatBRL(product.price_cents)}${saleUnitSuffix(product.unit)}` : "Sem preço"}</strong></div>
+          </div>
+        </div>
+        {!product.photo_url ? <p className="muted" style={{ margin: 0, fontSize: 12 }}>Produto com foto vende mais. Envie uma foto quando puder.</p> : null}
+        {groups.map((g) => (
+          <div key={g.id} className="small-up">
+            <strong>{g.name.trim() || "Bloco sem nome"}</strong> · {describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}
+            <div className="muted">{g.options.filter((o) => o.active).map((o) => `${o.name || "opção"}${o.price_cents > 0 ? ` (+ ${formatBRL(o.price_cents)})` : ""}`).join(" · ") || "sem opções"}</div>
+          </div>
+        ))}
+      </div>
+
+      {missing.length > 0 ? <p className="muted" style={{ margin: 0 }}>Para publicar, falta: {missing.join("; ")}.</p> : null}
       {error && <p className="error">{error}</p>}
       <div className="row">
         {productId ? <button className="btn danger" onClick={remove} disabled={busy}>Apagar produto</button> : <span />}
-        <button className="btn primary" onClick={save} disabled={busy || photoBusy}>{busy ? "Salvando…" : "Salvar produto"}</button>
+        <button className="btn primary" onClick={save} disabled={busy || photoBusy || missing.length > 0}>{busy ? "Salvando…" : productId ? "Salvar produto" : "Publicar produto"}</button>
       </div>
     </Drawer>
   );

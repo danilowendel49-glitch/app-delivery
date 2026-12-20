@@ -685,14 +685,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"product_available": boolean | null
+                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"unit": string,"product_available": boolean | null
                   }
                   ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string,"unit"?: string
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string
+                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string,"unit"?: string
                   }
                   Relationships: [
                     {
