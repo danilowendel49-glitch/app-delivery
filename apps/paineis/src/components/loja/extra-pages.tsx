@@ -292,7 +292,7 @@ export function StoreReviewsPage() {
 // ---------------------------------------------------------------------------
 // Repasses da loja
 // ---------------------------------------------------------------------------
-type Payout = { id: string; week: string; period_end: string; amount_cents: number; status: string };
+type Payout = { id: string; week: string; period_end: string; amount_cents: number; status: string; due_date: string | null };
 const PAYOUT_STATUS: Record<string, string> = { pago: "Pago", cobranca_enviada: "Cobrança enviada", recebido: "Recebido", aguardando_conferencia: "A conferir" };
 
 export function StorePayoutsPage() {
@@ -302,7 +302,7 @@ export function StorePayoutsPage() {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("payouts").select("id, week, period_end, amount_cents, status").eq("owner_type", "loja").eq("owner_id", store.id)
+    getSupabase().from("payouts").select("id, week, period_end, amount_cents, status, due_date").eq("owner_type", "loja").eq("owner_id", store.id)
       .order("week", { ascending: false }).limit(52)
       .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as Payout[]); } });
     return () => { active = false; };
@@ -319,6 +319,16 @@ export function StorePayoutsPage() {
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
             <div className="card kpi"><p>Fechamentos</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
           </div>
+          {rows.filter((r) => r.amount_cents < 0 && r.status !== "recebido" && r.due_date).map((r) => {
+            const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+            const late = r.due_date! < today;
+            return (
+              <p key={r.id} className={late ? "error" : "tip"} role="alert">
+                <strong>{late ? "Cobrança vencida" : r.due_date === today ? "Cobrança vence hoje" : "Cobrança em aberto"}: {formatBRL(-r.amount_cents)}</strong>{" "}
+                <span>{late ? "A loja fica bloqueada até a central confirmar o pagamento." : `Vence em ${r.due_date!.split("-").reverse().join("/")}. Sem pagamento, a loja é bloqueada no dia seguinte ao vencimento.`} Pague por Pix para a central da cidade. Não há multa nem juros.</span>
+              </p>
+            );
+          })}
           <table className="table">
             <thead><tr><th>Período</th><th>Saldo</th><th>Situação</th></tr></thead>
             <tbody>

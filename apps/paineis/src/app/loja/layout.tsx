@@ -17,6 +17,7 @@ const NAV = [
   { href: "/loja/repasses", label: "Repasses" },
   { href: "/loja/dados", label: "Horários e loja" },
   { href: "/loja/equipe", label: "Equipe" },
+  { href: "/loja/suporte", label: "Suporte" },
 ];
 
 export default function StoreLayout({ children }: { children: ReactNode }) {
