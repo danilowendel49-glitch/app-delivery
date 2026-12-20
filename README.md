@@ -201,6 +201,7 @@ No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio d
 - Nada é gravado na leitura. A loja confere, corrige nomes e preços, desmarca o que não quer e só então salva. As dúvidas da leitura aparecem em amarelo.
 - Produto com o mesmo nome de um que já existe não é duplicado nem perde os complementos: só o preço é atualizado. Produto sem preço não entra.
 - A chave é uma só, da operação (`ANTHROPIC_API_KEY` nos segredos das funções). Cada leitura fica na tabela `menu_imports` e cada loja tem um limite por dia (`MENU_AI_DAILY_LIMIT`, padrão 20).
+- O modelo padrão é o econômico (`claude-haiku-5-5`, centavos por leitura). Se a leitura de fotos difíceis ficar ruim, definir `MENU_AI_MODEL=claude-opus-5-5` nos segredos das funções: lê melhor e custa mais.
 - Sem a chave, com `IA_SIMULADA=1`, a leitura devolve um cardápio de exemplo. É assim no computador e na demonstração.
 
 **Na nuvem:** `npx supabase secrets set ANTHROPIC_API_KEY=...` (direto no terminal ou no cofre, nunca em conversa) e `npx supabase functions deploy`.
