@@ -223,3 +223,10 @@ Na aba "Vales e descontos" o franqueado lança vale, bonificação e desconto, �
 - O que o entregador devolveu deixa de ser descontado dele e conta como já recebido pela loja no repasse.
 - Semana já paga não muda mais.
 - Regras em `packages/shared/src/cash.ts` e em `supabase/migrations/20261220000700_caixa_do_dia.sql`; testes em `supabase/tests/database/17_caixa_do_dia.test.sql`.
+
+## Notas do mês (painel da cidade)
+
+Em `/cidade/notas` aparece a comissão do mês de cada loja (pedidos entregues no mês). O botão "Baixar arquivo para o emissor"
+gera um `.txt` no mesmo formato do relatório de repasse que o Emissor de NFS-e já lê; a emissão, o certificado e os dados
+fiscais das lojas continuam no computador da operação. O franqueado marca a loja como "já emitida" para ela não entrar de novo.
+Formato em `packages/shared/src/invoice-export.ts` (o teste usa as mesmas expressões de leitura do emissor).

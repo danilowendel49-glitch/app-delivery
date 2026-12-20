@@ -1039,6 +1039,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_invoice_marks": {
+                  Row: {
+                    "city_id": string,"issued_at": string,"marked_by": string | null,"month": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"issued_at"?: string,"marked_by"?: string | null,"month": string,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"issued_at"?: string,"marked_by"?: string | null,"month"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_invoice_marks_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_invoice_marks_marked_by_fkey"
+      columns: ["marked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_invoice_marks_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stores": {
                   Row: {
                     "address": string | null,"cashback_bp": number,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"free_delivery_above_cents": number | null,"gateway_account_id": string | null,"id": string,"is_open": boolean,"launched_commission_bp": number | null,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"paused_until": string | null,"payout_frequency": string,"pix_key": string | null,"prep_minutes": number,"rating": number | null,"review_note": string | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"],"unattended_fee_cents": number
@@ -1213,6 +1245,12 @@ isOneToOne: false
                            },
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
+                           },
+"city_invoices_month":
+{ Args: { "city": string,"month"?: string }; Returns: Json
+                           },
+"city_mark_invoice":
+{ Args: { "issued": boolean,"month": string,"store": string }; Returns: undefined
                            },
 "city_mark_payouts":
 { Args: { "ids": (string)[],"status": string }; Returns: number

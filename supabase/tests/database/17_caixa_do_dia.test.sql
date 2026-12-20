@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(40);
+select plan(43);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -172,6 +172,16 @@ select throws_ok(format($$select city_check_cash('%s', 'aguardando')$$, :'pa'), 
   'depois de pago, a conferência do dinheiro não muda');
 select throws_ok(format($$select city_add_adjustment('%s', '%s', 'desconto', 500)$$, :orizona, :gabriel),
   'O repasse dessa semana já foi fechado para este entregador', 'nem entra desconto na semana paga');
+
+-- Observação do dia e Pix da central
+select pg_temp.login(:operador);
+select city_set_cash_note(:orizona, :'hoje', 'faltou conferir um troco');
+select city_set_cash_note(:orizona, :'hoje', 'caixa conferido');
+select is(city_cash_day(:orizona) ->> 'note', 'caixa conferido', 'a observação do dia fica salva (e pode ser trocada)');
+select throws_ok(format($$select city_set_cash_pix('%s', 'chave-teste')$$, :orizona), 'Só o franqueado da cidade pode fazer isso', 'operador não troca o Pix da central');
+select pg_temp.login(:franq);
+select city_set_cash_pix(:orizona, 'chave-teste', 'Central Teste');
+select is(city_cash_day(:orizona) ->> 'pix_key', 'chave-teste', 'franqueado define o Pix da central');
 
 select pg_temp.login(:gabriel);
 select is((select count(*)::int from partner_adjustments), 2, 'o entregador vê os próprios lançamentos');

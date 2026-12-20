@@ -170,7 +170,7 @@ begin
     delete from public.cash_day_notes n where n.city_id = city and n.day = city_set_cash_note.day;
   else
     insert into public.cash_day_notes (city_id, day, note, updated_by) values (city, day, left(trim(note), 2000), (select auth.uid()))
-    on conflict (city_id, day) do update set note = excluded.note, updated_by = excluded.updated_by, updated_at = now();
+    on conflict on constraint cash_day_notes_pkey do update set note = excluded.note, updated_by = excluded.updated_by, updated_at = now();
   end if;
 end $$;
 
