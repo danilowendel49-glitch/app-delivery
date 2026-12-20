@@ -29,7 +29,7 @@ type Overview = {
   months: { this: number; last: number }[]; cities: CityRow[]; stores: StoreRow[]; alerts: Alert[];
 };
 
-const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["financeiro", "Financeiro"], ["alertas", "Alertas"]] as const;
+const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["alertas", "Alertas"]] as const;
 type Tab = (typeof TABS)[number][0];
 const CITY_STATUS: Record<string, { label: string; fg: string; bg: string }> = {
   ativa: { label: "Ativa", fg: "#166534", bg: "#DCFCE7" },
@@ -78,6 +78,25 @@ function download(name: string, header: string[], rows: (string | number)[][]) {
   URL.revokeObjectURL(url);
 }
 
+type Details = {
+  days: number;
+  partners: { city_id: string; name: string; approved: number; online: number; pending: number; suspended: number; refused: number; rating: number | null; deliveries: number; avg_route_min: number | null; paid_cents: number }[];
+  customers: { city_id: string; name: string; total: number; new_30d: number; active_30d: number; repeat_30d: number; referred: number; with_email: number; marketing_consent: number; orders_app: number; orders_launched: number }[];
+  customers_without_city: number;
+  quality: {
+    cancel_reasons: { city_id: string; city: string; status: string; reason: string; n: number }[];
+    cities: { city_id: string; name: string; orders: number; cancelled: number; reviews: number; low_reviews: number; hidden_reviews: number; refunds: number; unattended: number; late_dispatch: number }[];
+    late_by_hour: number[];
+  };
+  marketing: {
+    cities: { city_id: string; name: string; campaigns_active: number; sends_push: number; sends_whatsapp: number; sends_failed: number; coupons_active: number; coupon_orders: number; discount_cents: number; discount_store_cents: number; cashback_cents: number; banners_active: number }[];
+    campaigns: { id: string; city_id: string; city: string; title: string; channel: string; active: boolean; last_run_at: string | null; sends: number }[];
+  };
+};
+const CANCELLED_BY: Record<string, string> = { cancelado_cliente: "Cliente", cancelado_loja: "Loja ou central", cancelado_sistema: "Sistema", recusado: "Loja recusou" };
+const CHANNEL: Record<string, string> = { push: "Notificação", whatsapp: "WhatsApp" };
+const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((t, r) => t + f(r), 0);
+
 type Royalty = {
   city_id: string; royalty_bp: number; due_day: number;
   prev_month: string; prev_sold_cents: number; prev_royalty_cents: number; prev_due_date: string;
@@ -91,6 +110,7 @@ const csvMoney = (v: number) => (v / 100).toFixed(2).replace(".", ",");
 export function NetworkPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [royalties, setRoyalties] = useState<Royalty[]>([]);
+  const [details, setDetails] = useState<Details | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("geral");
   const [cityFilter, setCityFilter] = useState("");
@@ -108,6 +128,7 @@ export function NetworkPage() {
     getSupabase().rpc("network_overview").then(({ data: d, error: e }) => {
       if (e) setError(e.message); else { setData(d as unknown as Overview); setError(null); }
     });
+    getSupabase().rpc("network_details").then(({ data: d }) => { if (d) setDetails(d as unknown as Details); });
     getSupabase().rpc("network_royalties").then(({ data: d }) => { if (d) setRoyalties(d as unknown as Royalty[]); });
   }, []);
   useEffect(() => {
@@ -336,6 +357,154 @@ export function NetworkPage() {
             </tbody>
           </table>
           <p className="tip" style={{ marginTop: 16 }}><strong>Ainda não entra aqui</strong><span>Cobrança e baixa dos royalties (por enquanto é só a conta), mensalidade de franqueado, cobrança do suporte mensal e taxas do gateway: faltam as regras e as chaves.</span></p>
+        </>
+      ) : null}
+
+      {tab === "entregadores" && details ? (
+        <>
+          <div className="kpis">
+            <div className="card kpi"><p>Entregadores aprovados</p><strong>{sum(details.partners, (p) => p.approved)}</strong><p>{sum(details.partners, (p) => p.online)} online agora</p></div>
+            <div className="card kpi"><p>Aguardando aprovação</p><strong>{sum(details.partners, (p) => p.pending)}</strong><p>Cadastros em análise nas cidades</p></div>
+            <div className="card kpi"><p>Bloqueados</p><strong>{sum(details.partners, (p) => p.suspended)}</strong><p>{sum(details.partners, (p) => p.refused)} cadastros recusados</p></div>
+            <div className="card kpi"><p>Entregas em {details.days} dias</p><strong>{sum(details.partners, (p) => p.deliveries)}</strong><p>{brl(sum(details.partners, (p) => p.paid_cents))} em corridas</p></div>
+          </div>
+          <div className="row" style={{ marginTop: 16 }}>
+            <p className="muted">Por cidade. Nota é a média das avaliações dos clientes. Tempo médio é da coleta na loja até a entrega, nos últimos {details.days} dias.</p>
+            <button className="btn" onClick={() => download("rede-entregadores.csv",
+              ["Cidade", "Aprovados", "Online agora", "Em análise", "Bloqueados", "Recusados", "Nota média", "Entregas", "Tempo médio (min)", "Pago em corridas (R$)"],
+              details.partners.map((p) => [p.name, p.approved, p.online, p.pending, p.suspended, p.refused, p.rating ?? "", p.deliveries, p.avg_route_min ?? "", csvMoney(p.paid_cents)]))}>Baixar planilha</button>
+          </div>
+          <table className="table" aria-label="Entregadores por cidade">
+            <thead><tr><th>Cidade</th><th>Aprovados</th><th>Online agora</th><th>Em análise</th><th>Bloqueados</th><th>Nota média</th><th>Entregas</th><th>Tempo médio</th><th>Pago em corridas</th></tr></thead>
+            <tbody>
+              {details.partners.map((p) => (
+                <tr key={p.city_id}>
+                  <td><button className="linkbtn" onClick={() => openCity(p.city_id)}><strong>{p.name}</strong></button></td>
+                  <td>{p.approved}</td><td>{p.online}</td><td>{p.pending}</td><td>{p.suspended}</td>
+                  <td>{p.rating == null ? "—" : String(p.rating).replace(".", ",")}</td>
+                  <td>{p.deliveries}</td><td>{p.avg_route_min == null ? "—" : `${p.avg_route_min} min`}</td><td>{brl(p.paid_cents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
+
+      {tab === "clientes" && details ? (
+        <>
+          <div className="kpis">
+            <div className="card kpi"><p>Clientes cadastrados</p><strong>{sum(details.customers, (c) => c.total) + details.customers_without_city}</strong><p>{sum(details.customers, (c) => c.new_30d)} novos em {details.days} dias</p></div>
+            <div className="card kpi"><p>Compraram em {details.days} dias</p><strong>{sum(details.customers, (c) => c.active_30d)}</strong><p>{pct(sum(details.customers, (c) => c.active_30d), sum(details.customers, (c) => c.total))} da base</p></div>
+            <div className="card kpi"><p>Compraram de novo</p><strong>{sum(details.customers, (c) => c.repeat_30d)}</strong><p>{pct(sum(details.customers, (c) => c.repeat_30d), sum(details.customers, (c) => c.active_30d))} de quem comprou</p></div>
+            <div className="card kpi"><p>Vieram por indicação</p><strong>{sum(details.customers, (c) => c.referred)}</strong><p>Os demais se cadastraram direto no app</p></div>
+          </div>
+          <div className="row" style={{ marginTop: 16 }}>
+            <p className="muted">Só contagens por cidade, sem nome nem telefone de cliente. Pedidos lançados são os feitos por telefone pela central ou pela loja.</p>
+            <button className="btn" onClick={() => download("rede-clientes.csv",
+              ["Cidade", "Cadastrados", "Novos", "Compraram", "Compraram de novo", "Por indicação", "Com e-mail", "Aceitam propaganda", "Pedidos pelo app", "Pedidos lançados"],
+              details.customers.map((c) => [c.name, c.total, c.new_30d, c.active_30d, c.repeat_30d, c.referred, c.with_email, c.marketing_consent, c.orders_app, c.orders_launched]))}>Baixar planilha</button>
+          </div>
+          <table className="table" aria-label="Clientes por cidade">
+            <thead><tr><th>Cidade</th><th>Cadastrados</th><th>Novos</th><th>Compraram</th><th>Compraram de novo</th><th>Por indicação</th><th>Com e-mail</th><th>Aceitam propaganda</th><th>Pedidos pelo app</th><th>Pedidos lançados</th></tr></thead>
+            <tbody>
+              {details.customers.map((c) => (
+                <tr key={c.city_id}>
+                  <td><strong>{c.name}</strong></td>
+                  <td>{c.total}</td><td>{c.new_30d}</td><td>{c.active_30d}</td><td>{c.repeat_30d} <span className="muted">· {pct(c.repeat_30d, c.active_30d)}</span></td>
+                  <td>{c.referred}</td><td>{c.with_email}</td><td>{c.marketing_consent}</td><td>{c.orders_app}</td><td>{c.orders_launched}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : null}
+
+      {tab === "marketing" && details ? (
+        <>
+          <div className="kpis">
+            <div className="card kpi"><p>Campanhas ligadas</p><strong>{sum(details.marketing.cities, (m) => m.campaigns_active)}</strong><p>{sum(details.marketing.cities, (m) => m.sends_push + m.sends_whatsapp)} envios em {details.days} dias</p></div>
+            <div className="card kpi"><p>Cupons valendo</p><strong>{sum(details.marketing.cities, (m) => m.coupons_active)}</strong><p>{sum(details.marketing.cities, (m) => m.coupon_orders)} pedidos com cupom</p></div>
+            <div className="card kpi"><p>Desconto dado em cupons</p><strong>{brl(sum(details.marketing.cities, (m) => m.discount_cents))}</strong><p>{brl(sum(details.marketing.cities, (m) => m.discount_store_cents))} pagos pelas lojas</p></div>
+            <div className="card kpi"><p>Cashback gerado</p><strong>{brl(sum(details.marketing.cities, (m) => m.cashback_cents))}</strong><p>{sum(details.marketing.cities, (m) => m.banners_active)} banners no ar</p></div>
+          </div>
+          <div className="row" style={{ marginTop: 16 }}>
+            <p className="muted">Últimos {details.days} dias, por cidade. O custo aqui é o desconto e o cashback; o preço de cada envio ainda não é registrado.</p>
+            <button className="btn" onClick={() => download("rede-marketing.csv",
+              ["Cidade", "Campanhas ligadas", "Notificações", "WhatsApp", "Envios com falha", "Cupons valendo", "Pedidos com cupom", "Desconto (R$)", "Desconto pago pelas lojas (R$)", "Cashback (R$)", "Banners no ar"],
+              details.marketing.cities.map((m) => [m.name, m.campaigns_active, m.sends_push, m.sends_whatsapp, m.sends_failed, m.coupons_active, m.coupon_orders, csvMoney(m.discount_cents), csvMoney(m.discount_store_cents), csvMoney(m.cashback_cents), m.banners_active]))}>Baixar planilha</button>
+          </div>
+          <table className="table" aria-label="Marketing por cidade">
+            <thead><tr><th>Cidade</th><th>Campanhas ligadas</th><th>Notificações</th><th>WhatsApp</th><th>Falhas</th><th>Cupons valendo</th><th>Pedidos com cupom</th><th>Desconto</th><th>Cashback</th><th>Banners</th></tr></thead>
+            <tbody>
+              {details.marketing.cities.map((m) => (
+                <tr key={m.city_id}>
+                  <td><button className="linkbtn" onClick={() => openCity(m.city_id)}><strong>{m.name}</strong></button></td>
+                  <td>{m.campaigns_active}</td><td>{m.sends_push}</td><td>{m.sends_whatsapp}</td><td>{m.sends_failed}</td><td>{m.coupons_active}</td><td>{m.coupon_orders}</td>
+                  <td>{brl(m.discount_cents)}</td><td>{brl(m.cashback_cents)}</td><td>{m.banners_active}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 style={{ marginTop: 24 }}>Campanhas</h3>
+          <table className="table" aria-label="Campanhas">
+            <thead><tr><th>Cidade</th><th>Campanha</th><th>Canal</th><th>Situação</th><th>Envios em {details.days} dias</th><th>Última vez</th></tr></thead>
+            <tbody>
+              {details.marketing.campaigns.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma campanha criada.</td></tr> : null}
+              {details.marketing.campaigns.map((g) => (
+                <tr key={g.id}>
+                  <td>{g.city}</td><td><strong>{g.title}</strong></td><td>{CHANNEL[g.channel] ?? g.channel}</td><td>{g.active ? "Ligada" : "Desligada"}</td><td>{g.sends}</td>
+                  <td>{g.last_run_at ? new Date(g.last_run_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="tip" style={{ marginTop: 16 }}><strong>Ainda não entra aqui</strong><span>E-mail de propaganda e sorteios, que ainda vão ser construídos. Propaganda por SMS não existe no app, como combinado.</span></p>
+        </>
+      ) : null}
+
+      {tab === "qualidade" && details ? (
+        <>
+          <div className="kpis">
+            <div className="card kpi"><p>Cancelamento em {details.days} dias</p><strong>{cancelRate(sum(details.quality.cities, (q) => q.cancelled), sum(details.quality.cities, (q) => q.orders))}</strong><p>{sum(details.quality.cities, (q) => q.cancelled)} pedidos cancelados</p></div>
+            <div className="card kpi"><p>Avaliações com nota baixa</p><strong>{sum(details.quality.cities, (q) => q.low_reviews)}</strong><p>Nota 1 ou 2, de {sum(details.quality.cities, (q) => q.reviews)} avaliações</p></div>
+            <div className="card kpi"><p>Demora para achar entregador</p><strong>{sum(details.quality.cities, (q) => q.late_dispatch)}</strong><p>Pedidos que esperaram mais de 2 minutos</p></div>
+            <div className="card kpi"><p>Incidentes</p><strong>{sum(details.quality.cities, (q) => q.refunds + q.unattended)}</strong><p>{sum(details.quality.cities, (q) => q.refunds)} estornos e {sum(details.quality.cities, (q) => q.unattended)} taxas de não atendido</p></div>
+          </div>
+          <div className="row" style={{ marginTop: 16 }}>
+            <p className="muted">Últimos {details.days} dias, por cidade.</p>
+            <button className="btn" onClick={() => download("rede-qualidade.csv",
+              ["Cidade", "Pedidos vendidos", "Cancelados", "Cancelamento", "Avaliações", "Nota baixa", "Comentários ocultos", "Estornos", "Não atendido", "Demora para achar entregador"],
+              details.quality.cities.map((q) => [q.name, q.orders, q.cancelled, cancelRate(q.cancelled, q.orders), q.reviews, q.low_reviews, q.hidden_reviews, q.refunds, q.unattended, q.late_dispatch]))}>Baixar planilha</button>
+          </div>
+          <table className="table" aria-label="Qualidade por cidade">
+            <thead><tr><th>Cidade</th><th>Cancelamento</th><th>Avaliações</th><th>Nota baixa</th><th>Comentários ocultos</th><th>Estornos</th><th>Não atendido</th><th>Demora para achar entregador</th></tr></thead>
+            <tbody>
+              {details.quality.cities.map((q) => (
+                <tr key={q.city_id}>
+                  <td><button className="linkbtn" onClick={() => openCity(q.city_id)}><strong>{q.name}</strong></button></td>
+                  <td>{cancelRate(q.cancelled, q.orders)} <span className="muted">· {q.cancelled}</span></td>
+                  <td>{q.reviews}</td><td>{q.low_reviews}</td><td>{q.hidden_reviews}</td><td>{q.refunds}</td><td>{q.unattended}</td><td>{q.late_dispatch}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 style={{ marginTop: 24 }}>Cancelamentos por motivo</h3>
+          <table className="table" aria-label="Cancelamentos por motivo">
+            <thead><tr><th>Motivo</th><th>Quem cancelou</th><th>Cidade</th><th>Pedidos</th></tr></thead>
+            <tbody>
+              {details.quality.cancel_reasons.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum cancelamento no período.</td></tr> : null}
+              {details.quality.cancel_reasons.map((r, n) => (
+                <tr key={n}><td><strong>{r.reason}</strong></td><td>{CANCELLED_BY[r.status] ?? r.status}</td><td>{r.city}</td><td>{r.n}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 style={{ marginTop: 24 }}>Demora para achar entregador, por hora do dia</h3>
+          {[0, 12].map((start) => (
+            <table key={start} className="table" style={{ marginTop: start ? 8 : undefined }} aria-label={`Demora para achar entregador, das ${start}h às ${start + 11}h`}>
+              <thead><tr>{details.quality.late_by_hour.slice(start, start + 12).map((_, h) => <th key={h}>{start + h}h</th>)}</tr></thead>
+              <tbody><tr>{details.quality.late_by_hour.slice(start, start + 12).map((n, h) => <td key={h}>{n || <span className="muted">0</span>}</td>)}</tr></tbody>
+            </table>
+          ))}
         </>
       ) : null}
 
