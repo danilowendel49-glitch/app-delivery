@@ -1325,6 +1325,9 @@ isOneToOne: false
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "order_customer":
 { Args: { "order_id": string }; Returns: Json
                            },
