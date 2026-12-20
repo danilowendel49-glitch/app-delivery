@@ -13,6 +13,10 @@ insert into public.cities (id, franchise_id, name, state, status, area) values
   ('c0000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001', 'Leopoldo de Bulhões', 'GO', 'ativa',
    extensions.st_multi(extensions.st_makeenvelope(-48.82, -16.70, -48.66, -16.54, 4326))::extensions.geography);
 
+-- Ambiente de testes: o despacho automático (mais perto primeiro, até 2 entregas) fica ligado só em Orizona.
+-- Fora do teste a chave nasce desligada, até a revisão trabalhista.
+update public.cities set rules = rules || '{"auto_dispatch": 1}' where id = 'c0000000-0000-0000-0000-00000000000a';
+
 -- ---------------------------------------------------------------------------
 -- Pessoas de teste. O gatilho cria o perfil e o papel "cliente" de cada uma.
 -- ---------------------------------------------------------------------------
