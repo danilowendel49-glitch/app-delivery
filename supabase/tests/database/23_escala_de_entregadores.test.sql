@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(26);
+select plan(29);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -26,6 +26,9 @@ end $$;
 \set carlos '''a0000000-0000-0000-0000-000000000012'''
 \set orizona '''c0000000-0000-0000-0000-00000000000a'''
 \set leopoldo '''c0000000-0000-0000-0000-00000000000b'''
+
+-- A escala só vale com a regra ligada pela rede
+update cities set rules = rules || '{"shifts_enabled": 1}';
 
 -- Quem monta a escala
 select pg_temp.login(:loja);
@@ -78,6 +81,15 @@ select pg_temp.login(:carlos);
 select is(partner_shift_take('5f000000-0000-0000-0000-000000000003'), 'confirmado', 'pegar vaga com menos de 2 horas já entra confirmado');
 select pg_temp.logout();
 select ok(app.partner_can_take(:carlos, :orizona, 1), 'quem está confirmado no turno recebe oferta');
+
+-- Escala desligada (padrão): o despacho volta a ser como antes, mesmo com turno aberto agora
+select pg_temp.login(:franq);
+select throws_ok(format($$update cities set rules = rules || '{"shifts_enabled": 0}' where id = %L$$, :orizona),
+  'Só a rede liga ou desliga a escala da cidade', 'a central da cidade não liga nem desliga a escala');
+select pg_temp.logout();
+update cities set rules = rules - 'shifts_enabled' where id = :orizona;
+select ok(app.partner_on_shift(:gabriel, :orizona), 'escala desligada: quem não está no turno também recebe');
+select ok(app.partner_can_take(:gabriel, :orizona, 1), 'e o despacho automático não pula mais ninguém');
 
 -- A central vê quem está em cada turno
 select pg_temp.login(:franq);

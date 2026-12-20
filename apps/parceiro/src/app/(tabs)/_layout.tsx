@@ -34,7 +34,8 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen name="index" options={{ title: "Mapa", tabBarIcon: icon("map-outline") }} />
-        <Tabs.Screen name="escala" options={{ title: "Escala", tabBarIcon: icon("calendar-outline") }} />
+        {/* Escala retirada por enquanto (Danilo, 20/12): a tela continua no código, só não aparece na barra. */}
+        <Tabs.Screen name="escala" options={{ href: null }} />
         <Tabs.Screen name="carteira" options={{ title: "Carteira", tabBarIcon: icon("wallet-outline") }} />
         <Tabs.Screen name="metas" options={{ title: "Metas", tabBarIcon: icon("trophy-outline") }} />
         <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("person-outline") }} />
