@@ -10,7 +10,7 @@ type Payment = {
   invoice_url: string | null; expires_at: string | null;
 };
 type Order = { id: string; number: number; status: string; customer_id: string; stores: { name: string } | null };
-type Profile = { full_name: string | null; cpf: string | null; phone: string | null; gateway_customer_id: string | null };
+type Profile = { full_name: string | null; cpf: string | null; phone: string | null; email?: string | null; gateway_customer_id: string | null };
 
 const view = (p: Payment, orderStatus: string, extra: Record<string, unknown> = {}) => ({
   order_status: orderStatus, payment_status: p.status, method: p.method, amount_cents: p.amount_cents,
@@ -77,9 +77,7 @@ Deno.serve(async (req) => {
         await db.update("profiles", `id=eq.${user.id}`, { gateway_customer_id: customerId });
       }
 
-      const split = pay.split?.store_wallet && (pay.split.store_cents ?? 0) > 0
-        ? [{ walletId: pay.split.store_wallet, fixedValue: toReais(pay.split.store_cents!) }]
-        : undefined;
+      // Sem divisão na hora: todo o valor entra na conta da operação e a loja recebe no repasse.
       const charge = await asaas<{ id: string; invoiceUrl: string }>("/payments", {
         method: "POST",
         body: {
@@ -89,7 +87,6 @@ Deno.serve(async (req) => {
           dueDate: todaySP(),
           externalReference: order.id,
           description: `Pedido #${order.number} - ${order.stores?.name ?? "loja"}`,
-          split,
         },
       });
 
@@ -126,9 +123,10 @@ async function chargeMercadoPago(pay: Payment, order: Order, user: { id: string;
   const deadline = mpDate(new Date(Date.now() + 31 * 60 * 1000));
 
   if (pay.method === "pix_online") {
-    const prof = await db.one<Profile>("profiles", `id=eq.${user.id}&select=full_name,cpf,phone,gateway_customer_id`);
-    // O Mercado Pago exige o e-mail de quem paga. O login do app é por telefone, então pode não existir.
-    if (!user.email) throw new Error("Para pagar com Pix pelo Mercado Pago falta o e-mail do cliente no cadastro");
+    const prof = await db.one<Profile>("profiles", `id=eq.${user.id}&select=full_name,cpf,phone,email,gateway_customer_id`);
+    // O Mercado Pago exige o e-mail de quem paga. O app pede no primeiro pagamento online.
+    const email = prof?.email ?? user.email;
+    if (!email) throw new Error("Informe seu e-mail no cadastro para pagar com Pix");
     const cpf = (prof?.cpf ?? "").replace(/\D/g, "");
     const mp = await mercadoPago<{
       id: number;
@@ -144,7 +142,7 @@ async function chargeMercadoPago(pay: Payment, order: Order, user: { id: string;
         date_of_expiration: deadline,
         notification_url,
         payer: {
-          email: user.email,
+          email,
           first_name: prof?.full_name ?? undefined,
           identification: cpf ? { type: "CPF", number: cpf } : undefined,
         },

@@ -15,3 +15,4 @@ export * from "./coupon";
 export * from "./tracking";
 export * from "./store-alert";
 export * from "./product-templates";
+export * from "./email";

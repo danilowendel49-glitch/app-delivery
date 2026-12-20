@@ -112,7 +112,7 @@ export function PayoutsPage() {
       <div className="tip">
         <strong>O sistema já somou tudo</strong>
         <span>
-          Vendas pagas no app (a parte da loja já caiu pelo split), o que ficou em dinheiro com a loja ou com o entregador, a comissão e as taxas.
+          Vendas pagas no app (o valor entra na conta da operação e a parte da loja vai neste repasse), o que ficou em dinheiro com a loja ou com o entregador, a comissão e as taxas.
           Confira, pague pelo app do seu banco e marque aqui. O Pix automático em lote entra quando a conta do Asaas estiver ligada.
         </span>
       </div>
