@@ -1,5 +1,5 @@
 import {
-  ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, timelineSteps,
+  ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, orderTracking,
   type OrderStatus, type PaymentMethod,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
@@ -18,17 +18,17 @@ type OrderRow = {
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
   change_for_cents: number | null; delivery_code: string; notes: string | null; created_at: string;
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
+  partner_at_customer_at: string | null;
   stores: { name: string; prep_minutes: number } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, delivery_code, notes, created_at, address_snapshot, stores(name, prep_minutes),
+  change_for_cents, delivery_code, notes, created_at, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const STEP_LABEL: Partial<Record<OrderStatus, string>> = { aceito: "Aceito", em_preparo: "Preparo", pronto: "Pronto", coletado: "A caminho", entregue: "Entregue" };
 const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"];
 
 /** Acompanhar pedido (protótipo 1-app-cliente/Pedido), atualizado ao vivo. */
@@ -68,8 +68,7 @@ export default function Pedido() {
   const cancelled = CANCELLED.includes(order.status);
   const events = [...order.order_events].sort((a, b) => a.id - b.id);
   const at = (st: OrderStatus) => events.find((e) => e.status === st)?.at;
-  const steps = timelineSteps(order.type, isOnlinePayment(order.payment_method)).filter((st) => st !== "aguardando_pagamento" && st !== "enviado_loja");
-  const reached = new Set(events.map((e) => e.status));
+  const tracking = orderTracking(order);
   const accepted = at("aceito");
   const prep = order.stores?.prep_minutes ?? 30;
   const etaBase = new Date(accepted ?? order.created_at).getTime();
@@ -101,15 +100,18 @@ export default function Pedido() {
             <>
               <T v="muted">{order.type === "entrega" ? "Chega entre" : "Pronto para retirar entre"}</T>
               <T v="h1" style={{ fontSize: 30 }}>{eta}</T>
-              <T v="accent">{ORDER_STATUS_LABEL[order.status]}{order.status === "enviado_loja" ? " · aguardando a loja confirmar" : ""}</T>
+              <T v="accent">{tracking.stages[tracking.current]?.label ?? ORDER_STATUS_LABEL[order.status]}</T>
+              <T v="small">{tracking.now}{tracking.next ? ` ${tracking.next}` : ""}</T>
             </>
           )}
           {!cancelled && order.status !== "aguardando_pagamento" && (
+            <T v="small">Etapa {Math.max(tracking.current, 0) + 1} de {tracking.stages.length}</T>
+          )}
+          {!cancelled && order.status !== "aguardando_pagamento" && (
             <View style={s.progress}>
-              {steps.map((st) => (
-                <View key={st} style={{ flex: 1, gap: 6 }}>
-                  <View style={[s.bar, reached.has(st) && { backgroundColor: theme.accent }]} />
-                  <T v="small" lines={1} style={[{ fontSize: 11 }, reached.has(st) && { color: theme.text }]}>{STEP_LABEL[st] ?? ORDER_STATUS_LABEL[st]}</T>
+              {tracking.stages.map((st, i) => (
+                <View key={st.key} style={{ flex: 1 }} accessibilityLabel={`${st.label}${i === tracking.current ? ", etapa atual" : i < tracking.current ? ", concluída" : ""}`}>
+                  <View style={[s.bar, i <= tracking.current && { backgroundColor: theme.accent }]} />
                 </View>
               ))}
             </View>

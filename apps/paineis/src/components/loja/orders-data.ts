@@ -1,6 +1,6 @@
 "use client";
 
-import { formatBRL, type OrderStatus, type PaymentMethod } from "@app/shared";
+import { STORE_ALERT_REPEAT_SECONDS, formatBRL, type OrderStatus, type PaymentMethod } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -111,7 +111,7 @@ export function useStoreOrders(storeId: string) {
 }
 
 /**
- * Alerta sonoro enquanto houver pedido novo esperando. O navegador só deixa tocar som
+ * Alerta sonoro enquanto houver pedido novo esperando: repete a cada 15 segundos até a loja aceitar ou recusar. O navegador só deixa tocar som
  * depois de um clique na página: por isso o botão "Ativar som".
  */
 export function useNewOrderAlarm(ringing: boolean) {
@@ -141,7 +141,7 @@ export function useNewOrderAlarm(ringing: boolean) {
       });
     };
     beep();
-    const t = setInterval(beep, 3000);
+    const t = setInterval(beep, STORE_ALERT_REPEAT_SECONDS * 1000);
     return () => clearInterval(t);
   }, [ringing, enabled]);
 
