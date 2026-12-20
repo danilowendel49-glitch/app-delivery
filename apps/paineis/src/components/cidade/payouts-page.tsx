@@ -8,7 +8,7 @@ import { brl, useCity } from "./city-context";
 type Row = {
   id: string; name: string; pix_key: string | null; amount_cents: number; status: string; paid_at: string | null;
   details: Record<string, number>;
-  payout_frequency?: string;
+  payout_frequency?: string; period_start?: string; period_end?: string;
 };
 const FREQUENCY: Record<string, string> = { semanal: "repasse semanal", quinzenal: "repasse quinzenal", mensal: "repasse mensal" };
 type Payouts = { week: string; week_end: string; can_pay: boolean; stores: Row[]; partners: Row[]; commission_cents: number };
@@ -63,12 +63,12 @@ export function PayoutsPage() {
 
   const csv = () => {
     const head = lojas
-      ? ["Loja", "Chave Pix", "Pedidos", "Pago no app", "Recebido pela loja", "Dinheiro com entregador", "Comissão", "Não atendido", "Repasse", "Saldo", "Situação"]
+      ? ["Loja", "Chave Pix", "Pedidos", "Pago no app", "Recebido pela loja", "Dinheiro com entregador", "Comissão", "Não atendido", "Período", "Saldo", "Situação"]
       : ["Entregador", "Chave Pix", "Entregas", "Taxas de entrega", "Bônus e metas", "Dinheiro em mãos", "Saldo", "Situação"];
     const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
     const lines = rows.map((r) => (lojas
       ? [r.name, r.pix_key ?? "", r.details.orders, money(r.details.online_cents ?? 0), money(r.details.store_collected_cents ?? 0),
-         money(r.details.partner_collected_cents ?? 0), money(r.details.commission_cents ?? 0), money(r.details.unattended_fee_cents ?? 0), r.payout_frequency ?? "semanal", money(r.amount_cents), STATUS[r.status] || "A conferir"]
+         money(r.details.partner_collected_cents ?? 0), money(r.details.commission_cents ?? 0), money(r.details.unattended_fee_cents ?? 0), r.period_start && r.period_end ? `${ddmm(r.period_start)} a ${ddmm(r.period_end)}` : "", money(r.amount_cents), STATUS[r.status] || "A conferir"]
       : [r.name, r.pix_key ?? "", r.details.deliveries, money(r.details.fees_cents ?? 0), money(r.details.bonus_cents ?? 0),
          money(r.details.cash_cents ?? 0), money(r.amount_cents), STATUS[r.status] || "A conferir"]));
     const text = [head, ...lines].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -145,7 +145,7 @@ export function PayoutsPage() {
             const open = r.status === "aguardando_conferencia";
             return (
               <tr key={r.id}>
-                <td><strong>{r.name}</strong><div className="muted small-up">{lojas ? plural(r.details.orders, "pedido") : plural(r.details.deliveries, "entrega")} · {maskPix(r.pix_key)}{lojas ? ` · ${FREQUENCY[r.payout_frequency ?? "semanal"]}` : ""}</div></td>
+                <td><strong>{r.name}</strong><div className="muted small-up">{lojas ? plural(r.details.orders, "pedido") : plural(r.details.deliveries, "entrega")} · {maskPix(r.pix_key)}{lojas && r.period_start && r.period_end ? ` · ${FREQUENCY[r.payout_frequency ?? "semanal"]}, de ${ddmm(r.period_start)} a ${ddmm(r.period_end)}` : ""}</div></td>
                 <td className="price">{brl(lojas ? r.details.online_cents ?? 0 : r.details.fees_cents ?? 0)}</td>
                 <td className="price">{brl(lojas ? r.details.store_collected_cents ?? 0 : r.details.bonus_cents ?? 0)}</td>
                 <td className="price">{lojas ? brl(r.details.partner_collected_cents ?? 0) : (r.details.cash_cents ? `− ${brl(r.details.cash_cents)}` : brl(0))}</td>
