@@ -317,6 +317,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
   const [pick, setPick] = useState("");
   const [reason, setReason] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [byStore, setByStore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -360,8 +361,10 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
           cancelOpen ? (
             <div className="card form">
               <label className="field">Motivo do cancelamento<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: cliente ligou desistindo" /></label>
+              <label className="check"><input type="checkbox" checked={byStore} onChange={(e) => setByStore(e.target.checked)} />Foi a loja que pediu o cancelamento</label>
+              {byStore && order.status === "coletado" ? <p className="muted small-up">O entregador já buscou este pedido: a loja paga a taxa “Não atendido” no próximo repasse.</p> : null}
               <div className="row">
-                <button className="btn danger" disabled={busy || !reason.trim()} onClick={() => run(() => getSupabase().rpc("city_cancel_order", { order_id: order.id, reason }))}>Cancelar pedido</button>
+                <button className="btn danger" disabled={busy || !reason.trim()} onClick={() => run(() => getSupabase().rpc("city_cancel_order", { order_id: order.id, reason, by_store: byStore }))}>Cancelar pedido</button>
                 <button className="btn" onClick={() => setCancelOpen(false)}>Voltar</button>
               </div>
               <p className="muted small-up">Se foi pago pelo app, o reembolso segue a regra: antes do aceite volta sozinho; depois, espera sua aprovação.</p>

@@ -12,6 +12,8 @@ describe("ciclo do pedido", () => {
   it("entrega não pula o entregador; retirada pula", () => {
     expect(canTransition("pronto", "entregue", "entrega")).toBe(false);
     expect(canTransition("pronto", "entregue", "retirada")).toBe(true);
+    expect(canTransition("coletado", "cancelado_loja")).toBe(true);
+    expect(canTransition("coletado", "cancelado_cliente")).toBe(false);
     expect(canTransition("pronto", "coletado", "retirada")).toBe(false);
   });
 

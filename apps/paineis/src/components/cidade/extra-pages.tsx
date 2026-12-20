@@ -151,7 +151,8 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
 // Taxas e regras
 // ---------------------------------------------------------------------------
 type Hood = { id: string; name: string; delivery_fee_cents: number; free_delivery_eligible: boolean };
-type StoreFee = { id: string; name: string; commission_bp: number; launched_commission_bp: number | null; status: string };
+type StoreFee = { id: string; name: string; commission_bp: number; launched_commission_bp: number | null; comanda_commission_bp: number | null; unattended_fee_cents: number; payout_frequency: string; status: string };
+const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal" };
 type Holiday = { id: string; day: string; name: string };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
@@ -180,7 +181,7 @@ export function FeesPage() {
     const db = getSupabase();
     Promise.all([
       db.from("neighborhoods").select("id, name, delivery_fee_cents, free_delivery_eligible").eq("city_id", city.id).order("name"),
-      db.from("stores").select("id, name, commission_bp, launched_commission_bp, status").eq("city_id", city.id).order("name"),
+      db.from("stores").select("id, name, commission_bp, launched_commission_bp, comanda_commission_bp, unattended_fee_cents, payout_frequency, status").eq("city_id", city.id).order("name"),
       db.from("holidays").select("id, day, name").eq("city_id", city.id).order("day"),
       db.from("cities").select("rules").eq("id", city.id).single(),
     ]).then(([h, s, f, c]) => {
@@ -205,7 +206,7 @@ export function FeesPage() {
     if (!error) setNewHood({ name: "", fee: null });
     done(error?.code === "23505" ? { message: "Já existe um bairro com esse nome." } : error, "Bairro adicionado.");
   };
-  const saveStore = async (s: StoreFee, patch: { commission_bp?: number; launched_commission_bp?: number | null }) => done((await db.from("stores").update(patch).eq("id", s.id)).error, `Comissão de ${s.name} atualizada.`);
+  const saveStore = async (s: StoreFee, patch: { commission_bp?: number; launched_commission_bp?: number | null; comanda_commission_bp?: number | null; unattended_fee_cents?: number; payout_frequency?: string }) => done((await db.from("stores").update(patch).eq("id", s.id)).error, `Regras de ${s.name} atualizadas.`);
   const saveRule = async (key: string, value: number | null) => {
     const next = { ...rules };
     if (value == null) delete next[key]; else next[key] = value;
@@ -256,15 +257,20 @@ export function FeesPage() {
 
       {tab === "comissoes" ? (
         <>
-          <p className="muted">A comissão do pedido lançado (telefone ou WhatsApp) pode ser menor que a do app. Deixe em branco para valer a mesma do app.</p>
+          <p className="muted">Cada loja tem a comissão negociada por origem do pedido: app, lançado (telefone ou WhatsApp) e comanda. Em branco, vale a mesma do app. A taxa “Não atendido” é cobrada da loja quando o entregador já buscou o pedido e a loja cancela.</p>
           <table className="table">
-            <thead><tr><th>Loja</th><th>Comissão no app (%)</th><th>Comissão no pedido lançado (%)</th></tr></thead>
+            <thead><tr><th>Loja</th><th>App (%)</th><th>Lançado (%)</th><th>Comanda (%)</th><th>Não atendido (R$)</th><th>Repasse</th></tr></thead>
             <tbody>
               {stores.map((s) => (
                 <tr key={s.id}>
                   <td><strong>{s.name}</strong>{s.status !== "ativa" ? <span className="muted"> · {s.status.replace("_", " ")}</span> : null}</td>
                   <td><PercentInput disabled={!isAdmin} value={s.commission_bp} label={`Comissão de ${s.name}`} onSave={(bp) => { if (bp != null && bp !== s.commission_bp) void saveStore(s, { commission_bp: bp }); }} /></td>
                   <td><PercentInput disabled={!isAdmin} value={s.launched_commission_bp} placeholder="igual ao app" label={`Comissão do lançado de ${s.name}`} onSave={(bp) => { if (bp !== s.launched_commission_bp) void saveStore(s, { launched_commission_bp: bp }); }} /></td>
+                  <td><PercentInput disabled={!isAdmin} value={s.comanda_commission_bp} placeholder="igual ao app" label={`Comissão da comanda de ${s.name}`} onSave={(bp) => { if (bp !== s.comanda_commission_bp) void saveStore(s, { comanda_commission_bp: bp }); }} /></td>
+                  <td>{isAdmin ? <span className="input-wrap"><MoneyInput value={s.unattended_fee_cents} onChange={(v) => { if ((v ?? 0) !== s.unattended_fee_cents) void saveStore(s, { unattended_fee_cents: v ?? 0 }); }} label={`Taxa Não atendido de ${s.name}`} /></span> : brl(s.unattended_fee_cents)}</td>
+                  <td><select className="input" disabled={!isAdmin} value={s.payout_frequency} aria-label={`Prazo de repasse de ${s.name}`} onChange={(e) => saveStore(s, { payout_frequency: e.target.value })}>
+                    {Object.entries(FREQUENCY).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                  </select></td>
                 </tr>
               ))}
             </tbody>

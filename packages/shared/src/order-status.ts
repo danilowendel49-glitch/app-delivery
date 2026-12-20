@@ -26,7 +26,8 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   aceito: ["em_preparo", ...CANCEL],
   em_preparo: ["pronto", ...CANCEL],
   pronto: ["coletado", "entregue", ...CANCEL],
-  coletado: ["entregue", "cancelado_sistema"],
+  // Depois da coleta só a central cancela; "cancelado_loja" aqui é a central registrando a pedido da loja (taxa "Não atendido").
+  coletado: ["entregue", "cancelado_loja", "cancelado_sistema"],
   entregue: [],
   cancelado_cliente: [],
   cancelado_loja: [],

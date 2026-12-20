@@ -311,7 +311,7 @@ export function StorePayoutsPage() {
   const open = (rows ?? []).filter((r) => r.status === "aguardando_conferencia").reduce((a, r) => a + r.amount_cents, 0);
   return (
     <>
-      <div><p className="muted">Fechamento de cada semana, pago na segunda-feira</p><h1 className="h1">Repasses</h1></div>
+      <div><p className="muted">O extrato fecha toda semana. O pagamento segue o prazo escolhido em Horários e loja</p><h1 className="h1">Repasses</h1></div>
       {error ? <p className="error">{error}</p> : null}
       {!rows ? <p className="muted">Carregando…</p> : (
         <>
@@ -342,7 +342,7 @@ export function StorePayoutsPage() {
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null };
+type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null; payout_frequency: string };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -357,7 +357,7 @@ export function StoreDataPage() {
     let active = true;
     const db = getSupabase();
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, pix_key, free_delivery_above_cents").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, pix_key, free_delivery_above_cents, payout_frequency").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
     ]).then(([s, h]) => {
       if (!active) return;
@@ -408,6 +408,13 @@ export function StoreDataPage() {
             <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /></div>
             <label className="field">Chave Pix da loja<input value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
           </div>
+          <label className="field">Quero receber o repasse
+            <select value={data.payout_frequency} onChange={(e) => setData({ ...data, payout_frequency: e.target.value })}>
+              <option value="semanal">Toda semana</option>
+              <option value="quinzenal">A cada quinze dias</option>
+              <option value="mensal">Uma vez por mês</option>
+            </select>
+          </label>
           <p className="muted">O frete grátis é pago pela loja. A chave Pix é usada no repasse e no “Pix direto na loja”.</p>
           <button className="btn primary" disabled={busy} onClick={saveData}>Salvar dados</button>
         </section>
