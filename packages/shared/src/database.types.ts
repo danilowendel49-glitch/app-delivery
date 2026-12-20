@@ -1328,6 +1328,9 @@ isOneToOne: false
 "network_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_royalties":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "order_customer":
 { Args: { "order_id": string }; Returns: Json
                            },

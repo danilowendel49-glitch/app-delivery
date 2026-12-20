@@ -78,8 +78,19 @@ function download(name: string, header: string[], rows: (string | number)[][]) {
   URL.revokeObjectURL(url);
 }
 
+type Royalty = {
+  city_id: string; royalty_bp: number; due_day: number;
+  prev_month: string; prev_sold_cents: number; prev_royalty_cents: number; prev_due_date: string;
+  month: string; sold_cents: number; royalty_cents: number; due_date: string;
+};
+const royaltyPct = (bp: number) => `${(bp / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+const dayBr = (iso: string) => iso.split("-").reverse().join("/");
+const monthBr = (ym: string) => ym.split("-").reverse().join("/");
+const csvMoney = (v: number) => (v / 100).toFixed(2).replace(".", ",");
+
 export function NetworkPage() {
   const [data, setData] = useState<Overview | null>(null);
+  const [royalties, setRoyalties] = useState<Royalty[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("geral");
   const [cityFilter, setCityFilter] = useState("");
@@ -97,6 +108,7 @@ export function NetworkPage() {
     getSupabase().rpc("network_overview").then(({ data: d, error: e }) => {
       if (e) setError(e.message); else { setData(d as unknown as Overview); setError(null); }
     });
+    getSupabase().rpc("network_royalties").then(({ data: d }) => { if (d) setRoyalties(d as unknown as Royalty[]); });
   }, []);
   useEffect(() => {
     load();
@@ -296,7 +308,34 @@ export function NetworkPage() {
               ))}
             </tbody>
           </table>
-          <p className="tip" style={{ marginTop: 16 }}><strong>Ainda não entra aqui</strong><span>Mensalidade ou royalties de franqueado, cobrança do suporte mensal e taxas do gateway: faltam as regras e as chaves.</span></p>
+          <h3 style={{ marginTop: 24 }}>Royalties das cidades</h3>
+          <div className="row">
+            <p className="muted">Percentual sobre o valor vendido na cidade. O mês fechado vence no dia combinado do mês seguinte. O percentual e o dia são alterados em cada cidade, em Taxas e regras.</p>
+            <button className="btn" onClick={() => download("rede-royalties.csv",
+              ["Cidade", "Percentual", "Mês fechado", "Vendido no mês fechado (R$)", "Royalties do mês fechado (R$)", "Vencimento", "Vendido no mês atual (R$)", "Royalties do mês atual até agora (R$)", "Próximo vencimento"],
+              royalties.map((r) => { const c = data.cities.find((x) => x.id === r.city_id); return [c ? `${c.name} - ${c.state}` : r.city_id, royaltyPct(r.royalty_bp), monthBr(r.prev_month), csvMoney(r.prev_sold_cents), csvMoney(r.prev_royalty_cents), dayBr(r.prev_due_date), csvMoney(r.sold_cents), csvMoney(r.royalty_cents), dayBr(r.due_date)]; }))}>Baixar planilha de royalties</button>
+          </div>
+          <table className="table" aria-label="Royalties das cidades">
+            <thead><tr><th>Cidade</th><th>Percentual</th><th>Vendido no mês passado</th><th>Royalties do mês passado</th><th>Vencimento</th><th>Vendido neste mês</th><th>Royalties até agora</th><th>Vence em</th></tr></thead>
+            <tbody>
+              {royalties.map((r) => {
+                const c = data.cities.find((x) => x.id === r.city_id);
+                return (
+                  <tr key={r.city_id}>
+                    <td><strong>{c ? `${c.name} · ${c.state}` : "Cidade"}</strong></td>
+                    <td>{royaltyPct(r.royalty_bp)}</td>
+                    <td>{brl(r.prev_sold_cents)}</td>
+                    <td><strong>{brl(r.prev_royalty_cents)}</strong></td>
+                    <td>{dayBr(r.prev_due_date)}</td>
+                    <td>{brl(r.sold_cents)}</td>
+                    <td>{brl(r.royalty_cents)}</td>
+                    <td>{dayBr(r.due_date)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="tip" style={{ marginTop: 16 }}><strong>Ainda não entra aqui</strong><span>Cobrança e baixa dos royalties (por enquanto é só a conta), mensalidade de franqueado, cobrança do suporte mensal e taxas do gateway: faltam as regras e as chaves.</span></p>
         </>
       ) : null}
 
