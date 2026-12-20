@@ -4,6 +4,7 @@ import { Tabs } from "expo-router/js-tabs";
 import { View } from "react-native";
 import { Loading } from "../../components/ui";
 import { useSession } from "../../lib/session";
+import { useStore } from "../../lib/store";
 import { theme } from "../../theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -13,8 +14,12 @@ const icon = (name: IconName) => function TabIcon({ color }: { color: import("re
 
 export default function TabsLayout() {
   const { session, loading } = useSession();
+  const { store } = useStore();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/entrar" />;
+  // Acesso de loja abre direto a área da loja; os outros seguem para as entregas
+  if (store === undefined) return <Loading />;
+  if (store) return <Redirect href="/loja" />;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>

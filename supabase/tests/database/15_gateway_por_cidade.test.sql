@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(20);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -35,6 +35,7 @@ select lives_ok(format($$update cities set rules = rules || '{"accept_minutes": 
 select launch_order(:lanchonete, '62 99999-3333', 'Caio Reis', 'retirada', subtotal_cents => 5000, confirmed => true) ->> 'order_id' as o1 \gset
 select pg_temp.logout();
 select is((select gateway from payments where order_id = :'o1'), 'asaas', 'pagamento nasce com o gateway da cidade (Asaas)');
+select ok(not (select split ? 'store_wallet' from payments where order_id = :'o1'), 'no Asaas também não há carteira da loja: nada é dividido na hora');
 
 select pg_temp.login(:rede);
 select throws_ok(format($$update cities set rules = rules || '{"payment_gateway": "outro"}' where id = '%s'$$, :leopoldo),
@@ -86,6 +87,17 @@ select is((select status::text from orders where id = :'pm'), 'entregue', 'pedid
 select is((select amount_cents from payouts where owner_type = 'loja' and owner_id = :burger and week = app.week_of(now())),
   (select subtotal_cents - commission_cents from orders where id = :'pm'),
   'a parte da loja (subtotal menos comissão) vai no repasse');
+
+-- ---------------------------------------------------------------------------
+-- E-mail do cliente (o Pix do Mercado Pago exige)
+-- ---------------------------------------------------------------------------
+select pg_temp.login(:cli);
+select lives_ok(format($$update profiles set email = 'cliente@exemplo.com' where id = '%s'$$, :cli), 'o cliente informa o próprio e-mail');
+select throws_ok(format($$update profiles set email = 'sem-arroba' where id = '%s'$$, :cli), '23514', null, 'e-mail fora do formato é recusado');
+select pg_temp.login(:loja);
+update profiles set email = 'outro@exemplo.com' where id = :cli;
+select pg_temp.logout();
+select is((select email from profiles where id = :cli), 'cliente@exemplo.com', 'outra pessoa não troca o e-mail do cliente');
 
 select * from finish();
 rollback;

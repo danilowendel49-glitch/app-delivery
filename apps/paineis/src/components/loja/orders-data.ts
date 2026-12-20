@@ -1,6 +1,6 @@
 "use client";
 
-import { STORE_ALERT_REPEAT_SECONDS, formatBRL, type OrderStatus, type PaymentMethod } from "@app/shared";
+import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeColumnOf, storePaymentText, type OrderStatus, type PaymentMethod, type StoreColumnKey } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -20,18 +20,10 @@ const SELECT = `id, number, status, type, payment_method, subtotal_cents, delive
   order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
   order_events(id, status, at, note), coupons(code)`;
 
-/** Colunas do painel (protótipo 3-painel-loja/Main). */
-export const COLUMNS = [
-  { key: "novos", label: "Novos", statuses: ["enviado_loja"] },
-  { key: "prep", label: "Em preparo", statuses: ["aceito", "em_preparo"] },
-  { key: "pronto", label: "Prontos", statuses: ["pronto"] },
-  { key: "rota", label: "Em rota", statuses: ["coletado"] },
-  { key: "feito", label: "Entregues", statuses: ["entregue"] },
-] as const satisfies readonly { key: string; label: string; statuses: readonly OrderStatus[] }[];
-export type ColumnKey = (typeof COLUMNS)[number]["key"];
-
-export const columnOf = (s: OrderStatus): ColumnKey | null =>
-  COLUMNS.find((c) => (c.statuses as readonly OrderStatus[]).includes(s))?.key ?? null;
+/** Colunas do painel (protótipo 3-painel-loja/Main). As regras ficam em packages/shared, iguais às do app do celular. */
+export const COLUMNS = STORE_COLUMNS;
+export type ColumnKey = StoreColumnKey;
+export const columnOf = storeColumnOf;
 
 export const STATUS_STYLE: Record<string, { label: string; fg: string; bg: string }> = {
   novos: { label: "Novo", fg: "#C2410C", bg: "#FFF1EB" },
@@ -43,21 +35,7 @@ export const STATUS_STYLE: Record<string, { label: string; fg: string; bg: strin
 };
 export const styleOf = (s: OrderStatus) => STATUS_STYLE[columnOf(s) ?? "cancelado"];
 
-/** O que a loja precisa saber do pagamento: cobrar ou não. */
-export function paymentText(o: Pick<StoreOrder, "payment_method" | "total_cents" | "change_for_cents">) {
-  switch (o.payment_method) {
-    case "pix_online": return { short: "✓ Pix pago", long: "✓ Pix pago no app · nada a cobrar", paid: true };
-    case "cartao_online": return { short: "✓ Cartão pago", long: "✓ Cartão pago no app · nada a cobrar", paid: true };
-    case "cartao_entrega": return { short: "$ Maquininha", long: `Cobrar ${formatBRL(o.total_cents)} na maquininha`, paid: false };
-    case "pix_loja": return { short: "✓ Pix na loja", long: "✓ Pix pago direto à loja · nada a cobrar", paid: true };
-    default: return {
-      short: "$ Dinheiro",
-      long: `Cobrar ${formatBRL(o.total_cents)} em dinheiro` +
-        (o.change_for_cents ? ` · troco para ${formatBRL(o.change_for_cents)} (${formatBRL(o.change_for_cents - o.total_cents)})` : " · sem troco"),
-      paid: false,
-    };
-  }
-}
+export const paymentText = storePaymentText;
 
 export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(", ");
 export const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));

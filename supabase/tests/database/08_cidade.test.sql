@@ -142,10 +142,10 @@ select city_payouts(:orizona, app.week_of(now())) as pay \gset
 select pg_temp.logout();
 -- Loja: dinheiro com o entregador = a loja recebe a parte dela; maquininha e balcão = ela já ficou com tudo e deve a comissão (e a entrega)
 select is((:'pay'::jsonb -> 'stores' -> 0 ->> 'amount_cents')::int,
-  (select sum(subtotal_cents - commission_cents) filter (where id = :'pa')
+  (select sum(subtotal_cents - commission_cents) filter (where id in (:'pa', :'pb'))
         + sum(subtotal_cents - commission_cents - total_cents) filter (where id in (:'pc', :'pd'))
-   from orders where id in (:'pa', :'pc', :'pd'))::int,
-  'saldo da loja: recebe pelo dinheiro, desconta o que ficou com ela, Pix já foi pelo split');
+   from orders where id in (:'pa', :'pb', :'pc', :'pd'))::int,
+  'saldo da loja: recebe pelo dinheiro e pelo Pix do app (sem divisão na hora), desconta o que ficou com ela');
 select is((:'pay'::jsonb -> 'stores' -> 0 -> 'details' ->> 'orders')::int, 4, 'quatro pedidos no extrato da loja');
 select is((:'pay'::jsonb -> 'stores' -> 0 -> 'details' ->> 'commission_cents')::int,
   (select sum(commission_cents)::int from orders where id in (:'pa', :'pb', :'pc', :'pd')), 'comissão da semana');

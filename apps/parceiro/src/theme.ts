@@ -3,7 +3,7 @@ import { colors } from "@app/ui";
 
 /** Tema escuro do app do parceiro (protótipos 2-app-entregador). */
 export const theme = {
-  title: `${BRAND_NAME} Parceiro`,
+  title: `${BRAND_NAME} Empresarial`,
   statusBar: "light" as const,
   accent: colors.accent,
   accentSoft: "#FB8C5F",

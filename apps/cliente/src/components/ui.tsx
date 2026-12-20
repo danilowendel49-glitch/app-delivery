@@ -49,7 +49,7 @@ export function Placeholder({ label, style }: { label: string; style?: StyleProp
 
 export function Field({ label, value, onChange, placeholder, style, keyboard, maxLength }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string;
-  style?: StyleProp<ViewStyle>; keyboard?: "numeric" | "default"; maxLength?: number;
+  style?: StyleProp<ViewStyle>; keyboard?: "numeric" | "default" | "email-address"; maxLength?: number;
 }) {
   return (
     <View style={[{ gap: 4 }, style]}>

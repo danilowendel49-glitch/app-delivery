@@ -161,7 +161,7 @@ Como o dinheiro anda:
 - Pix e cartão: o pedido fica "aguardando pagamento" e só vai para a loja quando o Asaas avisa que caiu (função `asaas-webhook`). Pix não pago em 10 minutos é cancelado.
 - A loja tem o tempo da cidade para aceitar (padrão 3 min). Passou do dobro, o pedido é cancelado e o reembolso sai sozinho (função `pagamentos-pendentes`, chamada a cada minuto).
 - Cancelou antes da loja aceitar: reembolso automático. Depois do aceite: o reembolso espera a aprovação da cidade.
-- Split: a loja recebe subtotal − comissão direto na subconta dela no Asaas (`stores.gateway_account_id`). O resto (comissão + entrega) fica na conta principal, que também paga a tarifa do Asaas.
+- Sem divisão na hora: todo o valor pago no app entra na conta da operação (gestor da cidade). A loja recebe a parte dela (subtotal − comissão) só no repasse.
 
 **No computador, sem chave do Asaas** (modo simulado):
 ```
@@ -183,7 +183,7 @@ A rede escolhe o gateway de cada cidade no painel (Taxas e regras > Regras > "Ga
 - Pix: o app mostra o copia e cola e o QR Code do Mercado Pago. Cartão: abre a página de pagamento do Mercado Pago.
 - O pedido só vai para a loja quando o Mercado Pago avisa (função `mercadopago-webhook`). O aviso é conferido pela assinatura e o pagamento é consultado direto no Mercado Pago antes de valer.
 - O Mercado Pago não aceita Pix com prazo menor que 30 minutos. O pedido continua vencendo em 10 minutos pelo nosso relógio, que cancela a cobrança lá.
-- Nesta versão não há divisão automática no Mercado Pago: o valor entra na conta da operação e a parte da loja vai no repasse.
+- Como no Asaas, não há divisão na hora: o valor entra na conta da operação e a parte da loja vai no repasse.
 - O Pix do Mercado Pago exige o e-mail de quem paga. O login do app é por telefone, então isso ainda depende de decisão (pedir o e-mail no cadastro ou não).
 
 **Na nuvem (credenciais de teste):**
@@ -222,7 +222,7 @@ Na aba "Vales e descontos" o franqueado lança vale, bonificação e desconto, �
 
 - O que o entregador devolveu deixa de ser descontado dele e conta como já recebido pela loja no repasse.
 - Semana já paga não muda mais.
-- Regras em `packages/shared/src/cash.ts` e em `supabase/migrations/20261220000700_caixa_do_dia.sql`; testes em `supabase/tests/database/17_caixa_do_dia.test.sql`.
+- Regras em `packages/shared/src/cash.ts` e em `supabase/migrations/20261220001000_caixa_do_dia.sql`; testes em `supabase/tests/database/17_caixa_do_dia.test.sql`.
 
 ## Notas do mês (painel da cidade)
 

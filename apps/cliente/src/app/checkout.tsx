@@ -1,4 +1,4 @@
-import { PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, maskCPF, parseBRL, type PaymentMethod } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, type PaymentMethod } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -34,9 +34,10 @@ export default function Checkout() {
   const [coupon, setCoupon] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [useCashback, setUseCashback] = useState(true);
-  const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null } | null>(null);
+  const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null; email: string | null } | null>(null);
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +63,8 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!session) return;
-    supabase.from("profiles").select("full_name, cpf").eq("id", session.user.id).single()
-      .then(({ data }) => setProfile(data ?? { full_name: null, cpf: null }));
+    supabase.from("profiles").select("full_name, cpf, email").eq("id", session.user.id).single()
+      .then(({ data }) => setProfile(data ?? { full_name: null, cpf: null, email: null }));
   }, [session]);
 
   // Resumo sempre vem do servidor (preço, taxa e cupom de verdade)
@@ -96,6 +97,7 @@ export default function Checkout() {
   const online = pay !== "na_entrega";
   const needName = online && !profile?.full_name;
   const needCpf = online && !profile?.cpf;
+  const needEmail = online && !profile?.email;
   const total = quote?.total_cents ?? 0;
   const problems = [...(quote?.errors ?? []), ...(quoteError ? [quoteError] : [])];
   const buttonLabel = `${pay === "pix_online" ? "Pagar com Pix" : pay === "cartao_online" ? "Pagar" : "Fazer pedido"} · ${formatBRL(total)}`;
@@ -105,6 +107,7 @@ export default function Checkout() {
     if (type === "entrega" && !address) { setError("Escolha o endereço de entrega"); return; }
     if (needName && name.trim().length < 3) { setError("Informe seu nome completo"); return; }
     if (needCpf && !isValidCPF(cpf)) { setError("CPF inválido"); return; }
+    if (needEmail && !isValidEmail(email)) { setError("E-mail inválido"); return; }
     let changeForCents: number | null = null;
     if (method === "dinheiro_entrega" && changeFor.trim()) {
       try { changeForCents = parseBRL(changeFor); } catch { changeForCents = -1; }
@@ -112,6 +115,10 @@ export default function Checkout() {
     }
     setBusy(true);
     try {
+      if (needEmail && session) {
+        const { error: emailError } = await supabase.from("profiles").update({ email: email.trim().toLowerCase() }).eq("id", session.user.id);
+        if (emailError) throw new Error("Não conseguimos salvar seu e-mail. Tente de novo.");
+      }
       const r = await placeOrder({
         cart, type, address: type === "entrega" ? address!.id : null, method, coupon, changeForCents, notes, clientKey,
         fullName: needName ? name.trim() : undefined, cpf: needCpf ? cpf : undefined,
@@ -192,11 +199,12 @@ export default function Checkout() {
               )}
             </View>
           )}
-          {(needName || needCpf) && (
+          {(needName || needCpf || needEmail) && (
             <View style={{ gap: 8 }}>
-              <T v="small">Para pagar online, o Asaas pede seu nome e CPF (só na primeira vez).</T>
+              <T v="small">Para pagar online, precisamos do seu nome, CPF e e-mail (só na primeira vez).</T>
               {needName && <Field label="Nome completo" value={name} onChange={setName} />}
               {needCpf && <Field label="CPF" value={cpf} onChange={(v) => setCpf(maskCPF(v))} keyboard="numeric" placeholder="000.000.000-00" />}
+              {needEmail && <Field label="E-mail" value={email} onChange={setEmail} keyboard="email-address" placeholder="voce@exemplo.com" />}
             </View>
           )}
         </View>

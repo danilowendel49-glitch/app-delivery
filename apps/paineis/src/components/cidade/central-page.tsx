@@ -2,6 +2,7 @@
 
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -316,6 +317,7 @@ const STATUS_LABEL: Record<string, string> = {
 function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; partners: Partner[]; onClose: () => void; onChanged: () => void }) {
   const [pick, setPick] = useState("");
   const [reason, setReason] = useState("");
+  const [reasonChoice, setReasonChoice] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [byStore, setByStore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -360,7 +362,13 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         {open ? (
           cancelOpen ? (
             <div className="card form">
-              <label className="field">Motivo do cancelamento<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: cliente ligou desistindo" /></label>
+              <label className="field">Motivo do cancelamento
+                <select className="input" value={reasonChoice} onChange={(e) => { setReasonChoice(e.target.value); setReason(cancelReasonText(e.target.value, "")); }} aria-label="Motivo do cancelamento">
+                  <option value="">Escolha o motivo</option>
+                  {CITY_CANCEL_REASONS.map((q) => <option key={q} value={q}>{q}</option>)}
+                </select>
+              </label>
+              {reasonChoice === OTHER_CANCEL_REASON ? <label className="field">Qual motivo?<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={140} placeholder="Escreva o motivo" aria-label="Outro motivo" /></label> : null}
               <label className="check"><input type="checkbox" checked={byStore} onChange={(e) => setByStore(e.target.checked)} />Foi a loja que pediu o cancelamento</label>
               {byStore && order.status === "coletado" ? <p className="muted small-up">O entregador já buscou este pedido: a loja paga a taxa “Não atendido” no próximo repasse.</p> : null}
               <div className="row">
