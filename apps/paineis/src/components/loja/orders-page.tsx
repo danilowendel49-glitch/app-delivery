@@ -1,6 +1,6 @@
 "use client";
 
-import { formatBRL } from "@app/shared";
+import { formatBRL, storeAlertLevel, storeAlertText } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderDetail, primaryAction, runAction } from "@/components/loja/order-detail";
 import {
@@ -181,12 +181,15 @@ function OrderCard({ o, now, selected, compact, onClick }: { o: StoreOrder; now:
   const open = col !== null && col !== "feito";
   const sla = !open ? null : mins >= 20 ? "late" : mins >= 10 ? "warn" : "ok";
   const pay = paymentText(o);
+  const waiting = (now - new Date(o.order_events.find((e) => e.status === "enviado_loja")?.at ?? o.created_at).getTime()) / 1000;
+  const waitLevel = storeAlertLevel(waiting);
   return (
     <button className={`ocard${selected ? " sel" : ""}${compact ? " compact" : ""}`} onClick={onClick}>
       <div className="ocard-top">
         <strong>#{o.number}</strong>
         {!compact && <span className="tag" style={{ color: st.fg, background: st.bg }}>{col ? st.label : "Cancelado"}</span>}
         {sla && <span className={`sla ${sla}`}>⏱ {mins} min</span>}
+        {o.status === "enviado_loja" && waitLevel > 0 ? <span className={`sla ${waitLevel >= 3 ? "late" : "warn"}`}>{storeAlertText(waiting)}</span> : null}
         <span className="grow" />
         <strong>{formatBRL(o.total_cents)}</strong>
       </div>

@@ -428,7 +428,7 @@ Primeira leva, junto com o visual novo dos painéis (claro, navegação em pílu
 Escolhas feitas sem resposta do Danilo (dá para mudar depois):
 
 - **Comissão do lançado**: em branco vale a mesma do app. Não copiei as comissões loja a loja do Mais Delivery; o franqueado preenche na tela.
-- **"Não atendido" (0,50)**: não foi criado, porque não sabemos o que é.
+- **"Não atendido" (0,50)**: respondido pelo Reinaldo em 20/12. É cobrada da loja quando o entregador já buscou o pedido e a loja cancela. Criada como taxa por loja (padrão R$ 0,50), editável pela cidade, descontada no repasse.
 - **Motivos de cancelamento**: continua texto livre, como já era.
 - **Visual**: escolhido o estilo claro com laranja, dos três do vídeo.
 

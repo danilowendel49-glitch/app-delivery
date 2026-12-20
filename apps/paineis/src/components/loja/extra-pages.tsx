@@ -292,7 +292,7 @@ export function StoreReviewsPage() {
 // ---------------------------------------------------------------------------
 // Repasses da loja
 // ---------------------------------------------------------------------------
-type Payout = { id: string; week: string; amount_cents: number; status: string };
+type Payout = { id: string; week: string; period_end: string; amount_cents: number; status: string };
 const PAYOUT_STATUS: Record<string, string> = { pago: "Pago", cobranca_enviada: "Cobrança enviada", recebido: "Recebido", aguardando_conferencia: "A conferir" };
 
 export function StorePayoutsPage() {
@@ -302,7 +302,7 @@ export function StorePayoutsPage() {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("payouts").select("id, week, amount_cents, status").eq("owner_type", "loja").eq("owner_id", store.id)
+    getSupabase().from("payouts").select("id, week, period_end, amount_cents, status").eq("owner_type", "loja").eq("owner_id", store.id)
       .order("week", { ascending: false }).limit(52)
       .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as Payout[]); } });
     return () => { active = false; };
@@ -311,21 +311,21 @@ export function StorePayoutsPage() {
   const open = (rows ?? []).filter((r) => r.status === "aguardando_conferencia").reduce((a, r) => a + r.amount_cents, 0);
   return (
     <>
-      <div><p className="muted">Fechamento de cada semana, pago na segunda-feira</p><h1 className="h1">Repasses</h1></div>
+      <div><p className="muted">O repasse fecha no prazo escolhido em Horários e loja: toda semana, a cada quinze dias ou uma vez por mês</p><h1 className="h1">Repasses</h1></div>
       {error ? <p className="error">{error}</p> : null}
       {!rows ? <p className="muted">Carregando…</p> : (
         <>
           <div className="kpis">
-            <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>semanas ainda não conferidas</p></div>
-            <div className="card kpi"><p>Semanas fechadas</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
+            <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
+            <div className="card kpi"><p>Fechamentos</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
           </div>
           <table className="table">
-            <thead><tr><th>Semana de</th><th>Saldo</th><th>Situação</th></tr></thead>
+            <thead><tr><th>Período</th><th>Saldo</th><th>Situação</th></tr></thead>
             <tbody>
-              {rows.length === 0 ? <tr><td colSpan={3} className="muted">Nenhuma semana fechada ainda. O primeiro fechamento aparece na próxima segunda.</td></tr> : null}
+              {rows.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum fechamento ainda. O primeiro aparece quando o período escolhido terminar.</td></tr> : null}
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td>{dateBR(`${r.week}T12:00:00Z`)}</td>
+                  <td>{dateBR(`${r.week}T12:00:00Z`)} a {dateBR(`${r.period_end}T12:00:00Z`)}</td>
                   <td><strong>{formatBRL(Math.abs(r.amount_cents))}</strong> <span className="muted">{r.amount_cents >= 0 ? "a receber" : "a pagar para a cidade"}</span></td>
                   <td><span className={`sla ${r.status === "aguardando_conferencia" ? "warn" : "ok"}`}>{PAYOUT_STATUS[r.status] ?? r.status}</span></td>
                 </tr>
@@ -342,7 +342,7 @@ export function StorePayoutsPage() {
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null };
+type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null; payout_frequency: string };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -357,7 +357,7 @@ export function StoreDataPage() {
     let active = true;
     const db = getSupabase();
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, pix_key, free_delivery_above_cents").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, pix_key, free_delivery_above_cents, payout_frequency").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
     ]).then(([s, h]) => {
       if (!active) return;
@@ -408,6 +408,13 @@ export function StoreDataPage() {
             <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /></div>
             <label className="field">Chave Pix da loja<input value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
           </div>
+          <label className="field">Quero receber o repasse
+            <select value={data.payout_frequency} onChange={(e) => setData({ ...data, payout_frequency: e.target.value })}>
+              <option value="semanal">Toda semana (segunda a domingo)</option>
+              <option value="quinzenal">A cada quinze dias (dias 1 a 15 e 16 ao fim do mês)</option>
+              <option value="mensal">Uma vez por mês (mês cheio)</option>
+            </select>
+          </label>
           <p className="muted">O frete grátis é pago pela loja. A chave Pix é usada no repasse e no “Pix direto na loja”.</p>
           <button className="btn primary" disabled={busy} onClick={saveData}>Salvar dados</button>
         </section>

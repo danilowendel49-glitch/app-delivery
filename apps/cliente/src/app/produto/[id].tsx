@@ -1,4 +1,4 @@
-import { describeGroupRule, formatBRL, isStoreOpenNow, priceItem, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
+import { describeGroupRule, formatBRL, isStoreOpenNow, priceItem, saleUnitSuffix, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +11,7 @@ import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
 type Data = {
-  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null;
+  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null; unit: string;
   sold_out_until: string | null; stock: number | null;
   stores: { id: string; name: string; city_id: string; is_open: boolean; store_hours: StoreHour[] };
   groups: MenuOptionGroup[];
@@ -30,7 +30,7 @@ export default function Produto() {
 
   useEffect(() => {
     supabase.from("products")
-      .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock,
+      .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit,
         stores(id, name, city_id, is_open, store_hours(weekday, opens_at, closes_at)), ${GROUPS_SELECT}`)
       .eq("id", id).maybeSingle()
       .then(({ data: d }) => {
@@ -93,7 +93,7 @@ export default function Produto() {
           <T v="h1">{data.name}</T>
           {data.description ? <T v="muted">{data.description}</T> : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-            {data.price_cents > 0 && <T v="h2">{formatBRL(data.price_cents)}</T>}
+            {data.price_cents > 0 && <T v="h2">{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
             {data.original_price_cents && data.original_price_cents > data.price_cents ? (
               <T v="muted" style={{ textDecorationLine: "line-through" }}>{formatBRL(data.original_price_cents)}</T>
             ) : null}
