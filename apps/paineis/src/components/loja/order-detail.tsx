@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_STATUS_LABEL, formatBRL, formatPhoneBR } from "@app/shared";
+import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
@@ -16,18 +16,7 @@ const STEPS = [
 type Customer = { name: string; phone: string | null; orders_here: number };
 
 /** Botão principal de cada etapa (mesmos textos do protótipo). */
-export function primaryAction(o: StoreOrder): { label: string; short: string; kind: "accept" | "advance" | "complete" } | null {
-  switch (o.status) {
-    case "enviado_loja": return { label: "Aceitar e imprimir", short: "Aceitar", kind: "accept" };
-    case "aceito":
-    case "em_preparo": return { label: "Pedido pronto", short: "Pronto", kind: "advance" };
-    case "pronto": return o.type === "entrega"
-      ? { label: "Entreguei ao entregador", short: "Saiu", kind: "advance" }
-      : { label: "Cliente retirou (pedir código)", short: "Retirou", kind: "complete" };
-    case "coletado": return { label: "Marcar como entregue (pedir código)", short: "Entregue", kind: "complete" };
-    default: return null;
-  }
-}
+export const primaryAction = (o: StoreOrder) => storePrimaryAction(o, "Aceitar e imprimir");
 
 export async function runAction(o: StoreOrder, kind: "accept" | "advance") {
   const sb = getSupabase();
@@ -41,6 +30,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [mode, setMode] = useState<"none" | "reject" | "cancel" | "code">("none");
   const [text, setText] = useState("");
+  const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [printed, setPrinted] = useState(false);
@@ -51,6 +41,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
     setShownFor(order.id);
     setMode("none");
     setText("");
+    setChoice("");
     setError(null);
     setPrinted(false);
     setCustomer(null);
@@ -84,6 +75,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
     if (e) { setError(e.message); return false; }
     setMode("none");
     setText("");
+    setChoice("");
     onChanged();
     return true;
   };
@@ -175,13 +167,16 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
       {(mode === "reject" || mode === "cancel") && (
         <div className="inline-form">
           <label className="field">{mode === "reject" ? "Por que recusar? (o cliente vê)" : "Por que cancelar? (o cliente vê)"}
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={140} autoFocus placeholder="Ex.: acabou o pão" aria-label="Motivo" />
+            <select className="input" value={choice} onChange={(e) => { setChoice(e.target.value); setText(cancelReasonText(e.target.value, "")); }} autoFocus aria-label="Motivo">
+              <option value="">Escolha o motivo</option>
+              {STORE_CANCEL_REASONS.map((q) => <option key={q} value={q}>{q}</option>)}
+            </select>
           </label>
-          <div className="quick">
-            {["Acabou um item", "Loja muito cheia", "Fora da área de entrega"].map((q) => (
-              <button key={q} className="chip" onClick={() => setText(q)}>{q}</button>
-            ))}
-          </div>
+          {choice === OTHER_CANCEL_REASON ? (
+            <label className="field">Qual motivo?
+              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={140} placeholder="Escreva o motivo" aria-label="Outro motivo" />
+            </label>
+          ) : null}
           {mode === "cancel" && pay.paid ? <p className="muted small-up">O reembolso do cliente vai para a aprovação da cidade.</p> : null}
           <div className="row-left">
             <button className="btn" onClick={() => setMode("none")}>Voltar</button>

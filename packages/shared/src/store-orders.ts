@@ -1,0 +1,50 @@
+import { formatBRL } from "./money";
+import type { OrderStatus, OrderType, PaymentMethod } from "./order-status";
+
+/**
+ * Pedidos do lado da loja: as mesmas colunas, textos de pagamento e botão principal
+ * no painel do computador e no app empresarial do celular.
+ */
+export const STORE_COLUMNS = [
+  { key: "novos", label: "Novos", statuses: ["enviado_loja"] },
+  { key: "prep", label: "Em preparo", statuses: ["aceito", "em_preparo"] },
+  { key: "pronto", label: "Prontos", statuses: ["pronto"] },
+  { key: "rota", label: "Em rota", statuses: ["coletado"] },
+  { key: "feito", label: "Entregues", statuses: ["entregue"] },
+] as const satisfies readonly { key: string; label: string; statuses: readonly OrderStatus[] }[];
+export type StoreColumnKey = (typeof STORE_COLUMNS)[number]["key"];
+
+export const storeColumnOf = (s: OrderStatus): StoreColumnKey | null =>
+  STORE_COLUMNS.find((c) => (c.statuses as readonly OrderStatus[]).includes(s))?.key ?? null;
+
+/** O que a loja precisa saber do pagamento: cobrar ou não. */
+export function storePaymentText(o: { payment_method: PaymentMethod; total_cents: number; change_for_cents: number | null }) {
+  switch (o.payment_method) {
+    case "pix_online": return { short: "✓ Pix pago", long: "✓ Pix pago no app · nada a cobrar", paid: true };
+    case "cartao_online": return { short: "✓ Cartão pago", long: "✓ Cartão pago no app · nada a cobrar", paid: true };
+    case "cartao_entrega": return { short: "$ Maquininha", long: `Cobrar ${formatBRL(o.total_cents)} na maquininha`, paid: false };
+    case "pix_loja": return { short: "✓ Pix na loja", long: "✓ Pix pago direto à loja · nada a cobrar", paid: true };
+    default: return {
+      short: "$ Dinheiro",
+      long: `Cobrar ${formatBRL(o.total_cents)} em dinheiro` +
+        (o.change_for_cents ? ` · troco para ${formatBRL(o.change_for_cents)} (${formatBRL(o.change_for_cents - o.total_cents)})` : " · sem troco"),
+      paid: false,
+    };
+  }
+}
+
+export type StoreAction = { label: string; short: string; kind: "accept" | "advance" | "complete" };
+
+/** Botão principal de cada etapa. "complete" pede o código de entrega do cliente. */
+export function storePrimaryAction(o: { status: OrderStatus; type: OrderType }, acceptLabel = "Aceitar pedido"): StoreAction | null {
+  switch (o.status) {
+    case "enviado_loja": return { label: acceptLabel, short: "Aceitar", kind: "accept" };
+    case "aceito":
+    case "em_preparo": return { label: "Pedido pronto", short: "Pronto", kind: "advance" };
+    case "pronto": return o.type === "entrega"
+      ? { label: "Entreguei ao entregador", short: "Saiu", kind: "advance" }
+      : { label: "Cliente retirou (pedir código)", short: "Retirou", kind: "complete" };
+    case "coletado": return { label: "Marcar como entregue (pedir código)", short: "Entregue", kind: "complete" };
+    default: return null;
+  }
+}

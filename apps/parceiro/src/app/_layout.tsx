@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { OfferSheet } from "../components/offer-sheet";
 import { PartnerProvider } from "../lib/partner";
 import { SessionProvider } from "../lib/session";
+import { StoreProvider } from "../lib/store";
 import { APP_MAX_WIDTH, theme } from "../theme";
 
 export default function RootLayout() {
@@ -12,6 +13,7 @@ export default function RootLayout() {
   if (!loaded) return null;
   return (
     <SessionProvider>
+      <StoreProvider>
       <PartnerProvider>
         <StatusBar style="light" />
         {/* No celular ocupa a tela toda; no computador fica do tamanho de um celular, no meio */}
@@ -23,6 +25,7 @@ export default function RootLayout() {
           </View>
         </View>
       </PartnerProvider>
+      </StoreProvider>
     </SessionProvider>
   );
 }
