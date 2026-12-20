@@ -100,6 +100,8 @@ const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((t, r) => t + f(
 type Support = { city_id: string; name: string; open: number; answered: number; closed_30d: number; created_30d: number; duvida: number; sugestao: number; problema: number; avg_reply_min: number | null; oldest_open_at: string | null };
 const minutes = (m: number | null) => (m == null ? "—" : m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`);
 
+type Charges = { city_id: string; name: string; open: number; open_cents: number; overdue: number; overdue_cents: number; blocked_stores: number };
+
 type Royalty = {
   city_id: string; royalty_bp: number; due_day: number;
   prev_month: string; prev_sold_cents: number; prev_royalty_cents: number; prev_due_date: string;
@@ -115,6 +117,7 @@ export function NetworkPage() {
   const [royalties, setRoyalties] = useState<Royalty[]>([]);
   const [details, setDetails] = useState<Details | null>(null);
   const [support, setSupport] = useState<Support[]>([]);
+  const [charges, setCharges] = useState<Charges[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("geral");
   const [cityFilter, setCityFilter] = useState("");
@@ -134,6 +137,7 @@ export function NetworkPage() {
     });
     getSupabase().rpc("network_details").then(({ data: d }) => { if (d) setDetails(d as unknown as Details); });
     getSupabase().rpc("network_support").then(({ data: d }) => { if (d) setSupport(d as unknown as Support[]); });
+    getSupabase().rpc("network_charges").then(({ data: d }) => { if (d) setCharges(d as unknown as Charges[]); });
     getSupabase().rpc("network_royalties").then(({ data: d }) => { if (d) setRoyalties(d as unknown as Royalty[]); });
   }, []);
   useEffect(() => {
@@ -160,7 +164,11 @@ export function NetworkPage() {
     { label: "Tempo médio de entrega", value: i.avg_delivery_min != null ? `${i.avg_delivery_min} min` : "—", d: delta(i.avg_delivery_min, i.avg_delivery_prev_min, true), ref: "mês passado" },
     { label: "Nota média das lojas", value: i.rating != null ? String(i.rating).replace(".", ",") : "—", d: { text: `${i.reviews} avaliações`, cls: "" }, ref: "" },
   ];
-  const urgent = data.alerts.filter((a) => a.priority === 1).length;
+  const alerts: Alert[] = [...data.alerts, ...charges.filter((c) => c.overdue > 0).map((c): Alert => ({
+    priority: 2, kind: "cobranca_vencida", city: c.name, city_id: c.city_id, title: "Cobrança de loja vencida",
+    detail: `${c.overdue} ${c.overdue === 1 ? "cobrança" : "cobranças"}, ${brl(c.overdue_cents)}${c.blocked_stores ? ` · ${c.blocked_stores} loja(s) bloqueada(s)` : ""}`,
+  }))].sort((a, b) => a.priority - b.priority);
+  const urgent = alerts.filter((a) => a.priority === 1).length;
   const maxDay = Math.max(1, ...data.days.map((d) => d.cents));
 
   return (
@@ -173,7 +181,7 @@ export function NetworkPage() {
         <div className="seg" role="tablist">
           {TABS.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
-              {label}{k === "alertas" && data.alerts.length ? ` (${data.alerts.length})` : ""}
+              {label}{k === "alertas" && alerts.length ? ` (${alerts.length})` : ""}
             </button>
           ))}
         </div>
@@ -330,6 +338,19 @@ export function NetworkPage() {
                   <td>{brl(c.payouts_to_pay_cents)}{c.payouts_to_pay ? <span className="muted"> · {c.payouts_to_pay}</span> : null}</td>
                   <td>{brl(c.payouts_to_receive_cents)}{c.payouts_to_receive ? <span className="muted"> · {c.payouts_to_receive}</span> : null}</td>
                   <td>{GATEWAY[c.payment_gateway] ?? c.payment_gateway}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3 style={{ marginTop: 24 }}>Cobranças das lojas</h3>
+          <p className="muted">Lojas que devem à operação. Sem multa nem juros: a loja é avisada no vencimento e bloqueada sozinha no dia seguinte, até a central da cidade receber.</p>
+          <table className="table" aria-label="Cobranças das lojas por cidade">
+            <thead><tr><th>Cidade</th><th>Em aberto</th><th>Valor em aberto</th><th>Vencidas</th><th>Valor vencido</th><th>Lojas bloqueadas por cobrança</th></tr></thead>
+            <tbody>
+              {charges.map((c) => (
+                <tr key={c.city_id}>
+                  <td><button className="linkbtn" onClick={() => openCity(c.city_id)}><strong>{c.name}</strong></button></td>
+                  <td>{c.open}</td><td>{brl(c.open_cents)}</td><td>{c.overdue}</td><td>{c.overdue ? <strong>{brl(c.overdue_cents)}</strong> : brl(0)}</td><td>{c.blocked_stores}</td>
                 </tr>
               ))}
             </tbody>
@@ -544,11 +565,11 @@ export function NetworkPage() {
       ) : null}
 
       {tab === "alertas" ? (
-        data.alerts.length === 0 ? <p className="ok-msg" style={{ marginTop: 16 }}>Nenhum alerta agora.</p> : (
+        alerts.length === 0 ? <p className="ok-msg" style={{ marginTop: 16 }}>Nenhum alerta agora.</p> : (
           <table className="table" style={{ marginTop: 16 }}>
             <thead><tr><th>Prioridade</th><th>Cidade</th><th>O que está acontecendo</th><th>Detalhe</th></tr></thead>
             <tbody>
-              {data.alerts.map((a, n) => (
+              {alerts.map((a, n) => (
                 <tr key={n}>
                   <td><Tag s={PRIORITY[a.priority]!} /></td>
                   <td><button className="linkbtn" onClick={() => openCity(a.city_id)}>{a.city}</button></td>

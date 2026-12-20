@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { StoreCharges } from "./store-charges";
 
 type Row = {
   id: string; name: string; pix_key: string | null; amount_cents: number; status: string; paid_at: string | null;
@@ -168,6 +169,7 @@ export function PayoutsPage() {
           })}
         </tbody>
       </table>
+      <StoreCharges key={version} />
     </>
   );
 }
