@@ -16,3 +16,4 @@ export * from "./tracking";
 export * from "./store-alert";
 export * from "./product-templates";
 export * from "./menu-import";
+export * from "./cash";

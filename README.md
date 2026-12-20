@@ -213,3 +213,13 @@ pnpm check
 Roda a checagem de tipos, o lint e os testes de todas as partes. Com o banco ligado, rode também `pnpm db:test`.
 
 Mudou alguma tabela? Crie uma migration nova em `supabase/migrations/` e depois rode `pnpm db:reset && pnpm db:types`.
+
+## Caixa do dia (painel da cidade)
+
+Em `/cidade/caixa` a central confere, pedido a pedido, o dinheiro que o entregador recebeu do cliente e devolveu para a loja
+(Entregou, Parcial, Problema e Tudo entregue), manda a mensagem de cobrança pelo WhatsApp e anota a observação do dia.
+Na aba "Vales e descontos" o franqueado lança vale, bonificação e desconto, à vista ou em parcelas semanais.
+
+- O que o entregador devolveu deixa de ser descontado dele e conta como já recebido pela loja no repasse.
+- Semana já paga não muda mais.
+- Regras em `packages/shared/src/cash.ts` e em `supabase/migrations/20261220000700_caixa_do_dia.sql`; testes em `supabase/tests/database/17_caixa_do_dia.test.sql`.

@@ -14,6 +14,7 @@ const NAV = [
   { href: "/cidade/dashboard", label: "Dashboard" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores" },
   { href: "/cidade/clientes", label: "Clientes" },
+  { href: "/cidade/caixa", label: "Caixa" },
   { href: "/cidade/repasses", label: "Repasses" },
   { href: "/cidade/marketing", label: "Cupons e avisos" },
   { href: "/cidade/avaliacoes", label: "Avaliações" },
