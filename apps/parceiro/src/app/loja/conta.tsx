@@ -46,6 +46,16 @@ export default function StoreAccount() {
           {paused ? <Button label="Voltar a receber agora" kind="green" disabled={busy} onPress={() => setOpen(true)} /> : null}
           <ErrorText>{error}</ErrorText>
         </Card>
+        {store.screens.includes("cupons") ? (
+          <Card onPress={() => router.push("/loja-promocoes")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Icon name="pricetag-outline" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="title">Promoções</T>
+              <T v="muted">Modelos prontos: primeiro pedido, frete grátis, desconto do dia e outros</T>
+            </View>
+            <Icon name="chevron-forward" color={theme.muted} />
+          </Card>
+        ) : null}
         <Card onPress={() => router.push("/loja-impressora")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Icon name="print-outline" />
           <View style={{ flex: 1, gap: 2 }}>

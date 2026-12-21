@@ -83,6 +83,7 @@ export default function StoreOrders() {
       <ScrollView contentContainerStyle={s.content}>
         <Header title="Pedidos" subtitle={store.name}
           right={<Chip label={closed ? "Loja fechada" : "Loja aberta"} tone={closed ? "danger" : "green"} />} />
+        {store.canOrders ? <Button label="+ Lançar pedido" kind="secondary" onPress={() => router.push("/loja-lancar")} /> : null}
         <ErrorText>{error}</ErrorText>
         {!alarm.enabled ? (
           <Card style={[{ gap: 10 }, ringing && s.newCard]}>
