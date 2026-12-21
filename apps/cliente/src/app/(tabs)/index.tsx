@@ -8,6 +8,7 @@ import { HScroll } from "../../components/hscroll";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
+import { PagedRow } from "../../components/paged-row";
 import { CategoryRail, DealCard, FeaturedStore, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
@@ -148,43 +149,35 @@ export default function Inicio() {
                     </View>
                   </Pulse>
                 </View>
-                <HScroll contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginRight: -16 }}>
-                  {deals.map((d) => <DealCard key={d.id} deal={d} />)}
-                </HScroll>
+                <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} render={(d) => <DealCard deal={d} />} />
               </View>
             )}
             {browsing && featured.length > 0 && (
               <View style={{ gap: 12 }}>
                 <SectionTitle title={city ? `Destaques em ${city.name}` : "Destaques"} />
-                <HScroll contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginRight: -16 }}>
-                  {featured.map((st) => <FeaturedStore key={st.id} store={st} />)}
-                </HScroll>
+                <PagedRow label="Destaques" items={featured} keyOf={(st) => st.id} render={(st) => <FeaturedStore store={st} rank={featured.indexOf(st) + 1} />} />
               </View>
             )}
             {recent.length > 0 && browsing ? (
               <View style={{ gap: 12 }}>
                 <SectionTitle title="Pedir de novo" />
-                <HScroll contentContainerStyle={{ gap: 10, paddingRight: 16 }} style={{ marginRight: -16 }}>
-                  {recent.map((o) => (
-                    <Tap key={o.id} style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id} label={`Pedir de novo em ${o.stores?.name}`}>
+                <PagedRow label="Pedir de novo" items={recent} keyOf={(o) => o.id} render={(o) => (
+                    <Tap style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id} label={`Pedir de novo em ${o.stores?.name}`}>
                       {o.stores?.cover_url ? <Image source={o.stores.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: "#F1EFEA" }]} />}
                       <View style={{ padding: 10, gap: 2 }}>
                         <T v="title" lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
-                        <T v="small" lines={1}>{o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ")}</T>
+                        <T v="small" lines={2} style={{ minHeight: 32 }}>{o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ")}</T>
                         <View style={s.againBtn}><Icon name="refresh" size={14} color={theme.accent} /><T v="accent" style={{ fontSize: 13 }}>{againBusy === o.id ? "Montando…" : "Pedir de novo"}</T></View>
                       </View>
                     </Tap>
-                  ))}
-                </HScroll>
+                  )} />
                 {againMsg ? <T v="accent">{againMsg}</T> : null}
               </View>
             ) : null}
             {favoriteStores.length > 0 && browsing ? (
               <View style={{ gap: 12 }}>
                 <SectionTitle title="Suas favoritas" />
-                <HScroll contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginRight: -16 }}>
-                  {favoriteStores.map((st) => <FeaturedStore key={st.id} store={st} />)}
-                </HScroll>
+                <PagedRow label="Favoritas" items={favoriteStores} keyOf={(st) => st.id} render={(st) => <FeaturedStore store={st} />} />
               </View>
             ) : null}
             <View style={{ gap: 12 }}>
@@ -233,7 +226,7 @@ const s = StyleSheet.create({
   profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
   search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 16, paddingHorizontal: 14, minHeight: 52,
     shadowColor: "#7A1F05", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  recent: { width: 200, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
   recentPhoto: { width: "100%", height: 90 },
   againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },

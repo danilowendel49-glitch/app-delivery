@@ -3,7 +3,8 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, LoginPrompt, T } from "../../components/ui";
+import { Button, Icon, LoginPrompt, T } from "../../components/ui";
+import { Pulse, StoreLogo } from "../../components/vitrine";
 import { useCart } from "../../lib/cart";
 import { reorderToCart } from "../../lib/reorder";
 import { useSession } from "../../lib/session";
@@ -12,7 +13,7 @@ import { theme } from "../../theme";
 
 type Row = {
   id: string; number: number; status: OrderStatus; total_cents: number; created_at: string; scheduled_for: string | null;
-  stores: { name: string } | null;
+  stores: { name: string; logo_url: string | null } | null;
   order_items: { quantity: number; product_snapshot: { name?: string } }[];
 };
 type Filter = "todos" | "andamento" | "concluidos";
@@ -43,7 +44,7 @@ export default function Pedidos() {
     useCallback(() => {
       if (!session) return;
       let active = true;
-      supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name), order_items(quantity, product_snapshot)")
+      supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name, logo_url), order_items(quantity, product_snapshot)")
         .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(60)
         .then(({ data }) => { if (active) setRows((data as Row[] | null) ?? []); });
       return () => {
@@ -112,15 +113,20 @@ export default function Pedidos() {
           const open = () => router.push({ pathname: "/pedido/[id]", params: { id: item.id } });
           return (
             <View style={[s.card, live && s.live]}>
-              <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Pedido ${item.number}, ${item.stores?.name}, ${statusText}`} style={{ gap: 4 }}>
+              <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Pedido ${item.number}, ${item.stores?.name}, ${statusText}`} style={{ gap: 10 }}>
                 <View style={s.top}>
-                  <T v="title" style={{ flex: 1 }} lines={1}>{item.stores?.name}</T>
-                  <T v="price">{formatBRL(item.total_cents)}</T>
+                  <StoreLogo uri={item.stores?.logo_url ?? null} name={item.stores?.name ?? "?"} size={46} />
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <T v="title" lines={1}>{item.stores?.name}</T>
+                    <T v="small">#{item.number} · {dateFmt.format(new Date(item.created_at))}</T>
+                  </View>
+                  <T v="price" style={{ fontSize: 16 }}>{formatBRL(item.total_cents)}</T>
                 </View>
-                <T v="small" lines={2}>{itemsText(item)}</T>
-                <View style={s.top}>
-                  <T v="small" style={{ flex: 1 }}>#{item.number} · {dateFmt.format(new Date(item.created_at))}</T>
-                  <T v={live ? "accent" : "small"} style={{ fontSize: 13 }}>{statusText}</T>
+                <T v="muted" lines={2}>{itemsText(item)}</T>
+                <View style={[s.status, { backgroundColor: tone(item.status).bg }]}>
+                  {live ? <Pulse><View style={[s.dot, { backgroundColor: tone(item.status).fg }]} /></Pulse>
+                    : <Icon name={tone(item.status).icon} size={14} color={tone(item.status).fg} />}
+                  <T v="title" style={{ fontSize: 12, color: tone(item.status).fg }}>{statusText}</T>
                 </View>
               </Pressable>
               <View style={s.actions}>
@@ -130,9 +136,10 @@ export default function Pedidos() {
                   </Pressable>
                 ) : (
                   <>
-                    <Pressable onPress={() => void again(item)} disabled={busy === item.id} style={[s.btn, s.btnMain]}
+                    <Pressable onPress={() => void again(item)} disabled={busy === item.id} style={[s.btn, s.btnSoft]}
                       accessibilityRole="button" accessibilityLabel={`Pedir de novo o pedido ${item.number}`}>
-                      <T v="title" style={{ color: "#fff", fontSize: 14 }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
+                      <Icon name="refresh" size={16} color={theme.accent} />
+                      <T v="title" style={{ color: theme.accent, fontSize: 14 }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
                     </Pressable>
                     <Pressable onPress={open} style={s.btn} accessibilityRole="button" accessibilityLabel={`Ver detalhes do pedido ${item.number}`}>
                       <T v="title" style={{ fontSize: 14 }}>Ver detalhes</T>
@@ -149,9 +156,19 @@ export default function Pedidos() {
   );
 }
 
+/** Cor do selo de status: laranja em andamento, verde entregue, cinza cancelado. */
+function tone(status: string): { bg: string; fg: string; icon: "checkmark-circle" | "close-circle" | "time" } {
+  if (status === "entregue") return { bg: "#E7F6EC", fg: "#15803D", icon: "checkmark-circle" };
+  if (status.startsWith("cancel") || status === "recusado") return { bg: "#F1F1F4", fg: "#6B6B75", icon: "close-circle" };
+  return { bg: "#FDEFEA", fg: theme.accent, icon: "time" };
+}
+
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1, borderColor: "#EEEEF2" },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  btnSoft: { backgroundColor: "#FDEFEA", borderColor: "#FDEFEA", flexDirection: "row", gap: 6 },
   live: { borderWidth: 2, borderColor: theme.accent },
   top: { flexDirection: "row", alignItems: "center", gap: 8 },
   section: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.4, marginTop: 8 },

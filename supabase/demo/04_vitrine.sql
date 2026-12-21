@@ -26,10 +26,11 @@ begin
   update public.stores s set cover_url = f || v.cover, logo_url = f || v.logo, rating = v.rating
   from (values (burger, 'burger-mesa.jpg', 'logo-burger.png', 4.7), (bella, 'pizza-rucula.jpg', 'logo-bella.png', 4.5),
                (acai, 'acai-shake.jpg', 'logo-acai.png', 4.8), (mercado, 'mercado.jpg', 'logo-mercado.png', 4.4),
-               (farmacia, null, 'logo-farmacia.png', 4.6), (container, 'pizza-calabresa.jpg', 'logo-container.png', 4.9),
+               (farmacia, 'farmacia.jpg', 'logo-farmacia.png', 4.6), (container, 'pizza-calabresa.jpg', 'logo-container.png', 4.9),
                (rustica, 'burger-bacon.jpg', 'logo-rustica.png', 4.8)) as v (id, cover, logo, rating)
   where s.id = v.id;
-  update public.stores set cover_url = null where id = farmacia;
+  -- Na vitrine o nome aparece limpo, sem o "(teste)" do cadastro de base
+  update public.stores set name = replace(name, ' (teste)', '') where name like '% (teste)';
 
   -- Container e Rústica (lojas do teste) abertas o dia todo na demonstração, para dar para testar a qualquer hora
   delete from public.store_hours where store_id in (container, rustica, bella, mercado, farmacia);

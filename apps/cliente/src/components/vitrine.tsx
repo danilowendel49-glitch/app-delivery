@@ -148,24 +148,26 @@ export function StoreRow({ store, index = 0 }: { store: StoreSummary; index?: nu
   );
 }
 
-/** Loja em destaque (carrossel do topo): foto grande com o logo por cima. */
-export function FeaturedStore({ store }: { store: StoreSummary }) {
+/** Loja em destaque: foto, logo por cima, nome inteiro (até 2 linhas), nota, tempo e entrega. Ocupa a largura que a fileira der. */
+export function FeaturedStore({ store, rank }: { store: StoreSummary; rank?: number }) {
   const fee = feeText(store);
   return (
     <Tap role="link" label={store.name} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={s.feat}>
       <View>
         {store.cover_url
           ? <Image source={store.cover_url} style={s.featImg} contentFit="cover" transition={200} />
-          : <View style={[s.featImg, { backgroundColor: "#F1EFEA" }]} />}
-        <View style={s.featLogo}><StoreLogo uri={store.logo_url} name={store.name} size={44} /></View>
+          : <View style={[s.featImg, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={32} color="#F7B9A5" /></View>}
+        {rank ? <View style={s.rank}><T v="title" style={{ color: "#fff", fontSize: 12 }}>{rank}º</T></View> : null}
+        {store.rating ? <View style={[s.ratePill, s.featRate]}><Ionicons name="star" size={11} color="#FBBF24" /><T v="title" style={{ color: "#fff", fontSize: 12 }}>{rating(store.rating)}</T></View> : null}
+        <View style={s.featLogo}><StoreLogo uri={store.logo_url} name={store.name} size={40} /></View>
       </View>
-      <View style={{ padding: 12, paddingTop: 10, gap: 2 }}>
-        <T v="title" lines={1}>{cleanName(store.name)}</T>
+      <View style={{ paddingHorizontal: 12, paddingTop: 26, paddingBottom: 12, gap: 4 }}>
+        <T v="title" lines={2} style={{ fontSize: 15, lineHeight: 20 }}>{cleanName(store.name)}</T>
         <View style={s.meta}>
-          {store.rating ? <><Ionicons name="star" size={12} color="#F5A524" /><T v="small" style={s.rate}>{rating(store.rating)}</T><T v="small">·</T></> : null}
+          <Ionicons name="time-outline" size={13} color={theme.muted} />
           <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
-          {fee ? <><T v="small">·</T><T v="small" style={store.minFeeCents === 0 ? s.free : undefined} lines={1}>{fee}</T></> : null}
         </View>
+        {fee ? <View style={s.meta}><Ionicons name="bicycle-outline" size={13} color={store.minFeeCents === 0 ? "#15803D" : theme.muted} /><T v="small" style={store.minFeeCents === 0 ? s.free : undefined} lines={1}>{fee}</T></View> : null}
       </View>
     </Tap>
   );
@@ -197,8 +199,11 @@ const s = StyleSheet.create({
   closed: { fontFamily: "PlusJakartaSans_700Bold", color: theme.muted },
   cashback: { alignSelf: "flex-start", backgroundColor: "#E7F6EC", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginTop: 4 },
   cashbackText: { color: "#15803D", fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
-  feat: { width: 236, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
-  featImg: { width: "100%", height: 118 },
+  feat: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  featImg: { width: "100%", height: 112 },
+  featRate: { position: "absolute", top: 8, right: 8, backgroundColor: "rgba(27,27,31,0.8)" },
+  rank: { position: "absolute", top: 8, left: 8, backgroundColor: theme.accent, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  cardName: { fontSize: 15, lineHeight: 20, minHeight: 40 },
   big: { backgroundColor: theme.surface, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2",
     shadowColor: "#1B1B1F", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   bigImg: { width: "100%", height: 150 },
@@ -206,10 +211,12 @@ const s = StyleSheet.create({
   bigClosed: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(27,27,31,0.55)", flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
   bigTag: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#15803D", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   ratePill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#1B1B1F", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  deal: { width: 158, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
-  dealImg: { width: "100%", height: 118 },
-  dealOff: { position: "absolute", top: 8, left: 8, backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  featLogo: { position: "absolute", left: 10, bottom: -18, borderRadius: 14, padding: 2, backgroundColor: theme.surface },
+  deal: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  dealImg: { width: "100%", height: 132 },
+  dealOff: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  dealAdd: { position: "absolute", right: 8, bottom: -18, width: 36, height: 36, borderRadius: 18, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: theme.surface },
+  save: { alignSelf: "flex-start", backgroundColor: "#FEE2E2", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
+  featLogo: { position: "absolute", left: 10, bottom: -20, borderRadius: 14, padding: 2, backgroundColor: theme.surface },
 });
 
 /** Loja em cartão grande: capa com foto, logo por cima, nota, tempo e entrega. */
@@ -263,22 +270,23 @@ export function useEndOfDayCountdown() {
   return `${two(Math.floor(left / 3600))}:${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`;
 }
 
-/** Ofertas relâmpago: produtos com preço "de/por", foto grande e o desconto em destaque. */
+/** Ofertas relâmpago: foto grande, desconto em destaque, nome inteiro (até 2 linhas) e o preço "de/por". Ocupa a largura que a fileira der. */
 export function DealCard({ deal }: { deal: Deal }) {
   const off = Math.round((1 - deal.price_cents / deal.original_price_cents) * 100);
+  const save = deal.original_price_cents - deal.price_cents;
   return (
     <Tap role="link" label={`${deal.name}, ${off}% de desconto`} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: deal.id } })} style={s.deal}>
       <View>
         {deal.photo_url ? <Image source={deal.photo_url} style={s.dealImg} contentFit="cover" transition={200} /> : <View style={[s.dealImg, { backgroundColor: "#F4F4F6" }]} />}
-        <View style={s.dealOff}><T v="title" style={{ color: "#fff", fontSize: 13 }}>-{off}%</T></View>
+        <View style={s.dealOff}><Ionicons name="flash" size={11} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 13 }}>-{off}%</T></View>
+        <View style={s.dealAdd}><Ionicons name="add" size={22} color="#fff" /></View>
       </View>
-      <View style={{ padding: 10, gap: 2 }}>
-        <T v="title" lines={1} style={{ fontSize: 14 }}>{deal.name}</T>
+      <View style={{ padding: 12, gap: 3 }}>
+        <T v="title" lines={2} style={s.cardName}>{deal.name}</T>
         <T v="small" lines={1}>{cleanName(deal.storeName)}</T>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 }}>
-          <T v="price" style={{ color: "#15803D", fontSize: 16 }}>{formatBRL(deal.price_cents)}</T>
-          <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(deal.original_price_cents)}</T>
-        </View>
+        <T v="small" style={{ textDecorationLine: "line-through", marginTop: 4 }}>{formatBRL(deal.original_price_cents)}</T>
+        <T v="price" style={{ color: "#15803D", fontSize: 18 }}>{formatBRL(deal.price_cents)}</T>
+        <View style={s.save}><T v="title" style={{ color: "#B91C1C", fontSize: 11 }}>Economize {formatBRL(save)}</T></View>
       </View>
     </Tap>
   );

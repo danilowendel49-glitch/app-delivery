@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import type { ComponentProps, ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { theme } from "../theme";
 
 type Variant = "h1" | "h2" | "title" | "body" | "muted" | "small" | "price" | "accent";
@@ -52,11 +52,13 @@ export function Field({ label, value, onChange, placeholder, style, keyboard, ma
   label: string; value: string; onChange: (v: string) => void; placeholder?: string;
   style?: StyleProp<ViewStyle>; keyboard?: "numeric" | "default" | "email-address"; maxLength?: number;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[{ gap: 4 }, style]}>
       <T v="muted">{label}</T>
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#A0A0A8"
-        keyboardType={keyboard ?? "default"} maxLength={maxLength} style={s.input} accessibilityLabel={label} />
+        keyboardType={keyboard ?? "default"} maxLength={maxLength} style={[s.input, focused && s.inputOn]} accessibilityLabel={label}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
     </View>
   );
 }
@@ -64,8 +66,11 @@ export function Field({ label, value, onChange, placeholder, style, keyboard, ma
 const s = StyleSheet.create({
   input: {
     borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, minHeight: 46, width: "100%",
-    fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, color: theme.text,
+    fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, color: theme.text, backgroundColor: theme.surface,
+    // No navegador a borda do foco vem do próprio campo (laranja), sem o contorno do navegador por cima
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
   },
+  inputOn: { borderColor: theme.accent, borderWidth: 2, paddingHorizontal: 11 },
   button: { backgroundColor: theme.accent, borderRadius: 14, minHeight: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: "#fff" },
