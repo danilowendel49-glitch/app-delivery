@@ -9,7 +9,7 @@ const BEZEL = 10;
 
 const PHONES = [
   { src: "/app", title: "App do cliente" },
-  { src: "/parceiro", title: "App do entregador" },
+  { src: "/parceiro", title: "App empresarial (entregador ou loja)" },
 ] as const;
 
 const PANELS = [

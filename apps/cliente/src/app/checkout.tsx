@@ -16,6 +16,7 @@ import { track } from "../lib/analytics";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
+import { HScroll } from "../components/hscroll";
 
 type Pay = "pix_online" | "cartao_online" | "na_entrega";
 const PAY_OPTIONS: { id: Pay; name: string; info: string }[] = [
@@ -212,14 +213,14 @@ function CheckoutScreen() {
             <T v="small">{storeInfo ? "Esta loja não tem horário para agendar nos próximos dias." : "Carregando horários…"}</T>
           ) : (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <HScroll contentContainerStyle={{ gap: 8 }}>
                 {days.map((d) => (
                   <Pressable key={d.key} onPress={() => { setDayKey(d.key); setScheduledFor(null); }} style={[s.chip, day?.key === d.key && s.chipOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: day?.key === d.key }}>
                     <T v="body" style={day?.key === d.key ? { color: "#fff" } : undefined}>{d.label}</T>
                   </Pressable>
                 ))}
-              </ScrollView>
+              </HScroll>
               <View style={s.slots}>
                 {day?.slots.map((x) => (
                   <Pressable key={x.iso} onPress={() => setScheduledFor(x.iso)} style={[s.chip, when === x.iso && s.chipOn]}

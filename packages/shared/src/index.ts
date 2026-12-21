@@ -36,3 +36,4 @@ export * from "./printer-ble";
 export * from "./promo-templates";
 export * from "./order-chat";
 export * from "./partner-statement";
+export * from "./web-frame";

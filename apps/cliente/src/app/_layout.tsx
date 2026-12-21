@@ -1,12 +1,16 @@
 import { PlusJakartaSans_400Regular, PlusJakartaSans_700Bold, useFonts } from "@expo-google-fonts/plus-jakarta-sans";
 import { Stack } from "expo-router";
+import { installWebFrame } from "@app/shared";
 import { useEffect } from "react";
+import { View } from "react-native";
 import { startAnalytics } from "../lib/analytics";
 import { CartProvider } from "../lib/cart";
 import { CityProvider } from "../lib/city";
 import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
-import { theme } from "../theme";
+import { APP_MAX_WIDTH, theme } from "../theme";
+
+installWebFrame();
 
 export default function RootLayout() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_700Bold });
@@ -17,6 +21,9 @@ export default function RootLayout() {
       <PushRegistrar />
       <CityProvider>
         <CartProvider>
+          {/* No celular ocupa a tela toda; no computador fica do tamanho de um celular, no meio */}
+          <View style={{ flex: 1, backgroundColor: theme.page, alignItems: "center" }}>
+          <View style={{ flex: 1, width: "100%", maxWidth: APP_MAX_WIDTH, backgroundColor: theme.background, overflow: "hidden" }}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
             <Stack.Screen name="produto/[id]" options={{ presentation: "modal" }} />
             <Stack.Screen name="sacola" options={{ presentation: "modal" }} />
@@ -25,6 +32,8 @@ export default function RootLayout() {
             <Stack.Screen name="carteira" options={{ presentation: "modal" }} />
             <Stack.Screen name="premios" options={{ presentation: "modal" }} />
           </Stack>
+          </View>
+          </View>
         </CartProvider>
       </CityProvider>
     </SessionProvider>

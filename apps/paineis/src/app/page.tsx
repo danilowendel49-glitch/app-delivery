@@ -12,7 +12,7 @@ const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 /** Na demonstração, as três pontas ficam no mesmo endereço: /app, /parceiro e os painéis. Cada uma instala como app. */
 const DEMO_AREAS = [
   { href: "/app", icon: "cliente", title: "App do cliente", text: "Escolher a loja, montar a sacola, pagar e acompanhar o pedido.", app: "cliente", external: true },
-  { href: "/parceiro", icon: "entregador", title: "App do entregador", text: "Ficar online, aceitar corridas, coletar e entregar com código.", app: "parceiro", external: true },
+  { href: "/parceiro", icon: "entregador", title: "App empresarial", text: "Entregador: ficar online, aceitar corridas e entregar com código. Loja: pedidos, cardápio e promoções no celular.", app: "parceiro", external: true },
   { href: "/entrar?area=loja", icon: "loja", title: "Painel da loja", text: "Receber pedidos com alerta, cardápio, horários e repasses.", app: "/loja", external: false },
   { href: "/entrar?area=cidade", icon: "cidade", title: "Painel da cidade", text: "Central de pedidos, lojas, entregadores, cupons e avisos.", app: "/cidade", external: false },
   { href: "/entrar?area=rede", icon: "rede", title: "Painel da rede", text: "Todas as cidades, franquias e royalties.", app: "/rede", external: false },

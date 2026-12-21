@@ -186,7 +186,7 @@ export function NetworkPage() {
           <p className="muted">Todas as cidades · atualiza a cada minuto</p>
           <h1 className="h1">A rede hoje</h1>
         </div>
-        <div className="seg" role="tablist">
+        <div className="seg seg-scroll" role="tablist">
           {TABS.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
               {label}{k === "alertas" && alerts.length ? ` (${alerts.length})` : ""}
