@@ -215,8 +215,8 @@ function OrderCard({ o, now, selected, compact, onClick }: { o: StoreOrder; now:
         <span className="grow" />
         <strong>{formatBRL(o.total_cents)}</strong>
       </div>
-      {o.has_drink || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink) ? (
-        <div className="row-left wrap"><OrderBadges hasDrink={o.has_drink || o.order_items.some((i) => i.products?.is_drink)} source={o.source} /></div>
+      {o.has_drink || o.own_delivery || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink) ? (
+        <div className="row-left wrap"><OrderBadges hasDrink={o.has_drink || o.order_items.some((i) => i.products?.is_drink)} source={o.source} ownDelivery={o.own_delivery} /></div>
       ) : null}
       <div className="muted small-up">{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "Entrega" : "Retirada no balcão"}</div>
       <div className="small-up">{itemsSummary(o)}</div>

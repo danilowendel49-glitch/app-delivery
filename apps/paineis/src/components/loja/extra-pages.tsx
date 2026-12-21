@@ -478,7 +478,7 @@ export function StorePayoutsPage() {
 // ---------------------------------------------------------------------------
 type StatementData = {
   orders: { id: string; number: number; day: string; type: string; payment_method: PaymentMethod; source: string; subtotal_cents: number; delivery_fee_cents: number;
-    discount_cents: number; total_cents: number; commission_cents: number; discount_store_cents: number; free_delivery_store_cents: number; store_cents: number;
+    discount_cents: number; total_cents: number; own_delivery: boolean; commission_cents: number; discount_store_cents: number; free_delivery_store_cents: number; store_cents: number;
     received_by: "operacao" | "loja" | "entregador" }[];
   issues: { id: string; number: number; resolution: "estorno" | "reenvio"; refund_cents: number; store_charge_cents: number; created_at: string }[];
   refunds: { id: string; number: number; amount_cents: number; reason: string; status: string; created_at: string; item_only: boolean }[];
@@ -557,6 +557,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
                       <td className="num">{formatBRL(o.subtotal_cents)}</td>
                       <td className="num">− {formatBRL(o.commission_cents)}</td>
                       <td className="num"><strong>{formatBRL(o.store_cents)}</strong>
+                        {o.own_delivery && o.delivery_fee_cents > 0 ? <div className="muted small-up">com a entrega de {formatBRL(o.delivery_fee_cents)} (motoboy da loja)</div> : null}
                         {o.discount_store_cents + o.free_delivery_store_cents > 0 ? <div className="muted small-up">desconto da loja {formatBRL(o.discount_store_cents + o.free_delivery_store_cents)}</div> : null}</td>
                     </tr>
                   ))}
@@ -565,7 +566,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
                 </tbody>
               </table>
             )}
-            <p className="muted small-up">Parte da loja = produtos − comissão − desconto pago pela loja. Taxa de entrega fica com a entrega.</p>
+            <p className="muted small-up">Parte da loja = produtos − comissão − desconto pago pela loja. A taxa de entrega fica com o app, menos nos pedidos com motoboy da loja, em que ela é da loja.</p>
           </section>
           {d.refunds.length + d.issues.length + d.unattended.length > 0 ? (
             <section className="card">
@@ -598,7 +599,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string };
+type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -617,7 +618,7 @@ export function StoreDataPage() {
     db.from("segments").select("id, name").eq("city_id", store.city_id).order("position").order("name")
       .then(({ data: segs }) => { if (active) setSegments(segs ?? []); });
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
       // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
       db.rpc("store_private", { store: store.id }),
@@ -694,6 +695,13 @@ export function StoreDataPage() {
               })}
             </div>
             <span className="muted small-up">O primeiro é o principal, que aparece no cartão da loja. Nos filtros do app a loja aparece em todos os escolhidos.</span>
+          </div>
+          <div className="field">Entrega
+            <label className="check"><input type="checkbox" checked={data.own_delivery} onChange={(e) => setData({ ...data, own_delivery: e.target.checked })} />
+              A loja entrega com motoboy próprio</label>
+            <span className="muted small-up">{data.own_delivery
+              ? "Os pedidos de entrega não vão para os entregadores do app. A loja marca “saiu” e confirma com o código do cliente. A taxa de entrega fica com a loja, e o acerto com o motoboy é com vocês."
+              : "Desligado: os entregadores do app levam os pedidos de entrega."} Vale para os pedidos novos.</span>
           </div>
           <label className="field">Quero receber o repasse
             <select value={data.payout_frequency} onChange={(e) => setData({ ...data, payout_frequency: e.target.value })}>

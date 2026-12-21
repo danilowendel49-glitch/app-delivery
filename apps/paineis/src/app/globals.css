@@ -489,3 +489,5 @@ a.card:hover { outline: 2px solid var(--accent); }
 .totals-head { margin-top: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .table td.num { text-align: right; }
 .kpis > .kpi:first-child:not(.plain) .muted { color: rgb(255 255 255 / 88%); }
+.tag.badge-own { color: #92400e; background: #fef3c7; }
+@media screen { [data-theme="dark"] .tag.badge-own { color: #fcd34d; background: rgb(245 158 11 / 16%); } }

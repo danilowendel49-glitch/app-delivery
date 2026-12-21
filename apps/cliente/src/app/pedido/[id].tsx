@@ -21,6 +21,7 @@ type OrderRow = {
   change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null;
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
   partner_at_customer_at: string | null;
+  own_delivery: boolean;
   stores: { name: string; prep_minutes: number } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
@@ -28,7 +29,7 @@ type OrderRow = {
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -156,7 +157,7 @@ export default function Pedido() {
           <View style={[s.card, s.row]}>
             <View style={{ flex: 1 }}>
               <T v="title">Código de entrega</T>
-              <T v="small">Informe ao entregador ao receber</T>
+              <T v="small">{order.own_delivery ? "Informe ao motoboy da loja ao receber" : "Informe ao entregador ao receber"}</T>
             </View>
             <T v="h1" style={{ letterSpacing: 4 }}>{deliveryCode ?? "····"}</T>
           </View>
@@ -199,7 +200,7 @@ export default function Pedido() {
           ))}
         </View>
 
-        {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega"} /> : null}
+        {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega" && !order.own_delivery} /> : null}
         {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
         {order.status !== "aguardando_pagamento" ? <OrderHelp orderId={order.id} /> : null}
       </ScrollView>
