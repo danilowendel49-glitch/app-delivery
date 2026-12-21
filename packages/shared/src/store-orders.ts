@@ -48,3 +48,10 @@ export function storePrimaryAction(o: { status: OrderStatus; type: OrderType }, 
     default: return null;
   }
 }
+
+/** "Pedir pressa" aparece só no pedido de entrega que já está pronto, esperando o entregador. */
+export const canRushOrder = (o: { status: OrderStatus; type: OrderType }) => o.type === "entrega" && o.status === "pronto";
+export const RUSH_DONE_TEXT: Record<string, string> = {
+  sem_entregador: "Pressa pedida. A central foi avisada e a oferta saiu para mais entregadores.",
+  com_entregador: "Pressa pedida. A central foi avisada para cobrar o entregador.",
+};

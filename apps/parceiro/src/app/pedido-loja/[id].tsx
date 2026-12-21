@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -23,6 +23,7 @@ export default function StoreOrderDetail() {
   const [other, setOther] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [rushed, setRushed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -74,6 +75,14 @@ export default function StoreOrderDetail() {
     setOther("");
     setCode("");
     await load();
+  };
+  const rush = () => {
+    setBusy(true);
+    void supabase.rpc("store_rush_order", { order_id: order.id }).then(({ data, error: err }) => {
+      setBusy(false);
+      setError(err ? err.message : null);
+      setRushed(err ? null : RUSH_DONE_TEXT[String(data)] ?? "Pressa pedida.");
+    });
   };
   const primary = () => {
     if (!action) return;
@@ -172,6 +181,8 @@ export default function StoreOrderDetail() {
           <View style={{ gap: 10 }}>
             {action ? <Button label={action.label} kind={isNew ? "green" : "primary"} busy={busy} onPress={primary} /> : null}
             {isNew ? <Button label="Recusar" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
+            {canRushOrder(order) ? <Button label={rushed ? "Pressa pedida" : "Pedir pressa ao entregador"} kind="secondary" disabled={busy || !!rushed} onPress={rush} /> : null}
+            {rushed ? <T v="small">{rushed}</T> : null}
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
           </View>
         ) : null}
