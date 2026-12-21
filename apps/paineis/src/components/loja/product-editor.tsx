@@ -409,10 +409,10 @@ function swap<T>(list: T[], a: number, b: number): T[] {
   return copy;
 }
 
-export function Drawer({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+export function Drawer({ children, onClose, wide }: { children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   return (
     <div className="drawer-bg" onClick={onClose}>
-      <div className="drawer" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>{children}</div>
+      <div className={`drawer${wide ? " wide" : ""}`} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>{children}</div>
     </div>
   );
 }
