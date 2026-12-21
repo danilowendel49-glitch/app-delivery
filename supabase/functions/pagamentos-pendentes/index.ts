@@ -3,7 +3,7 @@
 import { asaas, db, hasAsaas, json, now, sameSecret, toReais } from "../_shared/asaas.ts";
 import { hasMercadoPago, mercadoPago } from "../_shared/mercadopago.ts";
 
-type Refund = { id: string; amount_cents: number; payment_id: string; payments: { gateway: string; gateway_id: string | null } | null };
+type Refund = { id: string; amount_cents: number; payment_id: string; attempts: number; payments: { gateway: string; gateway_id: string | null } | null };
 type Payment = { id: string; gateway: string; gateway_id: string };
 
 Deno.serve(async (req) => {
@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   const done = { refunds: 0, closed: 0, failed: 0 };
 
   const refunds = await db.select<Refund>("refunds",
-    "status=eq.pendente&gateway_id=is.null&select=id,amount_cents,payment_id,payments(gateway,gateway_id)&limit=50");
+    "status=eq.pendente&gateway_id=is.null&select=id,amount_cents,payment_id,attempts,payments(gateway,gateway_id)&limit=50");
   for (const r of refunds) {
     const gatewayId = r.payments?.gateway_id ?? null;
     try {
@@ -34,7 +34,10 @@ Deno.serve(async (req) => {
       done.refunds++;
     } catch (e) {
       console.error("reembolso", r.id, e);
-      await db.update("refunds", `id=eq.${r.id}`, { status: "falhou", updated_at: now() });
+      // Uma falha de conexão não pode deixar o cliente sem o dinheiro: tenta de novo nas próximas rodadas
+      // e só desiste (para a central resolver) depois de 5 tentativas.
+      const attempts = (r.attempts ?? 0) + 1;
+      await db.update("refunds", `id=eq.${r.id}`, { attempts, status: attempts >= 5 ? "falhou" : "pendente", updated_at: now() });
       done.failed++;
     }
   }

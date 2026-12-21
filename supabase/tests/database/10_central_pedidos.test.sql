@@ -6,6 +6,11 @@ set search_path = public, extensions;
 
 select plan(48);
 
+-- O código de entrega só o cliente enxerga; o teste lê como dono do banco
+create or replace function pg_temp.code(o uuid) returns text language sql security definer as $$
+  select delivery_code::text from public.orders where id = o;
+$$;
+
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -162,7 +167,7 @@ select pg_temp.login(:franq);
 select city_assign_partner(:'le', :reuber);
 select pg_temp.login(:reuber);
 select partner_pickup_order(:'le');
-select complete_order(:'le', (select delivery_code from orders where id = :'le'));
+select complete_order(:'le', pg_temp.code(:'le'));
 select pg_temp.logout();
 select app.close_week(:orizona, app.week_of(now()));
 select is((select (details ->> 'store_collected_cents')::int from payouts where owner_type = 'loja' and owner_id = :burger and week = app.week_of(now())),

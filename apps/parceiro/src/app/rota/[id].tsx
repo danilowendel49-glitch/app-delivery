@@ -1,5 +1,5 @@
 // Coleta e entrega (protótipo Rota.dc.html): 4 passos, abrir no Maps/Waze, código do cliente.
-import { collectInstruction, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod } from "@app/shared";
+import { collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -95,7 +95,7 @@ export default function Rota() {
     else if (step === 2) res = await supabase.rpc("partner_arrived", { order_id: order!.id, place: "cliente" });
     else {
       if (!/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números que aparecem no app do cliente"); }
-      res = await supabase.rpc("complete_order", { order_id: order!.id, code });
+      res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order!.id, code }));
       if (!res.error) setDone(true);
     }
     setBusy(false);

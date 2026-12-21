@@ -362,16 +362,21 @@ export function StoreDataPage() {
   const [hours, setHours] = useState<Period[][]>(WEEK.map(() => []));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [canEditPix, setCanEditPix] = useState(false);
 
   useEffect(() => {
     let active = true;
     const db = getSupabase();
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, pix_key, free_delivery_above_cents, payout_frequency").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
-    ]).then(([s, h]) => {
+      // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
+      db.rpc("store_private", { store: store.id }),
+    ]).then(([s, h, priv]) => {
       if (!active) return;
-      setData(s.data as StoreData);
+      const reserved = (priv.data ?? {}) as { pix_key?: string | null; can_edit_pix?: boolean };
+      setCanEditPix(reserved.can_edit_pix === true);
+      setData(s.data ? ({ ...s.data, pix_key: reserved.pix_key ?? null } as StoreData) : null);
       setHours(WEEK.map((_, d) => (h.data ?? []).filter((x) => x.weekday === d).map((x) => ({ opens_at: x.opens_at.slice(0, 5), closes_at: x.closes_at.slice(0, 5) }))));
     });
     return () => { active = false; };
@@ -384,7 +389,8 @@ export function StoreDataPage() {
     if (!data.name.trim()) return setMsg({ ok: false, text: "A loja precisa de um nome." });
     if (!(data.prep_minutes > 0)) return setMsg({ ok: false, text: "Informe o tempo de preparo em minutos." });
     setBusy(true);
-    const { error } = await getSupabase().from("stores").update({ ...data, name: data.name.trim() }).eq("id", store.id);
+    const { pix_key, ...rest } = data;
+    const { error } = await getSupabase().from("stores").update({ ...rest, name: data.name.trim(), ...(canEditPix ? { pix_key } : {}) }).eq("id", store.id);
     setBusy(false);
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Dados salvos." });
     if (!error) refreshStores();
@@ -416,7 +422,7 @@ export function StoreDataPage() {
           </div>
           <div className="fields-2">
             <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /></div>
-            <label className="field">Chave Pix da loja<input value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
+            <label className="field">Chave Pix da loja{canEditPix ? "" : " (só o dono altera)"}<input disabled={!canEditPix} value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
           </div>
           <label className="field">Quero receber o repasse
             <select value={data.payout_frequency} onChange={(e) => setData({ ...data, payout_frequency: e.target.value })}>

@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -148,7 +148,7 @@ export default function StoreOrderDetail() {
             <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" autoFocus
               accessibilityLabel="Código de entrega" placeholder="0000" placeholderTextColor={theme.muted} style={s.input} />
             <Button label="Confirmar entrega" kind="green" busy={busy} disabled={code.length !== 4}
-              onPress={() => run(() => supabase.rpc("complete_order", { order_id: order.id, code }))} />
+              onPress={() => run(async () => deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order.id, code })))} />
             <Button label="Voltar" kind="secondary" onPress={() => setMode("none")} />
           </Card>
         ) : null}

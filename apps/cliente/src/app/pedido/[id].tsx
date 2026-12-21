@@ -16,7 +16,7 @@ import { theme } from "../../theme";
 type OrderRow = {
   id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
-  change_for_cents: number | null; delivery_code: string; notes: string | null; created_at: string;
+  change_for_cents: number | null; notes: string | null; created_at: string;
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
   partner_at_customer_at: string | null;
   stores: { name: string; prep_minutes: number } | null;
@@ -25,7 +25,7 @@ type OrderRow = {
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, delivery_code, notes, created_at, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
+  change_for_cents, notes, created_at, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -36,12 +36,17 @@ export default function Pedido() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [version, setVersion] = useState(0);
+  const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     let active = true;
     supabase.from("orders").select(SELECT).eq("id", id).maybeSingle().then(({ data }) => {
       if (active && data) setOrder(data as unknown as OrderRow);
+    });
+    // O código de entrega só o próprio cliente consegue ler
+    supabase.rpc("my_order_code", { order_id: id }).then(({ data }) => {
+      if (active && typeof data === "string") setDeliveryCode(data);
     });
     return () => {
       active = false;
@@ -126,7 +131,7 @@ export default function Pedido() {
               <T v="title">Código de entrega</T>
               <T v="small">Informe ao entregador ao receber</T>
             </View>
-            <T v="h1" style={{ letterSpacing: 4 }}>{order.delivery_code}</T>
+            <T v="h1" style={{ letterSpacing: 4 }}>{deliveryCode ?? "····"}</T>
           </View>
         )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 // Repasses de segunda (protótipo 4-painel-cidade/Repasses): o sistema soma tudo; a cidade confere e paga.
+import { payoutPeriodClosed } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
@@ -49,7 +50,9 @@ export function PayoutsPage() {
   const positive = (r: Row[]) => r.filter((x) => x.amount_cents > 0).reduce((a, x) => a + x.amount_cents, 0);
   const toStores = positive(data.stores);
   const toPartners = positive(data.partners);
-  const pendingPay = [...data.stores, ...data.partners].filter((r) => r.status === "aguardando_conferencia" && r.amount_cents > 0);
+  // Período que ainda não terminou não pode ser pago nem cobrado: os pedidos dos dias que faltam ficariam de fora
+  const closed = (r: Row) => payoutPeriodClosed(r.period_end ?? data.week_end);
+  const pendingPay = [...data.stores, ...data.partners].filter((r) => r.status === "aguardando_conferencia" && r.amount_cents > 0 && closed(r));
   const paidCount = [...data.stores, ...data.partners].filter((r) => r.status !== "aguardando_conferencia").length;
   const thisMonday = addDays(data.week, 7);
 
@@ -158,6 +161,7 @@ export function PayoutsPage() {
                   {!open ? <span className="tag pay-paid">{STATUS[r.status]}</span>
                     : !data.can_pay ? <span className="muted small-up">só o franqueado</span>
                     : r.amount_cents === 0 ? <span className="muted small-up">nada a pagar</span>
+                    : !closed(r) ? <span className="muted small-up">o período ainda não fechou</span>
                     : neg ? <button className="btn sm danger" disabled={busy} onClick={() => mark([r.id], "cobranca_enviada")}>Cobrar por Pix</button>
                     : <button className="btn sm primary" disabled={busy} onClick={() => mark([r.id], "pago")}>Marcar como pago</button>}
                   {r.status === "cobranca_enviada" && data.can_pay ? (
