@@ -64,7 +64,7 @@ export function BannerCarousel({ banners, compact, hero }: { banners: Banner[]; 
               {b.title || b.subtitle ? (
                 <View style={[s.text, b.image_url ? s.shade : null, hero && s.heroText]}>
                   {b.title ? <T v="small" style={s.kicker}>{b.title}</T> : null}
-                  {b.subtitle ? <T v="h2" style={{ color: "#fff", fontSize: hero ? 22 : compact ? 17 : 18 }} lines={2}>{b.subtitle.replace(/R\$ /g, "R$\u00a0")}</T> : null}
+                  {b.subtitle ? <T v="h2" style={{ color: "#fff", fontSize: hero ? 19 : compact ? 17 : 18 }} lines={2}>{b.subtitle.replace(/R\$ /g, "R$\u00a0")}</T> : null}
                   {b.coupon_code ? <T v="small" style={{ color: "#fff" }}>Use o cupom {b.coupon_code}</T> : null}
                   {b.cta_label ? <View style={s.cta}><T v="title" style={{ color: "#fff", fontSize: 13 }}>{b.cta_label}</T></View> : null}
                 </View>
@@ -90,12 +90,11 @@ export function BannerCarousel({ banners, compact, hero }: { banners: Banner[]; 
 const s = StyleSheet.create({
   banner: { height: 156, borderRadius: 20, overflow: "hidden", backgroundColor: "#2A211D" },
   // Banner menor que "flutua" sobre o topo laranja: fica na primeira tela, em destaque
-  // Banner grande logo no começo da tela (opção A do topo)
   compact: { height: 176 },
-  // Banner de ponta a ponta no topo, com endereço e busca por cima (opção B do topo)
-  hero: { height: 300, borderRadius: 0, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  heroText: { justifyContent: "flex-end", paddingBottom: 40, backgroundColor: "rgba(27,27,31,0.45)" },
-  heroDots: { position: "absolute", left: 0, right: 0, bottom: 16 },
+  // Banner de ponta a ponta no topo, com endereço, busca e perfil por cima
+  hero: { height: 228, borderRadius: 0, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  heroText: { justifyContent: "flex-end", paddingBottom: 30, paddingTop: 56, backgroundColor: "rgba(27,27,31,0.45)" },
+  heroDots: { position: "absolute", left: 0, right: 0, bottom: 12 },
   text: { flex: 1, padding: 18, gap: 4, justifyContent: "center" },
   shade: { backgroundColor: "rgba(27,27,31,0.55)" },
   kicker: { color: "#FDBA74", fontFamily: "PlusJakartaSans_700Bold", textTransform: "uppercase", letterSpacing: 0.4 },

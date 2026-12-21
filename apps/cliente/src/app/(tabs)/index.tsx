@@ -132,49 +132,26 @@ export default function Inicio() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setVersion((v) => v + 1); }} />}
         ListHeaderComponent={
           <View style={{ gap: 20 }}>
-            {TOPO === "b" ? (
-              // Opção B: o banner ocupa o topo de ponta a ponta; endereço, perfil e busca ficam por cima dele
+            {/* Topo: o banner ocupa o topo de ponta a ponta; endereço, busca e perfil ficam por cima dele */}
               <View style={s.heroB}>
                 {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: 150, backgroundColor: theme.text, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />}
                 <View style={s.overlay} pointerEvents="box-none">
                   <View style={s.topRow}>
                     <Pressable onPress={() => router.push("/cidade")} style={[s.whereB, s.glass]} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                      <Icon name="location" size={16} color="#fff" />
-                      <T v="title" style={{ fontSize: 14, color: "#fff" }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
-                      <Icon name="chevron-down" size={14} color="#fff" />
+                      <Icon name="location" size={13} color="#fff" />
+                      <T v="title" style={{ fontSize: 12, color: "#fff" }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+                      <Icon name="chevron-down" size={12} color="#fff" />
                     </Pressable>
+                    <View style={{ flex: 1 }} />
                     <Pressable onPress={() => router.push("/buscar")} style={[s.iconBtn, s.glass]} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
-                      <Icon name="search" size={19} color="#fff" />
+                      <Icon name="search" size={17} color="#fff" />
                     </Pressable>
                     <Pressable onPress={() => router.push("/perfil")} style={[s.iconBtn, s.glass]} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                      <Icon name={session ? "person" : "person-outline"} size={19} color="#fff" />
+                      <Icon name={session ? "person" : "person-outline"} size={17} color="#fff" />
                     </Pressable>
                   </View>
                 </View>
               </View>
-            ) : (
-              // Opção A: topo branco e limpo, busca fina e o banner grande logo abaixo
-              <View style={s.heroA}>
-                <View style={s.topRow}>
-                  <Pressable onPress={() => router.push("/cidade")} style={s.whereA} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                    <T v="small">Entregar em</T>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                      <Icon name="location" size={16} color={theme.accent} />
-                      <T v="title" style={{ fontSize: 16 }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
-                      <Icon name="chevron-down" size={16} color={theme.accent} />
-                    </View>
-                  </Pressable>
-                  <Pressable onPress={() => router.push("/perfil")} style={s.profileA} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                    <Icon name={session ? "person" : "person-outline"} size={20} color={theme.accent} />
-                  </Pressable>
-                </View>
-                <Pressable onPress={() => router.push("/buscar")} style={s.searchA} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
-                  <Icon name="search" size={17} color={theme.muted} />
-                  <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>O que vai ser hoje? Pizza, lanche, açaí…</T>
-                </Pressable>
-                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} compact /> : null}
-              </View>
-            )}
             {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
             <PrizesCallout />
@@ -219,12 +196,12 @@ export default function Inicio() {
             ) : null}
             <View style={{ gap: 12 }}>
               <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} />
-              <HScroll contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginRight: -16 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {([["abertas", "Abertas agora", "time-outline"], ["desconto", "Com desconto", "pricetag-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
                   .filter(([k]) => counts[k] > 0 || filter === k).map(([k, label, icon]) => (
                     <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
                   ))}
-              </HScroll>
+              </View>
             </View>
           </View>
         }
@@ -238,7 +215,7 @@ export default function Inicio() {
           </View>
         ) : <StoreListSkeleton />}
       />
-      <FloatingSearch scrollY={scrollY} showAt={TOPO === "b" ? 240 : 120} />
+      <FloatingSearch scrollY={scrollY} showAt={170} />
       <CartBar />
     </SafeAreaView>
   );
@@ -271,32 +248,20 @@ function FloatingSearch({ scrollY, showAt }: { scrollY: Animated.Value; showAt: 
   );
 }
 
-/** Demonstração: ?topo=b mostra a opção B do topo (para o Danilo escolher). */
-const TOPO = typeof window !== "undefined" && new URLSearchParams(window.location?.search ?? "").get("topo") === "b" ? "b" : "a";
-
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  heroA: { gap: 12 },
   floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
   floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 999, paddingLeft: 16, paddingRight: 6, minHeight: 50,
     borderWidth: 1, borderColor: "#EEEEF2", shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   floatGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  whereA: { flex: 1, gap: 1, minHeight: 44, justifyContent: "center" },
-  profileA: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FDEFEA", alignItems: "center", justifyContent: "center" },
-  searchA: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 12, paddingHorizontal: 12, minHeight: 42, borderWidth: 1, borderColor: "#E8E8EC" },
   heroB: { marginHorizontal: -16, marginTop: -16 },
   overlay: { position: "absolute", top: 0, left: 0, right: 0, padding: 16, paddingTop: 12 },
-  whereB: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 42, borderRadius: 21, paddingHorizontal: 14 },
+  whereB: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34, borderRadius: 17, paddingHorizontal: 10, maxWidth: "60%" },
   glass: { backgroundColor: "rgba(27,27,31,0.45)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
-  hero: { backgroundColor: theme.accent, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18, gap: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   timer: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DC2626", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  where: { flex: 1, gap: 1, minHeight: 44, justifyContent: "center" },
-  profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 14, minHeight: 46,
-    shadowColor: "#7A1F05", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
   recentPhoto: { width: "100%", height: 90 },
   againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
