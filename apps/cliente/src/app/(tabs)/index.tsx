@@ -17,7 +17,7 @@ type Banner = { id: string; image_url: string | null; title: string | null; subt
 /** Início (protótipo 1-app-cliente/Main): segmentos, banners e lojas da cidade. */
 export default function Inicio() {
   const { city } = useCity();
-  const [stores, setStores] = useState<(StoreSummary & { segmentId?: string | null })[] | null>(null);
+  const [stores, setStores] = useState<(StoreSummary & { segmentId?: string | null; segmentIds?: string[] })[] | null>(null);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [segment, setSegment] = useState<string | null>(null);
@@ -48,10 +48,10 @@ export default function Inicio() {
   }, [city, version]);
 
   // Favoritas primeiro, sem mudar a ordem do resto
-  const shown = (stores ?? []).filter((s) => !segment || s.segmentId === segment)
+  const shown = (stores ?? []).filter((s) => !segment || (s.segmentIds ?? [s.segmentId]).includes(segment))
     .map((s) => ({ ...s, favorite: favorites.has(s.id) }))
     .sort((a, b) => Number(b.favorite) - Number(a.favorite));
-  const usedSegments = segments.filter((sg) => stores?.some((s) => s.segmentId === sg.id));
+  const usedSegments = segments.filter((sg) => stores?.some((s) => (s.segmentIds ?? [s.segmentId]).includes(sg.id)));
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>

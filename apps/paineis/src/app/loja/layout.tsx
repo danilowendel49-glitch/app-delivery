@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
+import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
@@ -29,6 +30,9 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const [stores, setStores] = useState<StoreInfo[] | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const { theme, toggle: toggleTheme } = useStoreTheme();
+  // Alerta de nota baixa: quantas avaliações de 1 ou 2 estrelas a loja ainda não respondeu
+  const [lowReviews, setLowReviews] = useState(0);
 
   useEffect(() => {
     if (!access.loading && !access.session) router.replace(loginPath());
@@ -46,6 +50,15 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [access.loading, access.session, key, version]);
+
+  useEffect(() => {
+    if (!storeId) return;
+    let active = true;
+    getSupabase().from("reviews").select("id", { count: "exact", head: true })
+      .eq("store_id", storeId).lte("store_rating", 2).is("store_reply", null)
+      .then(({ count }) => { if (active) setLowReviews(count ?? 0); });
+    return () => { active = false; };
+  }, [storeId, pathname]);
 
   const noStores = !access.loading && access.session && storeIds.length === 0;
   if (!noStores && (access.loading || !access.session || !stores)) return <main className="page"><p className="muted">Carregando…</p></main>;
@@ -77,10 +90,12 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     <StoreContext.Provider value={{ store, stores, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
       <PanelShell
         area="Painel da loja"
-        nav={nav.map(({ href, label }) => ({ href, label }))}
+        nav={nav.map(({ href, label }) => ({ href, label: href === "/loja/avaliacoes" && lowReviews > 0 ? `${label} · ${lowReviews} ${lowReviews === 1 ? "baixa" : "baixas"}` : label }))}
         userName={access.name}
         onSignOut={() => getSupabase().auth.signOut()}
         context={
+          <>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <div className="context-chip">
             <div className="store-logo">{store.logo_url ? <img src={store.logo_url} alt="" /> : "Logo"}</div>
             <div>
@@ -92,6 +107,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
               <div className={store.is_open && !paused ? "ok-text" : "muted small-up"}>● {store.is_open ? (paused ? "Pausada" : "Aberta") : "Fechada"}</div>
             </div>
           </div>
+          </>
         }
       >
         {blocked ? (

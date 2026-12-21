@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { STORE_SCREENS, formatBRL, formatPhoneBR, storeScreensText } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, STORE_SCREENS, formatBRL, type PaymentMethod, formatPhoneBR, isLowRating, storeScreensText, suggestedReplies } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
@@ -89,6 +89,91 @@ export function StoreNumbersPage() {
           </ol>
         </section>
       </div>
+      <StoreReport days={days} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Relatórios da loja: cancelamentos, tempos, cupons e notas (briefing, seção 7, item 7)
+// ---------------------------------------------------------------------------
+type Report = {
+  cancellations: { status: string; reason: string; n: number }[];
+  times: { accept_min: number | null; prep_min: number | null; delivery_min: number | null; total_min: number | null; late: number; orders: number };
+  coupons: { code: string; own: boolean; uses: number; discount_cents: number; store_cents: number }[];
+  ratings: { by_star: number[]; low_unanswered: number };
+};
+const CANCEL_WHO: Record<string, string> = {
+  cancelado_cliente: "Cliente", cancelado_loja: "Loja", cancelado_sistema: "Sistema", recusado: "Loja recusou",
+};
+const minutes = (n: number | null) => (n == null ? "—" : `${n} min`);
+
+function StoreReport({ days }: { days: number }) {
+  const { store } = useStore();
+  const [r, setR] = useState<Report | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("store_report", { store: store.id, days }).then(({ data, error: err }) => {
+      if (!active) return;
+      if (err) setError(err.message); else setR(data as unknown as Report);
+    });
+    return () => { active = false; };
+  }, [store.id, days]);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!r) return <p className="muted">Montando os relatórios…</p>;
+  const cancelTotal = r.cancellations.reduce((a, c) => a + c.n, 0);
+  const starsTotal = r.ratings.by_star.reduce((a, n) => a + n, 0);
+  const starMax = Math.max(1, ...r.ratings.by_star);
+  return (
+    <>
+      <h2 className="h2">Relatórios</h2>
+      <div className="kpis">
+        <div className="card kpi plain"><p>Tempo para aceitar</p><strong>{minutes(r.times.accept_min)}</strong><p><span className="muted">média dos pedidos entregues</span></p></div>
+        <div className="card kpi plain"><p>Tempo de preparo</p><strong>{minutes(r.times.prep_min)}</strong><p><span className="muted">do aceite até ficar pronto</span></p></div>
+        <div className="card kpi plain"><p>Tempo de entrega</p><strong>{minutes(r.times.delivery_min)}</strong><p><span className="muted">da coleta até o cliente</span></p></div>
+        <div className="card kpi plain"><p>Do pedido à entrega</p><strong>{minutes(r.times.total_min)}</strong>
+          <p><span className={r.times.late > 0 ? "warn-text" : "muted"}>{r.times.late} de {r.times.orders} passaram de preparo + 30 min</span></p></div>
+      </div>
+      <div className="two-col">
+        <section className="card">
+          <h2>Cancelamentos e motivos</h2>
+          {cancelTotal === 0 ? <p>Nenhum cancelamento no período.</p> : (
+            <table className="table compact">
+              <thead><tr><th>Quem</th><th>Motivo</th><th className="num">Pedidos</th></tr></thead>
+              <tbody>{r.cancellations.map((c) => (
+                <tr key={`${c.status}-${c.reason}`}><td>{CANCEL_WHO[c.status] ?? c.status}</td><td>{c.reason}</td><td className="num"><strong>{c.n}</strong></td></tr>
+              ))}</tbody>
+            </table>
+          )}
+        </section>
+        <section className="card">
+          <h2>Notas dos clientes</h2>
+          {starsTotal === 0 ? <p>Sem avaliações no período.</p> : (
+            <ol className="stars-list">
+              {[5, 4, 3, 2, 1].map((n) => (
+                <li key={n}><span className="stars-n">{n} ★</span>
+                  <span className="meter"><span className={n <= 2 ? "low" : ""} style={{ width: `${(r.ratings.by_star[n - 1] / starMax) * 100}%` }} /></span>
+                  <strong>{r.ratings.by_star[n - 1]}</strong></li>
+              ))}
+            </ol>
+          )}
+          {r.ratings.low_unanswered > 0 ? <p className="warn-text">{r.ratings.low_unanswered === 1 ? "1 nota baixa sem resposta" : `${r.ratings.low_unanswered} notas baixas sem resposta`}. Responda em Avaliações.</p> : null}
+        </section>
+      </div>
+      <section className="card">
+        <h2>Cupons usados</h2>
+        {r.coupons.length === 0 ? <p>Nenhum cupom usado em pedidos entregues no período.</p> : (
+          <table className="table compact">
+            <thead><tr><th>Cupom</th><th>De quem</th><th className="num">Usos</th><th className="num">Desconto dado</th><th className="num">Saiu da loja</th></tr></thead>
+            <tbody>{r.coupons.map((c) => (
+              <tr key={c.code}><td><strong>{c.code}</strong></td><td>{c.own ? "Da loja" : "Da cidade"}</td><td className="num">{c.uses}</td>
+                <td className="num">{formatBRL(c.discount_cents)}</td><td className="num">{formatBRL(c.store_cents)}</td></tr>
+            ))}</tbody>
+          </table>
+        )}
+      </section>
     </>
   );
 }
@@ -238,6 +323,7 @@ export function StoreReviewsPage() {
   const { store } = useStore();
   const [rows, setRows] = useState<Review[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<"todas" | "baixas" | "sem_resposta">("todas");
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
@@ -260,6 +346,8 @@ export function StoreReviewsPage() {
 
   const rated = (rows ?? []).filter((r) => r.store_rating != null);
   const avg = rated.length ? rated.reduce((a, r) => a + (r.store_rating ?? 0), 0) / rated.length : null;
+  const lowOpen = rated.filter((r) => isLowRating(r.store_rating) && !r.store_reply);
+  const shown = (rows ?? []).filter((r) => filter === "todas" || (filter === "baixas" ? isLowRating(r.store_rating) : !r.store_reply));
   return (
     <>
       <div className="row">
@@ -267,19 +355,44 @@ export function StoreReviewsPage() {
         {avg != null ? <div className="card hero"><strong style={{ fontSize: 28 }}>{avg.toFixed(1).replace(".", ",")}</strong> <span className="muted">média de {rated.length} avaliações</span></div> : null}
       </div>
       {error ? <p className="error">{error}</p> : null}
+      {lowOpen.length > 0 ? (
+        <p className="error-box" role="alert">
+          <strong>{lowOpen.length === 1 ? "1 nota baixa sem resposta" : `${lowOpen.length} notas baixas sem resposta`}</strong>
+          <span>Responder rápido mostra ao cliente que a loja se importa. Use uma resposta pronta e ajuste se quiser.</span>
+          <button className="btn sm" onClick={() => setFilter("baixas")}>Ver notas baixas</button>
+        </p>
+      ) : null}
       {!rows ? <p className="muted">Carregando…</p> : (
         <section className="card">
+          <div className="tabs" role="group" aria-label="Filtrar avaliações">
+            {([["todas", "Todas", rows.length], ["baixas", "Nota baixa (1 e 2)", rated.filter((r) => isLowRating(r.store_rating)).length],
+               ["sem_resposta", "Sem resposta", rows.filter((r) => !r.store_reply).length]] as const).map(([k, label, n]) => (
+              <button key={k} className={filter === k ? "on" : ""} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label} <span className="count">{n}</span></button>
+            ))}
+          </div>
           {rows.length === 0 ? <p>Ainda não há avaliações. Elas aparecem aqui depois que o cliente recebe o pedido.</p> : null}
-          {rows.map((r) => (
-            <div key={r.id} className="review">
+          {rows.length > 0 && shown.length === 0 ? <p className="muted">Nenhuma avaliação neste filtro.</p> : null}
+          {shown.map((r) => (
+            <div key={r.id} className={`review${isLowRating(r.store_rating) && !r.store_reply ? " low" : ""}`}>
               <div className="row-left"><Stars n={r.store_rating} /><strong>Pedido #{r.orders?.number ?? "—"}</strong><span className="muted">{dateBR(r.created_at)}</span>
+                {isLowRating(r.store_rating) && !r.store_reply ? <span className="sla late">nota baixa</span> : null}
                 {r.hidden ? <span className="sla warn">escondida pela cidade</span> : null}</div>
               {r.comment ? <div>{r.comment}</div> : <div className="muted">Sem comentário.</div>}
               {r.store_reply ? <div className="reply"><strong>Resposta da loja:</strong> {r.store_reply}</div> : (
-                <div className="row-left">
-                  <input className="input grow" placeholder="Responder ao cliente…" value={draft[r.id] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [r.id]: e.target.value }))} />
-                  <button className="btn sm primary" disabled={!(draft[r.id] ?? "").trim()} onClick={() => reply(r)}>Responder</button>
-                </div>
+                <>
+                  <div className="quick" aria-label="Respostas prontas">
+                    {suggestedReplies(r.store_rating).map((t) => (
+                      <button key={t} type="button" className="chip" title={t} onClick={() => setDraft((d) => ({ ...d, [r.id]: t }))}>
+                        {t.length > 48 ? `${t.slice(0, 46)}…` : t}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="row-left">
+                    <textarea className="input grow" rows={2} aria-label={`Resposta ao pedido ${r.orders?.number ?? ""}`} placeholder="Responder ao cliente… (ou toque numa resposta pronta)"
+                      value={draft[r.id] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [r.id]: e.target.value }))} />
+                    <button className="btn sm primary" disabled={!(draft[r.id] ?? "").trim()} onClick={() => reply(r)}>Responder</button>
+                  </div>
+                </>
               )}
             </div>
           ))}
@@ -292,7 +405,7 @@ export function StoreReviewsPage() {
 // ---------------------------------------------------------------------------
 // Repasses da loja
 // ---------------------------------------------------------------------------
-type Payout = { id: string; week: string; period_end: string; amount_cents: number; status: string; due_date: string | null };
+type Payout = { id: string; week: string; period_end: string; amount_cents: number; status: string; due_date: string | null; details: Record<string, number> | null };
 const PAYOUT_STATUS: Record<string, string> = { pago: "Pago", cobranca_enviada: "Cobrança enviada", recebido: "Recebido", aguardando_conferencia: "A conferir" };
 
 export function StorePayoutsPage() {
@@ -302,13 +415,19 @@ export function StorePayoutsPage() {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("payouts").select("id, week, period_end, amount_cents, status, due_date").eq("owner_type", "loja").eq("owner_id", store.id)
+    getSupabase().from("payouts").select("id, week, period_end, amount_cents, status, due_date, details").eq("owner_type", "loja").eq("owner_id", store.id)
       .order("week", { ascending: false }).limit(52)
       .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as Payout[]); } });
     return () => { active = false; };
   }, [store.id]);
 
+  const [statement, setStatement] = useState<{ from: string; to: string; payout?: Payout } | null>(null);
   const open = (rows ?? []).filter((r) => r.status === "aguardando_conferencia").reduce((a, r) => a + r.amount_cents, 0);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const lastEnd = (rows ?? []).reduce<string | null>((a, r) => (a && a > r.period_end ? a : r.period_end), null);
+  // Período em andamento: do dia seguinte ao último fechamento até hoje (no máximo 31 dias)
+  const runningFrom = lastEnd && lastEnd < today ? (addDays(lastEnd, 1) < addDays(today, -31) ? addDays(today, -31) : addDays(lastEnd, 1)) : addDays(today, -6);
   return (
     <>
       <div><p className="muted">O repasse fecha no prazo escolhido em Horários e loja: toda semana, a cada quinze dias ou uma vez por mês</p><h1 className="h1">Repasses</h1></div>
@@ -318,6 +437,9 @@ export function StorePayoutsPage() {
           <div className="kpis">
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
             <div className="card kpi"><p>Fechamentos</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
+            <button className="card kpi plain as-button" onClick={() => setStatement({ from: runningFrom, to: today })}>
+              <p>Período em andamento</p><strong>Ver extrato</strong><p><span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje</span></p>
+            </button>
           </div>
           {rows.filter((r) => r.amount_cents < 0 && r.status !== "recebido" && r.due_date).map((r) => {
             const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -330,19 +452,143 @@ export function StorePayoutsPage() {
             );
           })}
           <table className="table">
-            <thead><tr><th>Período</th><th>Saldo</th><th>Situação</th></tr></thead>
+            <thead><tr><th>Período</th><th>Saldo</th><th>Situação</th><th /></tr></thead>
             <tbody>
-              {rows.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum fechamento ainda. O primeiro aparece quando o período escolhido terminar.</td></tr> : null}
+              {rows.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum fechamento ainda. O primeiro aparece quando o período escolhido terminar.</td></tr> : null}
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>{dateBR(`${r.week}T12:00:00Z`)} a {dateBR(`${r.period_end}T12:00:00Z`)}</td>
                   <td><strong>{formatBRL(Math.abs(r.amount_cents))}</strong> <span className="muted">{r.amount_cents >= 0 ? "a receber" : "a pagar para a cidade"}</span></td>
                   <td><span className={`sla ${r.status === "aguardando_conferencia" ? "warn" : "ok"}`}>{PAYOUT_STATUS[r.status] ?? r.status}</span></td>
+                  <td className="num"><button className="btn sm" onClick={() => setStatement({ from: r.week, to: r.period_end, payout: r })}>Ver extrato</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="muted">Saldo positivo: a cidade paga à loja. Saldo negativo: a loja recebeu direto (dinheiro, maquininha, Pix dela) e deve a comissão e a entrega.</p>
+        </>
+      )}
+      {statement ? <Drawer wide onClose={() => setStatement(null)}><Statement {...statement} onClose={() => setStatement(null)} /></Drawer> : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Extrato: os pedidos do período com a parte da loja, devoluções e descontos
+// ---------------------------------------------------------------------------
+type StatementData = {
+  orders: { id: string; number: number; day: string; type: string; payment_method: PaymentMethod; source: string; subtotal_cents: number; delivery_fee_cents: number;
+    discount_cents: number; total_cents: number; commission_cents: number; discount_store_cents: number; free_delivery_store_cents: number; store_cents: number;
+    received_by: "operacao" | "loja" | "entregador" }[];
+  issues: { id: string; number: number; resolution: "estorno" | "reenvio"; refund_cents: number; store_charge_cents: number; created_at: string }[];
+  refunds: { id: string; number: number; amount_cents: number; reason: string; status: string; created_at: string; item_only: boolean }[];
+  unattended: { number: number; fee_cents: number }[];
+};
+const RECEIVED_BY = { operacao: "App (online)", loja: "Loja", entregador: "Entregador (dinheiro)" } as const;
+const REFUND_STATUS: Record<string, string> = { aguardando_aprovacao: "Esperando a cidade aprovar", pendente: "Em andamento", feito: "Devolvido", falhou: "Falhou" };
+
+// Onde o cliente pagou (só informação) e o que sai do repasse da loja
+const PAID_LINES: [string, string][] = [
+  ["online_cents", "Pago no app (Pix e cartão online)"],
+  ["store_collected_cents", "Recebido direto pela loja (maquininha, Pix da loja, retirada)"],
+  ["partner_collected_cents", "Recebido em dinheiro pelo entregador"],
+  ["cash_returned_cents", "Dinheiro que o entregador devolveu à loja"],
+];
+const CHARGE_LINES: [string, string][] = [
+  ["commission_cents", "Comissão do app"],
+  ["free_delivery_cents", "Frete grátis pago pela loja"],
+  ["unattended_fee_cents", "Taxa de não atendido"],
+  ["missing_item_cents", "Itens que faltaram"],
+];
+
+function Statement({ from, to, payout, onClose }: { from: string; to: string; payout?: Payout; onClose: () => void }) {
+  const { store } = useStore();
+  const [d, setD] = useState<StatementData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("store_statement", { store: store.id, p_from: from, p_to: to }).then(({ data, error: err }) => {
+      if (!active) return;
+      if (err) setError(err.message); else setD(data as unknown as StatementData);
+    });
+    return () => { active = false; };
+  }, [store.id, from, to]);
+
+  const sum = (k: "subtotal_cents" | "commission_cents" | "store_cents" | "total_cents") => (d?.orders ?? []).reduce((a, o) => a + o[k], 0);
+  const details = payout?.details ?? null;
+  return (
+    <>
+      <div className="row">
+        <div><p className="muted">{dateBR(`${from}T12:00:00Z`)} a {dateBR(`${to}T12:00:00Z`)}{payout ? "" : " · ainda não fechado"}</p><h2 className="h1">Extrato</h2></div>
+        <div className="row-left no-print"><button className="btn sm" onClick={() => window.print()}>Imprimir</button><button className="btn sm" onClick={onClose}>Fechar</button></div>
+      </div>
+      {error ? <p className="error">{error}</p> : null}
+      {payout && details ? (
+        <section className="card stack">
+          <h2>Resumo do fechamento</h2>
+          <div className="totals">
+            <div><span>Pedidos entregues</span><strong>{details.orders ?? 0}</strong></div>
+            <div className="totals-head">Onde o cliente pagou</div>
+            {PAID_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
+              <div key={k}><span>{label}</span><span>{formatBRL(details[k] ?? 0)}</span></div>
+            ))}
+            <div className="totals-head">Sai da parte da loja</div>
+            {CHARGE_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
+              <div key={k}><span>{label}</span><span>− {formatBRL(details[k] ?? 0)}</span></div>
+            ))}
+            <p className="muted small-up">O saldo é a parte da loja nos pedidos menos o que ela já recebeu direto do cliente.</p>
+            <div className="total"><span>{payout.amount_cents >= 0 ? "A loja recebe" : "A loja paga à cidade"}</span><span>{formatBRL(Math.abs(payout.amount_cents))}</span></div>
+          </div>
+        </section>
+      ) : !payout ? <p className="tip"><strong>Prévia</strong><span>O valor final sai no fechamento. Aqui estão os pedidos entregues até agora neste período.</span></p> : null}
+      {!d ? (error ? null : <p className="muted">Carregando os pedidos…</p>) : (
+        <>
+          <section className="card">
+            <h2>Pedidos entregues ({d.orders.length})</h2>
+            {d.orders.length === 0 ? <p>Nenhum pedido entregue no período.</p> : (
+              <table className="table compact">
+                <thead><tr><th>Dia</th><th>Pedido</th><th>Pagamento · quem recebeu</th><th className="num">Produtos</th><th className="num">Comissão</th><th className="num">Parte da loja</th></tr></thead>
+                <tbody>
+                  {d.orders.map((o) => (
+                    <tr key={o.id}>
+                      <td>{dateBR(`${o.day}T12:00:00Z`).slice(0, 5)}</td>
+                      <td>#{o.number}{o.source !== "app" ? <span className="muted"> · lançado</span> : null}</td>
+                      <td>{PAYMENT_METHOD_LABEL[o.payment_method] ?? o.payment_method}<div className="muted small-up">{RECEIVED_BY[o.received_by]}</div></td>
+                      <td className="num">{formatBRL(o.subtotal_cents)}</td>
+                      <td className="num">− {formatBRL(o.commission_cents)}</td>
+                      <td className="num"><strong>{formatBRL(o.store_cents)}</strong>
+                        {o.discount_store_cents + o.free_delivery_store_cents > 0 ? <div className="muted small-up">desconto da loja {formatBRL(o.discount_store_cents + o.free_delivery_store_cents)}</div> : null}</td>
+                    </tr>
+                  ))}
+                  <tr className="sum-row"><td colSpan={3}><strong>Total</strong></td><td className="num"><strong>{formatBRL(sum("subtotal_cents"))}</strong></td>
+                    <td className="num"><strong>− {formatBRL(sum("commission_cents"))}</strong></td><td className="num"><strong>{formatBRL(sum("store_cents"))}</strong></td></tr>
+                </tbody>
+              </table>
+            )}
+            <p className="muted small-up">Parte da loja = produtos − comissão − desconto pago pela loja. Taxa de entrega fica com a entrega.</p>
+          </section>
+          {d.refunds.length + d.issues.length + d.unattended.length > 0 ? (
+            <section className="card">
+              <h2>Devoluções e descontos</h2>
+              <table className="table compact">
+                <thead><tr><th>Pedido</th><th>O quê</th><th>Situação</th><th className="num">Valor</th></tr></thead>
+                <tbody>
+                  {d.issues.map((i) => (
+                    <tr key={i.id}><td>#{i.number}</td><td>Item que faltou · {i.resolution === "estorno" ? "valor devolvido" : "mandado de novo"}</td>
+                      <td>{dateBR(i.created_at)}</td><td className="num">− {formatBRL(i.store_charge_cents)}</td></tr>
+                  ))}
+                  {d.unattended.map((u) => (
+                    <tr key={`u${u.number}`}><td>#{u.number}</td><td>Taxa de não atendido</td><td /><td className="num">− {formatBRL(u.fee_cents)}</td></tr>
+                  ))}
+                  {d.refunds.map((r) => (
+                    <tr key={r.id}><td>#{r.number}</td><td>Devolução ao cliente · {r.reason}</td><td>{REFUND_STATUS[r.status] ?? r.status}</td>
+                      <td className="num muted">{formatBRL(r.amount_cents)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="muted small-up">Os valores com “−” saem do repasse da loja. A devolução ao cliente aparece para conferência: o que a loja paga dela já está no item que faltou.</p>
+            </section>
+          ) : null}
         </>
       )}
     </>
@@ -352,7 +598,7 @@ export function StorePayoutsPage() {
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string };
+type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -363,12 +609,15 @@ export function StoreDataPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [canEditPix, setCanEditPix] = useState(false);
+  const [segments, setSegments] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     let active = true;
     const db = getSupabase();
+    db.from("segments").select("id, name").eq("city_id", store.city_id).order("position").order("name")
+      .then(({ data: segs }) => { if (active) setSegments(segs ?? []); });
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
       // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
       db.rpc("store_private", { store: store.id }),
@@ -380,9 +629,15 @@ export function StoreDataPage() {
       setHours(WEEK.map((_, d) => (h.data ?? []).filter((x) => x.weekday === d).map((x) => ({ opens_at: x.opens_at.slice(0, 5), closes_at: x.closes_at.slice(0, 5) }))));
     });
     return () => { active = false; };
-  }, [store.id]);
+  }, [store.id, store.city_id]);
 
   if (!data) return <p className="muted">Carregando…</p>;
+  // Até quatro segmentos: o primeiro escolhido é o principal (aparece no cartão da loja)
+  const chosen = [data.segment_id, ...data.extra_segment_ids].filter((x): x is string => Boolean(x));
+  const toggleSegment = (id: string) => {
+    const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : chosen.length >= 4 ? chosen : [...chosen, id];
+    setData({ ...data, segment_id: next[0] ?? null, extra_segment_ids: next.slice(1) });
+  };
   const setPeriod = (d: number, i: number, patch: Partial<Period>) => setHours((h) => h.map((day, x) => (x === d ? day.map((p, y) => (y === i ? { ...p, ...patch } : p)) : day)));
 
   const saveData = async () => {
@@ -425,6 +680,20 @@ export function StoreDataPage() {
           <div className="fields-2">
             <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /><span className="muted small-up">{data.free_delivery_paid_by === "operacao" ? "Quem paga a entrega nesses pedidos é a operação." : "Nesses pedidos, o valor da entrega é descontado do seu repasse."}</span></div>
             <label className="field">Chave Pix da loja{canEditPix ? "" : " (só o dono altera)"}<input disabled={!canEditPix} value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
+          </div>
+          <div className="field">Segmentos (até 4)
+            <div className="quick" role="group" aria-label="Segmentos da loja">
+              {segments.map((g) => {
+                const pos = chosen.indexOf(g.id);
+                return (
+                  <button key={g.id} type="button" className={`chip${pos >= 0 ? " on" : ""}`} aria-pressed={pos >= 0}
+                    disabled={pos < 0 && chosen.length >= 4} onClick={() => toggleSegment(g.id)}>
+                    {g.name}{pos === 0 ? " · principal" : ""}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="muted small-up">O primeiro é o principal, que aparece no cartão da loja. Nos filtros do app a loja aparece em todos os escolhidos.</span>
           </div>
           <label className="field">Quero receber o repasse
             <select value={data.payout_frequency} onChange={(e) => setData({ ...data, payout_frequency: e.target.value })}>
