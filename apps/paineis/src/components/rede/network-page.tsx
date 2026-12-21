@@ -2,6 +2,7 @@
 
 // Painel da rede (briefing, seção 25): a rede inteira numa tela, com atalho para cada cidade.
 import { Readiness } from "./readiness";
+import { NetworkSettings } from "./settings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
@@ -31,7 +32,7 @@ type Overview = {
   months: { this: number; last: number }[]; cities: CityRow[]; stores: StoreRow[]; alerts: Alert[];
 };
 
-const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"]] as const;
+const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
 type Tab = (typeof TABS)[number][0];
 const CITY_STATUS: Record<string, { label: string; fg: string; bg: string }> = {
   ativa: { label: "Ativa", fg: "#166534", bg: "#DCFCE7" },
@@ -548,6 +549,7 @@ export function NetworkPage() {
       ) : null}
 
       {tab === "pronto" ? <Readiness /> : null}
+      {tab === "config" ? <NetworkSettings cities={data.cities.map((c) => ({ id: c.id, name: c.name }))} /> : null}
 
       {tab === "suporte" ? (
         <>

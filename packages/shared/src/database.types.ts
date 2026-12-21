@@ -539,6 +539,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"network_holidays": {
+                  Row: {
+                    "day": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"name": string
+                  }
+                  Update: {
+                    "day"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"network_settings": {
+                  Row: {
+                    "default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "network_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"option_groups": {
                   Row: {
                     "id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"pricing": Database["public"]['Enums']["option_pricing"],"product_id": string,"required": boolean
@@ -1617,6 +1651,9 @@ isOneToOne: false
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_apply_defaults":
+{ Args: { "city"?: string,"fields": (string)[] }; Returns: number
+                           },
 "network_charges":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1632,7 +1669,19 @@ isOneToOne: false
 "network_readiness":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_remove_holiday":
+{ Args: { "day": string }; Returns: undefined
+                           },
 "network_royalties":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_save_settings":
+{ Args: { "cashback_bp": number,"commission_bp": number,"launched_commission_bp": number,"unattended_fee_cents": number }; Returns: undefined
+                           },
+"network_set_holiday":
+{ Args: { "day": string,"name": string }; Returns: undefined
+                           },
+"network_settings_get":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_support":
