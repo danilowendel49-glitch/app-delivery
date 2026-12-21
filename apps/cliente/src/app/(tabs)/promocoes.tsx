@@ -8,7 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
-import { Icon, Placeholder, T } from "../../components/ui";
+import { Icon, T } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -109,10 +109,10 @@ export default function Promocoes() {
                 {st.offers.map((p) => (
                   <Pressable key={p.id} style={s.offer} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })}
                     accessibilityRole="link" accessibilityLabel={`${p.name}, de ${formatBRL(p.original_price_cents)} por ${formatBRL(p.price_cents)}`}>
-                    {p.photo_url ? <Image source={p.photo_url} style={s.photo} contentFit="cover" /> : <Placeholder label="Foto" style={s.photo} />}
-                    <T v="title" lines={2}>{p.name}</T>
+                    {p.photo_url ? <Image source={p.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={32} color="#F7B9A5" /></View>}
+                    <T v="title" lines={2} style={{ minHeight: 40, lineHeight: 20 }}>{p.name}</T>
                     <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
-                    <T v="price" style={{ color: theme.accent }}>{formatBRL(p.price_cents)}</T>
+                    <T v="price" style={{ color: "#15803D", fontSize: 16 }}>{formatBRL(p.price_cents)}</T>
                   </Pressable>
                 ))}
               </HScroll>

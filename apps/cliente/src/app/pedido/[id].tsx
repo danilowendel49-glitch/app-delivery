@@ -1,11 +1,11 @@
 import {
   ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
-  type OrderIssue, type OrderStatus, type PaymentMethod,
+  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../../components/require-login";
@@ -13,6 +13,7 @@ import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
 import { OrderReview } from "../../components/order-review";
 import { Button, Icon, Loading, T } from "../../components/ui";
+import { Pulse } from "../../components/vitrine";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -143,12 +144,22 @@ function PedidoScreen() {
             <T v="small">Etapa {Math.max(tracking.current, 0) + 1} de {tracking.stages.length}</T>
           )}
           {!cancelled && !held && (
-            <View style={s.progress}>
-              {tracking.stages.map((st, i) => (
-                <View key={st.key} style={{ flex: 1 }} accessibilityLabel={`${st.label}${i === tracking.current ? ", etapa atual" : i < tracking.current ? ", concluída" : ""}`}>
-                  <View style={[s.bar, i <= tracking.current && { backgroundColor: theme.accent }]} />
-                </View>
-              ))}
+            <View style={s.steps}>
+              {tracking.stages.map((st, i) => {
+                const done = i < tracking.current;
+                const now = i === tracking.current;
+                const dot = (
+                  <View style={[s.step, (done || now) && s.stepOn]}>
+                    <Icon name={done ? "checkmark" : STEP_ICON[st.key]} size={now ? 16 : 14} color={done || now ? "#fff" : "#A0A0A8"} />
+                  </View>
+                );
+                return (
+                  <View key={st.key} style={s.stepCell} accessibilityLabel={`${st.label}${now ? ", etapa atual" : done ? ", concluída" : ""}`}>
+                    {i > 0 && <View style={[s.stepLine, i <= tracking.current && s.stepLineOn]} />}
+                    {now ? <Pulse>{dot}</Pulse> : dot}
+                  </View>
+                );
+              })}
             </View>
           )}
         </View>
@@ -336,6 +347,12 @@ const s = StyleSheet.create({
   hero: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 6 },
   progress: { flexDirection: "row", gap: 6, marginTop: 10 },
   bar: { height: 5, borderRadius: 3, backgroundColor: "#E3E3E8" },
+  steps: { flexDirection: "row", alignItems: "center", marginTop: 6 },
+  stepCell: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
+  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "#E3E3E8", marginHorizontal: 2 },
+  stepLineOn: { backgroundColor: theme.accent },
+  step: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#F1F1F4", alignItems: "center", justifyContent: "center" },
+  stepOn: { backgroundColor: theme.accent },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
@@ -343,6 +360,12 @@ const s = StyleSheet.create({
   qr: { width: 200, height: 200, alignSelf: "center" },
   pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 10, backgroundColor: "#FAFAFB" },
 });
+
+/** Ícone de cada etapa do acompanhamento (a atual pulsa). */
+const STEP_ICON: Record<TrackingStageKey, ComponentProps<typeof Icon>["name"]> = {
+  recebido: "receipt-outline", preparando: "flame-outline", pronto: "bag-check-outline",
+  saiu: "bicycle-outline", na_porta: "location-outline", entregue: "home-outline",
+};
 
 export default function Pedido() {
   const { id } = useLocalSearchParams<{ id: string }>();

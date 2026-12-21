@@ -7,6 +7,8 @@ export const WEB_FRAME_CSS = [
   "html, body { overscroll-behavior: none; }",
   "* { scrollbar-width: none; -ms-overflow-style: none; }",
   "*::-webkit-scrollbar { display: none; width: 0; height: 0; }",
+  // Campo de texto: sem o contorno quadrado do navegador por dentro da caixa arredondada (o campo mostra o foco na própria borda)
+  "input:focus, textarea:focus { outline: none; }",
 ].join("\n");
 
 export function installWebFrame(doc: Document | undefined = typeof document === "undefined" ? undefined : document): boolean {

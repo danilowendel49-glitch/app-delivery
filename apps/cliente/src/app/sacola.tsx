@@ -2,9 +2,9 @@ import { formatBRL, priceItem } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Icon, Placeholder, T } from "../components/ui";
+import { Button, Icon, T } from "../components/ui";
 import { useCart } from "../lib/cart";
 import { useSession } from "../lib/session";
 import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
@@ -53,9 +53,11 @@ export default function Sacola() {
     return (
       <SafeAreaView style={s.screen}>
         <Header />
-        <View style={{ padding: 20, gap: 12 }}>
+        <View style={s.empty}>
+          <View style={s.emptyIcon}><Icon name="bag-handle-outline" size={44} color={theme.accent} /></View>
           <T v="h2">Sua sacola está vazia</T>
-          <Button label="Ver lojas" onPress={() => router.replace("/")} />
+          <T v="muted" style={{ textAlign: "center" }}>Escolha uma loja e adicione o que der vontade.</T>
+          <Button label="Ver lojas" onPress={() => router.replace("/")} style={{ alignSelf: "stretch", marginTop: 8 }} />
         </View>
       </SafeAreaView>
     );
@@ -71,40 +73,65 @@ export default function Sacola() {
         {aviso ? <View style={s.notice}><T v="body">{aviso}</T></View> : null}
         {cart.items.map((i) => (
           <View key={i.key} style={s.item}>
-            {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} /> : <Placeholder label="Foto" style={s.photo} />}
+            {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} /> : <View style={[s.photo, s.noPhoto]}><Icon name="fast-food-outline" size={28} color="#F7B9A5" /></View>}
             <View style={{ flex: 1, gap: 2 }}>
-              <T v="title">{i.name}</T>
+              <T v="title" lines={2}>{i.name}</T>
               {i.optionsText ? <T v="small">{i.optionsText}</T> : null}
               {i.notes ? <T v="small">Obs.: {i.notes}</T> : null}
-              <T v="price">{formatBRL(i.unitCents * i.quantity)}</T>
+              <T v="price" style={{ fontSize: 16, marginTop: 2 }}>{formatBRL(i.unitCents * i.quantity)}</T>
               {problems[i.key] && <T v="accent" style={{ fontSize: 12 }}>{problems[i.key]}</T>}
             </View>
             <View style={s.qty}>
-              <Pressable onPress={() => setQuantity(i.key, i.quantity - 1)} style={s.qtyBtn} accessibilityLabel="Diminuir">
-                {i.quantity === 1 ? <Icon name="trash-outline" size={16} /> : <T v="title">−</T>}
+              <Pressable onPress={() => setQuantity(i.key, i.quantity - 1)} style={s.qtyBtn} accessibilityLabel={i.quantity === 1 ? "Tirar da sacola" : "Diminuir"}>
+                <Icon name={i.quantity === 1 ? "trash-outline" : "remove"} size={18} color={theme.accent} />
               </Pressable>
-              <T v="title">{i.quantity}</T>
-              <Pressable onPress={() => setQuantity(i.key, i.quantity + 1)} style={s.qtyBtn} accessibilityLabel="Aumentar"><T v="title">+</T></Pressable>
+              <T v="title" style={{ minWidth: 18, textAlign: "center" }}>{i.quantity}</T>
+              <Pressable onPress={() => setQuantity(i.key, i.quantity + 1)} style={s.qtyBtn} accessibilityLabel="Aumentar"><Icon name="add" size={18} color={theme.accent} /></Pressable>
             </View>
           </View>
         ))}
-        <Pressable onPress={() => router.replace({ pathname: "/loja/[id]", params: { id: cart.storeId } })}>
-          <T v="accent">+ Adicionar mais itens</T>
+        <Pressable onPress={() => router.replace({ pathname: "/loja/[id]", params: { id: cart.storeId } })} style={s.more} accessibilityRole="button">
+          <Icon name="add-circle" size={22} color={theme.accent} />
+          <T v="accent" style={{ flex: 1 }}>Adicionar mais itens</T>
+          <Icon name="chevron-forward" size={18} color={theme.accent} />
         </Pressable>
-        <Pressable onPress={clear}><T v="small">Limpar sacola</T></Pressable>
+        <Pressable onPress={clear} style={{ alignSelf: "center", padding: 8 }} accessibilityRole="button"><T v="small" style={{ textDecorationLine: "underline" }}>Esvaziar sacola</T></Pressable>
         {Object.entries(problems).length > 0 && (
           <Pressable onPress={() => Object.keys(problems).forEach(remove)}><T v="accent">Remover itens com problema</T></Pressable>
         )}
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={s.footer}>
-        <View style={s.line}><T v="muted">Produtos</T><T v="title">{formatBRL(subtotalCents)}</T></View>
+        <View style={s.line}><T v="muted">Produtos</T><T v="price" style={{ fontSize: 18 }}>{formatBRL(subtotalCents)}</T></View>
+        {minOrder > 0 && <MinOrderBar subtotal={subtotalCents} min={minOrder} />}
         <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T>
-        {belowMin && <T v="accent">Pedido mínimo da loja: {formatBRL(minOrder)}. Faltam {formatBRL(minOrder - subtotalCents)}.</T>}
         {!session ? <T v="small">Para pagar, entre com seu celular. A sacola fica guardada.</T> : null}
         <Button label="Continuar para pagamento" disabled={!checked || blocked || belowMin}
           onPress={() => (session ? router.push("/checkout") : router.push({ pathname: "/entrar", params: { next: "/checkout" } }))} />
       </SafeAreaView>
     </SafeAreaView>
+  );
+}
+
+/** Barra que enche até o pedido mínimo da loja: o cliente vê quanto falta, e ela fica verde quando chega. */
+function MinOrderBar({ subtotal, min }: { subtotal: number; min: number }) {
+  const pct = Math.min(1, subtotal / min);
+  const [w] = useState(() => new Animated.Value(pct));
+  useEffect(() => {
+    Animated.spring(w, { toValue: pct, useNativeDriver: false, friction: 8 }).start();
+  }, [pct, w]);
+  const done = pct >= 1;
+  return (
+    <View style={{ gap: 6 }} accessibilityLabel={done ? "Pedido mínimo atingido" : `Faltam ${formatBRL(min - subtotal)} para o pedido mínimo`}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Icon name={done ? "checkmark-circle" : "information-circle"} size={16} color={done ? "#15803D" : theme.accent} />
+        <T v="title" style={{ fontSize: 13, color: done ? "#15803D" : theme.text }}>
+          {done ? "Pedido mínimo atingido" : `Faltam ${formatBRL(min - subtotal)} para o pedido mínimo de ${formatBRL(min)}`}
+        </T>
+      </View>
+      <View style={s.track}>
+        <Animated.View style={[s.fill, { backgroundColor: done ? "#16A34A" : theme.accent, width: w.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />
+      </View>
+    </View>
   );
 }
 
@@ -124,10 +151,17 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 12, alignItems: "center" },
-  photo: { width: 56, height: 56, borderRadius: 12 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 12, height: 40 },
-  qtyBtn: { width: 34, height: 38, alignItems: "center", justifyContent: "center" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 8, borderTopWidth: 1, borderTopColor: theme.border },
+  photo: { width: 76, height: 76, borderRadius: 14 },
+  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FDEFEA", borderRadius: 999, height: 40, alignSelf: "flex-end" },
+  qtyBtn: { width: 38, height: 40, alignItems: "center", justifyContent: "center" },
+  noPhoto: { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" },
+  more: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 16, padding: 14 },
+  track: { height: 8, borderRadius: 4, backgroundColor: "#EEEEF2", overflow: "hidden" },
+  fill: { height: 8, borderRadius: 4 },
+  empty: { alignItems: "center", gap: 8, padding: 32, paddingTop: 80 },
+  emptyIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
   notice: { backgroundColor: "#FFF4DB", borderRadius: 14, padding: 12 },
-  line: { flexDirection: "row", justifyContent: "space-between" },
+  line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 });

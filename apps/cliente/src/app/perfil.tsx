@@ -26,9 +26,14 @@ export default function Perfil() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {session ? (
-          <View style={s.card}>
-            <T v="h2">{signup?.full_name ?? "Sem nome"}</T>
-            <T v="muted">{session.user.phone ? formatPhoneBR(`+${session.user.phone}`) : "Sem telefone"}</T>
+          <View style={s.hero}>
+            <View style={s.avatar}>
+              <T v="h1" style={{ color: theme.accent, fontSize: 26 }}>{initials(signup?.full_name)}</T>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="h2" style={{ color: "#fff", fontSize: 20 }} lines={1}>{signup?.full_name ?? "Sem nome"}</T>
+              <T v="body" style={{ color: "rgba(255,255,255,0.85)" }}>{session.user.phone ? formatPhoneBR(`+${session.user.phone}`) : "Sem telefone"}</T>
+            </View>
           </View>
         ) : (
           <LoginPrompt title="Você ainda não entrou" text="Dá para ver as lojas e montar a sacola sem conta. Para pagar e acompanhar o pedido, entre com seu celular." next="/" />
@@ -52,15 +57,18 @@ export default function Perfil() {
 function Row({ icon, title, text, onPress }: { icon: React.ComponentProps<typeof Icon>["name"]; title: string; text: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[s.card, s.row]} accessibilityRole="button" accessibilityLabel={title}>
-      <Icon name={icon} color={theme.accent} />
+      <View style={s.rowIcon}><Icon name={icon} color={theme.accent} size={20} /></View>
       <View style={{ flex: 1 }}>
         <T v="title">{title}</T>
         <T v="small">{text}</T>
       </View>
-      <Icon name="chevron-forward" size={18} />
+      <Icon name="chevron-forward" size={18} color={theme.muted} />
     </Pressable>
   );
 }
+
+const initials = (name?: string | null) =>
+  (name ?? "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
 /** Excluir a conta: pede para digitar EXCLUIR. Pedidos ficam guardados pelo prazo legal; o resto é apagado. */
 function DeleteAccount({ onDone }: { onDone: () => void }) {
@@ -103,7 +111,10 @@ function DeleteAccount({ onDone }: { onDone: () => void }) {
 const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
+  rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: "#FDEFEA", alignItems: "center", justifyContent: "center" },
+  hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.accent, borderRadius: 22, padding: 18 },
+  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
   danger: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   input: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, color: theme.text },
 });

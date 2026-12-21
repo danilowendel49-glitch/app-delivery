@@ -2,10 +2,12 @@ import { formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, starti
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, SectionList, StyleSheet, View } from "react-native";
+import { Animated, Platform, Pressable, SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
-import { Icon, Loading, Placeholder, T } from "../../components/ui";
+import { Icon, Loading, T } from "../../components/ui";
+import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
+import { Ionicons } from "@expo/vector-icons";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
@@ -30,6 +32,8 @@ const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "
 const hhmm = (t: string) => t.slice(0, 5);
 const dmy = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
 
+const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<Product>);
+
 const soldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out_until) > new Date()) || p.stock === 0;
 
 /** Tela da loja (protótipo 1-app-cliente/Loja): capa, informações e cardápio por categoria. */
@@ -43,6 +47,14 @@ export default function Loja() {
   const { session } = useSession();
   const [favorite, setFavorite] = useState(false);
   const listRef = useRef<SectionList<Product>>(null);
+  const [heart] = useState(() => new Animated.Value(1));
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const [tabX] = useState(() => new Animated.Value(0));
+  const [tabsW, setTabsW] = useState(0);
+  const TABS = ["produtos", "avaliacoes", "info"] as const;
+  useEffect(() => {
+    Animated.spring(tabX, { toValue: TABS.indexOf(tab) * (tabsW / 3), friction: 9, tension: 90, useNativeDriver: Platform.OS !== "web" }).start();
+  }, [tab, tabsW, tabX]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     supabase.from("stores")
@@ -66,7 +78,14 @@ export default function Loja() {
   const toggleFavorite = () => {
     if (!session) return router.push({ pathname: "/entrar", params: { next: `/loja/${id}` } });
     void supabase.rpc("toggle_favorite_store", { store: id }).then(({ data, error }) => {
-      if (!error) setFavorite(data === true);
+      if (!error) {
+        setFavorite(data === true);
+        // Coração "estoura" ao favoritar
+        if (data === true) {
+          heart.setValue(0.6);
+          Animated.spring(heart, { toValue: 1, friction: 3, tension: 200, useNativeDriver: Platform.OS !== "web" }).start();
+        }
+      }
       else if (error.message.includes("login")) router.push("/entrar");
     });
   };
@@ -96,8 +115,10 @@ export default function Loja() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <SectionList
+      <AnimatedSectionList
         ref={listRef}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
+        scrollEventThrottle={16}
         sections={tab === "produtos" ? sections : []}
         keyExtractor={(p) => p.id}
         stickySectionHeadersEnabled={false}
@@ -105,7 +126,11 @@ export default function Loja() {
         ListHeaderComponent={
           <View>
             <View>
-              {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" /> : <Placeholder label="Foto de capa da loja" style={s.cover} />}
+              <Animated.View style={{ overflow: "hidden", transform: [{ translateY: scrollY.interpolate({ inputRange: [-200, 0, 200], outputRange: [-100, 0, 80], extrapolate: "clamp" }) },
+                { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1.6, 1], extrapolate: "clamp" }) }] }}>
+                {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" transition={200} /> : <View style={[s.cover, { backgroundColor: "#FDE7DF" }]} />}
+              </Animated.View>
+              <View style={s.coverShade} pointerEvents="none" />
               <SafeAreaView edges={["top"]} style={s.back}>
                 <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.round} accessibilityLabel="Voltar">
                   <Icon name="chevron-back" />
@@ -114,36 +139,37 @@ export default function Loja() {
               <SafeAreaView edges={["top"]} style={s.fav}>
                 <Pressable onPress={toggleFavorite} style={s.round} accessibilityRole="button" accessibilityState={{ selected: favorite }}
                   accessibilityLabel={favorite ? "Tirar dos favoritos" : "Guardar nos favoritos"}>
-                  <Icon name={favorite ? "heart" : "heart-outline"} color={favorite ? theme.accent : theme.text} />
+                  <Animated.View style={{ transform: [{ scale: heart }] }}>
+                    <Icon name={favorite ? "heart" : "heart-outline"} color={favorite ? theme.accent : theme.text} />
+                  </Animated.View>
                 </Pressable>
               </SafeAreaView>
             </View>
             <View style={s.head}>
-              <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-                {store.logo_url ? <Image source={store.logo_url} style={s.logo} /> : <Placeholder label="Logo" style={s.logo} />}
-                <View style={{ flex: 1 }}>
-                  <T v="h1" lines={2}>{store.name}</T>
-                  <T v="small">{[store.segments?.name, store.address].filter(Boolean).join(" · ")}</T>
-                </View>
+              <View style={s.logoWrap}><StoreLogo uri={store.logo_url} name={store.name} size={72} /></View>
+              <View style={{ gap: 4 }}>
+                <T v="h1" lines={2}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
+                <T v="small">{[store.segments?.name, store.address].filter(Boolean).join(" · ")}</T>
               </View>
               <View style={s.stats}>
-                <Stat top={open ? "Aberta" : nextOpeningText(store.store_hours) ?? "Fechada"} bottom="agora" color={open ? "#15803D" : theme.muted} />
-                {store.rating ? <Stat top={`★ ${store.rating.toFixed(1).replace(".", ",")}`} bottom="avaliação" /> : null}
-                <Stat top={`${store.prep_minutes}–${store.prep_minutes + 10} min`} bottom="tempo médio" />
-                {fee != null && <Stat top={fee === 0 ? "Grátis" : formatBRL(fee)} bottom="entrega a partir" />}
+                <Pill icon="ellipse" iconColor={open ? "#16A34A" : "#A1A1AA"} text={open ? "Aberta agora" : nextOpeningText(store.store_hours) ?? "Fechada"} strong />
+                {store.rating ? <Pill icon="star" iconColor="#F5A524" text={store.rating.toFixed(1).replace(".", ",")} strong /> : null}
+                <Pill icon="time-outline" text={`${store.prep_minutes}–${store.prep_minutes + 10} min`} />
+                {fee != null && <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : `Entrega ${formatBRL(fee)}`} />}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
-              {!open && <T v="accent">A loja está fechada agora. Você pode agendar o pedido para quando ela abrir.</T>}
+              {!open && <View style={s.notice}><Icon name="calendar-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>A loja está fechada agora. Você pode agendar o pedido para quando ela abrir.</T></View>}
             </View>
-            <View style={s.storeTabs} accessibilityRole="tablist">
+            <View style={s.storeTabs} accessibilityRole="tablist" onLayout={(e) => setTabsW(e.nativeEvent.layout.width)}>
               {([["produtos", "Produtos"], ["avaliacoes", "Avaliações"], ["info", "Informações"]] as const).map(([k, label]) => (
-                <Pressable key={k} onPress={() => setTab(k)} style={[s.storeTab, tab === k && s.storeTabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
+                <Pressable key={k} onPress={() => setTab(k)} style={s.storeTab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
                   <T v="title" style={{ fontSize: 15, color: tab === k ? theme.accent : theme.muted }}>{label}</T>
                 </Pressable>
               ))}
+              {tabsW > 0 && <Animated.View style={[s.tabLine, { width: tabsW / 3, transform: [{ translateX: tabX }] }]} />}
             </View>
             {tab === "produtos" && sections.length > 1 && (
-              <HScroll contentContainerStyle={s.tabs}>
+              <HScroll contentContainerStyle={s.tabs} style={{ backgroundColor: theme.surface }}>
                 {sections.map((sec, i) => (
                   <Pressable key={sec.key} style={s.tab} onPress={() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 })}>
                     <T v="title" style={{ fontSize: 13 }}>{sec.title}</T>
@@ -160,6 +186,18 @@ export default function Loja() {
           : tab === "info" ? <Info store={store} hoods={hoods} /> : undefined}
         onScrollToIndexFailed={() => undefined}
       />
+      {/* Topo que aparece ao rolar: nome da loja sempre à vista, como nos apps grandes */}
+      <Animated.View pointerEvents="box-none" style={[s.bar, { opacity: scrollY.interpolate({ inputRange: [130, 190], outputRange: [0, 1], extrapolate: "clamp" }),
+        transform: [{ translateY: scrollY.interpolate({ inputRange: [130, 190], outputRange: [-12, 0], extrapolate: "clamp" }) }] }]}>
+        <SafeAreaView edges={["top"]} style={s.barInner}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.barBtn} accessibilityLabel="Voltar">
+            <Icon name="chevron-back" />
+          </Pressable>
+          <StoreLogo uri={store.logo_url} name={store.name} size={32} />
+          <T v="title" lines={1} style={{ flex: 1, fontSize: 16 }}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
+          {store.rating ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Ionicons name="star" size={13} color="#F5A524" /><T v="title" style={{ fontSize: 13 }}>{store.rating.toFixed(1).replace(".", ",")}</T></View> : null}
+        </SafeAreaView>
+      </Animated.View>
       <CartBar storeId={store.id} />
     </View>
   );
@@ -170,21 +208,25 @@ function ProductRow({ p }: { p: Product }) {
   const from = startingPriceCents({ priceCents: p.price_cents, groups: toMenuGroups(p.option_groups) });
   const discount = p.original_price_cents && p.original_price_cents > from ? Math.round((1 - from / p.original_price_cents) * 100) : 0;
   return (
-    <Pressable onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })} disabled={off} style={[s.product, off && { opacity: 0.5 }]} accessibilityRole="link" accessibilityLabel={p.name}>
+    <FadeIn>
+      <Tap role="link" label={p.name} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })} disabled={off} style={[s.product, off && { opacity: 0.5 }]}>
         <View style={{ flex: 1, gap: 4 }}>
-          <T v="title">{p.name}</T>
-          {p.description ? <T v="small" lines={2}>{p.description}</T> : null}
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-            <T v="price">{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from)}</T>
+          <T v="title" style={{ fontSize: 15 }}>{p.name}</T>
+          {p.description ? <T v="small" lines={2} style={{ lineHeight: 17 }}>{p.description}</T> : null}
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
+            <T v="price" style={discount > 0 ? { color: "#15803D" } : undefined}>{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from)}</T>
             {p.original_price_cents && p.original_price_cents > from ? (
               <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
             ) : null}
-            {discount > 0 && <View style={s.badge}><T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>-{discount}%</T></View>}
+            {discount > 0 && <View style={s.badge}><T v="small" style={{ color: "#15803D", fontFamily: "PlusJakartaSans_700Bold" }}>-{discount}%</T></View>}
           </View>
           {off && <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Esgotado hoje</T>}
         </View>
-        {p.photo_url ? <Image source={p.photo_url} style={s.photo} contentFit="cover" /> : <Placeholder label="Foto" style={s.photo} />}
-      </Pressable>
+        {p.photo_url
+          ? <Image source={p.photo_url} style={s.photo} contentFit="cover" transition={150} />
+          : <View style={[s.photo, s.noPhoto]}><Ionicons name="restaurant-outline" size={26} color="#C4C4CC" /></View>}
+      </Tap>
+    </FadeIn>
   );
 }
 
@@ -251,33 +293,41 @@ function Info({ store, hoods }: { store: Store; hoods: { name: string; delivery_
   );
 }
 
-function Stat({ top, bottom, color }: { top: string; bottom: string; color?: string }) {
+function Pill({ icon, iconColor, text, strong }: { icon: React.ComponentProps<typeof Ionicons>["name"]; iconColor?: string; text: string; strong?: boolean }) {
   return (
-    <View style={{ flex: 1, minWidth: 70 }}>
-      <T v="title" style={color ? { color } : undefined}>{top}</T>
-      <T v="small">{bottom}</T>
+    <View style={s.pill}>
+      <Ionicons name={icon} size={icon === "ellipse" ? 9 : 14} color={iconColor ?? theme.muted} />
+      <T v="small" style={{ color: theme.text, fontFamily: strong ? "PlusJakartaSans_700Bold" : "PlusJakartaSans_400Regular" }}>{text}</T>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  cover: { width: "100%", height: 170 },
+  cover: { width: "100%", height: 220 },
+  bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: "#EEEEF2" },
+  barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
+  barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  coverShade: { position: "absolute", left: 0, right: 0, top: 0, height: 90, backgroundColor: "rgba(0,0,0,0.18)" },
   back: { position: "absolute", left: 12, top: 4 },
   fav: { position: "absolute", right: 12, top: 4 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
-  head: { backgroundColor: theme.surface, marginTop: -16, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 12 },
+  head: { backgroundColor: theme.surface, marginTop: -22, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingTop: 52, gap: 12 },
+  logoWrap: { position: "absolute", top: -38, left: 16, padding: 3, borderRadius: 22, backgroundColor: theme.surface },
+  pill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  notice: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "#FFF4EE", borderRadius: 12, padding: 10 },
   logo: { width: 56, height: 56, borderRadius: 14 },
-  stats: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 4 },
+  stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   storeTabs: { flexDirection: "row", backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border },
-  storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
-  storeTabOn: { borderBottomColor: theme.accent },
+  storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  tabLine: { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: theme.accent },
   box: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
   reply: { backgroundColor: "#F6F6F8", borderRadius: 12, padding: 10, gap: 2 },
   infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, minHeight: 28, alignItems: "center" },
-  tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  tab: { paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
-  sectionTitle: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
-  product: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, marginHorizontal: 16, marginBottom: 10, borderRadius: 16, padding: 12 },
-  photo: { width: 92, height: 92, borderRadius: 12 },
-  badge: { backgroundColor: "#15803D", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
+  tab: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.background, justifyContent: "center" },
+  sectionTitle: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8, backgroundColor: theme.surface },
+  product: { flexDirection: "row", gap: 14, backgroundColor: theme.surface, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#F0F0F3" },
+  photo: { width: 104, height: 104, borderRadius: 14 },
+  noPhoto: { backgroundColor: "#F4F4F6", alignItems: "center", justifyContent: "center" },
+  badge: { backgroundColor: "#E7F6EC", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
 });

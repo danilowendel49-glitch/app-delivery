@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Icon, Loading, Placeholder, T } from "../../components/ui";
+import { Button, Icon, Loading, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { supabase } from "../../lib/supabase";
@@ -89,21 +89,28 @@ export default function Produto() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <View>
-          {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <Placeholder label="Foto grande do produto" style={s.photo} />}
+          {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={56} color="#F7B9A5" /></View>}
           <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4 }}>
             <Pressable onPress={() => router.back()} style={s.round} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
           </SafeAreaView>
         </View>
-        <View style={s.block}>
-          <T v="h1">{data.name}</T>
+        <View style={[s.block, s.sheet]}>
+          <Pressable onPress={() => router.replace({ pathname: "/loja/[id]", params: { id: data.stores.id } })} style={s.storeChip} accessibilityRole="link">
+            <Icon name="storefront" size={13} color={theme.accent} />
+            <T v="title" style={{ fontSize: 12, color: theme.accent }}>{data.stores.name}</T>
+          </Pressable>
+          <T v="h1" style={{ fontSize: 26 }}>{data.name}</T>
           {data.description ? <T v="muted">{data.description}</T> : null}
           {data.product_components.length > 0 ? (
             <T v="small">Este combo inclui: {[...data.product_components].sort((a, b) => a.position - b.position).map((c) => `${c.quantity}× ${c.products?.name ?? "item"}`).join(", ")}</T>
           ) : null}
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-            {data.price_cents > 0 && <T v="h2">{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4 }}>
+            {data.price_cents > 0 && <T v="h2" style={{ fontSize: 22, color: data.original_price_cents && data.original_price_cents > data.price_cents ? "#15803D" : theme.text }}>{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
             {data.original_price_cents && data.original_price_cents > data.price_cents ? (
-              <T v="muted" style={{ textDecorationLine: "line-through" }}>{formatBRL(data.original_price_cents)}</T>
+              <>
+                <T v="muted" style={{ textDecorationLine: "line-through" }}>{formatBRL(data.original_price_cents)}</T>
+                <View style={s.off}><T v="title" style={{ color: "#fff", fontSize: 12 }}>-{Math.round((1 - data.price_cents / data.original_price_cents) * 100)}%</T></View>
+              </>
             ) : null}
           </View>
         </View>
@@ -145,7 +152,11 @@ export default function Produto() {
         })}
 
         <View style={s.block}>
-          <T v="title">Alguma observação?</T>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name="chatbubble-ellipses-outline" size={18} />
+            <T v="title" style={{ flex: 1 }}>Alguma observação?</T>
+            <T v="small">{notes.length}/140</T>
+          </View>
           <TextInput style={s.notes} value={notes} onChangeText={setNotes} multiline maxLength={140}
                      placeholder="Ex.: sem cebola, ponto da carne…" placeholderTextColor={theme.muted} />
         </View>
@@ -173,9 +184,9 @@ export default function Produto() {
         {data.adults_only && tried && !adult && !soldOut ? <T v="accent">Confirme que você tem 18 anos ou mais para adicionar.</T> : null}
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           <View style={s.qty}>
-            <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><T v="h2">−</T></Pressable>
-            <T v="title">{qty}</T>
-            <Pressable onPress={() => setQty((q) => Math.min(50, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><T v="h2">+</T></Pressable>
+            <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><Icon name="remove" size={20} color={qty > 1 ? theme.accent : "#C4C4CC"} /></Pressable>
+            <T v="title" style={{ fontSize: 17, minWidth: 20, textAlign: "center" }}>{qty}</T>
+            <Pressable onPress={() => setQty((q) => Math.min(50, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><Icon name="add" size={20} color={theme.accent} /></Pressable>
           </View>
           <Button
             style={{ flex: 1 }}
@@ -190,7 +201,10 @@ export default function Produto() {
 }
 
 const s = StyleSheet.create({
-  photo: { width: "100%", height: 240 },
+  photo: { width: "100%", height: 300 },
+  sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20 },
+  storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: "#FDEFEA", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  off: { backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   block: { backgroundColor: theme.surface, padding: 16, gap: 8, marginBottom: 10 },
   group: { backgroundColor: theme.surface, marginBottom: 10, borderWidth: 1, borderColor: "transparent" },
@@ -201,9 +215,10 @@ const s = StyleSheet.create({
   radioOn: { borderWidth: 7, borderColor: theme.accent },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: "#C4C4CC", alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  notes: { minHeight: 70, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: theme.border },
-  qty: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.border, borderRadius: 14, height: 52, paddingHorizontal: 4 },
+  notes: { minHeight: 70, backgroundColor: "#F6F6F8", borderRadius: 14, padding: 12, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FDEFEA", borderRadius: 999, height: 52, paddingHorizontal: 4 },
   qtyBtn: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   replace: { gap: 8, backgroundColor: "#FFF7E6", borderRadius: 14, padding: 12 },
 });
