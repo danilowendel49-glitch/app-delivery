@@ -223,3 +223,16 @@ export function WeekBars({ days, height = 64 }: { days: number[]; height?: numbe
   );
 }
 
+
+/** Barra horizontal que cresce até a fração dada (0 a 1) ao aparecer. */
+export function GrowBar({ ratio, color = theme.accent, height = 8, delay = 0 }: { ratio: number; color?: string; height?: number; delay?: number }) {
+  const [w] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(w, { toValue: Math.max(0, Math.min(1, ratio)), duration: 700, delay, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [w, ratio, delay]);
+  return (
+    <View style={{ height, borderRadius: height / 2, backgroundColor: theme.surface2, overflow: "hidden" }}>
+      <Animated.View style={{ height, borderRadius: height / 2, backgroundColor: color, width: w.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
+    </View>
+  );
+}
