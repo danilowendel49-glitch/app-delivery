@@ -675,6 +675,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_tips": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"customer_id": string,"order_id": string,"partner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"customer_id": string,"order_id": string,"partner_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"customer_id"?: string,"order_id"?: string,"partner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_tips_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_tips_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_tips_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_tips_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_track_links": {
                   Row: {
                     "created_at": string,"created_by": string | null,"order_id": string,"token": string
@@ -831,14 +869,14 @@ isOneToOne: false
                   ]
                 },"partners": {
                   Row: {
-                    "accept_rate": number | null,"city_id": string,"contract_accepted_at": string | null,"created_at": string,"documents": NonNullable<Json>,"id": string,"online": boolean,"pix_key": string | null,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"review_note": string | null,"status": Database["public"]['Enums']["partner_status"],"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_model": string | null
+                    "accept_rate": number | null,"city_id": string,"contract_accepted_at": string | null,"created_at": string,"documents": NonNullable<Json>,"id": string,"online": boolean,"pix_key": string | null,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"review_note": string | null,"status": Database["public"]['Enums']["partner_status"],"tip_pix_key": string | null,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_model": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accept_rate"?: number | null,"city_id": string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id": string,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_model"?: string | null
+                    "accept_rate"?: number | null,"city_id": string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id": string,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_model"?: string | null
                   }
                   Update: {
-                    "accept_rate"?: number | null,"city_id"?: string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id"?: string,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_model"?: string | null
+                    "accept_rate"?: number | null,"city_id"?: string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id"?: string,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_model"?: string | null
                   }
                   Relationships: [
                     {
@@ -1609,6 +1647,12 @@ isOneToOne: false
 "order_help":
 { Args: { "kind": string,"note"?: string,"order_id": string }; Returns: string
                            },
+"order_tip_declare":
+{ Args: { "amount_cents": number,"order_id": string }; Returns: undefined
+                           },
+"order_tip_info":
+{ Args: { "order_id": string }; Returns: Json
+                           },
 "order_track_link":
 { Args: { "order_id": string }; Returns: string
                            },
@@ -1679,6 +1723,9 @@ isOneToOne: false
                            },
 "reorder_items":
 { Args: { "order_id": string }; Returns: Json
+                           },
+"review_order":
+{ Args: { "comment"?: string,"order_id": string,"partner_rating"?: number,"store_rating": number }; Returns: string
                            },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined
