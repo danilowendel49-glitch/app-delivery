@@ -3,9 +3,10 @@
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { TrackLinkButton } from "@/components/pedidos/track-link";
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { Live, Stat } from "@/components/viz";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
@@ -165,7 +166,7 @@ export function CentralPage() {
     if (o.status === "entregue") return { text: "entregue", cls: "ok" };
     const late = o.status === "enviado_loja" ? m >= 3 : m >= 45;
     const warn = !late && m >= 25;
-    return { text: `${m} min`, cls: late ? "late" : warn ? "warn" : "ok" };
+    return { text: elapsedText(m), cls: late ? "late" : warn ? "warn" : "ok" };
   };
 
   const card = (o: Order) => {
@@ -200,11 +201,15 @@ export function CentralPage() {
       </div>
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
 
-      <div className="kpis">
-        <div className="card kpi"><p>Em andamento</p><strong>{plural(active.length, "pedido", "pedidos")}</strong><p>em {dash?.stores_open ?? 0} lojas abertas</p></div>
-        <div className="card kpi"><p>Entregadores</p><strong>{dash?.partners_online ?? 0} de {dash?.partners_total ?? 0} online</strong><p>{dash?.partners_free ?? 0} livres agora</p></div>
-        <div className="card kpi"><p>Entrega média hoje</p><strong>{dash?.today_avg_delivery_min != null ? `${dash.today_avg_delivery_min} min` : "—"}</strong><p>meta: até 40 min</p></div>
-        <div className="card kpi"><p>Vendido hoje na cidade</p><strong>{brl(dash?.today_sold_cents ?? 0)}</strong><p>sua comissão {brl(dash?.today_commission_cents ?? 0)}</p></div>
+      <div className="stats">
+        <Stat icon="pedidos" tone="accent" label="Em andamento" value={active.length} sub={<>em {plural(dash?.stores_open ?? 0, "loja aberta", "lojas abertas")} · <Live /></>} />
+        <Stat icon="equipe" tone="green" label="Entregadores online" text={`${dash?.partners_online ?? 0} de ${dash?.partners_total ?? 0}`} sub={`${dash?.partners_free ?? 0} livres agora`}>
+          <div className="share" aria-hidden><i style={{ width: `${dash?.partners_total ? Math.max(2, ((dash.partners_online ?? 0) / dash.partners_total) * 100) : 2}%`, background: "#16a34a" }} /></div>
+        </Stat>
+        <Stat icon="central" tone={(dash?.today_avg_delivery_min ?? 0) > 40 ? "danger" : "plain"} label="Entrega média hoje" text={dash?.today_avg_delivery_min != null ? `${dash.today_avg_delivery_min} min` : "—"} sub="meta: até 40 min">
+          <div className="share" aria-hidden><i style={{ width: `${Math.min(100, Math.max(2, ((dash?.today_avg_delivery_min ?? 0) / 40) * 100))}%`, background: (dash?.today_avg_delivery_min ?? 0) > 40 ? "#dc2626" : "#16a34a" }} /></div>
+        </Stat>
+        <Stat icon="dinheiro" label="Vendido hoje na cidade" value={dash?.today_sold_cents ?? 0} format={brl} sub={`sua comissão ${brl(dash?.today_commission_cents ?? 0)}`} />
       </div>
 
       <section className="card alerts">

@@ -112,7 +112,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
 }
 
 /** Ícones simples (traço), escolhidos pelo nome da tela. */
-const PATHS: Record<string, string> = {
+export const PATHS: Record<string, string> = {
   pedidos: "M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6",
   cardapio: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 7h6",
   painel: "M4 20V10M10 20V4M16 20v-7M22 20H2",

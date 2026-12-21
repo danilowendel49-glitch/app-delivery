@@ -22,3 +22,12 @@ export function prepState(status: OrderStatus, startedAt: string | null, targetM
   const text = late ? `Atrasado ${minutes - target} min` : minutes === 0 ? `Começou agora · ${target} min` : `${minutes} de ${target} min`;
   return { minutes, target, ratio, late, text };
 }
+
+/** Tempo decorrido curto para etiqueta: "8 min", "3h15", "2 dias". */
+export function elapsedText(minutes: number): string {
+  const m = Math.max(0, Math.floor(minutes));
+  if (m < 60) return `${m} min`;
+  if (m < 1440) { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h${String(r).padStart(2, "0")}` : `${h}h`; }
+  const d = Math.floor(m / 1440);
+  return d === 1 ? "1 dia" : `${d} dias`;
+}

@@ -29,3 +29,15 @@ describe("tempo de preparo", () => {
     expect(prepState("aceito", at(0), 20, t0)!.text).toBe("Começou agora · 20 min");
   });
 });
+
+describe("tempo decorrido curto", () => {
+  it("minutos, horas e dias", async () => {
+    const { elapsedText } = await import("./store-prep");
+    expect(elapsedText(8)).toBe("8 min");
+    expect(elapsedText(60)).toBe("1h");
+    expect(elapsedText(195)).toBe("3h15");
+    expect(elapsedText(1440)).toBe("1 dia");
+    expect(elapsedText(13038)).toBe("9 dias");
+    expect(elapsedText(-3)).toBe("0 min");
+  });
+});
