@@ -9,7 +9,7 @@ type City = {
 };
 type Keys = {
   asaas_key: boolean; asaas_webhook: boolean; asaas_production: boolean; mercadopago_key: boolean; mercadopago_webhook: boolean;
-  whatsapp: boolean; push: boolean; menu_ai: boolean; cron_secret: boolean;
+  whatsapp: boolean; push: boolean; email?: boolean; menu_ai: boolean; cron_secret: boolean;
   simulated_payment: boolean; simulated_messages: boolean; simulated_ai: boolean;
 };
 type Line = { ok: boolean; text: string; must?: boolean };
@@ -25,6 +25,7 @@ function keyLines(k: Keys, gateways: Set<string>): Line[] {
     { ok: k.cron_secret, must: true, text: k.cron_secret ? "Senha das rotinas automáticas no cofre" : "Falta a senha das rotinas automáticas (CRON_SECRET) no cofre" },
     { ok: k.whatsapp, must: true, text: k.whatsapp ? "Chave do WhatsApp no cofre" : "Falta a chave do WhatsApp no cofre (código de login e avisos)" },
     { ok: k.push, text: k.push ? "Chave das notificações do celular no cofre" : "Falta a chave das notificações do celular (Expo)" },
+    { ok: Boolean(k.email), text: k.email ? "Chave do envio de e-mail no cofre" : "Falta a chave do envio de e-mail (campanhas por e-mail ficam simuladas)" },
     { ok: k.menu_ai, text: k.menu_ai ? "Chave da IA do cardápio no cofre" : "Falta a chave da IA do cardápio (Cadastrar com IA)" },
   ];
   if (gateways.has("asaas")) {

@@ -4,6 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { EmailConsent } from "../components/email-consent";
 import { Button, Field, Icon, Loading, T } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
@@ -161,6 +162,7 @@ export default function Carteira() {
             </View>
             <View style={[s.sw, w.marketing_consent && s.swOn]}><View style={[s.knob, w.marketing_consent && { left: 21 }]} /></View>
           </Pressable>
+          {session ? <EmailConsent profileId={session.user.id} /> : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
             <Field label="Seu aniversário (tem presente no dia)" value={birthText} keyboard="numeric" maxLength={10} placeholder="dd/mm/aaaa"
               onChange={(v) => {
