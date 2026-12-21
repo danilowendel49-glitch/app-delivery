@@ -32,6 +32,8 @@ const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "
 const hhmm = (t: string) => t.slice(0, 5);
 const dmy = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
 
+const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<Product>);
+
 const soldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out_until) > new Date()) || p.stock === 0;
 
 /** Tela da loja (protótipo 1-app-cliente/Loja): capa, informações e cardápio por categoria. */
@@ -46,6 +48,7 @@ export default function Loja() {
   const [favorite, setFavorite] = useState(false);
   const listRef = useRef<SectionList<Product>>(null);
   const [heart] = useState(() => new Animated.Value(1));
+  const [scrollY] = useState(() => new Animated.Value(0));
   const [tabX] = useState(() => new Animated.Value(0));
   const [tabsW, setTabsW] = useState(0);
   const TABS = ["produtos", "avaliacoes", "info"] as const;
@@ -112,8 +115,10 @@ export default function Loja() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <SectionList
+      <AnimatedSectionList
         ref={listRef}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
+        scrollEventThrottle={16}
         sections={tab === "produtos" ? sections : []}
         keyExtractor={(p) => p.id}
         stickySectionHeadersEnabled={false}
@@ -121,7 +126,10 @@ export default function Loja() {
         ListHeaderComponent={
           <View>
             <View>
-              {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" transition={200} /> : <View style={[s.cover, { backgroundColor: "#FDE7DF" }]} />}
+              <Animated.View style={{ overflow: "hidden", transform: [{ translateY: scrollY.interpolate({ inputRange: [-200, 0, 200], outputRange: [-100, 0, 80], extrapolate: "clamp" }) },
+                { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1.6, 1], extrapolate: "clamp" }) }] }}>
+                {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" transition={200} /> : <View style={[s.cover, { backgroundColor: "#FDE7DF" }]} />}
+              </Animated.View>
               <View style={s.coverShade} pointerEvents="none" />
               <SafeAreaView edges={["top"]} style={s.back}>
                 <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.round} accessibilityLabel="Voltar">
@@ -178,6 +186,18 @@ export default function Loja() {
           : tab === "info" ? <Info store={store} hoods={hoods} /> : undefined}
         onScrollToIndexFailed={() => undefined}
       />
+      {/* Topo que aparece ao rolar: nome da loja sempre à vista, como nos apps grandes */}
+      <Animated.View pointerEvents="box-none" style={[s.bar, { opacity: scrollY.interpolate({ inputRange: [130, 190], outputRange: [0, 1], extrapolate: "clamp" }),
+        transform: [{ translateY: scrollY.interpolate({ inputRange: [130, 190], outputRange: [-12, 0], extrapolate: "clamp" }) }] }]}>
+        <SafeAreaView edges={["top"]} style={s.barInner}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.barBtn} accessibilityLabel="Voltar">
+            <Icon name="chevron-back" />
+          </Pressable>
+          <StoreLogo uri={store.logo_url} name={store.name} size={32} />
+          <T v="title" lines={1} style={{ flex: 1, fontSize: 16 }}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
+          {store.rating ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Ionicons name="star" size={13} color="#F5A524" /><T v="title" style={{ fontSize: 13 }}>{store.rating.toFixed(1).replace(".", ",")}</T></View> : null}
+        </SafeAreaView>
+      </Animated.View>
       <CartBar storeId={store.id} />
     </View>
   );
@@ -283,7 +303,10 @@ function Pill({ icon, iconColor, text, strong }: { icon: React.ComponentProps<ty
 }
 
 const s = StyleSheet.create({
-  cover: { width: "100%", height: 200 },
+  cover: { width: "100%", height: 220 },
+  bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: "#EEEEF2" },
+  barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
+  barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   coverShade: { position: "absolute", left: 0, right: 0, top: 0, height: 90, backgroundColor: "rgba(0,0,0,0.18)" },
   back: { position: "absolute", left: 12, top: 4 },
   fav: { position: "absolute", right: 12, top: 4 },

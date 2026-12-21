@@ -8,7 +8,7 @@ import { HScroll } from "../../components/hscroll";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
-import { CategoryRail, FeaturedStore, SectionTitle, StoreListSkeleton, StoreRow, Tap } from "../../components/vitrine";
+import { CategoryRail, DealCard, FeaturedStore, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
 import { useCity } from "../../lib/city";
@@ -34,6 +34,8 @@ export default function Inicio() {
   const [stores, setStores] = useState<(StoreSummary & { segmentId?: string | null; segmentIds?: string[] })[] | null>(null);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const countdown = useEndOfDayCountdown();
   const [segment, setSegment] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [version, setVersion] = useState(0);
@@ -47,13 +49,19 @@ export default function Inicio() {
       fetchStores(),
       supabase.from("segments").select("id, name, icon").order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
+      supabase.from("products").select("id, name, price_cents, original_price_cents, photo_url, stores!inner(name, status)")
+        .not("original_price_cents", "is", null).eq("active", true).eq("stores.status", "ativa").limit(12),
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
         ? supabase.from("orders").select("id, number, stores(name, cover_url), order_items(quantity, product_snapshot)")
           .eq("customer_id", session.user.id).eq("status", "entregue").order("created_at", { ascending: false }).limit(3)
         : Promise.resolve({ data: [] as Recent[] }),
-    ]).then(([st, sg, bn, fv, rc]) => {
+    ]).then(([st, sg, bn, dl, fv, rc]) => {
       if (!active) return;
+      setDeals(((dl.data ?? []) as unknown as { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; stores: { name: string } | null }[])
+        .filter((d) => d.original_price_cents > d.price_cents)
+        .map((d) => ({ id: d.id, name: d.name, price_cents: d.price_cents, original_price_cents: d.original_price_cents, photo_url: d.photo_url, storeName: d.stores?.name ?? "" }))
+        .sort((a, b) => b.original_price_cents / b.price_cents - a.original_price_cents / a.price_cents));
       setRecent((rc.data as Recent[] | null) ?? []);
       setStores(st);
       setFavorites(new Set((fv.data ?? []).map((f) => f.store_id)));
@@ -103,28 +111,48 @@ export default function Inicio() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setVersion((v) => v + 1); }} />}
         ListHeaderComponent={
           <View style={{ gap: 20 }}>
-            <View style={{ gap: 14 }}>
+            <View style={s.hero}>
               <View style={s.topRow}>
                 <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                  <T v="small">Entregar em</T>
+                  <T v="small" style={{ color: "rgba(255,255,255,0.85)" }}>Entregar em</T>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    <Icon name="location" size={16} color={theme.accent} />
-                    <T v="title" style={{ fontSize: 16 }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
-                    <Icon name="chevron-down" size={16} color={theme.accent} />
+                    <Icon name="location" size={16} color="#fff" />
+                    <T v="title" style={{ fontSize: 17, color: "#fff" }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+                    <Icon name="chevron-down" size={16} color="#fff" />
                   </View>
                 </Pressable>
                 <Pressable onPress={() => router.push("/perfil")} style={s.profile} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                  <Icon name={session ? "person" : "person-outline"} size={20} color={theme.text} />
+                  <Icon name={session ? "person" : "person-outline"} size={20} color={theme.accent} />
                 </Pressable>
               </View>
+              <T v="h1" style={{ color: "#fff", fontSize: 26, letterSpacing: -0.5 }}>{session ? "Bateu a fome?" : "O que vai ser hoje?"}</T>
               <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
                 <Icon name="search" size={18} color={theme.accent} />
                 <T v="muted" style={{ fontSize: 15 }}>Buscar pizza, lanche, açaí…</T>
               </Pressable>
+              {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} onAccent />}
             </View>
-            {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {banners.length > 0 && browsing && <BannerCarousel banners={banners} />}
             <PrizesCallout />
+            {browsing && deals.length > 0 && (
+              <View style={{ gap: 12 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Icon name="flash" size={20} color="#DC2626" />
+                    <T v="h2" style={{ fontSize: 19 }}>Ofertas relâmpago</T>
+                  </View>
+                  <Pulse>
+                    <View style={s.timer} accessibilityLabel={`Termina em ${countdown}`}>
+                      <Icon name="time" size={13} color="#fff" />
+                      <T v="title" style={{ color: "#fff", fontSize: 13, fontVariant: ["tabular-nums"] }}>{countdown}</T>
+                    </View>
+                  </Pulse>
+                </View>
+                <HScroll contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginRight: -16 }}>
+                  {deals.map((d) => <DealCard key={d.id} deal={d} />)}
+                </HScroll>
+              </View>
+            )}
             {browsing && featured.length > 0 && (
               <View style={{ gap: 12 }}>
                 <SectionTitle title={city ? `Destaques em ${city.name}` : "Destaques"} />
@@ -170,8 +198,8 @@ export default function Inicio() {
             </View>
           </View>
         }
-        ItemSeparatorComponent={() => <View style={s.sep} />}
-        renderItem={({ item, index }) => <StoreRow store={item} index={index} />}
+        ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
+        renderItem={({ item, index }) => <StoreBigCard store={item} index={index} />}
         ListEmptyComponent={stores ? (
           <View style={s.empty}>
             <Icon name="storefront-outline" size={36} color={theme.muted} />
@@ -196,12 +224,15 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.surface },
-  list: { padding: 16, paddingBottom: 110, gap: 0 },
+  screen: { flex: 1, backgroundColor: theme.accent },
+  hero: { backgroundColor: theme.accent, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 22, gap: 16, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  timer: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DC2626", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   where: { flex: 1, gap: 1, minHeight: 44, justifyContent: "center" },
-  profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.background, alignItems: "center", justifyContent: "center" },
-  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.background, borderRadius: 14, paddingHorizontal: 14, minHeight: 50 },
+  profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 16, paddingHorizontal: 14, minHeight: 52,
+    shadowColor: "#7A1F05", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   recent: { width: 200, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
   recentPhoto: { width: "100%", height: 90 },
   againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },

@@ -74,8 +74,10 @@ const SEGMENT_ICONS: Record<string, ComponentProps<typeof Ionicons>["name"]> = {
 };
 
 /** Categorias da cidade em bolinhas com foto, como nos apps de delivery mais usados. */
-export function CategoryRail({ items, selected, onSelect }: {
+export function CategoryRail({ items, selected, onSelect, onAccent }: {
   items: { id: string; name: string; icon: string | null }[]; selected: string | null; onSelect: (id: string | null) => void;
+  /** Em cima do topo laranja: bolinhas com borda branca e nomes em branco */
+  onAccent?: boolean;
 }) {
   return (
     <View style={s.rail}>
@@ -84,12 +86,12 @@ export function CategoryRail({ items, selected, onSelect }: {
         return (
           <Pressable key={it.id} onPress={() => onSelect(on ? null : it.id)} style={s.railItem}
             accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={it.name}>
-            <View style={[s.railCircle, on && s.railCircleOn]}>
+            <View style={[s.railCircle, onAccent && s.railCircleAccent, on && (onAccent ? s.railCircleOnAccent : s.railCircleOn)]}>
               {isUrl(it.icon)
                 ? <Image source={it.icon} style={s.railImg} contentFit="cover" transition={150} />
                 : <Ionicons name={SEGMENT_ICONS[it.icon ?? ""] ?? "storefront"} size={26} color={theme.accent} />}
             </View>
-            <T v="small" lines={1} style={[s.railLabel, on && { color: theme.accent }]}>{it.name}</T>
+            <T v="small" lines={1} style={[s.railLabel, onAccent && { color: "#fff" }, on && !onAccent && { color: theme.accent }]}>{it.name}</T>
           </Pressable>
         );
       })}
@@ -183,6 +185,8 @@ const s = StyleSheet.create({
   railItem: { alignItems: "center", gap: 6, flex: 1, minWidth: 60, maxWidth: 84 },
   railCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "transparent" },
   railCircleOn: { borderColor: theme.accent },
+  railCircleAccent: { backgroundColor: "#fff", borderColor: "rgba(255,255,255,0.6)" },
+  railCircleOnAccent: { borderColor: "#1B1B1F", borderWidth: 3 },
   railImg: { width: "100%", height: "100%" },
   railLabel: { fontFamily: "PlusJakartaSans_700Bold", color: theme.text, fontSize: 12 },
   logo: { borderWidth: 1, borderColor: "#EEEEF2", backgroundColor: theme.surface },
@@ -195,5 +199,102 @@ const s = StyleSheet.create({
   cashbackText: { color: "#15803D", fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
   feat: { width: 236, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
   featImg: { width: "100%", height: 118 },
+  big: { backgroundColor: theme.surface, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2",
+    shadowColor: "#1B1B1F", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  bigImg: { width: "100%", height: 150 },
+  bigLogo: { position: "absolute", left: 14, bottom: -24, borderRadius: 17, padding: 3, backgroundColor: theme.surface },
+  bigClosed: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(27,27,31,0.55)", flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  bigTag: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#15803D", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  ratePill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#1B1B1F", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  deal: { width: 158, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  dealImg: { width: "100%", height: 118 },
+  dealOff: { position: "absolute", top: 8, left: 8, backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   featLogo: { position: "absolute", left: 10, bottom: -18, borderRadius: 14, padding: 2, backgroundColor: theme.surface },
 });
+
+/** Loja em cartão grande: capa com foto, logo por cima, nota, tempo e entrega. */
+export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?: number }) {
+  const fee = feeText(store);
+  return (
+    <FadeIn delay={index * 50}>
+      <Tap role="link" label={store.name} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={s.big}>
+        <View>
+          {store.cover_url
+            ? <Image source={store.cover_url} style={s.bigImg} contentFit="cover" transition={200} />
+            : <View style={[s.bigImg, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={40} color="#F7B9A5" /></View>}
+          {!store.open && (
+            <View style={s.bigClosed}><Ionicons name="moon" size={14} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 13 }}>{store.openingText ?? "Fechada agora"}</T></View>
+          )}
+          {store.cashbackBp ? (
+            <View style={s.bigTag}><Ionicons name="wallet" size={12} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 12 }}>{(store.cashbackBp / 100).toLocaleString("pt-BR")}% de volta</T></View>
+          ) : null}
+          <View style={s.bigLogo}><StoreLogo uri={store.logo_url} name={store.name} size={52} /></View>
+        </View>
+        <View style={{ paddingHorizontal: 14, paddingTop: 30, paddingBottom: 14, gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <T v="title" lines={1} style={{ fontSize: 17, flex: 1 }}>{store.favorite ? "♥ " : ""}{cleanName(store.name)}</T>
+            {store.rating ? <View style={s.ratePill}><Ionicons name="star" size={12} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 12 }}>{rating(store.rating)}</T></View> : null}
+          </View>
+          <View style={s.meta}>
+            <T v="small">{store.segmentName}</T>
+            <T v="small">·</T>
+            <Ionicons name="time-outline" size={13} color={theme.muted} />
+            <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
+            {fee ? <><T v="small">·</T><T v="small" style={store.minFeeCents === 0 ? s.free : undefined}>{fee}</T></> : null}
+          </View>
+        </View>
+      </Tap>
+    </FadeIn>
+  );
+}
+
+export type Deal = { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; storeName: string };
+
+/** Contagem até o fim do dia (horário de Brasília), atualizada a cada segundo. */
+export function useEndOfDayCountdown() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const sp = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const left = Math.max(0, (23 - sp.getHours()) * 3600 + (59 - sp.getMinutes()) * 60 + (59 - sp.getSeconds()));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(Math.floor(left / 3600))}:${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`;
+}
+
+/** Ofertas relâmpago: produtos com preço "de/por", foto grande e o desconto em destaque. */
+export function DealCard({ deal }: { deal: Deal }) {
+  const off = Math.round((1 - deal.price_cents / deal.original_price_cents) * 100);
+  return (
+    <Tap role="link" label={`${deal.name}, ${off}% de desconto`} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: deal.id } })} style={s.deal}>
+      <View>
+        {deal.photo_url ? <Image source={deal.photo_url} style={s.dealImg} contentFit="cover" transition={200} /> : <View style={[s.dealImg, { backgroundColor: "#F4F4F6" }]} />}
+        <View style={s.dealOff}><T v="title" style={{ color: "#fff", fontSize: 13 }}>-{off}%</T></View>
+      </View>
+      <View style={{ padding: 10, gap: 2 }}>
+        <T v="title" lines={1} style={{ fontSize: 14 }}>{deal.name}</T>
+        <T v="small" lines={1}>{cleanName(deal.storeName)}</T>
+        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 }}>
+          <T v="price" style={{ color: "#15803D", fontSize: 16 }}>{formatBRL(deal.price_cents)}</T>
+          <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(deal.original_price_cents)}</T>
+        </View>
+      </View>
+    </Tap>
+  );
+}
+
+/** Pulsa devagar (para o relógio das ofertas chamar o olho). */
+export function Pulse({ children }: { children: ReactNode }) {
+  const [v] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1.08, duration: 600, useNativeDriver: native }),
+      Animated.timing(v, { toValue: 1, duration: 600, useNativeDriver: native }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
+}
+
