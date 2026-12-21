@@ -43,7 +43,7 @@ export function CityMapPage() {
     ...(show.orders ? data.orders.map((o) => ({ id: `o${o.id}`, lat: o.lat, lng: o.lng, color: o.waiting_partner ? COLORS.waiting : COLORS.order, label: `Pedido #${o.number}`,
       detail: `${o.store} · ${ORDER_STATUS[o.status] ?? o.status}${o.waiting_partner ? " · sem entregador" : ""}` })) : []),
     ...(show.partners ? data.partners.map((p) => ({ id: `p${p.id}`, lat: p.lat, lng: p.lng, big: true, color: p.active_orders > 0 ? COLORS.busy : COLORS.free, label: p.name,
-      detail: `${p.active_orders > 0 ? `${p.active_orders} ${p.active_orders === 1 ? "entrega" : "entregas"} em andamento` : "livre"}${p.on_shift ? "" : " · fora da escala"} · ${ago(p.updated_at, now)}` })) : []),
+      detail: `${p.active_orders > 0 ? `${p.active_orders} ${p.active_orders === 1 ? "entrega" : "entregas"} em andamento` : "livre"} · ${ago(p.updated_at, now)}` })) : []),
   ], [data, show, now]);
 
   const free = data?.partners.filter((p) => p.active_orders === 0).length ?? 0;
@@ -69,13 +69,13 @@ export function CityMapPage() {
           <MapLegend items={[[COLORS.free, "Entregador livre"], [COLORS.busy, "Entregador em entrega"], [COLORS.order, "Destino do pedido"], [COLORS.waiting, "Pedido sem entregador"], [COLORS.store, "Loja aberta"], [COLORS.closed, "Loja fechada"]]} />
           <PointsMap points={points} height={520} label={`Mapa de ${city.name}`} />
           <table className="table" style={{ marginTop: 16 }} aria-label="Entregadores no mapa">
-            <thead><tr><th>Entregador</th><th>Situação</th><th>Escala</th><th>Posição</th></tr></thead>
+            <thead><tr><th>Entregador</th><th>Situação</th><th>Posição</th></tr></thead>
             <tbody>
-              {data.partners.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum entregador online com posição agora.</td></tr> : null}
+              {data.partners.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum entregador online com posição agora.</td></tr> : null}
               {data.partners.map((p) => (
                 <tr key={p.id}><td><strong>{p.name}</strong></td>
                   <td>{p.active_orders > 0 ? `${p.active_orders} ${p.active_orders === 1 ? "entrega" : "entregas"} em andamento` : "Livre"}{p.online ? "" : " · offline"}</td>
-                  <td>{p.on_shift ? "Pode receber pedido" : "Fora da escala deste horário"}</td><td>{ago(p.updated_at, now)}</td></tr>
+                  <td>{ago(p.updated_at, now)}</td></tr>
               ))}
             </tbody>
           </table>
