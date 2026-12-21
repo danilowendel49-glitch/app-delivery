@@ -352,7 +352,7 @@ export function StorePayoutsPage() {
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null; payout_frequency: string };
+type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -368,7 +368,7 @@ export function StoreDataPage() {
     let active = true;
     const db = getSupabase();
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
       // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
       db.rpc("store_private", { store: store.id }),
@@ -389,7 +389,9 @@ export function StoreDataPage() {
     if (!data.name.trim()) return setMsg({ ok: false, text: "A loja precisa de um nome." });
     if (!(data.prep_minutes > 0)) return setMsg({ ok: false, text: "Informe o tempo de preparo em minutos." });
     setBusy(true);
-    const { pix_key, ...rest } = data;
+    // Quem paga o frete grátis é escolha da cidade: a loja só lê
+    const { pix_key, free_delivery_paid_by: _paidBy, ...rest } = data;
+    void _paidBy;
     const { error } = await getSupabase().from("stores").update({ ...rest, name: data.name.trim(), ...(canEditPix ? { pix_key } : {}) }).eq("id", store.id);
     setBusy(false);
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Dados salvos." });
@@ -421,7 +423,7 @@ export function StoreDataPage() {
             <label className="field">Tempo de preparo (min)<input inputMode="numeric" value={data.prep_minutes || ""} onChange={(e) => setData({ ...data, prep_minutes: Number(e.target.value) || 0 })} /></label>
           </div>
           <div className="fields-2">
-            <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /></div>
+            <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /><span className="muted small-up">{data.free_delivery_paid_by === "operacao" ? "Quem paga a entrega nesses pedidos é a operação." : "Nesses pedidos, o valor da entrega é descontado do seu repasse."}</span></div>
             <label className="field">Chave Pix da loja{canEditPix ? "" : " (só o dono altera)"}<input disabled={!canEditPix} value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
           </div>
           <label className="field">Quero receber o repasse
