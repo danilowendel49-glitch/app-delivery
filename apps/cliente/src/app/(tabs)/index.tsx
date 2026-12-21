@@ -1,13 +1,14 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { HScroll } from "../../components/hscroll";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
-import { StoreCard, type StoreSummary } from "../../components/store-card";
+import { type StoreSummary } from "../../components/store-card";
+import { CategoryRail, FeaturedStore, SectionTitle, StoreListSkeleton, StoreRow, Tap } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
 import { useCity } from "../../lib/city";
@@ -17,7 +18,7 @@ import { fetchStores } from "../../lib/stores";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Segment = { id: string; name: string };
+type Segment = { id: string; name: string; icon: string | null };
 type Recent = { id: string; number: number; stores: { name: string; cover_url: string | null } | null; order_items: { quantity: number; product_snapshot: { name?: string } }[] };
 type Filter = "abertas" | "frete" | "cashback";
 
@@ -44,7 +45,7 @@ export default function Inicio() {
     const now = new Date().toISOString();
     Promise.all([
       fetchStores(),
-      supabase.from("segments").select("id, name").order("position"),
+      supabase.from("segments").select("id, name, icon").order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
@@ -87,106 +88,125 @@ export default function Inicio() {
     .sort((a, b) => Number(b.favorite) - Number(a.favorite));
   const usedSegments = segments.filter((sg) => stores?.some((s) => (s.segmentIds ?? [s.segmentId]).includes(sg.id)));
 
+  // Destaques: abertas com foto de capa, das mais bem avaliadas
+  const featured = (stores ?? []).filter((st) => st.open && st.cover_url).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 6);
+  const browsing = !filter && !segment;
+  const listTitle = filter === "abertas" ? "Abertas agora" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback"
+    : segment ? segments.find((x) => x.id === segment)?.name ?? "Lojas" : "Todas as lojas";
+
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <FlatList
-        data={shown}
+        data={stores ? shown : []}
         keyExtractor={(i) => i.id}
         contentContainerStyle={s.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setVersion((v) => v + 1); }} />}
         ListHeaderComponent={
-          <View style={{ gap: 16 }}>
-            <View style={s.topRow}>
-              <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                <Icon name="location-outline" color={theme.accent} />
-                <View style={{ flex: 1 }}>
+          <View style={{ gap: 20 }}>
+            <View style={{ gap: 14 }}>
+              <View style={s.topRow}>
+                <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
                   <T v="small">Entregar em</T>
-                  <T v="title">{city ? `${city.name} · ${city.state}` : "…"}</T>
-                </View>
-                <Icon name="chevron-down" size={18} />
-              </Pressable>
-              <Pressable onPress={() => router.push("/perfil")} style={s.profile} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                <Icon name="person-circle-outline" size={28} color={theme.text} />
-                <T v="small" style={{ fontSize: 11 }}>{session ? "Perfil" : "Entrar"}</T>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                    <Icon name="location" size={16} color={theme.accent} />
+                    <T v="title" style={{ fontSize: 16 }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+                    <Icon name="chevron-down" size={16} color={theme.accent} />
+                  </View>
+                </Pressable>
+                <Pressable onPress={() => router.push("/perfil")} style={s.profile} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
+                  <Icon name={session ? "person" : "person-outline"} size={20} color={theme.text} />
+                </Pressable>
+              </View>
+              <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
+                <Icon name="search" size={18} color={theme.accent} />
+                <T v="muted" style={{ fontSize: 15 }}>Buscar pizza, lanche, açaí…</T>
               </Pressable>
             </View>
-            <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
-              <Icon name="search-outline" color={theme.muted} />
-              <T v="muted" style={{ fontSize: 15 }}>Buscar lojas e produtos</T>
-            </Pressable>
+            {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
+            {banners.length > 0 && browsing && <BannerCarousel banners={banners} />}
             <PrizesCallout />
-            <HScroll contentContainerStyle={{ gap: 8 }}>
-              {([["abertas", "Abertas agora"], ["frete", "Frete grátis"], ["cashback", "Cashback"]] as const).filter(([k]) => counts[k] > 0 || filter === k).map(([k, label]) => (
-                <Chip key={k} label={`${label} (${counts[k]})`} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
-              ))}
-            </HScroll>
-            {usedSegments.length > 0 && (
-              <HScroll contentContainerStyle={{ gap: 8 }}>
-                <Chip label="Tudo" on={!segment} onPress={() => setSegment(null)} />
-                {usedSegments.map((sg) => <Chip key={sg.id} label={sg.name} on={segment === sg.id} onPress={() => setSegment(sg.id)} />)}
-              </HScroll>
+            {browsing && featured.length > 0 && (
+              <View style={{ gap: 12 }}>
+                <SectionTitle title={city ? `Destaques em ${city.name}` : "Destaques"} />
+                <HScroll contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginRight: -16 }}>
+                  {featured.map((st) => <FeaturedStore key={st.id} store={st} />)}
+                </HScroll>
+              </View>
             )}
-            {banners.length > 0 && <BannerCarousel banners={banners} />}
-            {recent.length > 0 && !filter && !segment ? (
-              <View style={{ gap: 8 }}>
-                <T v="h2">Pedir de novo</T>
-                <HScroll contentContainerStyle={{ gap: 10 }}>
+            {recent.length > 0 && browsing ? (
+              <View style={{ gap: 12 }}>
+                <SectionTitle title="Pedir de novo" />
+                <HScroll contentContainerStyle={{ gap: 10, paddingRight: 16 }} style={{ marginRight: -16 }}>
                   {recent.map((o) => (
-                    <Pressable key={o.id} style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id}
-                      accessibilityRole="button" accessibilityLabel={`Pedir de novo em ${o.stores?.name}`}>
+                    <Tap key={o.id} style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id} label={`Pedir de novo em ${o.stores?.name}`}>
                       {o.stores?.cover_url ? <Image source={o.stores.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: "#F1EFEA" }]} />}
-                      <T v="title" lines={1}>{o.stores?.name}</T>
-                      <T v="small" lines={1}>{o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ")}</T>
-                      <T v="accent" style={{ fontSize: 13 }}>{againBusy === o.id ? "Montando a sacola…" : "Pedir de novo"}</T>
-                    </Pressable>
+                      <View style={{ padding: 10, gap: 2 }}>
+                        <T v="title" lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
+                        <T v="small" lines={1}>{o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ")}</T>
+                        <View style={s.againBtn}><Icon name="refresh" size={14} color={theme.accent} /><T v="accent" style={{ fontSize: 13 }}>{againBusy === o.id ? "Montando…" : "Pedir de novo"}</T></View>
+                      </View>
+                    </Tap>
                   ))}
                 </HScroll>
                 {againMsg ? <T v="accent">{againMsg}</T> : null}
               </View>
             ) : null}
-            {favoriteStores.length > 0 && !filter && !segment ? (
-              <View style={{ gap: 8 }}>
-                <T v="h2">Suas favoritas</T>
-                <HScroll contentContainerStyle={{ gap: 10 }}>
-                  {favoriteStores.map((st) => (
-                    <Pressable key={st.id} style={s.recent} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: st.id } })} accessibilityRole="link">
-                      {st.cover_url ? <Image source={st.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: "#F1EFEA" }]} />}
-                      <T v="title" lines={1}>♥ {st.name}</T>
-                      <T v="small" style={{ color: st.open ? "#1FA971" : "#D92D20" }}>{st.open ? "Aberta" : st.openingText ?? "Fechada"}</T>
-                    </Pressable>
-                  ))}
+            {favoriteStores.length > 0 && browsing ? (
+              <View style={{ gap: 12 }}>
+                <SectionTitle title="Suas favoritas" />
+                <HScroll contentContainerStyle={{ gap: 12, paddingRight: 16 }} style={{ marginRight: -16 }}>
+                  {favoriteStores.map((st) => <FeaturedStore key={st.id} store={st} />)}
                 </HScroll>
               </View>
             ) : null}
-            <T v="h2">{filter === "abertas" ? "Abertas agora" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback" : segment ? segments.find((x) => x.id === segment)?.name : "Lojas na sua cidade"}</T>
+            <View style={{ gap: 12 }}>
+              <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} />
+              <HScroll contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginRight: -16 }}>
+                {([["abertas", "Abertas agora", "time-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
+                  .filter(([k]) => counts[k] > 0 || filter === k).map(([k, label, icon]) => (
+                    <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
+                  ))}
+              </HScroll>
+            </View>
           </View>
         }
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-        renderItem={({ item }) => <StoreCard store={item} />}
-        ListEmptyComponent={stores ? <T v="muted">{filter || segment ? "Nenhuma loja com esse filtro agora." : "Nenhuma loja por aqui ainda."}</T> : <T v="muted">Carregando lojas…</T>}
+        ItemSeparatorComponent={() => <View style={s.sep} />}
+        renderItem={({ item, index }) => <StoreRow store={item} index={index} />}
+        ListEmptyComponent={stores ? (
+          <View style={s.empty}>
+            <Icon name="storefront-outline" size={36} color={theme.muted} />
+            <T v="title">{filter || segment ? "Nenhuma loja com esse filtro agora" : "Nenhuma loja por aqui ainda"}</T>
+            {filter || segment ? <Pressable onPress={() => { setFilter(null); setSegment(null); }}><T v="accent">Ver todas as lojas</T></Pressable> : null}
+          </View>
+        ) : <StoreListSkeleton />}
       />
       <CartBar />
     </SafeAreaView>
   );
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon: ComponentProps<typeof Icon>["name"] }) {
   return (
     <Pressable onPress={onPress} style={[s.chip, on && s.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      <Icon name={icon} size={15} color={on ? "#fff" : theme.text} />
       <T v="title" style={{ fontSize: 13, color: on ? "#fff" : theme.text }}>{label}</T>
+      {on ? <Icon name="close" size={14} color="#fff" /> : null}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.background },
-  list: { padding: 16, paddingBottom: 96 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  where: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, padding: 12, borderRadius: 16 },
-  profile: { width: 56, minHeight: 56, alignItems: "center", justifyContent: "center" },
-  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, minHeight: 48, borderWidth: 1, borderColor: theme.border },
-  recent: { width: 170, backgroundColor: theme.surface, borderRadius: 16, padding: 10, gap: 4 },
-  recentPhoto: { width: "100%", height: 80, borderRadius: 12 },
-  chip: { paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  screen: { flex: 1, backgroundColor: theme.surface },
+  list: { padding: 16, paddingBottom: 110, gap: 0 },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  where: { flex: 1, gap: 1, minHeight: 44, justifyContent: "center" },
+  profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.background, alignItems: "center", justifyContent: "center" },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.background, borderRadius: 14, paddingHorizontal: 14, minHeight: 50 },
+  recent: { width: 200, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  recentPhoto: { width: "100%", height: 90 },
+  againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.text, borderColor: theme.text },
+  sep: { height: 1, backgroundColor: "#F0F0F3", marginLeft: 78 },
+  empty: { alignItems: "center", gap: 8, paddingVertical: 32 },
 });
