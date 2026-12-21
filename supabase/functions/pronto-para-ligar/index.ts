@@ -23,6 +23,7 @@ Deno.serve(async (req) => {
     mercadopago_webhook: has("MERCADOPAGO_WEBHOOK_SECRET"),
     whatsapp: has("WHATSAPP_TOKEN") && has("WHATSAPP_PHONE_NUMBER_ID"),
     push: has("EXPO_ACCESS_TOKEN"),
+    email: has("RESEND_API_KEY") && has("EMAIL_FROM") && has("PUBLIC_SITE_URL"),
     menu_ai: has("ANTHROPIC_API_KEY"),
     cron_secret: has("CRON_SECRET"),
     simulated_payment: on("PAGAMENTO_SIMULADO"),

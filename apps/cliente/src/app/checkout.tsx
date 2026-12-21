@@ -41,6 +41,7 @@ export default function Checkout() {
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
+  const [emailPromo, setEmailPromo] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +141,7 @@ export default function Checkout() {
     setBusy(true);
     try {
       if (needEmail && session) {
-        const { error: emailError } = await supabase.from("profiles").update({ email: email.trim().toLowerCase() }).eq("id", session.user.id);
+        const { error: emailError } = await supabase.from("profiles").update({ email: email.trim().toLowerCase(), ...(emailPromo ? { marketing_email_consent: true } : {}) }).eq("id", session.user.id);
         if (emailError) throw new Error("Não conseguimos salvar seu e-mail. Tente de novo.");
       }
       const r = await placeOrder({
@@ -266,6 +267,13 @@ export default function Checkout() {
               {needName && <Field label="Nome completo" value={name} onChange={setName} />}
               {needCpf && <Field label="CPF" value={cpf} onChange={(v) => setCpf(maskCPF(v))} keyboard="numeric" placeholder="000.000.000-00" />}
               {needEmail && <Field label="E-mail" value={email} onChange={setEmail} keyboard="email-address" placeholder="voce@exemplo.com" />}
+              {needEmail && (
+                <Pressable onPress={() => setEmailPromo(!emailPromo)} accessibilityRole="checkbox" accessibilityState={{ checked: emailPromo }}
+                  accessibilityLabel="Quero receber promoções por e-mail" style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 }}>
+                  <Icon name={emailPromo ? "checkbox" : "square-outline"} size={24} color={emailPromo ? theme.accent : theme.muted} />
+                  <T v="body" style={{ flex: 1 }}>Quero receber promoções por e-mail (opcional)</T>
+                </Pressable>
+              )}
             </View>
           )}
         </View>

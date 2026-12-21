@@ -1,6 +1,6 @@
 "use client";
 
-// Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push e WhatsApp),
+// Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push, WhatsApp e e-mail),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
 import { useEffect, useState } from "react";
 import { couponCostPreview } from "@app/shared";
@@ -18,13 +18,13 @@ type Banner = {
   store_name: string | null; coupon_code: string | null; starts_at: string | null; ends_at: string | null; position: number; active: boolean;
 };
 type Campaign = {
-  id: string; title: string | null; trigger: Trigger; channel: "push" | "whatsapp"; message: string; coupon_id: string | null;
+  id: string; title: string | null; trigger: Trigger; channel: "push" | "whatsapp" | "email"; message: string; coupon_id: string | null;
   coupon_code: string | null; schedule: { minutes?: number; days?: number; weekdays?: number[]; hour?: number }; active: boolean;
   last_run_at: string | null; sent_30d: number; pending: number; orders_48h: number;
 };
 type Trigger = "manual" | "carrinho" | "sumido" | "aniversario" | "chuva" | "dia_fraco";
 type Marketing = {
-  coupons: Coupon[]; banners: Banner[]; campaigns: Campaign[]; audience: number; is_admin: boolean;
+  coupons: Coupon[]; banners: Banner[]; campaigns: Campaign[]; audience: number; audience_email: number; is_admin: boolean;
   stores: { id: string; name: string; cashback_bp: number }[];
   cashback: { given_30d: number; used_30d: number; open_balance: number };
   referral: { reward_cents: number; friend_cents: number; signups_30d: number; converted_30d: number };
@@ -87,7 +87,7 @@ export function MarketingPage() {
     <div className="mkt">
       <div className="row">
         <div>
-          <p className="muted">{city.name} · {data.audience} {data.audience === 1 ? "cliente aceita" : "clientes aceitam"} receber novidades</p>
+          <p className="muted">{city.name} · {data.audience} {data.audience === 1 ? "cliente aceita" : "clientes aceitam"} receber novidades no celular · {data.audience_email} por e-mail</p>
           <h1 className="h1">Cupons e avisos</h1>
         </div>
         {admin && tab !== "cashback" ? (
@@ -123,7 +123,7 @@ export function MarketingPage() {
 
       {tab === "cupons" ? <CouponsTab coupons={data.coupons} admin={admin} onEdit={(c) => setEditing({ kind: "cupom", item: c })} /> : null}
       {tab === "banners" ? <BannersTab banners={data.banners} admin={admin} onEdit={(b) => setEditing({ kind: "banner", item: b })} /> : null}
-      {tab === "campanhas" ? <CampaignsTab campaigns={data.campaigns} audience={data.audience} admin={admin} onChange={reload}
+      {tab === "campanhas" ? <CampaignsTab campaigns={data.campaigns} audience={data.audience} audienceEmail={data.audience_email} admin={admin} onChange={reload}
         onEdit={(c) => setEditing({ kind: "campanha", item: c })} /> : null}
       {tab === "cashback" ? <CashbackTab data={data} admin={admin} onChange={reload} /> : null}
 
@@ -211,8 +211,8 @@ function BannersTab({ banners, admin, onEdit }: { banners: Banner[]; admin: bool
   );
 }
 
-function CampaignsTab({ campaigns, audience, admin, onEdit, onChange }: {
-  campaigns: Campaign[]; audience: number; admin: boolean; onEdit: (c: Campaign) => void; onChange: () => void;
+function CampaignsTab({ campaigns, audience, audienceEmail, admin, onEdit, onChange }: {
+  campaigns: Campaign[]; audience: number; audienceEmail: number; admin: boolean; onEdit: (c: Campaign) => void; onChange: () => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -239,13 +239,13 @@ function CampaignsTab({ campaigns, audience, admin, onEdit, onChange }: {
               <td><strong>{c.title ?? TRIGGERS[c.trigger].label}</strong><div className="muted small-up msg-preview">{c.message}</div></td>
               <td className="small-up">{TRIGGERS[c.trigger].label}{!c.active ? <> · <span className="tag pay-due">Pausada</span></> : null}
                 {c.trigger === "dia_fraco" ? <div className="muted">{(c.schedule.weekdays ?? [1, 2]).map((d) => WEEKDAYS[d - 1]).join(", ")} às {c.schedule.hour ?? 18}h</div> : null}</td>
-              <td>{c.channel === "push" ? "Push" : "WhatsApp"}</td>
+              <td>{c.channel === "push" ? "Push" : c.channel === "email" ? "E-mail" : "WhatsApp"}</td>
               <td>{c.sent_30d}{c.pending ? <span className="muted small-up"> · {c.pending} na fila</span> : null}</td>
               <td>{c.orders_48h}{c.sent_30d ? <span className="muted small-up"> ({Math.round((c.orders_48h / c.sent_30d) * 100)}%)</span> : null}</td>
               <td className="actions">
                 {admin && c.trigger === "manual" && c.active ? (
                   confirm === c.id
-                    ? <><button className="btn sm primary" onClick={() => send(c.id)}>Confirmar envio para {audience}</button><button className="btn sm" onClick={() => setConfirm(null)}>Voltar</button></>
+                    ? <><button className="btn sm primary" onClick={() => send(c.id)}>Confirmar envio para {c.channel === "email" ? audienceEmail : audience}</button><button className="btn sm" onClick={() => setConfirm(null)}>Voltar</button></>
                     : <button className="btn sm primary" onClick={() => setConfirm(c.id)}>Enviar agora</button>
                 ) : null}
                 {admin ? <button className="btn sm" onClick={() => onEdit(c)}>Editar</button> : null}
@@ -513,7 +513,7 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
   return (
     <div className="card form-card">
       <FormHead title={item.id ? "Editar mensagem" : "Nova mensagem"} onClose={onClose} />
-      <label className="field">Nome (só para você)<input value={c.title ?? ""} onChange={(e) => set("title", e.target.value)} placeholder={TRIGGERS[trigger].label} /></label>
+      <label className="field">{c.channel === "email" ? "Assunto do e-mail" : "Nome (só para você)"}<input value={c.title ?? ""} onChange={(e) => set("title", e.target.value)} placeholder={TRIGGERS[trigger].label} /></label>
       <div className="fields-2">
         <label className="field">Quando sai
           <select value={trigger} onChange={(e) => set("trigger", e.target.value)}>
@@ -524,9 +524,11 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
           <select value={c.channel ?? "push"} onChange={(e) => set("channel", e.target.value)}>
             <option value="push">Notificação no celular (push)</option>
             <option value="whatsapp">WhatsApp</option>
+            <option value="email">E-mail</option>
           </select>
         </label>
       </div>
+      {c.channel === "email" ? <p className="muted small-up">O e-mail só vai para quem marcou que aceita promoções por e-mail. O nome da campanha vira o assunto, e todo e-mail leva o link para sair da lista.</p> : null}
       <p className="muted small-up">{TRIGGERS[trigger].hint}</p>
       {trigger === "carrinho" ? <label className="field">Depois de quantos minutos parado<input inputMode="numeric" value={String(sch.minutes ?? 20)} onChange={(e) => setSch("minutes", Number(e.target.value.replace(/\D/g, "")) || 20)} /></label> : null}
       {trigger === "sumido" ? <label className="field">Sem pedir há quantos dias<input inputMode="numeric" value={String(sch.days ?? 15)} onChange={(e) => setSch("days", Number(e.target.value.replace(/\D/g, "")) || 15)} /></label> : null}
