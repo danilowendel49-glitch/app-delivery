@@ -675,6 +675,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_track_links": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"order_id": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"order_id": string,"token"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"order_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_track_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_track_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orders": {
                   Row: {
                     "address_snapshot": Json | null,"cancel_reason": string | null,"cashback_earn_cents": number,"cashback_used_cents": number,"change_for_cents": number | null,"city_id": string,"client_key": string | null,"code_attempts": number,"commission_cents": number,"coupon_id": string | null,"created_at": string,"customer_id": string,"delivery_code": string,"delivery_fee_cents": number,"discount_cents": number,"discount_store_cents": number,"dispatch_alert": boolean,"dispatch_bonus_cents": number,"dispatch_round": number,"dispatch_started_at": string | null,"free_delivery_store_cents": number,"has_drink": boolean,"id": string,"launched_by": string | null,"notes": string | null,"number": number,"partner_accepted_at": string | null,"partner_amount_cents": number | null,"partner_at_customer_at": string | null,"partner_at_store_at": string | null,"partner_bonus_cents": number,"partner_id": string | null,"partner_km": number | null,"payment_method": Database["public"]['Enums']["payment_method"],"rush_at": string | null,"scheduled_for": string | null,"service_fee_cents": number,"source": string,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal_cents": number,"total_cents": number,"type": Database["public"]['Enums']["order_type"],"unattended_fee_cents": number,"updated_at": string
@@ -1565,6 +1591,9 @@ isOneToOne: false
 "network_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_readiness":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "network_royalties":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1579,6 +1608,9 @@ isOneToOne: false
                            },
 "order_help":
 { Args: { "kind": string,"note"?: string,"order_id": string }; Returns: string
+                           },
+"order_track_link":
+{ Args: { "order_id": string }; Returns: string
                            },
 "partner_accept_offer":
 { Args: { "offer_id": string }; Returns: string
@@ -1689,6 +1721,9 @@ isOneToOne: false
                            },
 "toggle_favorite_store":
 { Args: { "store": string }; Returns: boolean
+                           },
+"track_order":
+{ Args: { "token": string }; Returns: Json
                            }
           }
           Enums: {

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
 import { MissingItemForm } from "./missing-item";
+import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -163,6 +164,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
       </div>
 
       {order.order_issues?.map((i) => <div key={i.id} className="tip"><strong>Item que faltou</strong><span>{issueTextForStore(i)}</span></div>)}
+      {col && order.source !== "app" ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
       {error ? <p className="error">{error}</p> : null}
       {rushed ? <p><span className="ok-msg">{rushed}</span></p> : null}
 

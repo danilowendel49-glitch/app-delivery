@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
+
+type City = {
+  id: string; name: string; status: string; gateway: string | null; stores_active: number; stores_no_pix: number; stores_no_hours: number;
+  stores_no_products: number; test_stores: number; neighborhoods: number; partners_approved: number; staff: number; orders_30d: number;
+};
+type Keys = {
+  asaas_key: boolean; asaas_webhook: boolean; asaas_production: boolean; mercadopago_key: boolean; mercadopago_webhook: boolean;
+  whatsapp: boolean; push: boolean; menu_ai: boolean; cron_secret: boolean;
+  simulated_payment: boolean; simulated_messages: boolean; simulated_ai: boolean;
+};
+type Line = { ok: boolean; text: string; must?: boolean };
+
+const GATEWAY: Record<string, string> = { asaas: "Asaas", mercado_pago: "Mercado Pago" };
+const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
+
+function keyLines(k: Keys, gateways: Set<string>): Line[] {
+  const lines: Line[] = [
+    { ok: !k.simulated_payment, must: true, text: k.simulated_payment ? "O pagamento simulado está LIGADO: nenhum Pix ou cartão é cobrado de verdade" : "Pagamento simulado desligado" },
+    { ok: !k.simulated_messages, must: true, text: k.simulated_messages ? "As mensagens estão simuladas: WhatsApp e avisos não saem de verdade" : "Mensagens simuladas desligadas" },
+    { ok: !k.simulated_ai, text: k.simulated_ai ? "A leitura de cardápio por IA está simulada" : "IA simulada desligada" },
+    { ok: k.cron_secret, must: true, text: k.cron_secret ? "Senha das rotinas automáticas no cofre" : "Falta a senha das rotinas automáticas (CRON_SECRET) no cofre" },
+    { ok: k.whatsapp, must: true, text: k.whatsapp ? "Chave do WhatsApp no cofre" : "Falta a chave do WhatsApp no cofre (código de login e avisos)" },
+    { ok: k.push, text: k.push ? "Chave das notificações do celular no cofre" : "Falta a chave das notificações do celular (Expo)" },
+    { ok: k.menu_ai, text: k.menu_ai ? "Chave da IA do cardápio no cofre" : "Falta a chave da IA do cardápio (Cadastrar com IA)" },
+  ];
+  if (gateways.has("asaas")) {
+    lines.push({ ok: k.asaas_key && k.asaas_webhook, must: true, text: k.asaas_key && k.asaas_webhook ? "Chave e aviso do Asaas no cofre" : "Falta a chave ou o aviso (webhook) do Asaas no cofre" });
+    lines.push({ ok: k.asaas_production, must: true, text: k.asaas_production ? "Asaas apontando para a conta de verdade" : "O Asaas ainda aponta para o ambiente de testes (sandbox)" });
+  }
+  if (gateways.has("mercado_pago")) {
+    lines.push({ ok: k.mercadopago_key && k.mercadopago_webhook, must: true, text: k.mercadopago_key && k.mercadopago_webhook ? "Chave e aviso do Mercado Pago no cofre" : "Falta a chave ou o aviso (webhook) do Mercado Pago no cofre" });
+  }
+  return lines;
+}
+
+function cityLines(c: City): Line[] {
+  return [
+    { ok: c.stores_active > 0, must: true, text: c.stores_active > 0 ? `${c.stores_active} loja(s) ativa(s)` : "Nenhuma loja ativa" },
+    { ok: c.test_stores === 0, must: true, text: c.test_stores === 0 ? "Sem lojas de teste" : `${c.test_stores} loja(s) de teste ainda cadastrada(s): apague antes de abrir` },
+    { ok: c.stores_no_products === 0, must: true, text: c.stores_no_products === 0 ? "Toda loja ativa tem cardápio" : `${c.stores_no_products} loja(s) ativa(s) sem produto no cardápio` },
+    { ok: c.stores_no_hours === 0, must: true, text: c.stores_no_hours === 0 ? "Toda loja ativa tem horário" : `${c.stores_no_hours} loja(s) ativa(s) sem horário de funcionamento` },
+    { ok: c.stores_no_pix === 0, text: c.stores_no_pix === 0 ? "Toda loja ativa tem chave Pix para o repasse" : `${c.stores_no_pix} loja(s) ativa(s) sem chave Pix para o repasse` },
+    { ok: c.neighborhoods > 0, must: true, text: c.neighborhoods > 0 ? `${c.neighborhoods} bairro(s) com taxa de entrega` : "Nenhum bairro cadastrado" },
+    { ok: c.partners_approved > 0, must: true, text: c.partners_approved > 0 ? `${c.partners_approved} entregador(es) aprovado(s)` : "Nenhum entregador aprovado" },
+    { ok: c.staff > 0, must: true, text: c.staff > 0 ? `${c.staff} pessoa(s) na central da cidade` : "Ninguém cadastrado na central da cidade" },
+  ];
+}
+
+const mark = (l: Line) => (l.ok ? "✓" : l.must ? "✕" : "!");
+const color = (l: Line) => (l.ok ? "#15803D" : l.must ? "#B91C1C" : "#92400e");
+
+function List({ lines }: { lines: Line[] }) {
+  return (
+    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+      {lines.map((l) => (
+        <li key={l.text} style={{ display: "flex", gap: 8 }}>
+          <strong aria-hidden style={{ color: color(l), width: 16 }}>{mark(l)}</strong>
+          <span><span className="sr-only">{l.ok ? "Certo: " : l.must ? "Falta: " : "Atenção: "}</span>{l.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Conferência antes de abrir para clientes de verdade: chaves, simulações e o cadastro de cada cidade. */
+export function Readiness() {
+  const [cities, setCities] = useState<City[] | null>(null);
+  const [keys, setKeys] = useState<Keys | null | "erro">(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const db = getSupabase();
+    db.rpc("network_readiness").then(({ data, error: e }) => {
+      if (!active) return;
+      if (e) setError(e.message); else setCities((data ?? []) as unknown as City[]);
+    });
+    db.functions.invoke("pronto-para-ligar", { body: {} }).then(({ data, error: e }) => {
+      if (active) setKeys(e || !data || (data as { error?: string }).error ? "erro" : (data as Keys));
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!cities) return <p className="muted">Conferindo…</p>;
+  const gateways = new Set(cities.map((c) => c.gateway ?? "asaas"));
+  const kl = keys && keys !== "erro" ? keyLines(keys, gateways) : [];
+  const blocking = (ls: Line[]) => ls.filter((l) => !l.ok && l.must).length;
+
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <p className="muted" style={{ margin: 0 }}>Confira esta lista antes de abrir uma cidade para clientes de verdade. O que está com ✕ precisa ser resolvido; o que está com ! é recomendado.</p>
+      <section className="card" aria-label="Chaves e simulações">
+        <h2 style={{ marginTop: 0 }}>Chaves e simulações</h2>
+        {DEMO ? <p style={{ color: "#B91C1C", fontWeight: 700 }}>✕ Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
+        {keys === null ? <p className="muted">Conferindo o cofre…</p>
+          : keys === "erro" ? <p className="muted">Não deu para conferir as chaves do cofre por aqui. A conferência das chaves ainda não foi publicada no servidor, ou a conexão falhou.</p>
+          : <List lines={kl} />}
+        <p className="muted small-up">Esta tela só mostra se cada chave existe. O valor das chaves nunca aparece.</p>
+      </section>
+      {cities.map((c) => {
+        const lines = [
+          { ok: true, text: `Pagamento pelo app: ${GATEWAY[c.gateway ?? "asaas"] ?? c.gateway}` },
+          ...cityLines(c),
+        ];
+        const n = blocking(lines);
+        return (
+          <section key={c.id} className="card" aria-label={c.name}>
+            <div className="row">
+              <h2 style={{ margin: 0 }}>{c.name}</h2>
+              <span className="tag" style={n ? { color: "#B91C1C", background: "#FEE2E2" } : { color: "#15803D", background: "#E7F6EC" }}>
+                {n ? `Faltam ${n} ponto(s)` : "Cadastro pronto"}
+              </span>
+            </div>
+            <List lines={lines} />
+            <p className="muted small-up">{c.orders_30d} pedido(s) nos últimos 30 dias.</p>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

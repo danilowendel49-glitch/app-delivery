@@ -2,6 +2,7 @@
 
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
+import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -363,6 +364,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
           </div>
         ) : null}
 
+        {open ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
         {error ? <p className="error">{error}</p> : null}
         {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
