@@ -1,10 +1,10 @@
 // Carteira (protótipo Carteira.dc.html): a receber na segunda, ganhos por período e últimas entregas.
 import { formatBRL, formatKm } from "@app/shared";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Header, Loading, T } from "../../components/ui";
+import { Button, Card, Header, Loading, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
@@ -48,6 +48,8 @@ export default function Carteira() {
             Pix automático para a chave cadastrada, sem precisar pedir.
           </T>
         </View>
+
+        <Button label="Ver extrato semana a semana" kind="secondary" onPress={() => router.push("/extrato")} />
 
         <View style={s.tabs}>
           {PERIODS.map(([key, label]) => (

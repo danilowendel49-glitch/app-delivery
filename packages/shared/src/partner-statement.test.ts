@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { occurrenceNeedsNote, payoutKeyLabel, occurrenceStopsDeliveries, payoutStatusText, statementGroups, statementLineTitle } from "./partner-statement";
+
+describe("extrato do entregador", () => {
+  it("dá nome a cada lançamento", () => {
+    expect(statementLineTitle({ kind: "entrega", order_number: 12, store_name: "Burger (teste)", installment: null })).toBe("Entrega · #12 · Burger");
+    expect(statementLineTitle({ kind: "vale", order_number: null, store_name: null, installment: "2 de 3" })).toBe("Vale · parcela 2 de 3");
+    expect(statementLineTitle({ kind: "novo_tipo", order_number: null, store_name: null, installment: null })).toBe("Ajuste");
+  });
+  it("soma por grupo em centavos", () => {
+    const g = statementGroups([
+      { kind: "entrega", amount_cents: 700 }, { kind: "entrega", amount_cents: 900 }, { kind: "bonus", amount_cents: 100 },
+      { kind: "meta", amount_cents: 1000 }, { kind: "dinheiro_recebido", amount_cents: -5000 }, { kind: "dinheiro_entregue", amount_cents: 5000 },
+      { kind: "vale", amount_cents: -1000 }, { kind: "bonificacao", amount_cents: 300 },
+    ]);
+    expect(g).toEqual({ deliveries: 1600, bonus: 1100, cash: 0, adjustments: -700 });
+  });
+  it("explica a situação do Pix", () => {
+    expect(payoutStatusText("aberta", 100)).toContain("O Pix sai na segunda");
+    expect(payoutStatusText("aberta", -100)).toContain("Você repassa");
+    expect(payoutStatusText("pago", 100)).toBe("Pix enviado para a sua chave.");
+    expect(payoutStatusText("aguardando_conferencia", 100)).toContain("envia o Pix");
+  });
+});
+
+describe("ocorrências", () => {
+  it("pede texto só onde precisa e avisa a central nos casos graves", () => {
+    expect(occurrenceNeedsNote("outro")).toBe(true);
+    expect(occurrenceNeedsNote("acidente")).toBe(false);
+    expect(occurrenceStopsDeliveries("acidente")).toBe(true);
+    expect(occurrenceStopsDeliveries("app")).toBe(false);
+  });
+});
+
+describe("chave do repasse", () => {
+  it("não chama de aleatória uma chave fora do padrão", () => {
+    expect(payoutKeyLabel("pix-08")).toBe("Chave: pix-08");
+    expect(payoutKeyLabel("joao@exemplo.com")).toBe("E-mail: joao@exemplo.com");
+  });
+});

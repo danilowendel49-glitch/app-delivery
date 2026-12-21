@@ -89,6 +89,69 @@ function PendingCard({ p, isAdmin, onDone }: { p: Pending; isAdmin: boolean; onD
   );
 }
 
+type PixRequest = { id: string; partner_id: string; name: string; old_key: string | null; new_key: string; created_at: string };
+
+// Troca da chave Pix do repasse pedida pelo entregador: só vale depois que o franqueado aprova.
+function PixRequests({ cityId, isAdmin }: { cityId: string; isAdmin: boolean }) {
+  const [list, setList] = useState<PixRequest[] | null>(null);
+  const [version, setVersion] = useState(0);
+  const [refusing, setRefusing] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("city_pix_requests", { city: cityId }).then(({ data: d }) => { if (active) setList((d ?? []) as unknown as PixRequest[]); });
+    return () => { active = false; };
+  }, [cityId, version]);
+
+  const review = async (id: string, approve: boolean) => {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await getSupabase().rpc("city_review_pix", { request_id: id, approve, note: approve ? undefined : note });
+    setBusy(false);
+    if (err) return setError(err.message);
+    setRefusing(null);
+    setNote("");
+    setVersion((v) => v + 1);
+  };
+
+  if (!list || list.length === 0) return null;
+  return (
+    <section className="card">
+      <div className="row"><h2>Troca de chave Pix do repasse</h2><span className="muted">{list.length} pendente(s)</span></div>
+      <p className="muted small-up">Antes de aprovar, ligue para o entregador e confirme que foi a própria pessoa que pediu. Até aprovar, o repasse segue na chave antiga.</p>
+      {list.map((r) => (
+        <div key={r.id} className="pending">
+          <span className="tag kind-entregador">Entregador</span>
+          <div className="grow">
+            <strong>{clean(r.name)}</strong>
+            <div className="muted small-up">Chave atual: {r.old_key ?? "nenhuma"}</div>
+            <div className="small-up">Chave nova: <strong>{r.new_key}</strong></div>
+            <div className="muted small-up">{waiting(r.created_at).text}</div>
+            {refusing === r.id ? (
+              <div className="row" style={{ marginTop: 8 }}>
+                <input className="grow input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo (vai para o entregador)" aria-label="Motivo da recusa da chave" />
+                <button className="btn sm danger" disabled={busy || !note.trim()} onClick={() => review(r.id, false)}>Recusar</button>
+                <button className="btn sm" onClick={() => setRefusing(null)}>Voltar</button>
+              </div>
+            ) : null}
+          </div>
+          {isAdmin && refusing !== r.id ? (
+            <div className="row">
+              <button className="btn sm" disabled={busy} onClick={() => { setRefusing(r.id); setNote(""); }}>Recusar</button>
+              <button className="btn sm primary" disabled={busy} onClick={() => review(r.id, true)}>Aprovar chave</button>
+            </div>
+          ) : null}
+        </div>
+      ))}
+      {error ? <p className="error">{error}</p> : null}
+      {!isAdmin ? <p className="muted small-up">Só o franqueado aprova ou recusa.</p> : null}
+    </section>
+  );
+}
+
 export function PeoplePage() {
   const { city, isAdmin } = useCity();
   const [data, setData] = useState<People | null>(null);
@@ -123,6 +186,8 @@ export function PeoplePage() {
         {data.pending.map((p) => <PendingCard key={p.id} p={p} isAdmin={isAdmin} onDone={reload} />)}
         {!isAdmin && data.pending.length ? <p className="muted small-up">Só o franqueado aprova ou recusa.</p> : null}
       </section>
+
+      <PixRequests cityId={city.id} isAdmin={isAdmin} />
 
       <div className="dash-grid">
         <section className="card">

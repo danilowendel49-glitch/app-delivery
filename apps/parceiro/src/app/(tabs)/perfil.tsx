@@ -1,9 +1,11 @@
 import { formatPhoneBR } from "@app/shared";
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { PayoutPix } from "../../components/payout-pix";
 import { TipKey } from "../../components/tip-key";
-import { Button, Card, Chip, Header, Icon, T } from "../../components/ui";
+import { Button, Card, Chip, ErrorText, Header, Icon, T } from "../../components/ui";
 import { firstName, usePartner } from "../../lib/partner";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
@@ -16,10 +18,31 @@ export default function Perfil() {
   const { name, home, setOnline } = usePartner();
   const [p, setP] = useState<{ vehicle: string; vehicle_model: string | null; plate: string | null; pix_key: string | null } | null>(null);
 
-  useEffect(() => {
+  const [editCar, setEditCar] = useState(false);
+  const [model, setModel] = useState("");
+  const [plate, setPlate] = useState("");
+  const [carBusy, setCarBusy] = useState(false);
+  const [carError, setCarError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
     if (!session) return;
     void supabase.from("partners").select("vehicle, vehicle_model, plate, pix_key").eq("id", session.user.id).maybeSingle().then(({ data }) => setP(data));
   }, [session]);
+  useEffect(load, [load]);
+
+  async function saveCar() {
+    if (!session || !p) return;
+    const pl = plate.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (p.vehicle !== "bicicleta" && !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(pl)) return setCarError("Placa no formato ABC1D23 ou ABC1234");
+    setCarBusy(true);
+    setCarError(null);
+    const { error } = await supabase.from("partners").update({ vehicle_model: model.trim() || null, plate: p.vehicle === "bicicleta" ? null : pl })
+      .eq("id", session.user.id);
+    setCarBusy(false);
+    if (error) return setCarError("Não deu para salvar. Tente de novo.");
+    setEditCar(false);
+    load();
+  }
 
   async function signOut() {
     if (home?.online) await setOnline(false);
@@ -31,7 +54,6 @@ export default function Perfil() {
     ...(home ? [{ icon: "business-outline" as const, label: "Cidade", value: home.city }] : []),
     ...(p ? [{ icon: "bicycle-outline" as const, label: "Veículo",
       value: [VEHICLE[p.vehicle] ?? p.vehicle, p.vehicle_model, p.plate && `placa ${p.plate}`].filter(Boolean).join(" · ") }] : []),
-    ...(p?.pix_key ? [{ icon: "cash-outline" as const, label: "Chave Pix", value: p.pix_key }] : []),
     ...(home?.accept_rate != null ? [{ icon: "checkmark-done-outline" as const, label: "Taxa de aceite", value: `${Math.round(home.accept_rate)}%` }] : []),
   ];
 
@@ -57,6 +79,35 @@ export default function Perfil() {
           {rows.map((r, i) => <Row key={r.label} {...r} last={i === rows.length - 1} />)}
         </Card>
 
+        <Card style={{ gap: 0, paddingVertical: 4 }}>
+          <Link icon="receipt-outline" label="Extrato semana a semana" onPress={() => router.push("/extrato")} />
+          <Link icon="alert-circle-outline" label="Ocorrências" onPress={() => router.push("/ocorrencias")} last />
+        </Card>
+
+        {p ? (
+          <Card style={{ gap: 10 }}>
+            <T v="title">Veículo</T>
+            {editCar ? (
+              <>
+                <TextInput style={s.input} value={model} onChangeText={setModel} placeholder="Modelo e cor (ex.: Honda CG 160 vermelha)"
+                  placeholderTextColor={theme.muted} maxLength={60} accessibilityLabel="Modelo do veículo" />
+                {p.vehicle !== "bicicleta" ? (
+                  <TextInput style={s.input} value={plate} onChangeText={setPlate} placeholder="Placa" placeholderTextColor={theme.muted}
+                    autoCapitalize="characters" maxLength={8} accessibilityLabel="Placa" />
+                ) : null}
+                <T v="small">Trocou de tipo de veículo (moto, carro, bicicleta)? Registre em Ocorrências, porque a central confere os documentos de novo.</T>
+                <ErrorText>{carError}</ErrorText>
+                <Button label="Salvar veículo" busy={carBusy} onPress={() => void saveCar()} />
+                <Button label="Voltar" kind="secondary" onPress={() => setEditCar(false)} />
+              </>
+            ) : (
+              <Button label="Atualizar modelo ou placa" kind="secondary"
+                onPress={() => { setModel(p.vehicle_model ?? ""); setPlate(p.plate ?? ""); setCarError(null); setEditCar(true); }} />
+            )}
+          </Card>
+        ) : null}
+
+        {session && p ? <PayoutPix partnerId={session.user.id} current={p.pix_key} onChanged={load} /> : null}
         {session && p ? <TipKey partnerId={session.user.id} /> : null}
 
         <Button label="Sair" kind="secondary" onPress={signOut} />
@@ -77,7 +128,18 @@ function Row({ icon, label, value, last }: { icon: IconName; label: string; valu
   );
 }
 
+function Link({ icon, label, onPress, last }: { icon: IconName; label: string; onPress: () => void; last?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.row, !last && s.rowLine]}>
+      <Icon name={icon} size={18} color={theme.muted} />
+      <T v="title" style={{ flex: 1, fontSize: 14 }}>{label}</T>
+      <Icon name="chevron-forward" size={18} color={theme.muted} />
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  input: { borderRadius: 12, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
   me: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
