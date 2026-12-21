@@ -2,7 +2,7 @@ import { formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, starti
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, SectionList, StyleSheet, View } from "react-native";
+import { Animated, Platform, Pressable, SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, T } from "../../components/ui";
@@ -45,6 +45,13 @@ export default function Loja() {
   const { session } = useSession();
   const [favorite, setFavorite] = useState(false);
   const listRef = useRef<SectionList<Product>>(null);
+  const [heart] = useState(() => new Animated.Value(1));
+  const [tabX] = useState(() => new Animated.Value(0));
+  const [tabsW, setTabsW] = useState(0);
+  const TABS = ["produtos", "avaliacoes", "info"] as const;
+  useEffect(() => {
+    Animated.spring(tabX, { toValue: TABS.indexOf(tab) * (tabsW / 3), friction: 9, tension: 90, useNativeDriver: Platform.OS !== "web" }).start();
+  }, [tab, tabsW, tabX]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     supabase.from("stores")
@@ -68,7 +75,14 @@ export default function Loja() {
   const toggleFavorite = () => {
     if (!session) return router.push({ pathname: "/entrar", params: { next: `/loja/${id}` } });
     void supabase.rpc("toggle_favorite_store", { store: id }).then(({ data, error }) => {
-      if (!error) setFavorite(data === true);
+      if (!error) {
+        setFavorite(data === true);
+        // Coração "estoura" ao favoritar
+        if (data === true) {
+          heart.setValue(0.6);
+          Animated.spring(heart, { toValue: 1, friction: 3, tension: 200, useNativeDriver: Platform.OS !== "web" }).start();
+        }
+      }
       else if (error.message.includes("login")) router.push("/entrar");
     });
   };
@@ -117,7 +131,9 @@ export default function Loja() {
               <SafeAreaView edges={["top"]} style={s.fav}>
                 <Pressable onPress={toggleFavorite} style={s.round} accessibilityRole="button" accessibilityState={{ selected: favorite }}
                   accessibilityLabel={favorite ? "Tirar dos favoritos" : "Guardar nos favoritos"}>
-                  <Icon name={favorite ? "heart" : "heart-outline"} color={favorite ? theme.accent : theme.text} />
+                  <Animated.View style={{ transform: [{ scale: heart }] }}>
+                    <Icon name={favorite ? "heart" : "heart-outline"} color={favorite ? theme.accent : theme.text} />
+                  </Animated.View>
                 </Pressable>
               </SafeAreaView>
             </View>
@@ -136,15 +152,16 @@ export default function Loja() {
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
               {!open && <View style={s.notice}><Icon name="calendar-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>A loja está fechada agora. Você pode agendar o pedido para quando ela abrir.</T></View>}
             </View>
-            <View style={s.storeTabs} accessibilityRole="tablist">
+            <View style={s.storeTabs} accessibilityRole="tablist" onLayout={(e) => setTabsW(e.nativeEvent.layout.width)}>
               {([["produtos", "Produtos"], ["avaliacoes", "Avaliações"], ["info", "Informações"]] as const).map(([k, label]) => (
-                <Pressable key={k} onPress={() => setTab(k)} style={[s.storeTab, tab === k && s.storeTabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
+                <Pressable key={k} onPress={() => setTab(k)} style={s.storeTab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
                   <T v="title" style={{ fontSize: 15, color: tab === k ? theme.accent : theme.muted }}>{label}</T>
                 </Pressable>
               ))}
+              {tabsW > 0 && <Animated.View style={[s.tabLine, { width: tabsW / 3, transform: [{ translateX: tabX }] }]} />}
             </View>
             {tab === "produtos" && sections.length > 1 && (
-              <HScroll contentContainerStyle={s.tabs}>
+              <HScroll contentContainerStyle={s.tabs} style={{ backgroundColor: theme.surface }}>
                 {sections.map((sec, i) => (
                   <Pressable key={sec.key} style={s.tab} onPress={() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 })}>
                     <T v="title" style={{ fontSize: 13 }}>{sec.title}</T>
@@ -278,8 +295,8 @@ const s = StyleSheet.create({
   logo: { width: 56, height: 56, borderRadius: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   storeTabs: { flexDirection: "row", backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border },
-  storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
-  storeTabOn: { borderBottomColor: theme.accent },
+  storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  tabLine: { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: theme.accent },
   box: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
   reply: { backgroundColor: "#F6F6F8", borderRadius: 12, padding: 10, gap: 2 },
   infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, minHeight: 28, alignItems: "center" },

@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, View, type ScrollView } from "react-native";
 import type { ComponentRef } from "react";
 import { theme } from "../theme";
@@ -20,6 +20,21 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const step = width + GAP;
+  const touched = useRef(0);
+
+  // Passa sozinho a cada 4 s; para por 8 s depois que o cliente mexe
+  useEffect(() => {
+    if (banners.length < 2 || width === 0) return;
+    const t = setInterval(() => {
+      if (Date.now() - touched.current < 8000) return;
+      setIndex((i) => {
+        const next = (i + 1) % banners.length;
+        ref.current?.scrollTo({ x: next * step, animated: true });
+        return next;
+      });
+    }, 4000);
+    return () => clearInterval(t);
+  }, [banners.length, width, step]);
 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
@@ -35,6 +50,9 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
           disableIntervalMomentum
           contentContainerStyle={{ gap: GAP }}
           scrollEventThrottle={32}
+          onScrollBeginDrag={() => { touched.current = Date.now(); }}
+          onTouchStart={() => { touched.current = Date.now(); }}
+          onPointerDown={() => { touched.current = Date.now(); }}
           onScroll={(e) => setIndex(Math.max(0, Math.min(banners.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
         >
           {banners.map((b) => (
