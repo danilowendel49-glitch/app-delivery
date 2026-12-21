@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(27);
 
 -- O código de entrega só o cliente enxerga; o teste lê como dono do banco
 create or replace function pg_temp.code(o uuid) returns text language sql security definer as $$
@@ -58,6 +58,11 @@ select pg_temp.logout();
 select pg_temp.login(:loja);
 select is(order_customer(:'p1')->>'name', 'Cliente Teste', 'loja vê o nome do cliente');
 select ok(not (order_customer(:'p1') ? 'cpf'), 'loja não vê o CPF do cliente');
+select is(order_customer(:'p1')->>'phone', null, 'loja não vê o telefone do cliente');
+select is(order_full(:'p1')->'customer'->>'phone', null, 'nem pela ficha completa do pedido');
+select pg_temp.login('a0000000-0000-0000-0000-000000000002');
+select ok(order_customer(:'p1')->>'phone' is not null, 'a central da cidade continua vendo o telefone');
+select pg_temp.login(:loja);
 select lives_ok(format($$select store_accept_order('%s')$$, :'p1'), 'loja aceita');
 select is((select status::text from orders where id = :'p1'), 'em_preparo', 'aceitar já coloca em preparo');
 select is((select array_agg(status::text order by id) from order_events where order_id = :'p1'),

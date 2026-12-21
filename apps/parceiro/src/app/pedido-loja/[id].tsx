@@ -1,8 +1,8 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
@@ -10,7 +10,8 @@ import { STORE_ORDER_SELECT, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Customer = { name: string; phone: string | null; orders_here: number };
+// A loja não recebe o telefone do cliente: quem fala com o cliente é a central.
+type Customer = { name: string; orders_here: number };
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 export default function StoreOrderDetail() {
@@ -111,11 +112,7 @@ export default function StoreOrderDetail() {
           {order.type === "entrega" && addr ? (
             <T v="muted">{addr.street}{addr.number ? `, ${addr.number}` : ""}{addr.complement ? ` (${addr.complement})` : ""} · {addr.neighborhood ?? ""}{addr.reference ? ` · ${addr.reference}` : ""}</T>
           ) : null}
-          {customer?.phone ? (
-            <Pressable onPress={() => { void Linking.openURL(`https://wa.me/${customer.phone!.replace(/\D/g, "")}`); }} accessibilityRole="link">
-              <T v="accent">{formatPhoneBR(customer.phone)} · abrir WhatsApp</T>
-            </Pressable>
-          ) : null}
+          <T v="small">Precisa falar com o cliente? Chame a central.</T>
         </Card>
 
         <Card style={{ gap: 10 }}>
