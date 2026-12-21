@@ -947,6 +947,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_pix_requests": {
+                  Row: {
+                    "city_id": string,"created_at": string,"id": string,"new_key": string,"old_key": string | null,"partner_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"id"?: string,"new_key": string,"old_key"?: string | null,"partner_id": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"id"?: string,"new_key"?: string,"old_key"?: string | null,"partner_id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_pix_requests_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_pix_requests_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_pix_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_sessions": {
                   Row: {
                     "city_id": string,"ended_at": string | null,"id": number,"partner_id": string,"started_at": string
@@ -1825,6 +1857,9 @@ isOneToOne: false
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
+"city_pix_requests":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_prizes":
 { Args: { "city": string }; Returns: Json
                            },
@@ -1839,6 +1874,9 @@ isOneToOne: false
                            },
 "city_review_partner":
 { Args: { "approve": boolean,"note"?: string,"partner_id": string }; Returns: undefined
+                           },
+"city_review_pix":
+{ Args: { "approve": boolean,"note"?: string,"request_id": string }; Returns: undefined
                            },
 "city_review_store":
 { Args: { "approve": boolean,"note"?: string,"store_id": string }; Returns: undefined
@@ -1979,6 +2017,9 @@ isOneToOne: false
 "partner_arrived":
 { Args: { "order_id": string,"place": string }; Returns: undefined
                            },
+"partner_cancel_pix_request":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "partner_decline_offer":
 { Args: { "offer_id": string }; Returns: undefined
                            },
@@ -1988,6 +2029,9 @@ isOneToOne: false
 "partner_home":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"partner_occurrence":
+{ Args: { "kind": string,"note"?: string }; Returns: string
+                           },
 "partner_peak":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1996,6 +2040,9 @@ isOneToOne: false
                            },
 "partner_ping":
 { Args: { "lat": number,"lng": number }; Returns: undefined
+                           },
+"partner_request_pix":
+{ Args: { "new_key": string }; Returns: string
                            },
 "partner_set_online":
 { Args: { "lat"?: number,"lng"?: number,"online": boolean }; Returns: undefined
@@ -2014,6 +2061,9 @@ isOneToOne: false
                            },
 "partner_sign_up":
 { Args: { "accept_contract": boolean,"city": string,"cpf": string,"documents": Json,"full_name": string,"pix_key": string,"plate": string,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_model": string }; Returns: undefined
+                           },
+"partner_statement":
+{ Args: { "week"?: string }; Returns: Json
                            },
 "partner_wallet":
 { Args: { "period"?: string }; Returns: Json
