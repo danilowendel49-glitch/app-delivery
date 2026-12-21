@@ -681,3 +681,11 @@ html[data-theme="dark"] .side-link .nav-on { background: rgb(232 70 26 / 16%); }
 .area-chart .rgrid line { stroke: var(--line, #ebe9e4); }
 html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%); }
 .area-chart .recharts-surface:focus, .area-chart .recharts-wrapper:focus { outline: none; }
+
+/* Cadastrar loja / cidade */
+.new-form { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+.invites { margin-top: 12px; border-top: 1px solid var(--line, #e4e4e7); padding-top: 12px; }
+.city-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; white-space: nowrap; }
+.city-actions .input { width: auto; min-width: 140px; }

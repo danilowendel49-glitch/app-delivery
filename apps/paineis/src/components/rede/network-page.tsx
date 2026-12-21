@@ -6,6 +6,8 @@ import { plural } from "@app/shared";
 import { Readiness } from "./readiness";
 import { NetworkSettings } from "./settings";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { InvitesList } from "../cidade/new-store";
+import { CityActions, NewCityForm } from "./new-city";
 import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
 import { AreaChart, CompareBars, CountUp, Live, Stat } from "@/components/viz";
@@ -131,6 +133,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const [error, setError] = useState<string | null>(null);
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [addingCity, setAddingCity] = useState(false);
+  const [cityMsg, setCityMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [inviteVersion, setInviteVersion] = useState(0);
   /**
    * Abre o painel da cidade já na cidade escolhida (a conta da rede tem acesso a todas).
    * Cada painel tem o próprio login, então a troca precisa carregar a página de novo.
@@ -266,17 +271,23 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
         <>
           <div className="row" style={{ marginTop: 16 }}>
             <p className="muted">Clique na cidade para abrir o painel dela.</p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {!addingCity ? <button className="btn primary" onClick={() => { setAddingCity(true); setCityMsg(null); }}>Cadastrar cidade</button> : null}
             <button className="btn" onClick={() => download("rede-cidades.csv",
               ["Cidade", "Situação", "Responsável", "Lojas ativas", "Entregadores", "Pedidos 24 h", "Faturamento do mês (R$)", "Cancelamento", "Gateway", "Despacho automático"],
               data.cities.map((c) => [`${c.name} - ${c.state}`, CITY_STATUS[c.status]?.label ?? c.status, c.managers.join(", "), c.stores_active, c.partners_approved, c.orders_24h,
                 (c.sold_month_cents / 100).toFixed(2).replace(".", ","), cancelRate(c.cancelled_month, c.orders_month), GATEWAY[c.payment_gateway] ?? c.payment_gateway, c.auto_dispatch ? "Ligado" : "Desligado"]))}>Baixar planilha</button>
+            </div>
           </div>
+          {addingCity ? <NewCityForm onClose={() => setAddingCity(false)} onDone={(t) => { setAddingCity(false); setCityMsg({ ok: true, text: t }); setInviteVersion((v) => v + 1); load(); }} /> : null}
+          {cityMsg ? <p className={cityMsg.ok ? "ok-msg" : "error"}>{cityMsg.text}</p> : null}
           <table className="table">
             <thead><tr><th>Cidade</th><th>Situação</th><th>Responsável local</th><th>Lojas</th><th>Entregadores</th><th>Pedidos 24 h</th><th>Faturamento do mês</th><th>Cancelamento</th><th>Pagamento</th><th>Despacho</th></tr></thead>
             <tbody>
               {data.cities.map((c) => (
                 <tr key={c.id}>
-                  <td><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name} · {c.state}</strong></button></td>
+                  <td><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name} · {c.state}</strong></button>
+                    <div className="small-up" style={{ marginTop: 6 }}><CityActions city={c} onDone={(text, ok = true) => { setCityMsg({ ok, text }); setInviteVersion((v) => v + 1); load(); }} /></div></td>
                   <td><Tag s={CITY_STATUS[c.status] ?? { label: c.status, fg: "#52525B", bg: "#ECECF0" }} /></td>
                   <td>{c.managers.length ? c.managers.join(", ") : <span className="muted">Sem responsável</span>}</td>
                   <td>{c.stores_active}{c.stores_pending ? <span className="muted"> · {c.stores_pending} em análise</span> : null}</td>
@@ -290,6 +301,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
+          <InvitesList cityId={null} version={inviteVersion} onChange={() => setInviteVersion((v) => v + 1)} />
         </>
       ) : null}
 
