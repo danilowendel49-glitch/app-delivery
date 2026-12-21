@@ -4,7 +4,8 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Header, Loading, T } from "../../components/ui";
+import { WeekBars } from "../../components/motion";
+import { Button, Card, CountUp, Header, Loading, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
@@ -14,7 +15,6 @@ type Wallet = {
   recent: { id: string; number: number; at: string; store_name: string; neighborhood: string | null; km: number | null; amount_cents: number | null; bonus_cents: number }[];
 };
 const PERIODS = [["hoje", "Hoje"], ["semana", "Semana"], ["mes", "Mês"]] as const;
-const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 const dayMonth = (iso: string) => {
   const [, m, d] = iso.split("-");
@@ -31,8 +31,6 @@ export default function Carteira() {
   }, [period]));
 
   if (!w) return <Loading />;
-  const max = Math.max(1, ...w.week_days);
-  const todayIdx = (new Date().getDay() + 6) % 7;
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
@@ -42,7 +40,7 @@ export default function Carteira() {
           <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
             {w.balance_cents >= 0 ? `A receber na segunda, ${dayMonth(w.payout_date)}` : `Você repassa na segunda, ${dayMonth(w.payout_date)}`}
           </T>
-          <T v="big" style={{ color: "#fff" }}>{formatBRL(Math.abs(w.balance_cents))}</T>
+          <CountUp value={Math.abs(w.balance_cents)} format={formatBRL} style={{ color: "#fff" }} />
           <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
             {w.cash_cents > 0 ? `Já descontados ${formatBRL(w.cash_cents)} recebidos em dinheiro. ` : ""}
             Pix automático na sua chave.
@@ -67,16 +65,12 @@ export default function Carteira() {
           <Card style={s.cell}><T v="small">Km rodados</T><T v="h2">{formatKm(w.km).replace(",0 ", " ")}</T></Card>
         </View>
 
-        <Card>
-          <T v="title">Esta semana</T>
-          <View style={s.bars}>
-            {w.week_days.map((v, i) => (
-              <View key={i} style={s.barCol}>
-                <View style={[s.bar, { height: Math.max(4, (v / max) * 90), backgroundColor: i === todayIdx ? theme.accent : theme.surface2 }]} />
-                <T v="small" style={i === todayIdx ? { color: theme.text } : undefined}>{DAYS[i]}</T>
-              </View>
-            ))}
+        <Card style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <T v="title">Esta semana</T>
+            <T v="title" style={{ color: theme.greenSoft }}>{formatBRL(w.week_days.reduce((a, b) => a + b, 0))}</T>
           </View>
+          <WeekBars days={w.week_days} height={90} />
         </Card>
 
         <Card style={{ gap: 0 }}>
@@ -102,13 +96,10 @@ export default function Carteira() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
-  hero: { backgroundColor: theme.accent, borderRadius: 22, padding: 20, gap: 4 },
+  hero: { backgroundColor: theme.accent, borderRadius: 24, padding: 22, gap: 4, overflow: "hidden" },
   tabs: { flexDirection: "row", backgroundColor: theme.surface, borderRadius: 12, padding: 4, gap: 4 },
   tab: { flex: 1, borderRadius: 9, paddingVertical: 8, alignItems: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   cell: { flexBasis: "47%", flexGrow: 1, gap: 2 },
-  bars: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", height: 120, marginTop: 8 },
-  barCol: { alignItems: "center", gap: 6, flex: 1 },
-  bar: { width: 22, borderRadius: 6 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.surface2 },
 });

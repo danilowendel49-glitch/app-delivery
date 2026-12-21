@@ -1,10 +1,11 @@
 // Metas e ranking (protótipo Metas.dc.html)
-import { formatBRL, goalPercent } from "@app/shared";
+import { formatBRL } from "@app/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Header, Icon, Loading, Progress, T } from "../../components/ui";
+import { Ring } from "../../components/motion";
+import { Card, FadeIn, Header, Icon, Loading, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
@@ -28,19 +29,30 @@ export default function Metas() {
         <Header title="Metas e incentivos" subtitle={`Bônus e ranking de ${g.city}`} />
 
         {g.goals.length === 0 ? <Card><T v="muted">A cidade ainda não criou metas para hoje.</T></Card> : null}
-        {g.goals.map((goal) => (
-          <Card key={goal.id} style={{ gap: 8 }}>
-            <View style={s.between}>
-              <T v="title">{goal.title}</T>
-              <View style={s.badge}><T v="small" style={{ color: theme.gold }}>Bônus {formatBRL(goal.bonus_cents)}</T></View>
-            </View>
-            <Progress percent={goalPercent(goal.done, goal.target)} color={goal.paid ? theme.green : theme.accent} />
-            <T v="small">
-              {Math.min(goal.done, goal.target)} de {goal.target} entregas
-              {goal.paid ? " · meta batida, bônus na carteira" : goal.until_time ? ` · termina às ${goal.until_time.replace(":00", "h")}` : goal.period === "semana" ? " · até domingo" : ""}
-            </T>
-          </Card>
-        ))}
+        <View style={s.goals}>
+          {g.goals.map((goal, i) => {
+            const pct = goal.target ? Math.min(goal.done, goal.target) / goal.target : 0;
+            return (
+              <FadeIn key={goal.id} delay={i * 80} style={s.goalCell}>
+                <Card style={{ alignItems: "center", gap: 8, paddingVertical: 18 }}>
+                  <Ring size={110} stroke={10} progress={pct} color={goal.paid ? theme.greenText : theme.accent}>
+                    {goal.paid ? <Icon name="checkmark" size={36} color={theme.greenText} /> : (
+                      <>
+                        <T v="h2" style={{ fontSize: 22 }}>{Math.min(goal.done, goal.target)}<T v="small">/{goal.target}</T></T>
+                        <T v="small">entregas</T>
+                      </>
+                    )}
+                  </Ring>
+                  <T v="title" style={{ textAlign: "center" }} lines={2}>{goal.title}</T>
+                  <View style={s.badge}><T v="small" style={{ color: theme.gold, fontFamily: "PlusJakartaSans_700Bold" }}>+ {formatBRL(goal.bonus_cents)}</T></View>
+                  <T v="small" style={{ textAlign: "center" }}>
+                    {goal.paid ? "Bônus na carteira" : goal.until_time ? `Termina às ${goal.until_time.replace(":00", "h")}` : goal.period === "semana" ? "Até domingo" : "Hoje"}
+                  </T>
+                </Card>
+              </FadeIn>
+            );
+          })}
+        </View>
 
         {g.rain_bonus_cents > 0 ? (
           <Card style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
@@ -52,13 +64,30 @@ export default function Metas() {
           </Card>
         ) : null}
 
-        <Card style={{ gap: 0 }}>
-          <View style={[s.between, { marginBottom: 6 }]}>
-            <T v="title">Ranking de {g.city}</T><T v="small">esta semana</T>
+        <Card style={{ gap: 12 }}>
+          <View style={s.between}><T v="title">Ranking de {g.city}</T><T v="small">entregas na semana</T></View>
+          {/* Pódio dos 3 primeiros */}
+          <View style={s.podium}>
+            {[1, 0, 2].map((idx) => {
+              const r = g.ranking[idx];
+              if (!r) return <View key={idx} style={{ flex: 1 }} />;
+              const h = [96, 72, 56][idx]!;
+              const color = ["#FDBA74", "#C9CDD6", "#D08B5B"][idx]!;
+              return (
+                <FadeIn key={idx} delay={idx * 120} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+                  <View style={[s.podAvatar, { borderColor: color }, r.me && { backgroundColor: theme.accent }]}><T v="title">{r.name.slice(0, 1)}</T></View>
+                  <T v="small" lines={1} style={{ color: theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>{r.me ? "Você" : r.name}</T>
+                  <View style={[s.podBar, { height: h, backgroundColor: `${color}33`, borderColor: color }]}>
+                    <T v="h2" style={{ color }}>{r.pos}º</T>
+                    <T v="small">{r.deliveries}</T>
+                  </View>
+                </FadeIn>
+              );
+            })}
           </View>
-          {g.ranking.map((r) => (
+          {g.ranking.slice(3).map((r) => (
             <View key={r.pos} style={[s.rank, r.me && { backgroundColor: theme.surface2 }]}>
-              <T v="title" style={{ width: 30, color: r.pos === 1 ? theme.gold : theme.text }}>{r.pos}º</T>
+              <T v="title" style={{ width: 30 }}>{r.pos}º</T>
               <T v="body" style={{ flex: 1 }}>{r.me ? `Você (${r.name})` : r.name}</T>
               <T v="small">{r.rating ? `★ ${r.rating.toLocaleString("pt-BR")} · ` : ""}{r.deliveries}</T>
             </View>
@@ -81,5 +110,10 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   badge: { backgroundColor: "rgba(253,186,116,0.12)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  goals: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  goalCell: { flexBasis: "47%", flexGrow: 1 },
+  podium: { flexDirection: "row", alignItems: "flex-end", gap: 10, paddingTop: 6 },
+  podAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  podBar: { width: "100%", borderTopLeftRadius: 14, borderTopRightRadius: 14, borderWidth: 1.5, borderBottomWidth: 0, alignItems: "center", justifyContent: "center", gap: 2 },
   rank: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10 },
 });
