@@ -1,10 +1,11 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../../components/ui";
+import { useChatUnread } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
 import { STORE_ORDER_SELECT, useStore, type StoreOrder } from "../../lib/store";
@@ -30,6 +31,7 @@ export default function StoreOrderDetail() {
   const [rushed, setRushed] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [printMsg, setPrintMsg] = useState<string | null>(null);
+  const unread = useChatUnread(id ?? null, "loja");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -150,7 +152,7 @@ export default function StoreOrderDetail() {
           {order.type === "entrega" && addr ? (
             <T v="muted">{addr.street}{addr.number ? `, ${addr.number}` : ""}{addr.complement ? ` (${addr.complement})` : ""} · {addr.neighborhood ?? ""}{addr.reference ? ` · ${addr.reference}` : ""}</T>
           ) : null}
-          <T v="small">Precisa falar com o cliente? Chame a central.</T>
+          <T v="small">{isChatOpen(order.status) ? "Fale com o cliente pelo botão Conversar, sem telefone." : "Precisa falar com o cliente? Chame a central."}</T>
         </Card>
 
         <Card style={{ gap: 10 }}>
@@ -253,6 +255,8 @@ export default function StoreOrderDetail() {
             {canReportMissingItem(order) ? <Button label="Faltou item" kind="secondary" disabled={busy}
               onPress={() => { setPicked(openItems.length === 1 ? [openItems[0]!.id] : []); setResolution("estorno"); setMode("missing"); }} /> : null}
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
+            {col !== null && store.canOrders ? <Button label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com o cliente ou o entregador"} kind={unread ? "primary" : "secondary"}
+              onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "loja" } })} /> : null}
             {!isNew && col !== null ? <Button label="Imprimir comanda" kind="secondary" busy={printing} disabled={busy} onPress={() => { void printNow(); }} /> : null}
             {printMsg ? <T v="small" style={{ color: printMsg.startsWith("Comanda enviada") ? theme.greenSoft : theme.danger }}>{printMsg}</T> : null}
           </View>

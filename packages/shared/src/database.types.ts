@@ -749,6 +749,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_messages": {
+                  Row: {
+                    "body": string,"channel": string,"city_id": string,"created_at": string,"id": number,"order_id": string,"sender_id": string,"sender_role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"channel": string,"city_id": string,"created_at"?: string,"id"?: never,"order_id": string,"sender_id": string,"sender_role": string
+                  }
+                  Update: {
+                    "body"?: string,"channel"?: string,"city_id"?: string,"created_at"?: string,"id"?: never,"order_id"?: string,"sender_id"?: string,"sender_role"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_messages_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_messages_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_messages_sender_id_fkey"
+      columns: ["sender_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_tips": {
                   Row: {
                     "amount_cents": number,"city_id": string,"created_at": string,"customer_id": string,"order_id": string,"partner_id": string
@@ -2014,6 +2046,9 @@ isOneToOne: false
                            },
 "review_order":
 { Args: { "comment"?: string,"order_id": string,"partner_rating"?: number,"store_rating": number }; Returns: string
+                           },
+"send_order_message":
+{ Args: { "body": string,"channel": string,"order_id": string }; Returns: Json
                            },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined

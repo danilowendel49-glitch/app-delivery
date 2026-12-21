@@ -1,0 +1,146 @@
+// Conversa do cliente com a loja e com o entregador do pedido, pelo app, sem mostrar telefone.
+import { CHAT_QUICK_REPLIES, chatChannelsFor, isChatOpen, type ChatChannel, type ChatMessage, type OrderStatus } from "@app/shared";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Icon, Loading, T } from "../../components/ui";
+import { chatSeenKey } from "../../lib/chat";
+import { supabase } from "../../lib/supabase";
+import { theme } from "../../theme";
+
+const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+
+export default function CustomerChat() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [order, setOrder] = useState<{ number: number; status: OrderStatus; partner_id: string | null; own_delivery: boolean; stores: { name: string } | null } | null | undefined>(undefined);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [channel, setChannel] = useState<ChatChannel | null>(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+
+  const load = useCallback(async () => {
+    const [o, m] = await Promise.all([
+      supabase.from("orders").select("number, status, partner_id, own_delivery, stores(name)").eq("id", id).maybeSingle(),
+      supabase.from("order_messages").select("id, channel, sender_role, body, created_at").eq("order_id", id).order("created_at").limit(300),
+    ]);
+    setOrder((o.data as never) ?? null);
+    setMessages((m.data ?? []) as ChatMessage[]);
+  }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => { if (active) void load(); });
+    const ch = supabase.channel(`conversa-${id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${id}` }, () => { void load(); })
+      .subscribe();
+    const t = setInterval(() => { void load(); }, 10_000);
+    return () => { active = false; clearInterval(t); void supabase.removeChannel(ch); };
+  }, [id, load]);
+
+  // pedido com motoboy da loja: o motoboy não usa o app, então a conversa é só com a loja
+  const channels = order ? chatChannelsFor("cliente", !!order.partner_id && !order.own_delivery) : [];
+  const current = channel && channels.some((c) => c.channel === channel) ? channel : channels[0]?.channel ?? null;
+  const shown = messages.filter((m) => m.channel === current);
+  const lastAt = shown.at(-1)?.created_at ?? null;
+  useEffect(() => {
+    if (!current) return;
+    void AsyncStorage.setItem(chatSeenKey(id, current), lastAt ?? new Date().toISOString()).catch(() => {});
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 50);
+  }, [id, current, lastAt]);
+
+  if (order === undefined) return <Loading />;
+  if (order === null) return <SafeAreaView style={s.screen}><View style={{ padding: 16 }}><T v="h2">Pedido não encontrado</T></View></SafeAreaView>;
+  const open = isChatOpen(order.status);
+
+  const send = async (body: string) => {
+    if (!current || !body.trim()) return;
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc("send_order_message", { order_id: id, channel: current, body });
+    setBusy(false);
+    if (e) { setError(e.message); return; }
+    setText("");
+    await load();
+  };
+
+  return (
+    <SafeAreaView style={s.screen}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={s.top}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="chevron-back" size={22} /></Pressable>
+          <View style={{ flex: 1 }}>
+            <T v="h2">Conversa · pedido #{order.number}</T>
+            <T v="small">Ninguém vê seu telefone. A central da cidade pode ler para ajudar.</T>
+          </View>
+        </View>
+        {channels.length > 1 ? (
+          <View style={s.tabs}>
+            {channels.map((c) => {
+              const on = current === c.channel;
+              return (
+                <Pressable key={c.channel} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setChannel(c.channel)} style={[s.tab, on && s.tabOn]}>
+                  <Text style={[s.tabText, on && { color: "#fff" }]}>{c.channel === "loja_cliente" ? order.stores?.name ?? "Loja" : "Entregador"}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        <ScrollView ref={scroll} contentContainerStyle={s.list}>
+          {shown.length === 0 ? <T v="muted">{current === "loja_cliente" ? "Escreva para a loja: troca de item, ponto da carne, uma dúvida." : "Escreva para o entregador."}</T> : null}
+          {shown.map((m) => {
+            const mine = m.sender_role === "cliente";
+            return (
+              <View key={m.id} style={[s.bubble, mine ? s.mine : s.theirs]}>
+                <T v="body" style={mine ? { color: "#fff" } : undefined}>{m.body}</T>
+                <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: "#FFE4D9" }]}>{hm.format(new Date(m.created_at))}</T>
+              </View>
+            );
+          })}
+        </ScrollView>
+        {open ? (
+          <View style={s.composer}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+              {CHAT_QUICK_REPLIES.cliente.map((q) => (
+                <Pressable key={q} accessibilityRole="button" accessibilityLabel={`Enviar: ${q}`} disabled={busy} onPress={() => send(q)} style={s.quick}>
+                  <T v="small" style={{ color: theme.text }}>{q}</T>
+                </Pressable>
+              ))}
+            </ScrollView>
+            {error ? <T v="small" style={{ color: "#B42318" }}>{error}</T> : null}
+            <View style={s.row}>
+              <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Escrever mensagem…" placeholderTextColor={theme.muted}
+                multiline maxLength={500} accessibilityLabel="Mensagem" />
+              <Pressable accessibilityRole="button" accessibilityLabel="Enviar" disabled={busy || !text.trim()} onPress={() => send(text)}
+                style={[s.sendBtn, (busy || !text.trim()) && { opacity: 0.5 }]}>
+                <Icon name="send" size={20} color="#fff" />
+              </Pressable>
+            </View>
+          </View>
+        ) : <View style={s.composer}><T v="muted">O pedido terminou. A conversa fica só para leitura.</T></View>}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  top: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, paddingBottom: 8 },
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  tab: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  tabOn: { backgroundColor: theme.accent, borderColor: theme.accent },
+  tabText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 13, color: theme.text },
+  list: { padding: 16, gap: 8, flexGrow: 1 },
+  bubble: { maxWidth: "82%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: 4 },
+  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: theme.border },
+  composer: { borderTopWidth: 1, borderTopColor: theme.border, padding: 12, gap: 8, backgroundColor: theme.surface },
+  quick: { backgroundColor: theme.background, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: theme.border },
+  row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, borderWidth: 1, borderColor: theme.border },
+  sendBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+});
