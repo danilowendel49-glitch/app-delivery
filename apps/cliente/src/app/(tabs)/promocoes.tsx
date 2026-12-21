@@ -109,10 +109,10 @@ export default function Promocoes() {
                 {st.offers.map((p) => (
                   <Pressable key={p.id} style={s.offer} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })}
                     accessibilityRole="link" accessibilityLabel={`${p.name}, de ${formatBRL(p.original_price_cents)} por ${formatBRL(p.price_cents)}`}>
-                    {p.photo_url ? <Image source={p.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={32} color="#F7B9A5" /></View>}
+                    {p.photo_url ? <Image source={p.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={32} color={theme.tintIcon} /></View>}
                     <T v="title" lines={2} style={{ minHeight: 40, lineHeight: 20 }}>{p.name}</T>
                     <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
-                    <T v="price" style={{ color: "#15803D", fontSize: 16 }}>{formatBRL(p.price_cents)}</T>
+                    <T v="price" style={{ color: theme.success, fontSize: 16 }}>{formatBRL(p.price_cents)}</T>
                   </Pressable>
                 ))}
               </HScroll>
@@ -142,10 +142,10 @@ const s = StyleSheet.create({
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  badge: { backgroundColor: "#FFF4DB", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  badge: { backgroundColor: theme.warnSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   offer: { width: 140, gap: 2 },
   photo: { width: 140, height: 140, borderRadius: 14 },
   chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
-  chipOn: { backgroundColor: theme.text, borderColor: theme.text },
+  chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
   codeTag: { borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
 });

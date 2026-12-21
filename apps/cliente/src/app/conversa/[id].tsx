@@ -98,7 +98,7 @@ function CustomerChatScreen() {
             return (
               <View key={m.id} style={[s.bubble, mine ? s.mine : s.theirs]}>
                 <T v="body" style={mine ? { color: "#fff" } : undefined}>{m.body}</T>
-                <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: "#FFE4D9" }]}>{hm.format(new Date(m.created_at))}</T>
+                <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: theme.tint }]}>{hm.format(new Date(m.created_at))}</T>
               </View>
             );
           })}

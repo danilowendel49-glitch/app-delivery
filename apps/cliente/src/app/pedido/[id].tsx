@@ -150,7 +150,7 @@ function PedidoScreen() {
                 const now = i === tracking.current;
                 const dot = (
                   <View style={[s.step, (done || now) && s.stepOn]}>
-                    <Icon name={done ? "checkmark" : STEP_ICON[st.key]} size={now ? 16 : 14} color={done || now ? "#fff" : "#A0A0A8"} />
+                    <Icon name={done ? "checkmark" : STEP_ICON[st.key]} size={now ? 16 : 14} color={done || now ? "#fff" : theme.muted} />
                   </View>
                 );
                 return (
@@ -215,7 +215,7 @@ function PedidoScreen() {
           {order.scheduled_for ? <T v="small">Agendado para {scheduleText(order.scheduled_for)}</T> : null}
           {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
           {order.cashback_earn_cents > 0 && !cancelled ? (
-            <T v="small" style={{ color: "#1E7A3C" }}>{order.status === "entregue" ? "Você ganhou" : "Você ganha"} {formatBRL(order.cashback_earn_cents)} de cashback{order.status === "entregue" ? "" : " quando o pedido for entregue"}</T>
+            <T v="small" style={{ color: theme.success }}>{order.status === "entregue" ? "Você ganhou" : "Você ganha"} {formatBRL(order.cashback_earn_cents)} de cashback{order.status === "entregue" ? "" : " quando o pedido for entregue"}</T>
           ) : null}
         </View>
 
@@ -346,19 +346,19 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   hero: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 6 },
   progress: { flexDirection: "row", gap: 6, marginTop: 10 },
-  bar: { height: 5, borderRadius: 3, backgroundColor: "#E3E3E8" },
+  bar: { height: 5, borderRadius: 3, backgroundColor: theme.border },
   steps: { flexDirection: "row", alignItems: "center", marginTop: 6 },
   stepCell: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
-  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "#E3E3E8", marginHorizontal: 2 },
+  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: theme.border, marginHorizontal: 2 },
   stepLineOn: { backgroundColor: theme.accent },
-  step: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#F1F1F4", alignItems: "center", justifyContent: "center" },
+  step: { width: 30, height: 30, borderRadius: 15, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   stepOn: { backgroundColor: theme.accent },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
   divider: { height: 1, backgroundColor: theme.border, marginVertical: 4 },
   qr: { width: 200, height: 200, alignSelf: "center" },
-  pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 10, backgroundColor: "#FAFAFB" },
+  pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 10, backgroundColor: theme.soft },
 });
 
 /** Ícone de cada etapa do acompanhamento (a atual pulsa). */

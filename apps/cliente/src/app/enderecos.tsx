@@ -164,5 +164,5 @@ const s = StyleSheet.create({
   gps: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.surface },
-  chipOn: { backgroundColor: theme.text, borderColor: theme.text },
+  chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
 });

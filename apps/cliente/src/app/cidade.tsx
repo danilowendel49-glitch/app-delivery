@@ -48,7 +48,7 @@ export default function Cidade() {
                      onPress={async () => { await chooseCity(c); done(); }}>
             <Icon name="location-outline" color={theme.accent} />
             <View style={{ flex: 1 }}><T v="title">{c.name} · {c.state}</T></View>
-            {city?.id === c.id && <Icon name="checkmark-circle" color="#15803D" />}
+            {city?.id === c.id && <Icon name="checkmark-circle" color={theme.success} />}
           </Pressable>
         ))}
       </ScrollView>

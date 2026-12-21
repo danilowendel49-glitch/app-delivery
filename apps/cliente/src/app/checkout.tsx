@@ -19,11 +19,21 @@ import { theme } from "../theme";
 import { HScroll } from "../components/hscroll";
 
 type Pay = "pix_online" | "cartao_online" | "na_entrega";
-const PAY_OPTIONS: { id: Pay; name: string; info: string }[] = [
-  { id: "pix_online", name: "Pix pelo app", info: "Aprovação na hora, sem sair do app" },
-  { id: "cartao_online", name: "Cartão pelo app", info: "Crédito, na página segura do Asaas" },
-  { id: "na_entrega", name: "Pagar na entrega", info: "Dinheiro ou maquininha com o entregador" },
+const PAY_OPTIONS: { id: Pay; name: string; info: string; icon: "qr-code-outline" | "card-outline" | "cash-outline" }[] = [
+  { id: "pix_online", name: "Pix pelo app", info: "Aprovação na hora, sem sair do app", icon: "qr-code-outline" },
+  { id: "cartao_online", name: "Cartão pelo app", info: "Crédito, na página segura do Asaas", icon: "card-outline" },
+  { id: "na_entrega", name: "Pagar na entrega", info: "Dinheiro ou maquininha com o entregador", icon: "cash-outline" },
 ];
+
+/** Título de cada bloco do pagamento, com ícone. */
+function Section({ icon, title }: { icon: "location-outline" | "time-outline" | "wallet-outline" | "chatbubble-ellipses-outline" | "receipt-outline"; title: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={s.secIcon}><Icon name={icon} size={16} color={theme.accent} /></View>
+      <T v="title" style={{ fontSize: 16 }}>{title}</T>
+    </View>
+  );
+}
 
 /** Pagamento (protótipo 1-app-cliente/Checkout): endereço, forma de pagamento, cupom e resumo calculado no servidor. */
 function CheckoutScreen() {
@@ -177,7 +187,7 @@ function CheckoutScreen() {
 
         {type === "entrega" ? (
           <View style={s.card}>
-            <T v="muted">Entregar em</T>
+            <Section icon="location-outline" title="Entregar em" />
             <Pressable style={s.row} onPress={() => router.push("/enderecos")} accessibilityRole="button">
               <Icon name="location" color={theme.accent} />
               <View style={{ flex: 1 }}>
@@ -200,7 +210,7 @@ function CheckoutScreen() {
         )}
 
         <View style={s.card}>
-          <T v="muted">Quando</T>
+          <Section icon="time-outline" title="Quando" />
           <View style={s.segment}>
             {([false, true] as const).map((v) => (
               <Pressable key={String(v)} onPress={() => setScheduling(v)} style={[s.segBtn, scheduling === v && s.segOn]} accessibilityRole="radio"
@@ -237,19 +247,20 @@ function CheckoutScreen() {
         </View>
 
         <View style={s.card}>
-          <T v="muted">Pagamento</T>
+          <Section icon="wallet-outline" title="Como pagar" />
           {PAY_OPTIONS.map((o) => (
-            <Pressable key={o.id} onPress={() => setPay(o.id)} style={s.row} accessibilityRole="radio"
+            <Pressable key={o.id} onPress={() => setPay(o.id)} style={[s.payOpt, pay === o.id && s.payOn]} accessibilityRole="radio"
               accessibilityState={{ selected: pay === o.id }} accessibilityLabel={o.name}>
-              <View style={[s.radio, pay === o.id && s.radioOn]} />
+              <View style={[s.payIcon, pay === o.id && { backgroundColor: theme.accent }]}><Icon name={o.icon} size={20} color={pay === o.id ? "#fff" : theme.text} /></View>
               <View style={{ flex: 1 }}>
                 <T v="title">{o.name}</T>
                 <T v="small">{o.info}</T>
               </View>
+              <View style={[s.radio, pay === o.id && s.radioOn]} />
             </Pressable>
           ))}
           {pay === "na_entrega" && (
-            <View style={{ gap: 8, paddingLeft: 32 }}>
+            <View style={{ gap: 8 }}>
               <View style={s.segment}>
                 {(["dinheiro_entrega", "cartao_entrega"] as const).map((m) => (
                   <Pressable key={m} onPress={() => setOnDelivery(m)} style={[s.segBtn, onDelivery === m && s.segOn]}>
@@ -283,7 +294,7 @@ function CheckoutScreen() {
         <View style={s.card}>
           {coupon && quote?.coupon?.code ? (
             <View style={s.row}>
-              <Icon name="pricetag" color="#1E7A3C" />
+              <Icon name="pricetag" color={theme.success} />
               <View style={{ flex: 1 }}>
                 <T v="title">Cupom {quote.coupon.code} aplicado</T>
                 <T v="small">Você economiza {formatBRL(quote.discount_cents)}</T>
@@ -304,7 +315,7 @@ function CheckoutScreen() {
         {quote && quote.cashback_balance_cents > 0 ? (
           <Pressable style={[s.card, s.row]} onPress={() => setUseCashback(!useCashback)} accessibilityRole="switch"
             accessibilityState={{ checked: useCashback }} accessibilityLabel="Usar meu saldo">
-            <Icon name="wallet-outline" color="#1E7A3C" />
+            <Icon name="wallet-outline" color={theme.success} />
             <View style={{ flex: 1 }}>
               <T v="title">Usar meu saldo de {formatBRL(quote.cashback_balance_cents)}</T>
               <T v="small">{quote.cashback_usable_cents > 0
@@ -320,12 +331,13 @@ function CheckoutScreen() {
         ) : null}
 
         <View style={s.card}>
-          <T v="muted">Observação para a loja</T>
-          <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor="#A0A0A8"
+          <Section icon="chatbubble-ellipses-outline" title="Observação para a loja" />
+          <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor={theme.muted}
             maxLength={280} multiline style={s.notes} accessibilityLabel="Observação para a loja" />
         </View>
 
         <View style={s.card}>
+          <Section icon="receipt-outline" title="Resumo" />
           <Line label="Produtos" value={formatBRL(quote?.subtotal_cents ?? 0)} />
           {type === "entrega" && (
             <Line label={`Entrega${quote?.neighborhood ? ` (${quote.neighborhood})` : ""}`}
@@ -333,7 +345,7 @@ function CheckoutScreen() {
           )}
           {quote && quote.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(quote.discount_cents)}`} green />}
           {quote && quote.cashback_used_cents > 0 && <Line label="Saldo da carteira" value={`− ${formatBRL(quote.cashback_used_cents)}`} green />}
-          <View style={[s.lineRow, { paddingTop: 6 }]}><T v="h2">Total</T><T v="h2">{formatBRL(total)}</T></View>
+          <View style={[s.lineRow, s.totalRow]}><T v="h2">Total</T><T v="h2" style={{ fontSize: 22 }}>{formatBRL(total)}</T></View>
         </View>
       </ScrollView>
 
@@ -344,7 +356,7 @@ function CheckoutScreen() {
         ) : null}
         {error ? <T v="accent">{error}</T> : null}
         {quote && quote.cashback_earn_cents > 0 ? (
-          <T v="small" style={{ textAlign: "center", color: "#1E7A3C" }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
+          <T v="small" style={{ textAlign: "center", color: theme.success }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
         ) : null}
         <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
         <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
@@ -357,7 +369,7 @@ function Line({ label, value, green }: { label: string; value: string; green?: b
   return (
     <View style={s.lineRow}>
       <T v="muted">{label}</T>
-      <T v="body" style={green ? { color: "#1E7A3C" } : undefined}>{value}</T>
+      <T v="body" style={green ? { color: theme.success } : undefined}>{value}</T>
     </View>
   );
 }
@@ -377,22 +389,28 @@ function Header({ storeName }: { storeName?: string }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: theme.line },
+  secIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  payOpt: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: theme.line },
+  payOn: { borderColor: theme.accent, backgroundColor: theme.tint },
+  payIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  totalRow: { paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: "#C4C4CC" },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
-  segment: { flexDirection: "row", backgroundColor: "#EDEDF0", borderRadius: 12, padding: 4, gap: 4 },
-  segBtn: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 9 },
-  segOn: { backgroundColor: theme.text },
-  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#EDEDF0" },
+  segment: { flexDirection: "row", backgroundColor: theme.soft, borderRadius: 999, padding: 4, gap: 4 },
+  segBtn: { flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 999 },
+  segOn: { backgroundColor: theme.accent },
+  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 999, backgroundColor: theme.soft },
   chipOn: { backgroundColor: theme.accent },
   slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  notes: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
-  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: "#D4D4DA" },
-  swOn: { backgroundColor: "#1E7A3C" },
+  notes: { backgroundColor: theme.soft, borderRadius: 14, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control },
+  swOn: { backgroundColor: "#16A34A" },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopWidth: 1, borderTopColor: theme.border },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
 });
 
 export default function Checkout() {

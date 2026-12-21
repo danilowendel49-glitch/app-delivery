@@ -56,7 +56,7 @@ export function Field({ label, value, onChange, placeholder, style, keyboard, ma
   return (
     <View style={[{ gap: 4 }, style]}>
       <T v="muted">{label}</T>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#A0A0A8"
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={theme.muted}
         keyboardType={keyboard ?? "default"} maxLength={maxLength} style={[s.input, focused && s.inputOn]} accessibilityLabel={label}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
     </View>
@@ -75,7 +75,7 @@ const s = StyleSheet.create({
   secondary: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: "#fff" },
   prompt: { backgroundColor: theme.surface, borderRadius: 20, padding: 24, gap: 12, alignItems: "center" },
-  placeholder: { backgroundColor: "#F1EFEA", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  placeholder: { backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
 });
 
 /** Tela de quem ainda não entrou: diz em uma frase por que entrar e leva ao login. */

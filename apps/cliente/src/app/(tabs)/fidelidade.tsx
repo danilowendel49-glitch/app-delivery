@@ -29,7 +29,7 @@ function Visitor() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         <T v="h1">Fidelidade</T>
         <View style={s.card}>
-          <View style={s.row}><Icon name="wallet-outline" color="#1E7A3C" /><T v="h2" style={{ flex: 1 }}>Cashback</T></View>
+          <View style={s.row}><Icon name="wallet-outline" color={theme.success} /><T v="h2" style={{ flex: 1 }}>Cashback</T></View>
           <T v="body">Lojas com cashback devolvem parte do que você gasta. O valor vira saldo para usar nos próximos pedidos.</T>
         </View>
         <View style={s.card}>
@@ -42,7 +42,7 @@ function Visitor() {
             {stores.map((st) => (
               <View key={st.id} style={s.row}>
                 <T v="body" style={{ flex: 1 }}>{st.name}</T>
-                <T v="title" style={{ color: "#1E7A3C" }}>{(st.cashback_bp / 100).toLocaleString("pt-BR")}% de volta</T>
+                <T v="title" style={{ color: theme.success }}>{(st.cashback_bp / 100).toLocaleString("pt-BR")}% de volta</T>
               </View>
             ))}
           </View>
@@ -55,6 +55,6 @@ function Visitor() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 32 },
 });

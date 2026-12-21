@@ -105,7 +105,7 @@ const s = StyleSheet.create({
   input: { flex: 1, height: 46, fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text, ...(Platform.OS === "web" ? { outlineStyle: "none" } as object : null) },
   thumb: { width: 52, height: 52, borderRadius: 12 },
   thumbLogo: { borderWidth: 1, borderColor: theme.border },
-  thumbEmpty: { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" },
+  thumbEmpty: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", gap: 6, paddingVertical: 40 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: theme.border },

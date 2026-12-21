@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, LoginPrompt, T } from "../components/ui";
+import { currentMode, saveMode, type AppearanceMode } from "../lib/appearance";
 import { useCart } from "../lib/cart";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
@@ -45,6 +46,7 @@ export default function Perfil() {
           <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
         ) : null}
         <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />
+        <AppearancePicker />
         <Row icon="document-text-outline" title="Termos e privacidade" text="Como usamos seus dados" onPress={() => router.push("/termos")} />
         {session ? <Button label="Sair" secondary onPress={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
         {session ? <DeleteAccount onDone={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
@@ -64,6 +66,45 @@ function Row({ icon, title, text, onPress }: { icon: React.ComponentProps<typeof
       </View>
       <Icon name="chevron-forward" size={18} color={theme.muted} />
     </Pressable>
+  );
+}
+
+const MODES: { mode: AppearanceMode; label: string; icon: React.ComponentProps<typeof Icon>["name"] }[] = [
+  { mode: "claro", label: "Claro", icon: "sunny-outline" },
+  { mode: "escuro", label: "Escuro", icon: "moon-outline" },
+  { mode: "sistema", label: "Igual ao celular", icon: "phone-portrait-outline" },
+];
+
+/** Aparência do app: claro, escuro ou igual ao celular. Trocar reabre o app com as cores novas. */
+function AppearancePicker() {
+  const [mode, setMode] = useState<AppearanceMode>(currentMode());
+  const [reopen, setReopen] = useState(false);
+  const pick = async (m: AppearanceMode) => {
+    if (m === mode) return;
+    setMode(m);
+    if ((await saveMode(m)) === "reabra") setReopen(true);
+  };
+  return (
+    <View style={s.card}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={s.rowIcon}><Icon name="contrast-outline" color={theme.accent} size={20} /></View>
+        <View style={{ flex: 1 }}>
+          <T v="title">Aparência</T>
+          <T v="small">{reopen ? "Feche e abra o app para ver as cores novas" : "Escolha como o app fica na tela"}</T>
+        </View>
+      </View>
+      <View style={s.modes} accessibilityRole="radiogroup">
+        {MODES.map((o) => {
+          const on = o.mode === mode;
+          return (
+            <Pressable key={o.mode} onPress={() => void pick(o.mode)} style={[s.mode, on && s.modeOn]} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={o.label}>
+              <Icon name={o.icon} size={18} color={on ? theme.accent : theme.muted} />
+              <T v="small" style={{ color: on ? theme.text : theme.muted, fontFamily: "PlusJakartaSans_700Bold", textAlign: "center" }} lines={1}>{o.label}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -112,9 +153,12 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
-  rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: "#FDEFEA", alignItems: "center", justifyContent: "center" },
+  rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.accent, borderRadius: 22, padding: 18 },
   avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  modes: { flexDirection: "row", gap: 8, marginTop: 6 },
+  mode: { flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4 },
+  modeOn: { borderColor: theme.accent, backgroundColor: theme.tint },
   danger: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   input: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, color: theme.text },
 });

@@ -89,7 +89,7 @@ export default function Produto() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <View>
-          {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={56} color="#F7B9A5" /></View>}
+          {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={56} color={theme.tintIcon} /></View>}
           <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4 }}>
             <Pressable onPress={() => router.back()} style={s.round} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
           </SafeAreaView>
@@ -105,7 +105,7 @@ export default function Produto() {
             <T v="small">Este combo inclui: {[...data.product_components].sort((a, b) => a.position - b.position).map((c) => `${c.quantity}× ${c.products?.name ?? "item"}`).join(", ")}</T>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4 }}>
-            {data.price_cents > 0 && <T v="h2" style={{ fontSize: 22, color: data.original_price_cents && data.original_price_cents > data.price_cents ? "#15803D" : theme.text }}>{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
+            {data.price_cents > 0 && <T v="h2" style={{ fontSize: 22, color: data.original_price_cents && data.original_price_cents > data.price_cents ? theme.success : theme.text }}>{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
             {data.original_price_cents && data.original_price_cents > data.price_cents ? (
               <>
                 <T v="muted" style={{ textDecorationLine: "line-through" }}>{formatBRL(data.original_price_cents)}</T>
@@ -128,7 +128,7 @@ export default function Produto() {
                   <T v="small">{describeGroupRule(g)}{g.max > 1 ? ` · ${chosen.length} de ${g.max}` : ""}</T>
                 </View>
                 {min > 0 && (
-                  <View style={[s.tag, { backgroundColor: ok ? "#15803D" : theme.text }]}>
+                  <View style={[s.tag, { backgroundColor: ok ? theme.success : theme.text }]}>
                     <T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>{ok ? "Pronto" : "Obrigatório"}</T>
                   </View>
                 )}
@@ -184,7 +184,7 @@ export default function Produto() {
         {data.adults_only && tried && !adult && !soldOut ? <T v="accent">Confirme que você tem 18 anos ou mais para adicionar.</T> : null}
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           <View style={s.qty}>
-            <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><Icon name="remove" size={20} color={qty > 1 ? theme.accent : "#C4C4CC"} /></Pressable>
+            <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><Icon name="remove" size={20} color={qty > 1 ? theme.accent : theme.control} /></Pressable>
             <T v="title" style={{ fontSize: 17, minWidth: 20, textAlign: "center" }}>{qty}</T>
             <Pressable onPress={() => setQty((q) => Math.min(50, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><Icon name="add" size={20} color={theme.accent} /></Pressable>
           </View>
@@ -203,22 +203,22 @@ export default function Produto() {
 const s = StyleSheet.create({
   photo: { width: "100%", height: 300 },
   sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20 },
-  storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: "#FDEFEA", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: theme.tint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   off: { backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
+  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   block: { backgroundColor: theme.surface, padding: 16, gap: 8, marginBottom: 10 },
   group: { backgroundColor: theme.surface, marginBottom: 10, borderWidth: 1, borderColor: "transparent" },
-  groupHead: { flexDirection: "row", alignItems: "center", backgroundColor: "#F4F4F6", paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  groupHead: { flexDirection: "row", alignItems: "center", backgroundColor: theme.soft, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: "#F0F0F2" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "#C4C4CC" },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.line },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: "#C4C4CC", alignItems: "center", justifyContent: "center" },
+  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  notes: { minHeight: 70, backgroundColor: "#F6F6F8", borderRadius: 14, padding: 12, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  notes: { minHeight: 70, backgroundColor: theme.soft, borderRadius: 14, padding: 12, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FDEFEA", borderRadius: 999, height: 52, paddingHorizontal: 4 },
+  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: 999, height: 52, paddingHorizontal: 4 },
   qtyBtn: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
-  replace: { gap: 8, backgroundColor: "#FFF7E6", borderRadius: 14, padding: 12 },
+  replace: { gap: 8, backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
 });

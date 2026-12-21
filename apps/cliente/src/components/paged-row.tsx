@@ -61,6 +61,6 @@ export function PagedRow<T>({ items, render, keyOf, perView = 2, label }: {
 
 const s = StyleSheet.create({
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#CFCFD6" },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.control },
   dotOn: { width: 18, backgroundColor: theme.accent },
 });

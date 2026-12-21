@@ -1,5 +1,6 @@
 import { PlusJakartaSans_400Regular, PlusJakartaSans_700Bold, useFonts } from "@expo-google-fonts/plus-jakarta-sans";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { installWebFrame } from "@app/shared";
 import { useEffect } from "react";
 import { View } from "react-native";
@@ -22,6 +23,7 @@ export default function RootLayout() {
       <CityProvider>
         <CartProvider>
           {/* No celular ocupa a tela toda; no computador fica do tamanho de um celular, no meio */}
+          <StatusBar style={theme.statusBar} />
           <View style={{ flex: 1, backgroundColor: theme.page, alignItems: "center" }}>
           <View style={{ flex: 1, width: "100%", maxWidth: APP_MAX_WIDTH, backgroundColor: theme.background, overflow: "hidden" }}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
