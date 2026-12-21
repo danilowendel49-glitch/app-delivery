@@ -85,6 +85,9 @@ export default function StoreOrders() {
         <Header title="Pedidos" subtitle={store.name}
           right={<Chip label={closed ? "Loja fechada" : "Loja aberta"} tone={closed ? "danger" : "green"} />} />
         <ErrorText>{error}</ErrorText>
+        {!store.canOrders ? (
+          <Card><T v="title">Tela não liberada</T><T v="muted">O dono da loja não liberou os Pedidos para você. Você vê a lista, mas não consegue aceitar nem avançar pedido. Peça a ele para liberar em Equipe, no painel da loja.</T></Card>
+        ) : null}
         {orders.length === 0 && scheduled.length === 0 ? (
           <Card><T v="title">Nenhum pedido hoje ainda</T><T v="muted">Quando chegar um pedido, ele aparece aqui e o celular vibra até você aceitar ou recusar.</T></Card>
         ) : null}

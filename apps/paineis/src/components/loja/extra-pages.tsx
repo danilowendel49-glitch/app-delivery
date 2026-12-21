@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { formatBRL, formatPhoneBR } from "@app/shared";
+import { STORE_SCREENS, formatBRL, formatPhoneBR, storeScreensText } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
@@ -468,7 +468,7 @@ export function StoreDataPage() {
 // ---------------------------------------------------------------------------
 // Equipe da loja
 // ---------------------------------------------------------------------------
-type Member = { role_id: string; name: string | null; phone: string | null; role: string; since: string };
+type Member = { role_id: string; name: string | null; phone: string | null; role: string; since: string; screens: string[] };
 
 export function StoreTeamPage() {
   const { store } = useStore();
@@ -499,13 +499,22 @@ export function StoreTeamPage() {
     load();
   };
 
+  const toggle = async (m: Member, screen: string) => {
+    const next = m.screens.includes(screen) ? m.screens.filter((x) => x !== screen) : [...m.screens, screen];
+    setRows((list) => list?.map((x) => (x.role_id === m.role_id ? { ...x, screens: next } : x)) ?? list);
+    const { error } = await getSupabase().rpc("store_set_staff_screens", { role_id: m.role_id, screens: next });
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: `Telas de ${cleanName(m.name)}: ${storeScreensText(next)}.` });
+    if (error) load();
+  };
+  const staff = (rows ?? []).filter((m) => m.role === "loja_funcionario");
+
   return (
     <>
       <div><p className="muted">Quem pode entrar no painel desta loja</p><h1 className="h1">Equipe</h1></div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
       <section className="card stack">
         <h2>Adicionar funcionário</h2>
-        <p className="muted">A pessoa precisa ter entrado no app pelo menos uma vez com o telefone dela. O funcionário vê pedidos e cardápio, mas não vê repasses nem a equipe.</p>
+        <p className="muted">A pessoa precisa ter entrado no app pelo menos uma vez com o telefone dela. O funcionário entra com Pedidos e Cardápio, e você escolhe as outras telas logo abaixo.</p>
         <div className="row-left">
           <input className="input" inputMode="tel" placeholder="(64) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Telefone do funcionário" />
           <button className="btn primary sm" disabled={busy || phone.replace(/\D/g, "").length < 10} onClick={add}>Adicionar</button>
@@ -519,7 +528,7 @@ export function StoreTeamPage() {
               <tr key={m.role_id}>
                 <td><strong>{cleanName(m.name)}</strong></td>
                 <td>{m.phone ? formatPhoneBR(m.phone.startsWith("+") ? m.phone : `+${m.phone}`) : "—"}</td>
-                <td>{m.role === "loja_dono" ? "Dono" : "Funcionário"}</td>
+                <td>{m.role === "loja_dono" ? "Dono · todas as telas" : `Funcionário · ${storeScreensText(m.screens)}`}</td>
                 <td>{dateBR(m.since)}</td>
                 <td className="num">{m.role === "loja_funcionario" ? <button className="btn sm danger" onClick={() => remove(m)}>Remover</button> : null}</td>
               </tr>
@@ -527,6 +536,20 @@ export function StoreTeamPage() {
           </tbody>
         </table>
       )}
+      {staff.map((m) => (
+        <section className="card stack" key={m.role_id}>
+          <h2>Telas de {cleanName(m.name)}</h2>
+          <p className="muted">Marque o que esta pessoa pode usar. Equipe e chave Pix ficam sempre só com o dono, e Suporte é de todos.</p>
+          <div className="stack" role="group" aria-label={`Telas de ${cleanName(m.name)}`}>
+            {STORE_SCREENS.map(([key, label, hint]) => (
+              <label key={key} className="check">
+                <input type="checkbox" checked={m.screens.includes(key)} onChange={() => void toggle(m, key)} />
+                <span><strong>{label}:</strong> <span className="muted">{hint}</span></span>
+              </label>
+            ))}
+          </div>
+        </section>
+      ))}
     </>
   );
 }
