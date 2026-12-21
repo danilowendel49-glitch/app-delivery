@@ -180,3 +180,54 @@ begin
 end $$;
 revoke all on function public.order_help(uuid, text, text) from public, anon;
 grant execute on function public.order_help(uuid, text, text) to authenticated;
+
+-- 4) Saúde da operação: o que está parado na cidade e precisa de alguém olhar.
+create or replace function public.city_health(city uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not app.is_city_staff(city) then raise exception 'Sem permissão nesta cidade'; end if;
+  return jsonb_build_object(
+    'checked_at', now(),
+    -- Comanda esperando impressão há mais de 5 minutos: impressora desligada ou programa fechado
+    'printers', (select coalesce(jsonb_agg(d order by d.since), '[]') from (
+        select s.id as store_id, s.name as store, count(*) as jobs, min(j.created_at) as since
+        from public.print_jobs j join public.stores s on s.id = j.store_id
+        where j.city_id = city and j.printed_at is null
+          and j.created_at < now() - interval '5 minutes' and j.created_at > now() - interval '24 hours'
+        group by s.id, s.name) d),
+    -- Pedido esperando a loja aceitar há mais de 3 minutos: som desligado ou painel fechado
+    'stores', (select coalesce(jsonb_agg(d order by d.since), '[]') from (
+        select s.id as store_id, s.name as store, count(*) as orders, min(app.status_at(o.id, 'enviado_loja')) as since
+        from public.orders o join public.stores s on s.id = o.store_id
+        where o.city_id = city and o.status = 'enviado_loja'
+          and app.status_at(o.id, 'enviado_loja') < now() - interval '3 minutes'
+        group by s.id, s.name) d),
+    -- Reembolso que falhou, ou que está na fila há mais de 30 minutos, ou esperando aprovação há mais de 2 horas
+    'refunds', (select coalesce(jsonb_agg(d order by d.since), '[]') from (
+        select r.id, o.id as order_id, o.number, s.name as store, r.amount_cents, r.status, r.reason, r.created_at as since
+        from public.refunds r join public.payments p on p.id = r.payment_id
+        join public.orders o on o.id = p.order_id join public.stores s on s.id = o.store_id
+        where o.city_id = city and (r.status = 'falhou'
+          or (r.status = 'pendente' and r.created_at < now() - interval '30 minutes')
+          or (r.status = 'aguardando_aprovacao' and r.created_at < now() - interval '2 hours'))) d),
+    -- Pagamento confirmado em pedido cancelado e sem nenhuma devolução registrada
+    'payments', (select coalesce(jsonb_agg(d order by d.since), '[]') from (
+        select o.id as order_id, o.number, s.name as store, p.amount_cents, o.updated_at as since
+        from public.payments p join public.orders o on o.id = p.order_id join public.stores s on s.id = o.store_id
+        where o.city_id = city and p.status = 'confirmado' and p.method in ('pix_online', 'cartao_online') and p.amount_cents > 0
+          and o.status in ('cancelado_cliente', 'cancelado_loja', 'cancelado_sistema', 'recusado')
+          and not exists (select 1 from public.refunds r where r.payment_id = p.id)) d),
+    -- Pedido pronto sem entregador há mais de 10 minutos
+    'dispatch', (select coalesce(jsonb_agg(d order by d.since), '[]') from (
+        select o.id as order_id, o.number, s.name as store, app.status_at(o.id, 'pronto') as since
+        from public.orders o join public.stores s on s.id = o.store_id
+        where o.city_id = city and o.type = 'entrega' and o.status = 'pronto' and o.partner_id is null
+          and app.status_at(o.id, 'pronto') < now() - interval '10 minutes') d),
+    -- Mensagens (WhatsApp, e-mail) que deram erro nas últimas 24 horas
+    'messages', (select count(*) from public.campaign_sends m
+        where m.city_id = city and m.status = 'falhou' and m.created_at > now() - interval '24 hours'),
+    'online_partners', (select count(*) from public.partners pa where pa.city_id = city and pa.online)
+  );
+end $$;
+revoke all on function public.city_health(uuid) from public, anon;
+grant execute on function public.city_health(uuid) to authenticated;

@@ -1447,6 +1447,9 @@ isOneToOne: false
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
                            },
+"city_health":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_invoices_month":
 { Args: { "city": string,"month"?: string }; Returns: Json
                            },

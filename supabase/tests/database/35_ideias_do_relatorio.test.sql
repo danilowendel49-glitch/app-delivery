@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(22);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -80,6 +80,21 @@ select is((:'rel'::jsonb -> 'missed' -> 0 ->> 'missed')::int || '/' || (:'rel'::
   '1/2900/3', 'a Burger perdeu 1 pedido de R$ 29,00 em 3 recebidos (cancelamento do cliente não conta como perdido)');
 select pg_temp.login(:loja);
 select throws_ok(format($$select city_reports(%L, current_date, current_date)$$, :orizona), 'Sem permissão nesta cidade', 'a loja não vê o ranking da cidade');
+
+-- Saúde da operação
+select throws_ok(format($$select city_health(%L)$$, :orizona), 'Sem permissão nesta cidade', 'a loja não vê a saúde da operação da cidade');
+select pg_temp.login(:cli);
+select place_order(:burger, 'entrega', 'ad000000-0000-0000-0000-000000000035', :'itens', 'dinheiro_entrega') ->> 'order_id' as o4 \gset
+select pg_temp.logout();
+update order_events set at = now() - interval '6 minutes' where order_id = :'o4' and status = 'enviado_loja';
+insert into print_jobs (city_id, store_id, order_id, created_at) values (:orizona, :burger, :'o1', now() - interval '10 minutes');
+insert into refunds (payment_id, amount_cents, reason, status) select id, 500, 'Teste', 'falhou' from payments where order_id = :'o1';
+select pg_temp.login(:franq);
+select city_health(:orizona) as h \gset
+select is((:'h'::jsonb -> 'printers' -> 0 ->> 'jobs')::int, 1, 'comanda parada há 10 minutos aparece');
+select is((:'h'::jsonb -> 'stores' -> 0 ->> 'orders')::int, 1, 'pedido esperando aceite há 6 minutos aparece');
+select is((:'h'::jsonb -> 'refunds' -> 0 ->> 'status'), 'falhou', 'reembolso que falhou aparece');
+select is(jsonb_array_length(:'h'::jsonb -> 'payments') + jsonb_array_length(:'h'::jsonb -> 'dispatch'), 0, 'o que está em ordem não aparece');
 
 select * from finish();
 rollback;
