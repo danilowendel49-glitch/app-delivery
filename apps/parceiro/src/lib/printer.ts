@@ -8,12 +8,15 @@ import { PermissionsAndroid, Platform } from "react-native";
 import type { BleManager as BleManagerType, Device } from "react-native-ble-plx";
 
 const KEY = "loja-impressora";
+export type PrinterKind = "ble" | "classico";
 export type SavedPrinter = {
   id: string; name: string; width: 32 | 48; codePage: CodePage;
+  /** ble = Bluetooth novo (Android e iPhone); classico = Bluetooth antigo, pareado no Android */
+  kind?: PrinterKind;
   /** Imprime sozinho cada pedido aceito neste celular (como o app de impressora do computador) */
   autoPrint: boolean;
 } & Partial<PrinterTarget>;
-export type FoundPrinter = { id: string; name: string; printer: boolean };
+export type FoundPrinter = { id: string; name: string; printer: boolean; kind: PrinterKind };
 
 let manager: BleManagerType | null | undefined;
 /** O módulo nativo só existe no app instalado. No navegador/Expo Go devolve null. */
@@ -30,7 +33,53 @@ function ble(): BleManagerType | null {
   return manager;
 }
 
-export const bluetoothAvailable = () => ble() !== null;
+type ClassicModule = typeof import("react-native-bluetooth-classic").default;
+let classicModule: ClassicModule | null | undefined;
+/** Bluetooth antigo: só no Android, no app instalado. */
+function classic(): ClassicModule | null {
+  if (classicModule !== undefined) return classicModule;
+  if (Platform.OS !== "android") return (classicModule = null);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    classicModule = (require("react-native-bluetooth-classic") as typeof import("react-native-bluetooth-classic")).default ?? null;
+  } catch {
+    classicModule = null;
+  }
+  return classicModule;
+}
+
+export const bluetoothAvailable = () => ble() !== null || classic() !== null;
+export const classicAvailable = () => classic() !== null;
+
+/** Impressoras do Bluetooth antigo já pareadas nas configurações do Android. */
+export async function pairedPrinters(): Promise<FoundPrinter[]> {
+  const c = classic();
+  if (!c) return [];
+  await askPermission();
+  if (!(await c.isBluetoothEnabled())) throw new Error("O Bluetooth do celular está desligado. Ligue e tente de novo.");
+  const list = await c.getBondedDevices();
+  return list.map((d) => ({ id: d.address, name: d.name || d.address, printer: looksLikePrinter(d.name), kind: "classico" as const }))
+    .sort((a, b) => Number(b.printer) - Number(a.printer) || a.name.localeCompare(b.name));
+}
+
+async function printClassic(p: SavedPrinter, bytes: Uint8Array): Promise<void> {
+  const c = classic();
+  if (!c) throw new Error("O Bluetooth antigo só funciona no app instalado no Android.");
+  await askPermission();
+  if (!(await c.isBluetoothEnabled())) throw new Error("O Bluetooth do celular está desligado. Ligue e tente de novo.");
+  try {
+    if (!(await c.isDeviceConnected(p.id).catch(() => false))) await c.connectToDevice(p.id, { delimiter: "" });
+    for (const part of chunkBytes(bytes, 512)) {
+      await c.writeToDevice(p.id, bytesToBase64(part), "base64");
+    }
+  } catch {
+    throw new Error("Não consegui falar com a impressora. Confira se ela está ligada, perto do celular e pareada nas configurações do Bluetooth.");
+  } finally {
+    // espera a impressora receber tudo antes de soltar a conexão
+    await new Promise((r) => setTimeout(r, 400));
+    await c.disconnectFromDevice(p.id).catch(() => false);
+  }
+}
 
 async function askPermission(): Promise<void> {
   if (Platform.OS !== "android") return;
@@ -65,7 +114,7 @@ export async function scanPrinters(onFound: (list: FoundPrinter[]) => void, seco
       if (!device) return;
       const name = device.name ?? device.localName ?? "";
       if (!name) return; // sem nome não dá para a loja saber o que é
-      seen.set(device.id, { id: device.id, name, printer: looksLikePrinter(name) });
+      seen.set(device.id, { id: device.id, name, printer: looksLikePrinter(name), kind: "ble" });
       onFound(sorted());
     });
   });
@@ -86,7 +135,8 @@ async function connect(m: BleManagerType, p: SavedPrinter): Promise<{ device: De
 }
 
 /** Manda a comanda. Conecta, envia em pedaços e desconecta (a impressora fica livre para o computador também). */
-export async function printBytes(p: SavedPrinter, bytes: Uint8Array): Promise<PrinterTarget> {
+export async function printBytes(p: SavedPrinter, bytes: Uint8Array): Promise<Partial<PrinterTarget>> {
+  if (p.kind === "classico") { await printClassic(p, bytes); return {}; }
   const m = ble();
   if (!m) throw new Error("A impressão por Bluetooth funciona no app instalado no celular.");
   await askPermission();

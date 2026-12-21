@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
-import { bluetoothAvailable, printBytes, scanPrinters, useSavedPrinter, type FoundPrinter, type SavedPrinter } from "../lib/printer";
+import { bluetoothAvailable, classicAvailable, pairedPrinters, printBytes, scanPrinters, useSavedPrinter, type FoundPrinter, type SavedPrinter } from "../lib/printer";
 import { testReceipt } from "../lib/receipt";
 import { useStore } from "../lib/store";
 import { theme } from "../theme";
@@ -41,6 +41,21 @@ export default function StorePrinter() {
     }
   };
 
+  const paired = async () => {
+    setScanning(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const list = await pairedPrinters();
+      setFound(list);
+      if (list.length === 0) setError("Nenhum aparelho pareado. Pareie a impressora em Configurações > Bluetooth do celular (a senha costuma ser 0000 ou 1234) e volte aqui.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const update = async (patch: Partial<SavedPrinter>) => {
     if (!printer) return;
     await save({ ...printer, ...patch });
@@ -63,7 +78,7 @@ export default function StorePrinter() {
   };
 
   const choose = async (f: FoundPrinter) => {
-    const p: SavedPrinter = { id: f.id, name: f.name, width: printer?.width ?? 32, codePage: printer?.codePage ?? "cp850", autoPrint: printer?.autoPrint ?? true };
+    const p: SavedPrinter = { id: f.id, name: f.name, kind: f.kind, width: printer?.width ?? 32, codePage: printer?.codePage ?? "cp850", autoPrint: printer?.autoPrint ?? true };
     await save(p);
     setFound(null);
     await test(p);
@@ -129,6 +144,9 @@ export default function StorePrinter() {
 
         <Button label={scanning ? "Procurando…" : printer ? "Trocar de impressora" : "Procurar impressora"} kind={printer ? "secondary" : "primary"}
           busy={scanning} disabled={!available || busy} onPress={scan} />
+        {classicAvailable() ? (
+          <Button label="Usar impressora já pareada (Bluetooth antigo)" kind="secondary" disabled={scanning || busy} onPress={paired} />
+        ) : null}
         {found && found.length > 0 ? (
           <View style={{ gap: 8 }}>
             <T v="small">Toque na sua impressora (ela imprime um teste)</T>
@@ -136,12 +154,13 @@ export default function StorePrinter() {
               <Card key={f.id} onPress={() => choose(f)} style={s.row}>
                 <Icon name={f.printer ? "print-outline" : "bluetooth-outline"} color={f.printer ? theme.text : theme.muted} />
                 <T v={f.printer ? "title" : "body"} style={{ flex: 1 }}>{f.name}</T>
+                {f.kind === "classico" ? <Chip label="pareada" /> : null}
                 {f.printer ? <Chip label="impressora" tone="gold" /> : null}
               </Card>
             ))}
           </View>
         ) : null}
-        <T v="small">Funciona com impressoras térmicas que têm Bluetooth BLE (a maioria das portáteis de 58 mm). Ligue a impressora antes de procurar. Não precisa parear nas configurações do celular.</T>
+        <T v="small">Ligue a impressora antes de procurar. As impressoras com Bluetooth novo (BLE) aparecem em “Procurar” sem parear. No Android, as que só têm o Bluetooth antigo precisam ser pareadas antes nas configurações do celular e aparecem em “Usar impressora já pareada”. No iPhone só funciona o Bluetooth novo.</T>
       </ScrollView>
     </SafeAreaView>
   );
