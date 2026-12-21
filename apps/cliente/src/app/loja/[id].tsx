@@ -29,6 +29,7 @@ export default function Loja() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [fee, setFee] = useState<number | null>(null);
+  const [favorite, setFavorite] = useState(false);
   const listRef = useRef<SectionList<Product>>(null);
 
   useEffect(() => {
@@ -38,9 +39,17 @@ export default function Loja() {
         products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
       .then(({ data }) => setStore(data as Store | null));
+    supabase.from("favorite_stores").select("store_id").eq("store_id", id).maybeSingle().then(({ data }) => setFavorite(!!data));
     supabase.from("neighborhoods").select("delivery_fee_cents").then(({ data }) =>
       setFee(data?.length ? Math.min(...data.map((n) => n.delivery_fee_cents)) : null));
   }, [id]);
+
+  const toggleFavorite = () => {
+    void supabase.rpc("toggle_favorite_store", { store: id }).then(({ data, error }) => {
+      if (!error) setFavorite(data === true);
+      else if (error.message.includes("login")) router.push("/entrar");
+    });
+  };
 
   const sections = useMemo(() => {
     if (!store) return [];
@@ -80,6 +89,12 @@ export default function Loja() {
               <SafeAreaView edges={["top"]} style={s.back}>
                 <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.round} accessibilityLabel="Voltar">
                   <Icon name="chevron-back" />
+                </Pressable>
+              </SafeAreaView>
+              <SafeAreaView edges={["top"]} style={s.fav}>
+                <Pressable onPress={toggleFavorite} style={s.round} accessibilityRole="button" accessibilityState={{ selected: favorite }}
+                  accessibilityLabel={favorite ? "Tirar dos favoritos" : "Guardar nos favoritos"}>
+                  <Icon name={favorite ? "heart" : "heart-outline"} color={favorite ? theme.accent : theme.text} />
                 </Pressable>
               </SafeAreaView>
             </View>
@@ -156,6 +171,7 @@ function Stat({ top, bottom, color }: { top: string; bottom: string; color?: str
 const s = StyleSheet.create({
   cover: { width: "100%", height: 170 },
   back: { position: "absolute", left: 12, top: 4 },
+  fav: { position: "absolute", right: 12, top: 4 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   head: { backgroundColor: theme.surface, marginTop: -16, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 12 },
   logo: { width: 56, height: 56, borderRadius: 14 },

@@ -15,6 +15,7 @@ declare
   cust uuid;
   st uuid;
   o uuid;
+  dcode text;
   back interval;
 begin
   if exists (select 1 from public.orders where notes = 'demo caixa') then return; end if;
@@ -32,13 +33,15 @@ begin
             (select jsonb_build_array(jsonb_build_object('product_id', p.id, 'quantity', 2 + (i % 3)))
              from public.products p where p.store_id = st and p.name = 'Item simples'),
             'dinheiro_entrega', null, change[i], 'demo caixa') ->> 'order_id')::uuid;
+    -- o código de entrega só o cliente enxerga: ele mesmo lê, como no app
+    dcode := public.my_order_code(o);
     perform set_config('request.jwt.claims', json_build_object('sub', owner, 'role', 'authenticated')::text, true);
     perform public.store_accept_order(o);
     perform set_config('request.jwt.claims', json_build_object('sub', franq, 'role', 'authenticated')::text, true);
     perform public.city_assign_partner(o, partners[1 + (i % 2)]);
     perform set_config('request.jwt.claims', json_build_object('sub', partners[1 + (i % 2)], 'role', 'authenticated')::text, true);
     perform public.partner_pickup_order(o);
-    perform public.complete_order(o, (select delivery_code from public.orders where id = o));
+    perform public.complete_order(o, dcode);
     perform set_config('role', 'postgres', true);
 
     -- Espalha as entregas pelos últimos minutos, sem sair do dia de hoje

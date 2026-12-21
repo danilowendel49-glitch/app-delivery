@@ -7,7 +7,7 @@ import { Placeholder, T } from "./ui";
 
 export type StoreSummary = {
   id: string; name: string; cover_url: string | null; logo_url: string | null; rating: number | null; prep_minutes: number;
-  segmentName: string | null; open: boolean; openingText: string | null; minFeeCents: number | null; cashbackBp?: number;
+  segmentName: string | null; open: boolean; openingText: string | null; minFeeCents: number | null; cashbackBp?: number; favorite?: boolean;
 };
 
 /** Cartão de loja da vitrine (protótipo 1-app-cliente/Main). */
@@ -19,7 +19,7 @@ export function StoreCard({ store }: { store: StoreSummary }) {
     store.minFeeCents == null ? null : store.minFeeCents === 0 ? "Grátis" : `a partir de ${formatBRL(store.minFeeCents)}`,
   ].filter(Boolean).join(" · ");
   return (
-    <Pressable onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={[s.card, !store.open && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={store.name}>
+    <Pressable onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={[s.card, !store.open && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={store.favorite ? `${store.name}, favorita` : store.name}>
         {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" /> : <Placeholder label="Foto de capa da loja" style={s.cover} />}
         {store.cashbackBp ? (
           <View style={s.cashback}><T v="title" style={{ color: "#fff", fontSize: 12 }}>{(store.cashbackBp / 100).toLocaleString("pt-BR")}% de cashback</T></View>
@@ -27,7 +27,7 @@ export function StoreCard({ store }: { store: StoreSummary }) {
         <View style={s.row}>
           {store.logo_url ? <Image source={store.logo_url} style={s.logo} /> : <Placeholder label="Logo" style={s.logo} />}
           <View style={{ flex: 1 }}>
-            <T v="title" lines={1}>{store.name}</T>
+            <T v="title" lines={1}>{store.favorite ? "♥ " : ""}{store.name}</T>
             <T v="small" lines={1}>{info}</T>
           </View>
           {!store.open && <T v="small" style={s.closed}>{store.openingText ?? "Fechada"}</T>}

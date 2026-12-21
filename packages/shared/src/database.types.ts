@@ -367,6 +367,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"favorite_stores": {
+                  Row: {
+                    "city_id": string,"created_at": string,"profile_id": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"profile_id": string,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"profile_id"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "favorite_stores_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "favorite_stores_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "favorite_stores_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"franchise_invoices": {
                   Row: {
                     "amount_cents": number,"franchise_id": string,"id": string,"month": string,"status": string
@@ -1411,12 +1443,6 @@ isOneToOne: false
 "city_store_charges":
 { Args: { "city": string }; Returns: Json
                            },
-"my_order_code":
-{ Args: { "order_id": string }; Returns: string
-                           },
-"store_private":
-{ Args: { "store": string }; Returns: Json
-                           },
 "city_store_fees":
 { Args: { "city": string }; Returns: Json
                            },
@@ -1435,6 +1461,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string,"state": string
             }[]
+                           },
+"my_order_code":
+{ Args: { "order_id": string }; Returns: string
                            },
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1528,6 +1557,9 @@ isOneToOne: false
 "register_push_token":
 { Args: { "platform"?: string,"token": string }; Returns: undefined
                            },
+"reorder_items":
+{ Args: { "order_id": string }; Returns: Json
+                           },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined
                            },
@@ -1549,6 +1581,9 @@ isOneToOne: false
 "store_dashboard":
 { Args: { "days"?: number,"store": string }; Returns: Json
                            },
+"store_private":
+{ Args: { "store": string }; Returns: Json
+                           },
 "store_reject_order":
 { Args: { "order_id": string,"reason": string }; Returns: undefined
                            },
@@ -1560,6 +1595,9 @@ isOneToOne: false
                            },
 "store_team":
 { Args: { "store": string }; Returns: Json
+                           },
+"toggle_favorite_store":
+{ Args: { "store": string }; Returns: boolean
                            }
           }
           Enums: {

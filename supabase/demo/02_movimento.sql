@@ -37,6 +37,7 @@ declare
   pay text;
   items jsonb;
   o uuid;
+  dcode text;
   days int;
   shift interval;
 begin
@@ -85,6 +86,8 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', cust, 'role', 'authenticated')::text, true);
     o := (public.place_order(st, 'entrega', (select a.id from public.addresses a where a.profile_id = cust limit 1),
             items, pay::public.payment_method, null, null, 'demo') ->> 'order_id')::uuid;
+    -- o código de entrega só o cliente enxerga: ele mesmo lê, como no app
+    dcode := public.my_order_code(o);
     perform set_config('role', 'postgres', true);
 
     if pay = 'pix_online' then
@@ -106,7 +109,7 @@ begin
       perform public.city_assign_partner(o, partners[1 + (i % 3)]);
       perform set_config('request.jwt.claims', json_build_object('sub', partners[1 + (i % 3)], 'role', 'authenticated')::text, true);
       perform public.partner_pickup_order(o);
-      perform public.complete_order(o, (select delivery_code from public.orders where id = o));
+      perform public.complete_order(o, dcode);
     end if;
     perform set_config('role', 'postgres', true);
 
