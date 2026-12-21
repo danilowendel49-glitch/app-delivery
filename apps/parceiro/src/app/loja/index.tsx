@@ -1,5 +1,5 @@
 // Pedidos da loja no celular: novos no topo com alerta, e um toque para aceitar ou avançar.
-import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, formatBRL, storeAlertLevel, storeAlertText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, formatBRL, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Vibration, View } from "react-native";
@@ -16,6 +16,7 @@ export default function StoreOrders() {
   const { store } = useStore();
   const storeId = store?.id ?? null;
   const [orders, setOrders] = useState<StoreOrder[] | null>(null);
+  const [scheduled, setScheduled] = useState<StoreOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -25,11 +26,14 @@ export default function StoreOrders() {
     const since = new Date(Date.now() - 36 * 3600_000).toISOString();
     const { data } = await supabase.from("orders").select(STORE_ORDER_SELECT).eq("store_id", storeId)
       .not("status", "in", "(criado,aguardando_pagamento)")
-      .gte("created_at", since).order("created_at", { ascending: false }).limit(200);
+      // Agendado entra pela hora marcada: pode ter sido comprado dias antes
+      .or(`created_at.gte.${since},scheduled_for.gte.${since}`).order("created_at", { ascending: false }).limit(200);
     if (!data) return;
     const today = startOfTodaySP();
     const open = (o: StoreOrder) => { const c = storeColumnOf(o.status); return c !== null && c !== "feito"; };
-    setOrders((data as unknown as StoreOrder[]).filter((o) => o.created_at >= today || open(o)));
+    const all = data as unknown as StoreOrder[];
+    setOrders(all.filter((o) => o.status !== "agendado" && (storeArrivedAt(o) >= today || open(o))));
+    setScheduled(all.filter((o) => o.status === "agendado" && o.scheduled_for).sort((a, b) => (a.scheduled_for! < b.scheduled_for! ? -1 : 1)));
     setNow(Date.now());
   }, [storeId]);
 
@@ -81,7 +85,7 @@ export default function StoreOrders() {
         <Header title="Pedidos" subtitle={store.name}
           right={<Chip label={closed ? "Loja fechada" : "Loja aberta"} tone={closed ? "danger" : "green"} />} />
         <ErrorText>{error}</ErrorText>
-        {orders.length === 0 ? (
+        {orders.length === 0 && scheduled.length === 0 ? (
           <Card><T v="title">Nenhum pedido hoje ainda</T><T v="muted">Quando chegar um pedido, ele aparece aqui e o celular vibra até você aceitar ou recusar.</T></Card>
         ) : null}
         {STORE_COLUMNS.map((col) => {
@@ -93,13 +97,13 @@ export default function StoreOrders() {
               {list.map((o) => {
                 const action = storePrimaryAction(o);
                 const pay = storePaymentText(o);
-                const waitedSec = Math.max(0, Math.floor((now - new Date(o.created_at).getTime()) / 1000));
+                const waitedSec = Math.max(0, Math.floor((now - new Date(storeArrivedAt(o)).getTime()) / 1000));
                 const isNew = o.status === "enviado_loja";
                 return (
                   <Card key={o.id} style={[{ gap: 8 }, isNew && s.newCard]} onPress={() => router.push({ pathname: "/pedido-loja/[id]", params: { id: o.id } })}>
                     <View style={s.row}>
                       <T v="h2">#{o.number}</T>
-                      <T v="muted">{hm.format(new Date(o.created_at))} · {o.type === "entrega" ? "Entrega" : "Retirada"}</T>
+                      <T v="muted">{o.scheduled_for ? `Agendado ${scheduleText(o.scheduled_for, now)}` : hm.format(new Date(o.created_at))} · {o.type === "entrega" ? "Entrega" : "Retirada"}</T>
                       <View style={{ flex: 1 }} />
                       <T v="title">{formatBRL(o.total_cents)}</T>
                     </View>
@@ -113,6 +117,28 @@ export default function StoreOrders() {
             </View>
           );
         })}
+        {scheduled.length > 0 ? (
+          <View style={{ gap: 10 }}>
+            <T v="h2">Agendados · {scheduled.length}</T>
+            <T v="muted">Cada um entra em “Novos” perto da hora, para você aceitar e preparar.</T>
+            {scheduled.map((o) => {
+              const pay = storePaymentText(o);
+              return (
+                <Card key={o.id} style={{ gap: 8 }} onPress={() => router.push({ pathname: "/pedido-loja/[id]", params: { id: o.id } })}>
+                  <View style={s.row}>
+                    <T v="h2">#{o.number}</T>
+                    <T v="muted">{o.type === "entrega" ? "Entrega" : "Retirada"}</T>
+                    <View style={{ flex: 1 }} />
+                    <T v="title">{formatBRL(o.total_cents)}</T>
+                  </View>
+                  <Chip label={`Para ${scheduleText(o.scheduled_for!, now)}`} tone="gold" icon="calendar-outline" />
+                  <T v="body" lines={2}>{itemsSummary(o)}</T>
+                  <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long}</T>
+                </Card>
+              );
+            })}
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -99,7 +99,7 @@ export default function StoreOrderDetail() {
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Voltar" style={s.back}><Icon name="chevron-back" /></Pressable>
           <View style={{ flex: 1 }}>
             <T v="h1">#{order.number}</T>
-            <T v="muted">Feito às {hm.format(new Date(order.created_at))} · {order.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T>
+            <T v="muted">{order.scheduled_for ? `Agendado para ${scheduleText(order.scheduled_for)}` : `Feito às ${hm.format(new Date(order.created_at))}`} · {order.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T>
           </View>
           <Chip label={ORDER_STATUS_LABEL[order.status]} tone={col === null ? "danger" : isNew ? "accent" : "neutral"} />
         </View>

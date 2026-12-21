@@ -1,4 +1,4 @@
-import { ORDER_STATUS_LABEL, formatBRL, isActive, type OrderStatus } from "@app/shared";
+import { ORDER_STATUS_LABEL, formatBRL, isActive, scheduleText, type OrderStatus } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
@@ -14,7 +14,7 @@ type Reorder = {
   items: { product_id: string; name: string; photo_url: string | null; quantity: number; selection: Record<string, string[]>; options_text: string; unit_cents: number; notes: string | null }[];
   missing: string[];
 };
-type Row = { id: string; number: number; status: OrderStatus; total_cents: number; created_at: string; stores: { name: string } | null };
+type Row = { id: string; number: number; status: OrderStatus; total_cents: number; created_at: string; scheduled_for: string | null; stores: { name: string } | null };
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
 /** Meus pedidos: em andamento primeiro. Tocar abre o acompanhamento ao vivo. */
@@ -50,7 +50,7 @@ export default function Pedidos() {
     useCallback(() => {
       if (!session) return;
       let active = true;
-      supabase.from("orders").select("id, number, status, total_cents, created_at, stores(name)")
+      supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name)")
         .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(30)
         .then(({ data }) => {
           if (!active) return;
@@ -81,7 +81,7 @@ export default function Pedidos() {
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <T v="price">{formatBRL(item.total_cents)}</T>
-              <T v={isActive(item.status) ? "accent" : "small"} style={{ fontSize: 12 }}>{ORDER_STATUS_LABEL[item.status]}</T>
+              <T v={isActive(item.status) ? "accent" : "small"} style={{ fontSize: 12 }}>{item.status === "agendado" && item.scheduled_for ? `Agendado para ${scheduleText(item.scheduled_for)}` : ORDER_STATUS_LABEL[item.status]}</T>
             </View>
             </View>
             {!isActive(item.status) ? (

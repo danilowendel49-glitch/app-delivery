@@ -30,9 +30,10 @@ export const cartToItems = (cart: NonNullable<Cart>) =>
 
 // address pode ser null (retirada); o tipo gerado não sabe disso.
 export async function fetchQuote(cart: NonNullable<Cart>, type: "entrega" | "retirada", address: string | null, coupon: string | null,
-  useCashback = false) {
+  useCashback = false, scheduledFor: string | null = null) {
   const { data, error } = await supabase.rpc("quote_order", {
     store: cart.storeId, type, address: address as string, items: cartToItems(cart), coupon: coupon ?? undefined, use_cashback: useCashback,
+    scheduled_for: scheduledFor ?? undefined,
   });
   if (error) throw new Error(friendly(error.message));
   return data as unknown as Quote;
@@ -41,7 +42,7 @@ export async function fetchQuote(cart: NonNullable<Cart>, type: "entrega" | "ret
 export type PlaceArgs = {
   cart: NonNullable<Cart>; type: "entrega" | "retirada"; address: string | null; method: PaymentMethod;
   coupon: string | null; changeForCents: number | null; notes: string; clientKey: string; fullName?: string; cpf?: string;
-  useCashback?: boolean;
+  useCashback?: boolean; scheduledFor?: string | null;
 };
 
 export async function placeOrder(a: PlaceArgs) {
@@ -49,7 +50,7 @@ export async function placeOrder(a: PlaceArgs) {
     store: a.cart.storeId, type: a.type, address: a.address as string, items: cartToItems(a.cart),
     payment_method: a.method, coupon: a.coupon ?? undefined, change_for_cents: a.changeForCents ?? undefined,
     notes: a.notes || undefined, client_key: a.clientKey, full_name: a.fullName || undefined, cpf: a.cpf || undefined,
-    use_cashback: a.useCashback ?? false,
+    use_cashback: a.useCashback ?? false, scheduled_for: a.scheduledFor ?? undefined,
   });
   if (error) throw new Error(friendly(error.message));
   return data as unknown as { order_id: string; number: number; status: OrderStatus; needs_payment: boolean };

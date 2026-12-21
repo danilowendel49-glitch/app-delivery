@@ -113,7 +113,7 @@ export default function Loja() {
                 {fee != null && <Stat top={fee === 0 ? "Grátis" : formatBRL(fee)} bottom="entrega a partir" />}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
-              {!open && <T v="accent">A loja está fechada. Você pode ver o cardápio, mas ainda não dá para pedir.</T>}
+              {!open && <T v="accent">A loja está fechada agora. Você pode agendar o pedido para quando ela abrir.</T>}
             </View>
             {sections.length > 1 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
