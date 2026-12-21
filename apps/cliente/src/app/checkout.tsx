@@ -6,6 +6,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { RequireLogin } from "../components/require-login";
 import { Button, Field, Icon, T } from "../components/ui";
 import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../lib/address";
 import { useCart } from "../lib/cart";
@@ -24,7 +25,7 @@ const PAY_OPTIONS: { id: Pay; name: string; info: string }[] = [
 ];
 
 /** Pagamento (protótipo 1-app-cliente/Checkout): endereço, forma de pagamento, cupom e resumo calculado no servidor. */
-export default function Checkout() {
+function CheckoutScreen() {
   const { cart, clear } = useCart();
   const { city } = useCity();
   const { session } = useSession();
@@ -392,3 +393,7 @@ const s = StyleSheet.create({
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopWidth: 1, borderTopColor: theme.border },
 });
+
+export default function Checkout() {
+  return <RequireLogin next="/checkout"><CheckoutScreen /></RequireLogin>;
+}

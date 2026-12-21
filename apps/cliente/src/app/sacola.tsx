@@ -1,11 +1,12 @@
 import { formatBRL, priceItem } from "@app/shared";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, Placeholder, T } from "../components/ui";
 import { useCart } from "../lib/cart";
+import { useSession } from "../lib/session";
 import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -13,6 +14,8 @@ import { theme } from "../theme";
 /** Sacola (início do protótipo 1-app-cliente/Checkout). O passo seguinte é checkout.tsx. */
 export default function Sacola() {
   const { cart, subtotalCents, setQuantity, remove, clear } = useCart();
+  const { session } = useSession();
+  const { aviso } = useLocalSearchParams<{ aviso?: string }>();
   const [minOrder, setMinOrder] = useState(0);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
@@ -64,7 +67,8 @@ export default function Sacola() {
   return (
     <SafeAreaView style={s.screen}>
       <Header storeName={cart.storeName} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 160 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 180 }}>
+        {aviso ? <View style={s.notice}><T v="body">{aviso}</T></View> : null}
         {cart.items.map((i) => (
           <View key={i.key} style={s.item}>
             {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} /> : <Placeholder label="Foto" style={s.photo} />}
@@ -96,7 +100,9 @@ export default function Sacola() {
         <View style={s.line}><T v="muted">Produtos</T><T v="title">{formatBRL(subtotalCents)}</T></View>
         <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T>
         {belowMin && <T v="accent">Pedido mínimo da loja: {formatBRL(minOrder)}. Faltam {formatBRL(minOrder - subtotalCents)}.</T>}
-        <Button label="Continuar" disabled={!checked || blocked || belowMin} onPress={() => router.push("/checkout")} />
+        {!session ? <T v="small">Para pagar, entre com seu celular. A sacola fica guardada.</T> : null}
+        <Button label="Continuar para pagamento" disabled={!checked || blocked || belowMin}
+          onPress={() => (session ? router.push("/checkout") : router.push({ pathname: "/entrar", params: { next: "/checkout" } }))} />
       </SafeAreaView>
     </SafeAreaView>
   );
@@ -122,5 +128,6 @@ const s = StyleSheet.create({
   qty: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 12, height: 40 },
   qtyBtn: { width: 34, height: 38, alignItems: "center", justifyContent: "center" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 8, borderTopWidth: 1, borderTopColor: theme.border },
+  notice: { backgroundColor: "#FFF4DB", borderRadius: 14, padding: 12 },
   line: { flexDirection: "row", justifyContent: "space-between" },
 });

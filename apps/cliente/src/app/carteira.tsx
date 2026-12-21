@@ -26,7 +26,8 @@ const couponText = (c: WalletCoupon) =>
 const ddmm = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 const toBr = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
 
-export default function Carteira() {
+/** Carteira: abre como tela própria ou dentro da aba Fidelidade (tab). */
+export default function Carteira({ tab = false }: { tab?: boolean }) {
   const { session } = useSession();
   const [w, setW] = useState<Wallet | null>(null);
   const [code, setCode] = useState("");
@@ -43,7 +44,7 @@ export default function Carteira() {
   if (!session) {
     return (
       <SafeAreaView style={s.screen}>
-        <Header />
+        {tab ? null : <Header />}
         <View style={{ padding: 16, gap: 12 }}>
           <T v="muted">Entre com seu telefone para ver sua carteira.</T>
           <Button label="Entrar" onPress={() => router.push("/entrar")} />
@@ -82,8 +83,8 @@ export default function Carteira() {
   };
 
   return (
-    <SafeAreaView style={s.screen}>
-      <Header />
+    <SafeAreaView style={s.screen} edges={tab ? ["top"] : undefined}>
+      {tab ? <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><T v="h1">Fidelidade</T></View> : <Header />}
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={s.balance}>
           <T v="small" style={{ color: "#D9F99D" }}>Saldo para usar nos pedidos</T>

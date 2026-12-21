@@ -11,11 +11,12 @@ const icon = (name: IconName) => function TabIcon({ color }: { color: import("re
   return <Ionicons name={name} size={22} color={color as string} />;
 };
 
+/** Menu de baixo igual ao de hoje: Início, Promoções, Fidelidade e Pedidos. Quem só olha não precisa entrar. */
 export default function TabsLayout() {
-  const { session, loading } = useSession();
+  const { loading, needsSignup } = useSession();
   const { status } = useCity();
   if (loading) return <Loading />;
-  if (!session) return <Redirect href="/entrar" />;
+  if (needsSignup) return <Redirect href="/entrar" />;
   if (status === "choose") return <Redirect href="/cidade" />;
   if (status === "loading") return <Loading />;
 
@@ -25,14 +26,14 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: theme.muted,
-        tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },
+        tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12 },
+        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border, minHeight: 60 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icon("home-outline") }} />
-      <Tabs.Screen name="buscar" options={{ title: "Buscar", tabBarIcon: icon("search-outline") }} />
+      <Tabs.Screen name="promocoes" options={{ title: "Promoções", tabBarIcon: icon("pricetags-outline") }} />
+      <Tabs.Screen name="fidelidade" options={{ title: "Fidelidade", tabBarIcon: icon("wallet-outline") }} />
       <Tabs.Screen name="pedidos" options={{ title: "Pedidos", tabBarIcon: icon("receipt-outline") }} />
-      <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("person-outline") }} />
     </Tabs>
   );
 }

@@ -3,9 +3,9 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon, T } from "../../components/ui";
-import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { Icon, T } from "../components/ui";
+import { supabase } from "../lib/supabase";
+import { theme } from "../theme";
 
 type Hit = { kind: "loja" | "produto"; id: string; title: string; subtitle: string; storeId: string };
 
@@ -41,9 +41,14 @@ export default function Buscar() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
+      <View style={s.top}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12} style={s.back}>
+        <Icon name="arrow-back" />
+      </Pressable>
       <View style={s.searchBox}>
         <Icon name="search-outline" color={theme.muted} />
         <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Buscar lojas e produtos" placeholderTextColor={theme.muted} autoFocus returnKeyType="search" />
+      </View>
       </View>
       <FlatList
         data={visible ?? []}
@@ -66,7 +71,9 @@ export default function Buscar() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  searchBox: { flexDirection: "row", alignItems: "center", gap: 8, margin: 16, marginBottom: 0, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border },
+  top: { flexDirection: "row", alignItems: "center", gap: 8, margin: 16, marginBottom: 0 },
+  back: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  searchBox: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border },
   input: { flex: 1, height: 48, fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text },
   row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 14, padding: 14 },
 });

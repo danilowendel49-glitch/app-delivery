@@ -1,107 +1,163 @@
 import { ORDER_STATUS_LABEL, formatBRL, isActive, scheduleText, type OrderStatus } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { T } from "../../components/ui";
-import { useCart, type CartItem } from "../../lib/cart";
+import { Button, LoginPrompt, T } from "../../components/ui";
+import { useCart } from "../../lib/cart";
+import { reorderToCart } from "../../lib/reorder";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Reorder = {
-  store: { id: string; name: string; city_id: string; open: boolean };
-  items: { product_id: string; name: string; photo_url: string | null; quantity: number; selection: Record<string, string[]>; options_text: string; unit_cents: number; notes: string | null }[];
-  missing: string[];
+type Row = {
+  id: string; number: number; status: OrderStatus; total_cents: number; created_at: string; scheduled_for: string | null;
+  stores: { name: string } | null;
+  order_items: { quantity: number; product_snapshot: { name?: string } }[];
 };
-type Row = { id: string; number: number; status: OrderStatus; total_cents: number; created_at: string; scheduled_for: string | null; stores: { name: string } | null };
-const dateFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+type Filter = "todos" | "andamento" | "concluidos";
+const FILTERS: [Filter, string][] = [["todos", "Todos"], ["andamento", "Em andamento"], ["concluidos", "Concluídos"]];
+const dateFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const monthFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", month: "long", year: "numeric" });
+const itemsText = (r: Row) => r.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ");
 
-/** Meus pedidos: em andamento primeiro. Tocar abre o acompanhamento ao vivo. */
+/** Pedidos (briefing seção 21): ativos no topo, histórico por mês, pedir de novo e ver detalhes. */
 export default function Pedidos() {
   const { session } = useSession();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [filter, setFilter] = useState<Filter>("todos");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
   const { cart, add } = useCart();
 
-  /** Monta a sacola com o cardápio de hoje e leva o cliente para conferir antes de pagar. */
   const again = async (row: Row) => {
     setBusy(row.id);
     setNotice(null);
-    const { data, error } = await supabase.rpc("reorder_items", { order_id: row.id });
+    const r = await reorderToCart(row.id, cart, add);
     setBusy(null);
-    if (error) return setNotice({ id: row.id, text: error.message });
-    const r = data as unknown as Reorder;
-    if (r.items.length === 0) return setNotice({ id: row.id, text: "Os itens deste pedido não estão mais disponíveis no cardápio." });
-    if (cart && cart.items.length && cart.storeId !== r.store.id) {
-      return setNotice({ id: row.id, text: `Sua sacola tem itens de ${cart.storeName}. Esvazie a sacola para pedir de novo aqui.` });
-    }
-    r.items.forEach((i) => {
-      const item: Omit<CartItem, "key"> = { productId: i.product_id, name: i.name, photoUrl: i.photo_url, quantity: i.quantity,
-        selection: i.selection, optionsText: i.options_text, unitCents: i.unit_cents, notes: i.notes ?? "" };
-      add({ id: r.store.id, name: r.store.name, cityId: r.store.city_id }, item);
-    });
-    if (r.missing.length) setNotice({ id: row.id, text: `Ficou de fora porque mudou no cardápio: ${r.missing.join(", ")}.` });
-    router.push("/sacola");
+    if (!r.ok) return setNotice({ id: row.id, text: r.notice });
+    router.push({ pathname: "/sacola", params: r.notice ? { aviso: r.notice } : {} });
   };
 
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
       let active = true;
-      supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name)")
-        .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(30)
-        .then(({ data }) => {
-          if (!active) return;
-          const list = (data as Row[] | null) ?? [];
-          setRows([...list.filter((r) => isActive(r.status)), ...list.filter((r) => !isActive(r.status))]);
-        });
+      supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name), order_items(quantity, product_snapshot)")
+        .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(60)
+        .then(({ data }) => { if (active) setRows((data as Row[] | null) ?? []); });
       return () => {
         active = false;
       };
     }, [session]),
   );
 
+  const sections = useMemo(() => {
+    const list = rows ?? [];
+    const activeRows = list.filter((r) => isActive(r.status));
+    const done = list.filter((r) => !isActive(r.status));
+    const out: { key: string; title: string; data: Row[] }[] = [];
+    if (filter !== "concluidos" && activeRows.length) out.push({ key: "ativos", title: "Em andamento", data: activeRows });
+    if (filter !== "andamento") {
+      for (const r of done) {
+        const title = monthFmt.format(new Date(r.created_at));
+        const last = out[out.length - 1];
+        if (last && last.key === title) last.data.push(r);
+        else out.push({ key: title, title: title.charAt(0).toUpperCase() + title.slice(1), data: [r] });
+      }
+    }
+    return out;
+  }, [rows, filter]);
+
+  if (!session) {
+    return (
+      <SafeAreaView style={s.screen} edges={["top"]}>
+        <View style={{ padding: 16, gap: 14 }}>
+          <T v="h1">Pedidos</T>
+          <LoginPrompt icon="receipt-outline" title="Seus pedidos ficam aqui" text="Entre com seu celular para acompanhar seus pedidos e pedir de novo com um toque." next="/pedidos" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={["top"]}>
-      <FlatList
-        data={rows ?? []}
+    <SafeAreaView style={s.screen} edges={["top"]}>
+      <SectionList
+        sections={sections}
         keyExtractor={(r) => r.id}
-        contentContainerStyle={{ padding: 16, gap: 10 }}
-        ListHeaderComponent={<T v="h1">Pedidos</T>}
-        ListEmptyComponent={<T v="muted">{rows ? "Você ainda não fez pedidos." : "Carregando…"}</T>}
-        renderItem={({ item }) => (
-          <Pressable style={s.card} onPress={() => router.push({ pathname: "/pedido/[id]", params: { id: item.id } })}
-            accessibilityRole="button" accessibilityLabel={`Pedido ${item.number}, ${item.stores?.name}`}>
-            <View style={s.top}>
-            <View style={{ flex: 1 }}>
-              <T v="title">{item.stores?.name}</T>
-              <T v="small">#{item.number} · {dateFmt.format(new Date(item.created_at))}</T>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <T v="price">{formatBRL(item.total_cents)}</T>
-              <T v={isActive(item.status) ? "accent" : "small"} style={{ fontSize: 12 }}>{item.status === "agendado" && item.scheduled_for ? `Agendado para ${scheduleText(item.scheduled_for)}` : ORDER_STATUS_LABEL[item.status]}</T>
-            </View>
-            </View>
-            {!isActive(item.status) ? (
-              <View style={s.again}>
-                <Pressable onPress={() => void again(item)} disabled={busy === item.id} style={s.againBtn}
-                  accessibilityRole="button" accessibilityLabel={`Pedir de novo o pedido ${item.number}`}>
-                  <T v="accent" style={{ fontSize: 13 }}>{busy === item.id ? "Montando a sacola…" : "Pedir de novo"}</T>
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}
+        ListHeaderComponent={
+          <View style={{ gap: 12, marginBottom: 4 }}>
+            <T v="h1">Pedidos</T>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              {FILTERS.map(([k, label]) => (
+                <Pressable key={k} onPress={() => setFilter(k)} style={[s.chip, filter === k && s.chipOn]} accessibilityRole="button" accessibilityState={{ selected: filter === k }}>
+                  <T v="title" style={{ fontSize: 14, color: filter === k ? "#fff" : theme.text }}>{label}</T>
                 </Pressable>
-                {notice?.id === item.id ? <T v="small" style={{ flex: 1 }}>{notice.text}</T> : null}
+              ))}
+            </View>
+          </View>
+        }
+        renderSectionHeader={({ section }) => <T v="small" style={s.section}>{section.title.toUpperCase()}</T>}
+        ListEmptyComponent={rows ? (
+          <View style={s.card}>
+            <T v="title">{filter === "andamento" ? "Nenhum pedido em andamento." : "Você ainda não fez pedidos."}</T>
+            <Button label="Ver lojas abertas" onPress={() => router.navigate("/")} />
+          </View>
+        ) : <T v="muted">Carregando…</T>}
+        renderItem={({ item }) => {
+          const live = isActive(item.status);
+          const statusText = item.status === "agendado" && item.scheduled_for ? `Agendado para ${scheduleText(item.scheduled_for)}` : ORDER_STATUS_LABEL[item.status];
+          const open = () => router.push({ pathname: "/pedido/[id]", params: { id: item.id } });
+          return (
+            <View style={[s.card, live && s.live]}>
+              <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Pedido ${item.number}, ${item.stores?.name}, ${statusText}`} style={{ gap: 4 }}>
+                <View style={s.top}>
+                  <T v="title" style={{ flex: 1 }} lines={1}>{item.stores?.name}</T>
+                  <T v="price">{formatBRL(item.total_cents)}</T>
+                </View>
+                <T v="small" lines={2}>{itemsText(item)}</T>
+                <View style={s.top}>
+                  <T v="small" style={{ flex: 1 }}>#{item.number} · {dateFmt.format(new Date(item.created_at))}</T>
+                  <T v={live ? "accent" : "small"} style={{ fontSize: 13 }}>{statusText}</T>
+                </View>
+              </Pressable>
+              <View style={s.actions}>
+                {live ? (
+                  <Pressable onPress={open} style={[s.btn, s.btnMain]} accessibilityRole="button">
+                    <T v="title" style={{ color: "#fff", fontSize: 14 }}>Ver acompanhamento</T>
+                  </Pressable>
+                ) : (
+                  <>
+                    <Pressable onPress={() => void again(item)} disabled={busy === item.id} style={[s.btn, s.btnMain]}
+                      accessibilityRole="button" accessibilityLabel={`Pedir de novo o pedido ${item.number}`}>
+                      <T v="title" style={{ color: "#fff", fontSize: 14 }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
+                    </Pressable>
+                    <Pressable onPress={open} style={s.btn} accessibilityRole="button" accessibilityLabel={`Ver detalhes do pedido ${item.number}`}>
+                      <T v="title" style={{ fontSize: 14 }}>Ver detalhes</T>
+                    </Pressable>
+                  </>
+                )}
               </View>
-            ) : null}
-          </Pressable>
-        )}
+              {notice?.id === item.id ? <T v="accent" style={{ fontSize: 13 }}>{notice.text}</T> : null}
+            </View>
+          );
+        }}
       />
     </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({ card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
-  top: { flexDirection: "row", gap: 8 },
-  again: { flexDirection: "row", alignItems: "center", gap: 10 },
-  againBtn: { borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingHorizontal: 14, minHeight: 44, justifyContent: "center" },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  live: { borderWidth: 2, borderColor: theme.accent },
+  top: { flexDirection: "row", alignItems: "center", gap: 8 },
+  section: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.4, marginTop: 8 },
+  actions: { flexDirection: "row", gap: 8 },
+  btn: { flex: 1, minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  btnMain: { backgroundColor: theme.accent, borderColor: theme.accent },
+  chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  chipOn: { backgroundColor: theme.text, borderColor: theme.text },
 });

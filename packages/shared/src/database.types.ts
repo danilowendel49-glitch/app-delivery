@@ -1183,14 +1183,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"email": string | null,"full_name": string | null,"gateway_customer_id": string | null,"id": string,"marketing_consent": boolean,"marketing_email_consent": boolean,"marketing_email_consent_at": string | null,"phone": string | null,"referral_code": string | null,"referred_by": string | null,"updated_at": string
+                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"email": string | null,"full_name": string | null,"gateway_customer_id": string | null,"id": string,"marketing_consent": boolean,"marketing_email_consent": boolean,"marketing_email_consent_at": string | null,"phone": string | null,"referral_code": string | null,"referred_by": string | null,"terms_accepted_at": string | null,"terms_version": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id": string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id": string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id"?: string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id"?: string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1932,6 +1932,12 @@ isOneToOne: false
 "complete_order":
 { Args: { "code": string,"order_id": string }; Returns: boolean
                            },
+"complete_signup":
+{ Args: { "accept_terms": boolean,"full_name": string }; Returns: undefined
+                           },
+"delete_my_account":
+{ Args: { "confirm": string }; Returns: undefined
+                           },
 "detect_city":
 { Args: { "lat": number,"lng": number }; Returns: {
               "id": string,"name": string,"state": string
@@ -1952,6 +1958,9 @@ isOneToOne: false
 { Args: { "order_id": string }; Returns: string
                            },
 "my_prizes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_signup_state":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_wallet":
@@ -2135,6 +2144,11 @@ isOneToOne: false
                            },
 "store_report":
 { Args: { "days"?: number,"store": string }; Returns: Json
+                           },
+"store_reviews":
+{ Args: { "max_rows"?: number,"store": string }; Returns: {
+              "comment": string,"created_at": string,"id": string,"store_rating": number,"store_reply": string
+            }[]
                            },
 "store_rush_order":
 { Args: { "order_id": string }; Returns: string

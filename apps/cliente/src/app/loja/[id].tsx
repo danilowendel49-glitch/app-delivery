@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, Placeholder, T } from "../../components/ui";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
+import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
@@ -22,6 +23,12 @@ type Store = {
   products: Product[];
 };
 
+type Review = { id: string; store_rating: number; comment: string | null; store_reply: string | null; created_at: string };
+type Tab = "produtos" | "avaliacoes" | "info";
+const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const hhmm = (t: string) => t.slice(0, 5);
+const dmy = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
+
 const soldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out_until) > new Date()) || p.stock === 0;
 
 /** Tela da loja (protótipo 1-app-cliente/Loja): capa, informações e cardápio por categoria. */
@@ -29,6 +36,10 @@ export default function Loja() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [fee, setFee] = useState<number | null>(null);
+  const [hoods, setHoods] = useState<{ name: string; delivery_fee_cents: number }[]>([]);
+  const [tab, setTab] = useState<Tab>("produtos");
+  const [reviews, setReviews] = useState<Review[] | null>(null);
+  const { session } = useSession();
   const [favorite, setFavorite] = useState(false);
   const listRef = useRef<SectionList<Product>>(null);
 
@@ -39,12 +50,20 @@ export default function Loja() {
         products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
       .then(({ data }) => setStore(data as Store | null));
-    supabase.from("favorite_stores").select("store_id").eq("store_id", id).maybeSingle().then(({ data }) => setFavorite(!!data));
-    supabase.from("neighborhoods").select("delivery_fee_cents").then(({ data }) =>
-      setFee(data?.length ? Math.min(...data.map((n) => n.delivery_fee_cents)) : null));
-  }, [id]);
+    if (session) supabase.from("favorite_stores").select("store_id").eq("store_id", id).maybeSingle().then(({ data }) => setFavorite(!!data));
+    supabase.from("neighborhoods").select("name, delivery_fee_cents").order("name").then(({ data }) => {
+      setHoods(data ?? []);
+      setFee(data?.length ? Math.min(...data.map((n) => n.delivery_fee_cents)) : null);
+    });
+  }, [id, session]);
+
+  useEffect(() => {
+    if (tab !== "avaliacoes" || reviews) return;
+    void supabase.rpc("store_reviews", { store: id }).then(({ data }) => setReviews((data as Review[] | null) ?? []));
+  }, [tab, reviews, id]);
 
   const toggleFavorite = () => {
+    if (!session) return router.push({ pathname: "/entrar", params: { next: `/loja/${id}` } });
     void supabase.rpc("toggle_favorite_store", { store: id }).then(({ data, error }) => {
       if (!error) setFavorite(data === true);
       else if (error.message.includes("login")) router.push("/entrar");
@@ -78,7 +97,7 @@ export default function Loja() {
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <SectionList
         ref={listRef}
-        sections={sections}
+        sections={tab === "produtos" ? sections : []}
         keyExtractor={(p) => p.id}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: 110 }}
@@ -115,7 +134,14 @@ export default function Loja() {
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
               {!open && <T v="accent">A loja está fechada agora. Você pode agendar o pedido para quando ela abrir.</T>}
             </View>
-            {sections.length > 1 && (
+            <View style={s.storeTabs} accessibilityRole="tablist">
+              {([["produtos", "Produtos"], ["avaliacoes", "Avaliações"], ["info", "Informações"]] as const).map(([k, label]) => (
+                <Pressable key={k} onPress={() => setTab(k)} style={[s.storeTab, tab === k && s.storeTabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
+                  <T v="title" style={{ fontSize: 15, color: tab === k ? theme.accent : theme.muted }}>{label}</T>
+                </Pressable>
+              ))}
+            </View>
+            {tab === "produtos" && sections.length > 1 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
                 {sections.map((sec, i) => (
                   <Pressable key={sec.key} style={s.tab} onPress={() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 })}>
@@ -128,7 +154,9 @@ export default function Loja() {
         }
         renderSectionHeader={({ section }) => <T v="h2" style={s.sectionTitle}>{section.title}</T>}
         renderItem={({ item }) => <ProductRow p={item} />}
-        ListEmptyComponent={<T v="muted" style={{ padding: 16 }}>O cardápio desta loja ainda está vazio.</T>}
+        ListEmptyComponent={tab === "produtos" ? <T v="muted" style={{ padding: 16 }}>O cardápio desta loja ainda está vazio.</T> : undefined}
+        ListFooterComponent={tab === "avaliacoes" ? <Reviews reviews={reviews} rating={store.rating} />
+          : tab === "info" ? <Info store={store} hoods={hoods} /> : undefined}
         onScrollToIndexFailed={() => undefined}
       />
       <CartBar storeId={store.id} />
@@ -159,6 +187,69 @@ function ProductRow({ p }: { p: Product }) {
   );
 }
 
+function Reviews({ reviews, rating }: { reviews: Review[] | null; rating: number | null }) {
+  if (!reviews) return <T v="muted" style={{ padding: 16 }}>Carregando avaliações…</T>;
+  return (
+    <View style={{ paddingHorizontal: 16, gap: 10, paddingTop: 12 }}>
+      {rating ? <T v="h2">★ {rating.toFixed(1).replace(".", ",")} de 5</T> : null}
+      {reviews.length === 0 ? <T v="muted">Esta loja ainda não tem avaliações.</T> : null}
+      {reviews.map((r) => (
+        <View key={r.id} style={s.box}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <T v="title" style={{ color: "#B7791F" }} >{"★".repeat(r.store_rating)}{"☆".repeat(5 - r.store_rating)}</T>
+            <T v="small">{dmy.format(new Date(r.created_at))}</T>
+          </View>
+          {r.comment ? <T v="body" style={{ fontSize: 15 }}>{r.comment}</T> : null}
+          {r.store_reply ? <View style={s.reply}><T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Resposta da loja</T><T v="body">{r.store_reply}</T></View> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Info({ store, hoods }: { store: Store; hoods: { name: string; delivery_fee_cents: number }[] }) {
+  const byDay = WEEKDAYS.map((name, d) => ({
+    name,
+    times: store.store_hours.filter((h) => h.weekday === d).sort((a, b) => a.opens_at.localeCompare(b.opens_at))
+      .map((h) => (hhmm(h.opens_at) === "00:00" && hhmm(h.closes_at) === "00:00" ? "24 horas" : `${hhmm(h.opens_at)} às ${hhmm(h.closes_at)}`)),
+  }));
+  return (
+    <View style={{ paddingHorizontal: 16, gap: 10, paddingTop: 12 }}>
+      <View style={s.box}>
+        <T v="h2">Horário</T>
+        {byDay.map((d) => (
+          <View key={d.name} style={s.infoRow}>
+            <T v="body" style={{ fontSize: 15 }}>{d.name}</T>
+            <T v="body" style={{ fontSize: 15, color: d.times.length ? theme.text : theme.muted }}>{d.times.length ? d.times.join(" e ") : "Fechada"}</T>
+          </View>
+        ))}
+      </View>
+      {store.address ? (
+        <View style={s.box}>
+          <T v="h2">Endereço</T>
+          <T v="body" style={{ fontSize: 15 }}>{store.address}</T>
+        </View>
+      ) : null}
+      <View style={s.box}>
+        <T v="h2">Formas de pagamento</T>
+        <T v="body" style={{ fontSize: 15 }}>Pix e cartão pelo app. Na entrega: dinheiro ou maquininha.</T>
+        {store.min_order_cents > 0 ? <T v="muted">Pedido mínimo: {formatBRL(store.min_order_cents)}</T> : null}
+      </View>
+      {hoods.length ? (
+        <View style={s.box}>
+          <T v="h2">Bairros atendidos</T>
+          {hoods.map((h) => (
+            <View key={h.name} style={s.infoRow}>
+              <T v="body" style={{ fontSize: 15, flex: 1 }}>{h.name}</T>
+              <T v="body" style={{ fontSize: 15 }}>{h.delivery_fee_cents === 0 ? "Grátis" : formatBRL(h.delivery_fee_cents)}</T>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function Stat({ top, bottom, color }: { top: string; bottom: string; color?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 70 }}>
@@ -176,8 +267,14 @@ const s = StyleSheet.create({
   head: { backgroundColor: theme.surface, marginTop: -16, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 12 },
   logo: { width: 56, height: 56, borderRadius: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 4 },
+  storeTabs: { flexDirection: "row", backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border },
+  storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
+  storeTabOn: { borderBottomColor: theme.accent },
+  box: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
+  reply: { backgroundColor: "#F6F6F8", borderRadius: 12, padding: 10, gap: 2 },
+  infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, minHeight: 28, alignItems: "center" },
   tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  tab: { paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  tab: { paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
   sectionTitle: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
   product: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, marginHorizontal: 16, marginBottom: 10, borderRadius: 16, padding: 12 },
   photo: { width: 92, height: 92, borderRadius: 12 },

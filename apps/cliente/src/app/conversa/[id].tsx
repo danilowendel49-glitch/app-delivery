@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { RequireLogin } from "../../components/require-login";
 import { Icon, Loading, T } from "../../components/ui";
 import { chatSeenKey } from "../../lib/chat";
 import { supabase } from "../../lib/supabase";
@@ -12,7 +13,7 @@ import { theme } from "../../theme";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
-export default function CustomerChat() {
+function CustomerChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<{ number: number; status: OrderStatus; partner_id: string | null; own_delivery: boolean; stores: { name: string } | null } | null | undefined>(undefined);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -144,3 +145,8 @@ const s = StyleSheet.create({
   input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, borderWidth: 1, borderColor: theme.border },
   sendBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
 });
+
+export default function CustomerChat() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <RequireLogin next={`/conversa/${id}`}><CustomerChatScreen /></RequireLogin>;
+}
