@@ -1,5 +1,5 @@
 import {
-  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
+  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
   type OrderIssue, type OrderStatus, type PaymentMethod,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { OrderHelp } from "../../components/order-help";
+import { useChatUnread } from "../../lib/chat";
 import { OrderReview } from "../../components/order-review";
 import { Button, Icon, Loading, T } from "../../components/ui";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
@@ -42,6 +43,7 @@ export default function Pedido() {
   const [version, setVersion] = useState(0);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const unread = useChatUnread(id ?? null, version);
 
   useEffect(() => {
     let active = true;
@@ -200,6 +202,10 @@ export default function Pedido() {
           ))}
         </View>
 
+        {isChatOpen(order.status) ? (
+          <Button secondary={!unread} label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com a loja ou o entregador"}
+            onPress={() => router.push({ pathname: "/conversa/[id]", params: { id: order.id } })} />
+        ) : null}
         {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega" && !order.own_delivery} /> : null}
         {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
         {order.status !== "aguardando_pagamento" ? <OrderHelp orderId={order.id} /> : null}

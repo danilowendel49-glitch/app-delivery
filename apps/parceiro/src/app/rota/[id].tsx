@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerProblem } from "../../components/partner-problem";
+import { useChatUnread } from "../../lib/chat";
 import { Button, Card, ErrorText, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { usePartner } from "../../lib/partner";
@@ -38,6 +39,7 @@ export default function Rota() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const unread = useChatUnread(id ?? null, "entregador");
 
   const [version, setVersion] = useState(0);
   const load = useCallback(() => setVersion((v) => v + 1), []);
@@ -172,6 +174,10 @@ export default function Rota() {
             <T v="h2">Entrega concluída</T>
             <T v="accent">+ {formatBRL(order.partner_amount_cents ?? 0)} na sua carteira</T>
           </Card>
+        ) : null}
+        {step < 4 && !cancelled ? (
+          <Button label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com o cliente ou a loja"} kind="secondary"
+            onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "entregador" } })} />
         ) : null}
         {step < 4 && !cancelled ? <PartnerProblem orderId={order.id} /> : null}
         <ErrorText>{error}</ErrorText>
