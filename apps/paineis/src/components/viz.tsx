@@ -3,7 +3,8 @@
 // Peças visuais dos painéis: número que sobe, mini gráfico de linha, gráfico de área com dica ao passar o mouse,
 // cartão de indicador com ícone e tendência e o pontinho "ao vivo". Tudo em SVG, sem biblioteca, e respeitando
 // quem pediu ao sistema para reduzir animações.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Area, AreaChart as RArea, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PATHS } from "./panel-shell";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -77,57 +78,59 @@ export function Live({ label = "ao vivo" }: { label?: string }) {
   return <span className="live"><i />{label}</span>;
 }
 
-/** Gráfico de área com eixo, linha que se desenha e dica ao passar o mouse ou o dedo. */
-export function AreaChart({ points, format, height = 220, label }: {
-  points: { key: string; label: string; value: number; tip?: string }[]; format: (n: number) => string; height?: number; label: string;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(600);
-  const [hover, setHover] = useState<number | null>(null);
-  const fill = `af${useId().replace(/:/g, "")}`;
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e!.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const n = points.length;
-  if (n === 0) return <p className="muted">Sem vendas no período.</p>;
-  const padL = 8, padR = 8, padT = 16, padB = 26;
-  const max = Math.max(1, ...points.map((p) => p.value)) * 1.12;
-  const x = (i: number) => padL + (n === 1 ? (w - padL - padR) / 2 : (i / (n - 1)) * (w - padL - padR));
-  const y = (v: number) => padT + (1 - v / max) * (height - padT - padB);
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join("");
-  const area = `${line}L${x(n - 1)},${height - padB}L${x(0)},${height - padB}Z`;
-  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(w / 64))));
-  const h = hover != null ? points[hover]! : null;
-  const onMove = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect();
-    const rel = (clientX - r.left - padL) / Math.max(1, w - padL - padR);
-    setHover(Math.max(0, Math.min(n - 1, Math.round(rel * (n - 1)))));
-  };
+/** Dica do gráfico: cartão escuro com o valor e o dia. */
+function Tip({ active, payload, format, prevLabel = "Antes" }: { active?: boolean; payload?: { payload: ChartPoint; value: number; dataKey: string }[]; format: (n: number) => string; prevLabel?: string }) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]!.payload;
   return (
-    <div ref={box} className="area-chart" style={{ height }} role="img" aria-label={label}
-      onMouseMove={(e) => onMove(e.clientX)} onMouseLeave={() => setHover(null)} onTouchMove={(e) => onMove(e.touches[0]!.clientX)} onTouchEnd={() => setHover(null)}>
-      <svg width={w} height={height} key={`${n}-${points[0]?.key}`}>
-        <defs><linearGradient id={fill} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity=".26" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
-        {[0.25, 0.5, 0.75, 1].map((g) => <line key={g} x1={padL} x2={w - padR} y1={y(max * g / 1.12)} y2={y(max * g / 1.12)} className="grid" />)}
-        <path d={area} fill={`url(#${fill})`} className="spark-area" />
-        <path d={line} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinejoin="round" pathLength={1} className="draw" />
-        {points.map((p, i) => (i % every === 0 || i === n - 1 ? <text key={p.key} x={x(i)} y={height - 6} textAnchor="middle" className="axis">{p.label}</text> : null))}
-        {h && hover != null ? (
-          <>
-            <line x1={x(hover)} x2={x(hover)} y1={padT} y2={height - padB} className="cross" />
-            <circle cx={x(hover)} cy={y(h.value)} r={5} fill="var(--surface)" stroke="var(--accent)" strokeWidth={2.5} />
-          </>
-        ) : null}
-      </svg>
-      {h && hover != null ? (
-        <div className="chart-tip" style={{ left: Math.min(w - 150, Math.max(0, x(hover) - 75)), top: Math.max(0, y(h.value) - 64) }}>
-          <strong>{format(h.value)}</strong><span>{h.tip ?? h.label}</span>
-        </div>
-      ) : null}
+    <div className="chart-tip static">
+      <span>{p.tip ?? p.label}</span>
+      {payload.map((x) => <strong key={x.dataKey}>{x.dataKey === "prev" ? `${prevLabel}: ` : ""}{format(x.value)}</strong>)}
+    </div>
+  );
+}
+
+export type ChartPoint = { key: string; label: string; value: number; prev?: number; tip?: string };
+
+/** Gráfico de área no estilo "brilhante": linha com brilho, degradê por baixo, grade pontilhada e dica ao passar o mouse ou o dedo. */
+export function AreaChart({ points, format, height = 220, label }: { points: ChartPoint[]; format: (n: number) => string; height?: number; label: string }) {
+  const id = useId().replace(/:/g, "");
+  if (points.length === 0) return <p className="muted">Sem vendas no período.</p>;
+  return (
+    <div className="area-chart" style={{ height }} role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height="100%">
+        <RArea data={points} margin={{ top: 14, right: 8, left: 8, bottom: 0 }}>
+          <defs>
+            <linearGradient id={`f${id}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={0.32} /><stop offset="100%" stopColor="var(--accent)" stopOpacity={0} /></linearGradient>
+            <filter id={`g${id}`} x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+          </defs>
+          <CartesianGrid vertical={false} strokeDasharray="3 5" className="rgrid" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} tick={{ fontSize: 11, fill: "var(--muted)" }} />
+          <YAxis hide domain={[0, (m: number) => Math.max(1, m * 1.15)]} />
+          <Tooltip content={<Tip format={format} />} cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3", opacity: 0.5 }} />
+          <Area type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={2.5} fill={`url(#f${id})`} filter={`url(#g${id})`}
+            activeDot={{ r: 6, stroke: "var(--surface)", strokeWidth: 3, fill: "var(--accent)" }} animationDuration={1100} animationEasing="ease-out" />
+        </RArea>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Barras arredondadas de este ano contra o ano passado, com dica. */
+export function CompareBars({ points, format, height = 220, label, prevLabel }: { points: ChartPoint[]; format: (n: number) => string; height?: number; label: string; prevLabel?: string }) {
+  const hasPrev = points.some((p) => p.prev != null);
+  return (
+    <div className="area-chart" style={{ height }} role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={points} margin={{ top: 14, right: 8, left: 8, bottom: 0 }} barGap={3}>
+          <CartesianGrid vertical={false} strokeDasharray="3 5" className="rgrid" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted)" }} />
+          <YAxis hide />
+          <Tooltip content={<Tip format={format} prevLabel={prevLabel} />} cursor={{ fill: "var(--accent)", opacity: 0.06 }} />
+          <Bar dataKey="value" fill="var(--accent)" radius={[6, 6, 2, 2]} maxBarSize={22} animationDuration={900} />
+          {hasPrev ? <Bar dataKey="prev" fill="var(--muted)" fillOpacity={0.35} radius={[6, 6, 2, 2]} maxBarSize={22} animationDuration={900} /> : null}
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 }

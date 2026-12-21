@@ -670,3 +670,14 @@ html[data-theme="dark"] .area-chart .grid { stroke: rgb(255 255 255 / 9%); }
 .area-chart { overflow: hidden; min-width: 0; }
 .card.big .row-left { flex-wrap: wrap; }
 @media (max-width: 1023px) { .card.big .row { flex-wrap: wrap; gap: 8px; } }
+
+/* Indicador da tela ativa que desliza entre os itens do menu (Motion, layoutId) */
+.side-link, .mbar-link { position: relative; isolation: isolate; }
+.side-link.active, html[data-theme="dark"] .side-link.active { background: none; }
+.side-link .nav-on { position: absolute; inset: 0; border-radius: 12px; background: rgb(232 70 26 / 10%); z-index: -1; }
+html[data-theme="dark"] .side-link .nav-on { background: rgb(232 70 26 / 16%); }
+.mbar-link .nav-on { position: absolute; top: 0; left: 50%; width: 28px; margin-left: -14px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.chart-tip.static { position: static; width: auto; min-width: 130px; }
+.area-chart .rgrid line { stroke: var(--line, #ebe9e4); }
+html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%); }
+.area-chart .recharts-surface:focus, .area-chart .recharts-wrapper:focus { outline: none; }

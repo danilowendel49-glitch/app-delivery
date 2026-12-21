@@ -8,7 +8,7 @@ import { NetworkSettings } from "./settings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
-import { AreaChart, CountUp, Live, Stat } from "@/components/viz";
+import { AreaChart, CompareBars, CountUp, Live, Stat } from "@/components/viz";
 
 type Counts = Record<string, number>;
 type Indicators = {
@@ -255,17 +255,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           <div className="dash-grid">
             <section className="card">
               <div className="row"><h2>Faturamento mês a mês</h2><span className="legend"><i className="sw now" />Este ano <i className="sw prev" />Ano passado</span></div>
-              <div className="bars" role="img" aria-label="Faturamento mês a mês">
-                {data.months.map((m, n) => {
-                  const max = Math.max(1, ...data.months.flatMap((x) => [x.this, x.last]));
-                  return (
-                    <div key={n} className="bar-group" title={`${MONTHS[n]}: ${brl(m.this)} · ano passado ${brl(m.last)}`}>
-                      <div className="bar-pair"><span className="bar now" style={{ height: `${(m.this / max) * 100}%` }} /><span className="bar prev" style={{ height: `${(m.last / max) * 100}%` }} /></div>
-                      <span className="bar-label">{MONTHS[n]}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              <CompareBars label="Faturamento mês a mês" format={brl} prevLabel="Ano passado"
+                points={data.months.map((m, n) => ({ key: String(n), label: MONTHS[n]!, value: m.this, prev: m.last, tip: MONTHS[n] }))} />
             </section>
           </div>
         </>

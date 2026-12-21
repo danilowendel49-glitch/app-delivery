@@ -2,6 +2,7 @@
 
 // Moldura dos painéis. No computador: menu na lateral, com ícones e grupos (Operação, Vendas, Dinheiro...).
 // No celular: barra fina no topo e, embaixo, as 4 telas principais e "Mais" com o resto.
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -31,10 +32,12 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
   const setMore = (v: boolean | ((m: boolean) => boolean)) => setMoreAt((typeof v === "function" ? v(more) : v) ? pathname : null);
   const initials = (userName ?? "?").replace(/\(.*\)/, "").trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   const isOn = (i: NavItem) => i.active ?? pathname === i.href;
+  const screenKey = `${pathname}:${nav.find(isOn)?.label ?? ""}`;
 
   const item = (i: NavItem, cls: string) => {
     const body = (
       <>
+        {isOn(i) && cls !== "msheet-link" ? <motion.span layoutId={`nav-on-${cls}`} className="nav-on" transition={{ type: "spring", stiffness: 520, damping: 38 }} /> : null}
         <NavIcon label={i.label} />
         <span className="nav-label">{i.label}</span>
         {i.badge ? <span className="nav-badge">{i.badge}</span> : null}
@@ -57,6 +60,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
   const restOn = rest.some(isOn);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="shell">
       <aside className="side no-print" aria-label="Menu do painel">
         <div className="side-brand"><span className="logo-dot" /><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
@@ -82,7 +86,12 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
         <div className="mtop-context">{context}</div>
       </header>
 
-      <main className="content">{children}</main>
+      <main className="content">
+        {/* Troca de tela com um deslize curto (Motion); quem pediu menos animação no sistema não vê */}
+        <motion.div key={screenKey} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.25, 0.8, 0.3, 1] }}>
+          {children}
+        </motion.div>
+      </main>
 
       <nav className="mbar no-print" aria-label="Telas principais">
         {main.map((i) => item(i, "mbar-link"))}
@@ -93,9 +102,11 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
           </button>
         ) : null}
       </nav>
+      <AnimatePresence>
       {more ? (
-        <div className="msheet-bg no-print" onClick={() => setMore(false)}>
-          <div className="msheet" role="dialog" aria-label="Mais telas" onClick={(e) => e.stopPropagation()}>
+        <motion.div key="more" className="msheet-bg no-print" onClick={() => setMore(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="msheet" role="dialog" aria-label="Mais telas" onClick={(e) => e.stopPropagation()}
+            initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
             <div className="msheet-grab" />
             <div className="msheet-grid">{rest.map((i) => item(i, "msheet-link"))}</div>
             <div className="side-user">
@@ -104,10 +115,12 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
               <ThemeToggle theme={theme} onToggle={toggle} />
               <button className="linkbtn" onClick={onSignOut}>Sair</button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       ) : null}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
 
