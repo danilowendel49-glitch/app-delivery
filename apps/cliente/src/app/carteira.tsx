@@ -58,12 +58,12 @@ export default function Carteira() {
     setBusy(false);
     if (err) { setError(err.message); return; }
     const r = data as unknown as { bonus_cents: number; friend: string };
-    setMsg(`Pronto! Você ganhou ${formatBRL(r.bonus_cents)} de boas-vindas, por indicação de ${r.friend}.`);
+    setMsg(`Pronto! Você ganha ${formatBRL(r.bonus_cents)} de saldo assim que seu primeiro pedido for entregue, por indicação de ${r.friend}.`);
     setCode("");
     load();
   };
   const share = () => Share.share({
-    message: `Peça no ${BRAND_NAME} com o meu código ${w.referral.code} e ganhe ${formatBRL(w.referral.friend_cents)} no primeiro pedido!`,
+    message: `Peça no ${BRAND_NAME} com o meu código ${w.referral.code} e ganhe ${formatBRL(w.referral.friend_cents)} de saldo depois do primeiro pedido!`,
   });
   const setConsent = async (v: boolean) => {
     setW({ ...w, marketing_consent: v });
@@ -98,7 +98,7 @@ export default function Carteira() {
             <Icon name="gift-outline" color={theme.accent} />
             <T v="h2" style={{ flex: 1 }}>Indique e ganhe</T>
           </View>
-          <T v="muted">Seu amigo ganha {formatBRL(w.referral.friend_cents)} no primeiro pedido. Você ganha {formatBRL(w.referral.reward_cents)} quando o pedido dele chegar.</T>
+          <T v="muted">Quando o primeiro pedido do seu amigo for entregue, ele ganha {formatBRL(w.referral.friend_cents)} de saldo e você ganha {formatBRL(w.referral.reward_cents)}.</T>
           <View style={s.codeBox}>
             <View style={{ flex: 1 }}>
               <T v="small">Seu código</T>

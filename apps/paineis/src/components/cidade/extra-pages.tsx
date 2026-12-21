@@ -152,7 +152,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
 // Taxas e regras
 // ---------------------------------------------------------------------------
 type Hood = { id: string; name: string; delivery_fee_cents: number; free_delivery_eligible: boolean };
-type StoreFee = { id: string; name: string; commission_bp: number; launched_commission_bp: number | null; unattended_fee_cents: number; payout_frequency: string; status: string };
+type StoreFee = { id: string; name: string; commission_bp: number; launched_commission_bp: number | null; unattended_fee_cents: number; payout_frequency: string; status: string; free_delivery_paid_by: string; free_delivery_above_cents: number | null };
 const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal" };
 type Holiday = { id: string; day: string; name: string };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
@@ -163,6 +163,8 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
   { key: "partner_max_orders", label: "Entregas ao mesmo tempo", hint: "Com esse número, a oferta passa ao próximo", fallback: 2 },
   { key: "dispatch_start_radius_km", label: "Raio inicial da oferta (km)", hint: "Começa pelos entregadores mais perto", fallback: 2 },
   { key: "dispatch_radius_km", label: "Raio máximo da oferta (km)", hint: "Até onde a busca cresce", fallback: 5 },
+  { key: "launch_daily_limit", label: "Pedido lançado pela loja: limite por dia", hint: "Quantos pedidos de telefone ou WhatsApp cada loja pode lançar por dia. 0 é sem limite. A central lança sem limite", fallback: 0 },
+  { key: "launch_max_cents", label: "Pedido lançado pela loja: valor máximo (R$)", hint: "Maior valor de um pedido lançado pela loja. 0 é sem limite da cidade", fallback: 0, money: true },
 ];
 
 export function FeesPage() {
@@ -207,7 +209,7 @@ export function FeesPage() {
     if (!error) setNewHood({ name: "", fee: null });
     done(error?.code === "23505" ? { message: "Já existe um bairro com esse nome." } : error, "Bairro adicionado.");
   };
-  const saveStore = async (s: StoreFee, patch: { commission_bp?: number; launched_commission_bp?: number | null; unattended_fee_cents?: number; payout_frequency?: string }) => done((await db.from("stores").update(patch).eq("id", s.id)).error, `Regras de ${s.name} atualizadas.`);
+  const saveStore = async (s: StoreFee, patch: { commission_bp?: number; launched_commission_bp?: number | null; unattended_fee_cents?: number; payout_frequency?: string; free_delivery_paid_by?: string }) => done((await db.from("stores").update(patch).eq("id", s.id)).error, `Regras de ${s.name} atualizadas.`);
   const saveRule = async (key: string, value: number | string | null) => {
     const next = { ...rules };
     if (value == null) delete next[key]; else next[key] = value;
@@ -258,9 +260,9 @@ export function FeesPage() {
 
       {tab === "comissoes" ? (
         <>
-          <p className="muted">Cada loja tem a comissão negociada por origem do pedido: app e lançado (telefone ou WhatsApp). Lançado em branco vale a mesma do app. A taxa “Não atendido” é cobrada da loja quando o entregador já buscou o pedido e a loja cancela.</p>
+          <p className="muted">Cada loja tem a comissão negociada por origem do pedido: app e lançado (telefone ou WhatsApp). Lançado em branco vale a mesma do app. A taxa “Não atendido” é cobrada da loja quando o entregador já buscou o pedido e a loja cancela. No frete grátis da loja, você escolhe quem paga a entrega: a loja (sai do repasse dela) ou a operação.</p>
           <table className="table">
-            <thead><tr><th>Loja</th><th>App (%)</th><th>Lançado (%)</th><th>Não atendido (R$)</th><th>Repasse</th></tr></thead>
+            <thead><tr><th>Loja</th><th>App (%)</th><th>Lançado (%)</th><th>Não atendido (R$)</th><th>Frete grátis pago por</th><th>Repasse</th></tr></thead>
             <tbody>
               {stores.map((s) => (
                 <tr key={s.id}>
@@ -268,6 +270,9 @@ export function FeesPage() {
                   <td><PercentInput disabled={!isAdmin} value={s.commission_bp} label={`Comissão de ${s.name}`} onSave={(bp) => { if (bp != null && bp !== s.commission_bp) void saveStore(s, { commission_bp: bp }); }} /></td>
                   <td><PercentInput disabled={!isAdmin} value={s.launched_commission_bp} placeholder="igual ao app" label={`Comissão do lançado de ${s.name}`} onSave={(bp) => { if (bp !== s.launched_commission_bp) void saveStore(s, { launched_commission_bp: bp }); }} /></td>
                   <td>{isAdmin ? <span className="input-wrap"><MoneyInput value={s.unattended_fee_cents} onChange={(v) => { if ((v ?? 0) !== s.unattended_fee_cents) void saveStore(s, { unattended_fee_cents: v ?? 0 }); }} label={`Taxa Não atendido de ${s.name}`} /></span> : brl(s.unattended_fee_cents)}</td>
+                  <td><select className="input" disabled={!isAdmin} value={s.free_delivery_paid_by} aria-label={`Quem paga o frete grátis de ${s.name}`} onChange={(e) => saveStore(s, { free_delivery_paid_by: e.target.value })}>
+                    <option value="loja">Loja</option><option value="operacao">Operação</option>
+                  </select><div className="muted small-up">{s.free_delivery_above_cents != null ? `acima de ${brl(s.free_delivery_above_cents)}` : "loja sem frete grátis"}</div></td>
                   <td><select className="input" disabled={!isAdmin} value={s.payout_frequency} aria-label={`Prazo de repasse de ${s.name}`} onChange={(e) => saveStore(s, { payout_frequency: e.target.value })}>
                     {Object.entries(FREQUENCY).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
                   </select></td>

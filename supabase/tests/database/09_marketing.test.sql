@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(49);
+select plan(50);
 
 -- O código de entrega só o cliente enxerga; o teste lê como dono do banco
 create or replace function pg_temp.code(o uuid) returns text language sql security definer as $$
@@ -58,10 +58,12 @@ select throws_ok(format($$update profiles set referred_by = '%s' where id = '%s'
   'Este dado não pode ser alterado por aqui', 'ninguém se marca como indicado por conta própria');
 select throws_ok(format($$select apply_referral('%s')$$, :'code_cli'), 'Este é o seu próprio código', 'não vale o próprio código');
 select throws_ok($$select apply_referral('NAOEXISTE1')$$, 'Código não encontrado', 'código errado');
-select is((apply_referral(lower(:'code_leo')) ->> 'bonus_cents')::int, 1000, 'código do amigo dá R$ 10,00 de boas-vindas');
+select is((apply_referral(lower(:'code_leo')) ->> 'bonus_cents')::int, 1000, 'código do amigo promete R$ 10,00 de boas-vindas');
 select throws_ok(format($$select apply_referral('%s')$$, :'code_leo'), 'Você já usou um código de indicação', 'só uma vez');
-select is((my_wallet() ->> 'balance_cents')::int, 1000, 'o saldo aparece na carteira');
+select is((my_wallet() ->> 'balance_cents')::int, 0, 'o bônus de boas-vindas só entra depois do primeiro pedido entregue');
 select pg_temp.logout();
+-- Saldo de R$ 10,00 que o cliente já tinha (para os testes do uso do saldo, abaixo)
+select app.customer_credit(:cli, (select city_id from stores where id = :burger), 'cashback', 1000, null, 'teste:saldo');
 
 -- ---------------------------------------------------------------------------
 -- Cashback: a cidade liga 5% na loja
@@ -104,7 +106,9 @@ select pg_temp.login(:reuber);
 select partner_pickup_order(:'pa');
 select complete_order(:'pa', pg_temp.code(:'pa'));
 select pg_temp.logout();
-select is(pg_temp.balance(:cli), 228, 'entregue: volta o cashback de R$ 1,20');
+select is(pg_temp.balance(:cli), 1228, 'entregue: volta o cashback de R$ 1,20 e entra o bônus de boas-vindas de R$ 10,00');
+select is((select amount_cents from wallet_entries where owner_id = :cli and kind = 'indicacao_boas_vindas'), 1000,
+  'quem foi indicado ganha R$ 10,00 depois do primeiro pedido entregue');
 select is((select amount_cents from wallet_entries where owner_id = :cli_leo and kind = 'indicacao'), 1000,
   'quem indicou ganha R$ 10,00 no primeiro pedido entregue do amigo');
 
@@ -114,13 +118,13 @@ select throws_ok(format($$select apply_referral('%s')$$, :'code_leo'), 'Você j�
 select place_order(:burger, 'entrega', 'ad000000-0000-0000-0000-000000000001', :'itens', 'dinheiro_entrega', null, null, null, null, null, null, true)
   ->> 'order_id' as pc \gset
 select pg_temp.logout();
-select is((select cashback_used_cents from orders where id = :'pc'), 228, 'usa o saldo que tem');
-select is(pg_temp.balance(:cli), 0, 'carteira zerada');
+select is((select cashback_used_cents from orders where id = :'pc'), 892, 'usa o saldo até a parte da cidade');
+select is(pg_temp.balance(:cli), 336, 'o resto fica na carteira');
 select pg_temp.login(:loja);
 select store_accept_order(:'pc');
 select store_cancel_order(:'pc', 'Acabou o pão');
 select pg_temp.logout();
-select is(pg_temp.balance(:cli), 228, 'cancelou: o saldo volta');
+select is(pg_temp.balance(:cli), 1228, 'cancelou: o saldo volta');
 select is((select count(*) from wallet_entries where owner_id = :cli_leo and kind = 'indicacao'), 1::bigint, 'prêmio da indicação é uma vez só');
 
 -- ---------------------------------------------------------------------------
