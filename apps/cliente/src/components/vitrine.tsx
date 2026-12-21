@@ -173,6 +173,82 @@ export function FeaturedStore({ store, rank }: { store: StoreSummary; rank?: num
   );
 }
 
+export type PickerTab = { key: string; label: string; icon: ComponentProps<typeof Ionicons>["name"]; stores: StoreSummary[]; hint: (st: StoreSummary) => string | null };
+
+/**
+ * Escolher loja logo abaixo do topo: abas (Abertas, Com desconto, Cashback, Frete grátis)
+ * e as melhores lojas de cada uma. Ajuda o cliente a decidir sem rolar a tela toda.
+ */
+export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (key: string) => void }) {
+  const visible = tabs.filter((t) => t.stores.length > 0);
+  const [key, setKey] = useState(visible[0]?.key);
+  const tab = visible.find((t) => t.key === key) ?? visible[0];
+  if (!tab) return null;
+  const list = tab.stores.slice(0, 4);
+  return (
+    <View style={s.open}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pulse><View style={s.liveDot} /></Pulse>
+        <View style={{ flex: 1 }}>
+          <T v="h2" style={{ fontSize: 19 }}>Onde pedir agora</T>
+          <T v="small">{tabs[0].stores.length} {tabs[0].stores.length === 1 ? "loja aberta" : "lojas abertas"} recebendo pedidos</T>
+        </View>
+      </View>
+      <View style={s.tabs} accessibilityRole="tablist">
+        {visible.map((t) => {
+          const on = t.key === tab.key;
+          return (
+            <Pressable key={t.key} onPress={() => setKey(t.key)} style={[s.tab, on && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+              <T v="title" lines={1} style={{ fontSize: 13, color: on ? "#fff" : theme.text }}>{t.label}</T>
+              <View style={[s.tabCount, on && { backgroundColor: "rgba(255,255,255,0.25)" }]}>
+                <T v="title" style={{ fontSize: 11, color: on ? "#fff" : theme.muted }}>{t.stores.length}</T>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View>
+        {list.map((st, i) => {
+          const hint = tab.hint(st);
+          return (
+            <FadeIn key={`${tab.key}-${st.id}`} delay={i * 60}>
+              <Tap role="link" label={st.name} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: st.id } })} style={[s.openRow, i > 0 && s.openSep, !st.open && { opacity: 0.6 }]}>
+                <View>
+                  {st.cover_url ? <Image source={st.cover_url} style={s.openImg} contentFit="cover" transition={200} />
+                    : <View style={[s.openImg, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={22} color="#F7B9A5" /></View>}
+                  <View style={s.openLogo}><StoreLogo uri={st.logo_url} name={st.name} size={30} /></View>
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T v="title" lines={1} style={{ fontSize: 16 }}>{st.favorite ? "♥ " : ""}{cleanName(st.name)}</T>
+                  <View style={s.meta}>
+                    {st.rating ? <><Ionicons name="star" size={13} color="#F5A524" /><T v="small" style={s.rate}>{rating(st.rating)}</T><T v="small">·</T></> : null}
+                    <T v="small" lines={1}>{st.segmentName}</T>
+                  </View>
+                  {st.open ? (
+                    <View style={s.meta}>
+                      <Ionicons name="time-outline" size={13} color={theme.muted} />
+                      <T v="small">{st.prep_minutes}–{st.prep_minutes + 10} min</T>
+                      {feeText(st) ? <><T v="small">·</T><T v="small" style={st.minFeeCents === 0 ? s.free : undefined} lines={1}>{feeText(st)}</T></> : null}
+                    </View>
+                  ) : <T v="small" style={s.closed}>{st.openingText ?? "Fechada agora"}</T>}
+                  {hint ? <View style={s.hint}><T v="title" style={{ fontSize: 11, color: "#15803D" }}>{hint}</T></View> : null}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.muted} />
+              </Tap>
+            </FadeIn>
+          );
+        })}
+      </View>
+      {tab.stores.length > list.length ? (
+        <Tap onPress={() => onSeeAll(tab.key)} style={s.openAll} label={`Ver todas: ${tab.label}`}>
+          <T v="title" style={{ color: theme.accent }}>Ver todas ({tab.stores.length})</T>
+          <Ionicons name="arrow-forward" size={16} color={theme.accent} />
+        </Tap>
+      ) : null}
+    </View>
+  );
+}
+
 export function SectionTitle({ title, hint }: { title: string; hint?: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -183,6 +259,19 @@ export function SectionTitle({ title, hint }: { title: string; hint?: string }) 
 }
 
 const s = StyleSheet.create({
+  open: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 8, borderWidth: 1, borderColor: "#EEEEF2",
+    shadowColor: "#1B1B1F", shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  liveDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16A34A", borderWidth: 3, borderColor: "#BBF7D0" },
+  openRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
+  openSep: { borderTopWidth: 1, borderTopColor: "#F0F0F2" },
+  openImg: { width: 76, height: 76, borderRadius: 16 },
+  openLogo: { position: "absolute", right: -6, bottom: -6, borderRadius: 11, padding: 2, backgroundColor: theme.surface },
+  tabs: { flexDirection: "row", gap: 6, marginTop: 4 },
+  tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 999, paddingHorizontal: 6, minHeight: 38, backgroundColor: "#F4F4F6" },
+  tabOn: { backgroundColor: theme.text },
+  tabCount: { backgroundColor: "#E6E6EA", borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  hint: { alignSelf: "flex-start", backgroundColor: "#E7F6EC", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 2 },
+  openAll: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#FDEFEA", borderRadius: 14, minHeight: 48 },
   rail: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
   railItem: { alignItems: "center", gap: 6, flex: 1, minWidth: 60, maxWidth: 84 },
   railCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "transparent" },

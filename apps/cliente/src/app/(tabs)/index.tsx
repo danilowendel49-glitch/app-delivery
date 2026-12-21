@@ -1,3 +1,4 @@
+import { formatBRL } from "@app/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState, type ComponentProps } from "react";
@@ -9,7 +10,7 @@ import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
 import { PagedRow } from "../../components/paged-row";
-import { CategoryRail, DealCard, FeaturedStore, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
+import { CategoryRail, DealCard, FeaturedStore, StorePicker, Pulse, type PickerTab, SectionTitle, StoreBigCard, StoreListSkeleton, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
 import { useCity } from "../../lib/city";
@@ -21,7 +22,7 @@ import { theme } from "../../theme";
 
 type Segment = { id: string; name: string; icon: string | null };
 type Recent = { id: string; number: number; stores: { name: string; cover_url: string | null } | null; order_items: { quantity: number; product_snapshot: { name?: string } }[] };
-type Filter = "abertas" | "frete" | "cashback";
+type Filter = "abertas" | "desconto" | "frete" | "cashback";
 
 /** Início (protótipo 1-app-cliente/Main): segmentos, banners e lojas da cidade. */
 export default function Inicio() {
@@ -36,6 +37,7 @@ export default function Inicio() {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [dealStores, setDealStores] = useState<Map<string, number>>(new Map());
   const countdown = useEndOfDayCountdown();
   const [segment, setSegment] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
@@ -50,8 +52,8 @@ export default function Inicio() {
       fetchStores(),
       supabase.from("segments").select("id, name, icon").order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
-      supabase.from("products").select("id, name, price_cents, original_price_cents, photo_url, stores!inner(name, status)")
-        .not("original_price_cents", "is", null).eq("active", true).eq("stores.status", "ativa").limit(12),
+      supabase.from("products").select("id, name, price_cents, original_price_cents, photo_url, store_id, stores!inner(name, status)")
+        .not("original_price_cents", "is", null).eq("active", true).eq("stores.status", "ativa").limit(60),
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
         ? supabase.from("orders").select("id, number, stores(name, cover_url), order_items(quantity, product_snapshot)")
@@ -59,10 +61,15 @@ export default function Inicio() {
         : Promise.resolve({ data: [] as Recent[] }),
     ]).then(([st, sg, bn, dl, fv, rc]) => {
       if (!active) return;
-      setDeals(((dl.data ?? []) as unknown as { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; stores: { name: string } | null }[])
-        .filter((d) => d.original_price_cents > d.price_cents)
+      const dealRows = ((dl.data ?? []) as unknown as { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; store_id: string; stores: { name: string } | null }[])
+        .filter((d) => d.original_price_cents > d.price_cents);
+      // Maior desconto de cada loja (para a aba "Desconto" dizer "até -27%")
+      const best = new Map<string, number>();
+      for (const d of dealRows) best.set(d.store_id, Math.max(best.get(d.store_id) ?? 0, Math.round((1 - d.price_cents / d.original_price_cents) * 100)));
+      setDealStores(best);
+      setDeals(dealRows
         .map((d) => ({ id: d.id, name: d.name, price_cents: d.price_cents, original_price_cents: d.original_price_cents, photo_url: d.photo_url, storeName: d.stores?.name ?? "" }))
-        .sort((a, b) => b.original_price_cents / b.price_cents - a.original_price_cents / a.price_cents));
+        .sort((a, b) => b.original_price_cents / b.price_cents - a.original_price_cents / a.price_cents).slice(0, 12));
       setRecent((rc.data as Recent[] | null) ?? []);
       setStores(st);
       setFavorites(new Set((fv.data ?? []).map((f) => f.store_id)));
@@ -76,8 +83,8 @@ export default function Inicio() {
   }, [city, version, session]);
 
   const passes = (f: Filter, st: StoreSummary) =>
-    f === "abertas" ? st.open : f === "frete" ? st.freeAboveCents != null || st.minFeeCents === 0 : (st.cashbackBp ?? 0) > 0;
-  const counts = { abertas: 0, frete: 0, cashback: 0 };
+    f === "abertas" ? st.open : f === "desconto" ? dealStores.has(st.id) : f === "frete" ? st.freeAboveCents != null || st.minFeeCents === 0 : (st.cashbackBp ?? 0) > 0;
+  const counts = { abertas: 0, desconto: 0, frete: 0, cashback: 0 };
   (stores ?? []).forEach((st) => (Object.keys(counts) as Filter[]).forEach((f) => { if (passes(f, st)) counts[f] += 1; }));
   const favoriteStores = (stores ?? []).filter((st) => favorites.has(st.id));
 
@@ -94,13 +101,22 @@ export default function Inicio() {
   const shown = (stores ?? []).filter((s) => !segment || (s.segmentIds ?? [s.segmentId]).includes(segment))
     .filter((s) => !filter || passes(filter, s))
     .map((s) => ({ ...s, favorite: favorites.has(s.id) }))
-    .sort((a, b) => Number(b.favorite) - Number(a.favorite));
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite) || Number(b.open) - Number(a.open));
   const usedSegments = segments.filter((sg) => stores?.some((s) => (s.segmentIds ?? [s.segmentId]).includes(sg.id)));
 
-  // Destaques: abertas com foto de capa, das mais bem avaliadas
-  const featured = (stores ?? []).filter((st) => st.open && st.cover_url).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 6);
+  // "Onde pedir agora": abertas primeiro, favoritas e as mais bem avaliadas na frente
+  const ranked = (stores ?? []).map((st) => ({ ...st, favorite: favorites.has(st.id) }))
+    .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.favorite) - Number(a.favorite) || (b.rating ?? 0) - (a.rating ?? 0));
+  const pickerTabs: PickerTab[] = [
+    { key: "abertas", label: "Abertas", icon: "time-outline", stores: ranked.filter((st) => st.open), hint: () => null },
+    { key: "desconto", label: "Desconto", icon: "pricetag-outline", stores: ranked.filter((st) => dealStores.has(st.id)), hint: (st) => `Produtos com até ${dealStores.get(st.id) ?? 0}% de desconto` },
+    { key: "cashback", label: "Cashback", icon: "wallet-outline", stores: ranked.filter((st) => (st.cashbackBp ?? 0) > 0),
+      hint: (st) => `${((st.cashbackBp ?? 0) / 100).toLocaleString("pt-BR")}% do valor volta para você` },
+    { key: "frete", label: "Frete grátis", icon: "bicycle-outline", stores: ranked.filter((st) => st.freeAboveCents != null || st.minFeeCents === 0),
+      hint: (st) => (st.minFeeCents === 0 ? "Entrega grátis" : st.freeAboveCents != null ? `Grátis acima de ${formatBRL(st.freeAboveCents)}` : null) },
+  ];
   const browsing = !filter && !segment;
-  const listTitle = filter === "abertas" ? "Abertas agora" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback"
+  const listTitle = filter === "abertas" ? "Abertas agora" : filter === "desconto" ? "Com desconto" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback"
     : segment ? segments.find((x) => x.id === segment)?.name ?? "Lojas" : "Todas as lojas";
 
   return (
@@ -133,6 +149,7 @@ export default function Inicio() {
               </Pressable>
               {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} onAccent />}
             </View>
+            {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
             {banners.length > 0 && browsing && <BannerCarousel banners={banners} />}
             <PrizesCallout />
             {browsing && deals.length > 0 && (
@@ -150,12 +167,6 @@ export default function Inicio() {
                   </Pulse>
                 </View>
                 <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} render={(d) => <DealCard deal={d} />} />
-              </View>
-            )}
-            {browsing && featured.length > 0 && (
-              <View style={{ gap: 12 }}>
-                <SectionTitle title={city ? `Destaques em ${city.name}` : "Destaques"} />
-                <PagedRow label="Destaques" items={featured} keyOf={(st) => st.id} render={(st) => <FeaturedStore store={st} rank={featured.indexOf(st) + 1} />} />
               </View>
             )}
             {recent.length > 0 && browsing ? (
@@ -183,7 +194,7 @@ export default function Inicio() {
             <View style={{ gap: 12 }}>
               <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} />
               <HScroll contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginRight: -16 }}>
-                {([["abertas", "Abertas agora", "time-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
+                {([["abertas", "Abertas agora", "time-outline"], ["desconto", "Com desconto", "pricetag-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
                   .filter(([k]) => counts[k] > 0 || filter === k).map(([k, label, icon]) => (
                     <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
                   ))}
