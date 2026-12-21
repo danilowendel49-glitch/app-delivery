@@ -143,7 +143,7 @@ export function OrdersSearchPage() {
               {res.rows.map((r) => {
                 const st = statusInfo(r.status);
                 return (
-                  <tr key={r.id} className="clickable" style={{ background: st.bg, boxShadow: `inset 4px 0 0 ${st.fg}` }} onClick={() => setSelected(r.id)}>
+                  <tr key={r.id} className="clickable" style={{ boxShadow: `inset 4px 0 0 ${st.fg}` }} onClick={() => setSelected(r.id)}>
                     <td><strong>#{r.number}</strong><div className="muted small-up">{dayHm(r.created_at)}</div>
                       <div className="row-left wrap"><OrderBadges hasDrink={r.has_drink} firstOrder={r.first_order} source={r.source} refunded={r.refunded} /></div></td>
                     <td>{r.store_name}</td>

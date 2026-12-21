@@ -1,5 +1,7 @@
 "use client";
 
+import { plural } from "@app/shared";
+
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -40,14 +42,14 @@ function keyLines(k: Keys, gateways: Set<string>): Line[] {
 
 function cityLines(c: City): Line[] {
   return [
-    { ok: c.stores_active > 0, must: true, text: c.stores_active > 0 ? `${c.stores_active} loja(s) ativa(s)` : "Nenhuma loja ativa" },
-    { ok: c.test_stores === 0, must: true, text: c.test_stores === 0 ? "Sem lojas de teste" : `${c.test_stores} loja(s) de teste ainda cadastrada(s): apague antes de abrir` },
-    { ok: c.stores_no_products === 0, must: true, text: c.stores_no_products === 0 ? "Toda loja ativa tem cardápio" : `${c.stores_no_products} loja(s) ativa(s) sem produto no cardápio` },
-    { ok: c.stores_no_hours === 0, must: true, text: c.stores_no_hours === 0 ? "Toda loja ativa tem horário" : `${c.stores_no_hours} loja(s) ativa(s) sem horário de funcionamento` },
-    { ok: c.stores_no_pix === 0, text: c.stores_no_pix === 0 ? "Toda loja ativa tem chave Pix para o repasse" : `${c.stores_no_pix} loja(s) ativa(s) sem chave Pix para o repasse` },
-    { ok: c.neighborhoods > 0, must: true, text: c.neighborhoods > 0 ? `${c.neighborhoods} bairro(s) com taxa de entrega` : "Nenhum bairro cadastrado" },
-    { ok: c.partners_approved > 0, must: true, text: c.partners_approved > 0 ? `${c.partners_approved} entregador(es) aprovado(s)` : "Nenhum entregador aprovado" },
-    { ok: c.staff > 0, must: true, text: c.staff > 0 ? `${c.staff} pessoa(s) na central da cidade` : "Ninguém cadastrado na central da cidade" },
+    { ok: c.stores_active > 0, must: true, text: c.stores_active > 0 ? plural(c.stores_active, "loja ativa", "lojas ativas") : "Nenhuma loja ativa" },
+    { ok: c.test_stores === 0, must: true, text: c.test_stores === 0 ? "Sem lojas de teste" : `${plural(c.test_stores, "loja de teste ainda cadastrada", "lojas de teste ainda cadastradas")}: apague antes de abrir` },
+    { ok: c.stores_no_products === 0, must: true, text: c.stores_no_products === 0 ? "Toda loja ativa tem cardápio" : `${plural(c.stores_no_products, "loja ativa", "lojas ativas")} sem produto no cardápio` },
+    { ok: c.stores_no_hours === 0, must: true, text: c.stores_no_hours === 0 ? "Toda loja ativa tem horário" : `${plural(c.stores_no_hours, "loja ativa", "lojas ativas")} sem horário de funcionamento` },
+    { ok: c.stores_no_pix === 0, text: c.stores_no_pix === 0 ? "Toda loja ativa tem chave Pix para o repasse" : `${plural(c.stores_no_pix, "loja ativa", "lojas ativas")} sem chave Pix para o repasse` },
+    { ok: c.neighborhoods > 0, must: true, text: c.neighborhoods > 0 ? `${plural(c.neighborhoods, "bairro", "bairros")} com taxa de entrega` : "Nenhum bairro cadastrado" },
+    { ok: c.partners_approved > 0, must: true, text: c.partners_approved > 0 ? plural(c.partners_approved, "entregador aprovado", "entregadores aprovados") : "Nenhum entregador aprovado" },
+    { ok: c.staff > 0, must: true, text: c.staff > 0 ? `${plural(c.staff, "pessoa", "pessoas")} na central da cidade` : "Ninguém cadastrado na central da cidade" },
   ];
 }
 
@@ -114,11 +116,11 @@ export function Readiness() {
             <div className="row">
               <h2 style={{ margin: 0 }}>{c.name}</h2>
               <span className="tag" style={n ? { color: "#B91C1C", background: "#FEE2E2" } : { color: "#15803D", background: "#E7F6EC" }}>
-                {n ? `Faltam ${n} ponto(s)` : "Cadastro pronto"}
+                {n ? `Faltam ${plural(n, "ponto", "pontos")}` : "Cadastro pronto"}
               </span>
             </div>
             <List lines={lines} />
-            <p className="muted small-up">{c.orders_30d} pedido(s) nos últimos 30 dias.</p>
+            <p className="muted small-up">{plural(c.orders_30d, "pedido", "pedidos")} nos últimos 30 dias.</p>
           </section>
         );
       })}

@@ -107,7 +107,7 @@ export function PayoutsPage() {
 
       <div className="kpis">
         <div className="card kpi"><p>A pagar na segunda, {ddmm(thisMonday)}</p><strong>{brl(toStores + toPartners)}</strong>
-          <p>{paidCount ? `${paidCount} já resolvido(s)` : "nenhum pago ainda"}</p></div>
+          <p>{paidCount ? `${paidCount} já ${paidCount === 1 ? "resolvido" : "resolvidos"}` : "nenhum pago ainda"}</p></div>
         <div className="card kpi"><p>Para as lojas</p><strong>{brl(toStores)}</strong></div>
         <div className="card kpi"><p>Para os entregadores</p><strong>{brl(toPartners)}</strong></div>
         <div className="card kpi"><p>Fica com você (comissão)</p><strong>{brl(data.commission_cents)}</strong></div>

@@ -6,21 +6,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
-import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 // "screen" é a tela que o dono libera para o funcionário; Equipe é só do dono e Suporte é de todos.
-const NAV: { href: string; label: string; screen?: StoreScreen; owner?: boolean }[] = [
-  { href: "/loja", label: "Pedidos", screen: "pedidos" },
-  { href: "/loja/cardapio", label: "Cardápio", screen: "cardapio" },
-  { href: "/loja/numeros", label: "Dashboard", screen: "numeros" },
-  { href: "/loja/cupons", label: "Cupons", screen: "cupons" },
-  { href: "/loja/avaliacoes", label: "Avaliações", screen: "avaliacoes" },
-  { href: "/loja/repasses", label: "Repasses", screen: "repasses" },
-  { href: "/loja/dados", label: "Horários e loja", screen: "dados" },
-  { href: "/loja/equipe", label: "Equipe", owner: true },
-  { href: "/loja/suporte", label: "Suporte" },
+const NAV: { href: string; label: string; group: string; screen?: StoreScreen; owner?: boolean }[] = [
+  { href: "/loja", label: "Pedidos", group: "Operação", screen: "pedidos" },
+  { href: "/loja/cardapio", label: "Cardápio", group: "Operação", screen: "cardapio" },
+  { href: "/loja/numeros", label: "Dashboard", group: "Vendas", screen: "numeros" },
+  { href: "/loja/avaliacoes", label: "Avaliações", group: "Vendas", screen: "avaliacoes" },
+  { href: "/loja/cupons", label: "Cupons", group: "Vendas", screen: "cupons" },
+  { href: "/loja/repasses", label: "Repasses", group: "Dinheiro", screen: "repasses" },
+  { href: "/loja/dados", label: "Horários e loja", group: "Loja", screen: "dados" },
+  { href: "/loja/equipe", label: "Equipe", group: "Loja", owner: true },
+  { href: "/loja/suporte", label: "Suporte", group: "Loja" },
 ];
 
 export default function StoreLayout({ children }: { children: ReactNode }) {
@@ -30,7 +29,6 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const [stores, setStores] = useState<StoreInfo[] | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const { theme, toggle: toggleTheme } = useStoreTheme();
   // Alerta de nota baixa: quantas avaliações de 1 ou 2 estrelas a loja ainda não respondeu
   const [lowReviews, setLowReviews] = useState(0);
 
@@ -90,12 +88,11 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     <StoreContext.Provider value={{ store, stores, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
       <PanelShell
         area="Painel da loja"
-        nav={nav.map(({ href, label }) => ({ href, label: href === "/loja/avaliacoes" && lowReviews > 0 ? `${label} · ${lowReviews} ${lowReviews === 1 ? "baixa" : "baixas"}` : label }))}
+        nav={nav.map(({ href, label, group }) => ({ href, label, group, badge: href === "/loja/avaliacoes" ? lowReviews : undefined }))}
         userName={access.name}
         onSignOut={() => getSupabase().auth.signOut()}
         context={
           <>
-          <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <div className="context-chip">
             <div className="store-logo">{store.logo_url ? <img src={store.logo_url} alt="" /> : "Logo"}</div>
             <div>

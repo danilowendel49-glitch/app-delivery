@@ -3,7 +3,7 @@
 // Detalhe completo do pedido (central e loja), inspirado na tela "Visualizar" do painel antigo:
 // itens com adicionais, conta (subtotal, entrega, descontos, total), pagamento, cliente,
 // loja e entregador com WhatsApp, impressão completa ou só da cozinha e o histórico com quem fez.
-import { formatBRL, formatPhoneBR, whatsappLink } from "@app/shared";
+import { formatBRL, formatPhoneBR, whatsappLink, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { OrderBadges } from "./badges";
@@ -112,7 +112,7 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
           <div className="muted small-up">Cliente</div>
           <strong>{o.customer?.name ?? "Cliente"}</strong>
           {o.customer?.phone ? <div className="small-up">{formatPhoneBR(o.customer.phone)}</div> : null}
-          <div className="muted small-up">{o.customer?.orders_in_city ? `${o.customer.orders_in_city} pedido(s) entregue(s) na cidade` : "Ainda sem pedido entregue"}</div>
+          <div className="muted small-up">{o.customer?.orders_in_city ? `${plural(o.customer.orders_in_city, "pedido entregue", "pedidos entregues")} na cidade` : "Ainda sem pedido entregue"}</div>
           <div className="small-up">{addressLine(o.address)}</div>
           {waCustomer ? <a className="btn sm" href={waCustomer} target="_blank" rel="noreferrer">WhatsApp do cliente</a> : null}
         </div>

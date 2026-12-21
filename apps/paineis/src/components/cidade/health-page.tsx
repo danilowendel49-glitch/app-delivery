@@ -1,6 +1,6 @@
 "use client";
 
-import { formatBRL } from "@app/shared";
+import { formatBRL, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
@@ -19,7 +19,7 @@ type Health = {
 const REFUND: Record<string, string> = { falhou: "falhou depois de 5 tentativas", pendente: "na fila há mais de 30 minutos", aguardando_aprovacao: "esperando a sua aprovação há mais de 2 horas" };
 const ago = (iso: string, now: number) => {
   const m = Math.max(1, Math.round((now - new Date(iso).getTime()) / 60000));
-  return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dia(s)`;
+  return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${plural(Math.round(m / 1440), "dia", "dias")}`;
 };
 
 /** Saúde da operação: uma tela só com o que está parado e precisa de alguém olhar. */
@@ -47,10 +47,10 @@ export function HealthPage() {
   const groups: { title: string; ok: string; fix: string; lines: string[] }[] = [
     { title: "Impressoras das lojas", ok: "Nenhuma comanda parada na fila de impressão.",
       fix: "Peça para a loja ligar a impressora e abrir o programa de impressão.",
-      lines: data.printers.map((p) => `${p.store}: ${p.jobs} comanda(s) sem imprimir, a mais antiga ${ago(p.since, now)}`) },
+      lines: data.printers.map((p) => `${p.store}: ${plural(p.jobs, "comanda", "comandas")} sem imprimir, a mais antiga ${ago(p.since, now)}`) },
     { title: "Lojas sem responder", ok: "Nenhum pedido esperando aceite há mais de 3 minutos.",
       fix: "A loja pode estar com o som desligado ou com o painel fechado. Ligue para ela.",
-      lines: data.stores.map((s) => `${s.store}: ${s.orders} pedido(s) esperando aceite, o primeiro ${ago(s.since, now)}`) },
+      lines: data.stores.map((s) => `${s.store}: ${plural(s.orders, "pedido", "pedidos")} esperando aceite, o primeiro ${ago(s.since, now)}`) },
     { title: "Pedidos prontos sem entregador", ok: "Nenhum pedido pronto esperando entregador há mais de 10 minutos.",
       fix: "Abra a Central e passe o pedido para um entregador, ou ofereça um bônus.",
       lines: data.dispatch.map((d) => `Pedido #${d.number} · ${d.store}: pronto ${ago(d.since, now)}`) },
@@ -71,10 +71,10 @@ export function HealthPage() {
       <div className="row">
         <div><p className="muted">{city.name} · atualiza sozinho a cada minuto</p><h1 className="h1">Saúde da operação</h1></div>
         <span className="tag" style={bad ? { color: "#92400e", background: "#fff7e6" } : { color: "#15803D", background: "#E7F6EC" }}>
-          {bad ? `${bad} ponto(s) de atenção` : "Tudo funcionando"}
+          {bad ? `${plural(bad, "ponto", "pontos")} de atenção` : "Tudo funcionando"}
         </span>
       </div>
-      <p className="muted">{data.online_partners} entregador(es) online agora.</p>
+      <p className="muted">{plural(data.online_partners, "entregador online", "entregadores online")} agora.</p>
       <div style={{ display: "grid", gap: 12 }}>
         {groups.map((g) => (
           <section key={g.title} className="card" aria-label={g.title}>

@@ -1,12 +1,51 @@
 "use client";
 
-import { AreaGate } from "@/components/area-gate";
-import { NetworkPage } from "@/components/rede/network-page";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { PanelShell, type NavItem } from "@/components/panel-shell";
+import { NetworkPage, TABS, type Tab } from "@/components/rede/network-page";
+import { getSupabase, loginPath } from "@/lib/supabase";
+import { useAccess } from "@/lib/use-access";
+
+// Grupos do menu da rede (mesma moldura dos painéis da loja e da cidade)
+const GROUP: Record<Tab, string> = {
+  geral: "Rede", cidades: "Rede", alertas: "Rede", lojas: "Pessoas", entregadores: "Pessoas", clientes: "Pessoas", suporte: "Pessoas",
+  financeiro: "Dinheiro", marketing: "Crescimento", qualidade: "Crescimento", pronto: "Configurações", config: "Configurações",
+};
+const ORDER: Tab[] = ["geral", "cidades", "alertas", "lojas", "entregadores", "clientes", "suporte", "financeiro", "marketing", "qualidade", "pronto", "config"];
 
 export default function Page() {
+  const access = useAccess();
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("geral");
+  const [alerts, setAlerts] = useState(0);
+
+  useEffect(() => {
+    if (!access.loading && !access.session) router.replace(loginPath());
+  }, [access.loading, access.session, router]);
+
+  if (access.loading || !access.session) return <main className="page"><p className="muted">Carregando…</p></main>;
+  if (!access.roles.some((r) => r.role === "rede_admin")) {
+    return (
+      <main className="page">
+        <Link href="/" className="muted">← Áreas</Link>
+        <h1 className="brand">Painel da rede</h1>
+        <p className="error">Você não tem acesso a esta área.</p>
+      </main>
+    );
+  }
+
+  const label = (k: Tab) => TABS.find(([key]) => key === k)?.[1] ?? k;
+  const nav: NavItem[] = ORDER.map((k) => ({
+    href: "/rede", label: label(k), group: GROUP[k], active: tab === k, badge: k === "alertas" ? alerts : undefined,
+    onSelect: () => { setTab(k); window.scrollTo({ top: 0 }); },
+  }));
+
   return (
-    <AreaGate title="Painel da rede" roles={["rede_admin"]}>
-      {() => <NetworkPage />}
-    </AreaGate>
+    <PanelShell area="Painel da rede" nav={nav} userName={access.name} onSignOut={() => getSupabase().auth.signOut()}
+      context={<div className="context-chip"><strong>Todas as cidades</strong></div>}>
+      <NetworkPage tab={tab} onAlerts={setAlerts} />
+    </PanelShell>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { endOfTodayISO, isProductSoldOut, formatBRL, startingPriceCents, type OptionPricing } from "@app/shared";
+import { endOfTodayISO, isProductSoldOut, formatBRL, startingPriceCents, type OptionPricing, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
 import { Drawer, ProductEditor } from "@/components/loja/product-editor";
@@ -114,17 +114,17 @@ export function MenuPage() {
       <div className="menu-cols">
         <nav className="cat-nav" aria-label="Categorias">
           {categories.map((c, i) => (
-            <div key={c.id} style={{ display: "flex", alignItems: "center" }}>
+            <div key={c.id} style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
               <button className={`cat-item${selected === c.id ? " active" : ""}`} style={{ flex: 1, opacity: c.active ? 1 : 0.5 }}
                       onClick={() => setSelected(c.id)} onDoubleClick={() => setEditingCategory(c)}>
                 {c.name}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
               </button>
               {selected === c.id && (
-                <>
-                  <button className="btn sm" aria-label="Subir categoria" disabled={i === 0} onClick={() => moveCategory(i, -1)}>↑</button>
-                  <button className="btn sm" aria-label="Descer categoria" disabled={i === categories.length - 1} onClick={() => moveCategory(i, 1)}>↓</button>
-                  <button className="btn sm" aria-label="Editar categoria" onClick={() => setEditingCategory(c)}>✎</button>
-                </>
+                <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
+                  <button className="btn sm" aria-label="Subir categoria" title="Subir na ordem do cardápio" disabled={i === 0} onClick={() => moveCategory(i, -1)}>↑</button>
+                  <button className="btn sm" aria-label="Descer categoria" title="Descer na ordem do cardápio" disabled={i === categories.length - 1} onClick={() => moveCategory(i, 1)}>↓</button>
+                  <button className="btn sm" aria-label="Editar categoria" title="Renomear ou esconder" onClick={() => setEditingCategory(c)}>Editar</button>
+                </div>
               )}
             </div>
           ))}
@@ -149,8 +149,8 @@ export function MenuPage() {
                      onKeyDown={(e) => e.key === "Enter" && setEditing({ id: p.id })}>
                   <strong>{p.name}</strong>
                   <div>
-                    {[p.description, p.option_groups.length ? `${p.option_groups.length} grupo(s) de complementos` : null,
-                      p.product_components.length ? `combo com ${p.product_components.length} produto(s)` : null, p.adults_only ? "só para maiores de 18" : null,
+                    {[p.description, p.option_groups.length ? `${plural(p.option_groups.length, "grupo", "grupos")} de complementos` : null,
+                      p.product_components.length ? `combo com ${plural(p.product_components.length, "produto", "produtos")}` : null, p.adults_only ? "só para maiores de 18" : null,
                       p.barcode ? `cód. ${p.barcode}` : null,
                       p.stock != null ? `estoque ${p.stock}` : null, !p.active ? "escondido do app" : null]
                       .filter(Boolean).join(" · ")}
