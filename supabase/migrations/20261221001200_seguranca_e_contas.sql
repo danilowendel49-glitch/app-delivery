@@ -67,7 +67,8 @@ begin
   from pg_catalog.pg_attribute a
   where a.attrelid = tbl and a.attnum > 0 and not a.attisdropped and a.attname <> all (hidden);
   execute format('revoke select on %s from anon, authenticated', tbl);
-  execute format('grant select (%s) on %s to authenticated', cols, tbl);
+  -- o visitante sem login continua como antes: pode consultar e as regras de acesso não devolvem nada
+  execute format('grant select (%s) on %s to anon, authenticated', cols, tbl);
 end $$;
 revoke execute on function app.hide_columns(regclass, text[]) from public, anon, authenticated;
 

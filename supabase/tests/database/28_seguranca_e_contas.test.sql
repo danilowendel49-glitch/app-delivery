@@ -110,7 +110,7 @@ select is(store_private(:burger) ->> 'pix_key', 'dono@teste.app.br', 'a loja lê
 select pg_temp.login(:cli);
 select throws_ok(format($$select commission_bp, pix_key from stores where id = '%s'$$, :burger), '42501', null, 'o cliente não lê comissão nem chave Pix da loja');
 select throws_ok(format($$select store_private('%s')$$, :burger), 'Loja não encontrada', 'nem pela função da loja');
-select throws_ok(format($$select city_store_fees('%s')$$, :orizona), 'Sem permissão nesta cidade', 'nem pela função da cidade');
+select throws_ok(format($$select city_store_fees('%s')$$, :orizona), 'Sem acesso a esta cidade', 'nem pela função da cidade');
 select lives_ok(format($$select name, min_order_cents, is_open from stores where id = '%s'$$, :burger), 'o cliente continua vendo os dados públicos da loja');
 select throws_ok(format($$update profiles set gateway_customer_id = 'cus_de_outro' where id = '%s'$$, :cli),
   'O cadastro no banco de pagamento só o servidor altera', 'o cliente não troca o próprio cadastro no banco de pagamento');
