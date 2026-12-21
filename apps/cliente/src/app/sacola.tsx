@@ -73,7 +73,7 @@ export default function Sacola() {
         {aviso ? <View style={s.notice}><T v="body">{aviso}</T></View> : null}
         {cart.items.map((i) => (
           <View key={i.key} style={s.item}>
-            {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} /> : <View style={[s.photo, s.noPhoto]}><Icon name="fast-food-outline" size={28} color="#F7B9A5" /></View>}
+            {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} /> : <View style={[s.photo, s.noPhoto]}><Icon name="fast-food-outline" size={28} color={theme.tintIcon} /></View>}
             <View style={{ flex: 1, gap: 2 }}>
               <T v="title" lines={2}>{i.name}</T>
               {i.optionsText ? <T v="small">{i.optionsText}</T> : null}
@@ -123,8 +123,8 @@ function MinOrderBar({ subtotal, min }: { subtotal: number; min: number }) {
   return (
     <View style={{ gap: 6 }} accessibilityLabel={done ? "Pedido mínimo atingido" : `Faltam ${formatBRL(min - subtotal)} para o pedido mínimo`}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Icon name={done ? "checkmark-circle" : "information-circle"} size={16} color={done ? "#15803D" : theme.accent} />
-        <T v="title" style={{ fontSize: 13, color: done ? "#15803D" : theme.text }}>
+        <Icon name={done ? "checkmark-circle" : "information-circle"} size={16} color={done ? theme.success : theme.accent} />
+        <T v="title" style={{ fontSize: 13, color: done ? theme.success : theme.text }}>
           {done ? "Pedido mínimo atingido" : `Faltam ${formatBRL(min - subtotal)} para o pedido mínimo de ${formatBRL(min)}`}
         </T>
       </View>
@@ -152,16 +152,16 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 12, alignItems: "center" },
   photo: { width: 76, height: 76, borderRadius: 14 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#FDEFEA", borderRadius: 999, height: 40, alignSelf: "flex-end" },
+  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: 999, height: 40, alignSelf: "flex-end" },
   qtyBtn: { width: 38, height: 40, alignItems: "center", justifyContent: "center" },
-  noPhoto: { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" },
+  noPhoto: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
   more: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 16, padding: 14 },
-  track: { height: 8, borderRadius: 4, backgroundColor: "#EEEEF2", overflow: "hidden" },
+  track: { height: 8, borderRadius: 4, backgroundColor: theme.line, overflow: "hidden" },
   fill: { height: 8, borderRadius: 4 },
   empty: { alignItems: "center", gap: 8, padding: 32, paddingTop: 80 },
-  emptyIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  emptyIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  notice: { backgroundColor: "#FFF4DB", borderRadius: 14, padding: 12 },
+  notice: { backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 });

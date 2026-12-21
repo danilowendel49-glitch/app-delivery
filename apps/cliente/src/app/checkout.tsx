@@ -294,7 +294,7 @@ function CheckoutScreen() {
         <View style={s.card}>
           {coupon && quote?.coupon?.code ? (
             <View style={s.row}>
-              <Icon name="pricetag" color="#1E7A3C" />
+              <Icon name="pricetag" color={theme.success} />
               <View style={{ flex: 1 }}>
                 <T v="title">Cupom {quote.coupon.code} aplicado</T>
                 <T v="small">Você economiza {formatBRL(quote.discount_cents)}</T>
@@ -315,7 +315,7 @@ function CheckoutScreen() {
         {quote && quote.cashback_balance_cents > 0 ? (
           <Pressable style={[s.card, s.row]} onPress={() => setUseCashback(!useCashback)} accessibilityRole="switch"
             accessibilityState={{ checked: useCashback }} accessibilityLabel="Usar meu saldo">
-            <Icon name="wallet-outline" color="#1E7A3C" />
+            <Icon name="wallet-outline" color={theme.success} />
             <View style={{ flex: 1 }}>
               <T v="title">Usar meu saldo de {formatBRL(quote.cashback_balance_cents)}</T>
               <T v="small">{quote.cashback_usable_cents > 0
@@ -332,7 +332,7 @@ function CheckoutScreen() {
 
         <View style={s.card}>
           <Section icon="chatbubble-ellipses-outline" title="Observação para a loja" />
-          <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor="#A0A0A8"
+          <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor={theme.muted}
             maxLength={280} multiline style={s.notes} accessibilityLabel="Observação para a loja" />
         </View>
 
@@ -356,7 +356,7 @@ function CheckoutScreen() {
         ) : null}
         {error ? <T v="accent">{error}</T> : null}
         {quote && quote.cashback_earn_cents > 0 ? (
-          <T v="small" style={{ textAlign: "center", color: "#1E7A3C" }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
+          <T v="small" style={{ textAlign: "center", color: theme.success }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
         ) : null}
         <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
         <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
@@ -369,7 +369,7 @@ function Line({ label, value, green }: { label: string; value: string; green?: b
   return (
     <View style={s.lineRow}>
       <T v="muted">{label}</T>
-      <T v="body" style={green ? { color: "#1E7A3C" } : undefined}>{value}</T>
+      <T v="body" style={green ? { color: theme.success } : undefined}>{value}</T>
     </View>
   );
 }
@@ -389,23 +389,23 @@ function Header({ storeName }: { storeName?: string }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: "#EEEEF2" },
-  secIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: "#FDEFEA", alignItems: "center", justifyContent: "center" },
-  payOpt: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: "#EEEEF2" },
-  payOn: { borderColor: theme.accent, backgroundColor: "#FFF6F2" },
-  payIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#F4F4F6", alignItems: "center", justifyContent: "center" },
-  totalRow: { paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: "#F0F0F2" },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: theme.line },
+  secIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  payOpt: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: theme.line },
+  payOn: { borderColor: theme.accent, backgroundColor: theme.tint },
+  payIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  totalRow: { paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: "#C4C4CC" },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
-  segment: { flexDirection: "row", backgroundColor: "#EDEDF0", borderRadius: 999, padding: 4, gap: 4 },
+  segment: { flexDirection: "row", backgroundColor: theme.soft, borderRadius: 999, padding: 4, gap: 4 },
   segBtn: { flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 999 },
   segOn: { backgroundColor: theme.accent },
-  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 999, backgroundColor: "#F1F1F4" },
+  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 999, backgroundColor: theme.soft },
   chipOn: { backgroundColor: theme.accent },
   slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  notes: { backgroundColor: "#F6F6F8", borderRadius: 14, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
-  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: "#D4D4DA" },
+  notes: { backgroundColor: theme.soft, borderRadius: 14, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
+  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control },
   swOn: { backgroundColor: "#16A34A" },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },

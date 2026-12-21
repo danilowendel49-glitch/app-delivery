@@ -97,7 +97,7 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
           <T v="small" style={{ color: "#fff", opacity: 0.85 }}>Lojas com cashback devolvem parte do que você gasta. Na hora de pagar, é só marcar &quot;Usar meu saldo&quot;.</T>
         </View>
 
-        {msg ? <T v="title" style={{ color: "#1E7A3C" }}>{msg}</T> : null}
+        {msg ? <T v="title" style={{ color: theme.success }}>{msg}</T> : null}
         {error ? <T v="accent">{error}</T> : null}
 
         <View style={s.card}>
@@ -150,7 +150,7 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
                   <T>{KIND[e.kind] ?? e.kind}{e.order_number ? ` · #${e.order_number}` : ""}</T>
                   <T v="small">{ddmm(e.at)}</T>
                 </View>
-                <T v="title" style={{ color: e.amount_cents > 0 ? "#1E7A3C" : theme.text }}>
+                <T v="title" style={{ color: e.amount_cents > 0 ? theme.success : theme.text }}>
                   {e.amount_cents > 0 ? "+ " : "− "}{formatBRL(Math.abs(e.amount_cents))}
                 </T>
               </View>
@@ -217,13 +217,13 @@ const s = StyleSheet.create({
   balance: { backgroundColor: "#166534", borderRadius: 24, padding: 20, gap: 4, overflow: "hidden" },
   bubble: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.08)" },
   balanceIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: "#D9F99D", alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "#EEEEF2" },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  codeBox: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFF1EB", borderRadius: 14, padding: 12, borderWidth: 1, borderColor: "#FBD3C2", borderStyle: "dashed" },
+  codeBox: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.tint, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: "#FBD3C2", borderStyle: "dashed" },
   coupon: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
   codeTag: { borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   entry: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 2 },
-  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: "#D4D4DA" },
-  swOn: { backgroundColor: "#1E7A3C" },
+  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control },
+  swOn: { backgroundColor: theme.success },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
 });

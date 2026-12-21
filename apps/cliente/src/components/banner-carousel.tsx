@@ -100,7 +100,7 @@ const s = StyleSheet.create({
   kicker: { color: "#FDBA74", fontFamily: "PlusJakartaSans_700Bold", textTransform: "uppercase", letterSpacing: 0.4 },
   cta: { alignSelf: "flex-start", backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#CFCFD6" },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.control },
   dotOn: { width: 18, backgroundColor: theme.accent },
   dotLight: { backgroundColor: "rgba(255,255,255,0.45)" },
   dotLightOn: { backgroundColor: "#fff" },

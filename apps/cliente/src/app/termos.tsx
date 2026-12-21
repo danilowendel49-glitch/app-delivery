@@ -45,6 +45,6 @@ export default function Termos() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
-  draft: { backgroundColor: "#FFF4DB", borderRadius: 16, padding: 14, gap: 4 },
+  draft: { backgroundColor: theme.warnSoft, borderRadius: 16, padding: 14, gap: 4 },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
 });

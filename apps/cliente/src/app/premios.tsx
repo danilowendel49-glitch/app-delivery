@@ -233,7 +233,7 @@ const s = StyleSheet.create({
   slice: { flexDirection: "row", alignItems: "center", gap: 8, width: "48%", minHeight: 52, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8,
     borderWidth: 1, borderColor: theme.border, backgroundColor: theme.background },
   sliceOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  result: { backgroundColor: "#FFF1EB", borderRadius: 14, padding: 12, gap: 6 },
+  result: { backgroundColor: theme.tint, borderRadius: 14, padding: 12, gap: 6 },
   numbers: { gap: 6 },
   number: { minWidth: 36, alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", paddingHorizontal: 8, paddingVertical: 4 },
 });

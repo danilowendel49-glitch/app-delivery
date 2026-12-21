@@ -158,17 +158,17 @@ export default function Pedidos() {
 
 /** Cor do selo de status: laranja em andamento, verde entregue, cinza cancelado. */
 function tone(status: string): { bg: string; fg: string; icon: "checkmark-circle" | "close-circle" | "time" } {
-  if (status === "entregue") return { bg: "#E7F6EC", fg: "#15803D", icon: "checkmark-circle" };
-  if (status.startsWith("cancel") || status === "recusado") return { bg: "#F1F1F4", fg: "#6B6B75", icon: "close-circle" };
-  return { bg: "#FDEFEA", fg: theme.accent, icon: "time" };
+  if (status === "entregue") return { bg: theme.successSoft, fg: theme.success, icon: "checkmark-circle" };
+  if (status.startsWith("cancel") || status === "recusado") return { bg: theme.soft, fg: "#6B6B75", icon: "close-circle" };
+  return { bg: theme.tint, fg: theme.accent, icon: "time" };
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1, borderColor: "#EEEEF2" },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1, borderColor: theme.line },
   status: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  btnSoft: { backgroundColor: "#FDEFEA", borderColor: "#FDEFEA", flexDirection: "row", gap: 6 },
+  btnSoft: { backgroundColor: theme.tint, borderColor: theme.tint, flexDirection: "row", gap: 6 },
   live: { borderWidth: 2, borderColor: theme.accent },
   top: { flexDirection: "row", alignItems: "center", gap: 8 },
   section: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.4, marginTop: 8 },
@@ -176,5 +176,5 @@ const s = StyleSheet.create({
   btn: { flex: 1, minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   btnMain: { backgroundColor: theme.accent, borderColor: theme.accent },
   chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
-  chipOn: { backgroundColor: theme.text, borderColor: theme.text },
+  chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
 });

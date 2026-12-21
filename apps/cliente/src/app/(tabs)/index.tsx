@@ -5,7 +5,6 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
-import { HScroll } from "../../components/hscroll";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
@@ -134,7 +133,7 @@ export default function Inicio() {
           <View style={{ gap: 20 }}>
             {/* Topo: o banner ocupa o topo de ponta a ponta; endereço, busca e perfil ficam por cima dele */}
               <View style={s.heroB}>
-                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: 150, backgroundColor: theme.text, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />}
+                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: 150, backgroundColor: theme.inverse, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />}
                 <View style={s.overlay} pointerEvents="box-none">
                   <View style={s.topRow}>
                     <Pressable onPress={() => router.push("/cidade")} style={[s.whereB, s.glass]} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
@@ -177,7 +176,7 @@ export default function Inicio() {
                 <SectionTitle title="Pedir de novo" />
                 <PagedRow label="Pedir de novo" items={recent} keyOf={(o) => o.id} render={(o) => (
                     <Tap style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id} label={`Pedir de novo em ${o.stores?.name}`}>
-                      {o.stores?.cover_url ? <Image source={o.stores.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: "#F1EFEA" }]} />}
+                      {o.stores?.cover_url ? <Image source={o.stores.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: theme.soft }]} />}
                       <View style={{ padding: 10, gap: 2 }}>
                         <T v="title" lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
                         <T v="small" lines={2} style={{ minHeight: 32 }}>{o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ")}</T>
@@ -252,7 +251,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
   floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 999, paddingLeft: 16, paddingRight: 6, minHeight: 50,
-    borderWidth: 1, borderColor: "#EEEEF2", shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+    borderWidth: 1, borderColor: theme.line, shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   floatGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   heroB: { marginHorizontal: -16, marginTop: -16 },
   overlay: { position: "absolute", top: 0, left: 0, right: 0, padding: 16, paddingTop: 12 },
@@ -262,11 +261,11 @@ const s = StyleSheet.create({
   timer: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DC2626", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   recentPhoto: { width: "100%", height: 90 },
   againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-  chipOn: { backgroundColor: theme.text, borderColor: theme.text },
-  sep: { height: 1, backgroundColor: "#F0F0F3", marginLeft: 78 },
+  chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
+  sep: { height: 1, backgroundColor: theme.line, marginLeft: 78 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },
 });

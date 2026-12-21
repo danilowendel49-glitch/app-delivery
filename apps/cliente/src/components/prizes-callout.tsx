@@ -52,6 +52,6 @@ export function PrizesCallout() {
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#FFF1EB", borderRadius: 16, padding: 14, minHeight: 64,
+  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.tint, borderRadius: 16, padding: 14, minHeight: 64,
     borderWidth: 1, borderColor: "#FBD3C2" },
 });

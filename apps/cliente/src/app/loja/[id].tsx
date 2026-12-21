@@ -128,7 +128,7 @@ export default function Loja() {
             <View>
               <Animated.View style={{ overflow: "hidden", transform: [{ translateY: scrollY.interpolate({ inputRange: [-200, 0, 200], outputRange: [-100, 0, 80], extrapolate: "clamp" }) },
                 { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1.6, 1], extrapolate: "clamp" }) }] }}>
-                {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" transition={200} /> : <View style={[s.cover, { backgroundColor: "#FDE7DF" }]} />}
+                {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" transition={200} /> : <View style={[s.cover, { backgroundColor: theme.tintStrong }]} />}
               </Animated.View>
               <View style={s.coverShade} pointerEvents="none" />
               <SafeAreaView edges={["top"]} style={s.back}>
@@ -214,17 +214,17 @@ function ProductRow({ p }: { p: Product }) {
           <T v="title" style={{ fontSize: 15 }}>{p.name}</T>
           {p.description ? <T v="small" lines={2} style={{ lineHeight: 17 }}>{p.description}</T> : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-            <T v="price" style={discount > 0 ? { color: "#15803D" } : undefined}>{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from)}</T>
+            <T v="price" style={discount > 0 ? { color: theme.success } : undefined}>{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from)}</T>
             {p.original_price_cents && p.original_price_cents > from ? (
               <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
             ) : null}
-            {discount > 0 && <View style={s.badge}><T v="small" style={{ color: "#15803D", fontFamily: "PlusJakartaSans_700Bold" }}>-{discount}%</T></View>}
+            {discount > 0 && <View style={s.badge}><T v="small" style={{ color: theme.success, fontFamily: "PlusJakartaSans_700Bold" }}>-{discount}%</T></View>}
           </View>
           {off && <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Esgotado hoje</T>}
         </View>
         {p.photo_url
           ? <Image source={p.photo_url} style={s.photo} contentFit="cover" transition={150} />
-          : <View style={[s.photo, s.noPhoto]}><Ionicons name="restaurant-outline" size={26} color="#C4C4CC" /></View>}
+          : <View style={[s.photo, s.noPhoto]}><Ionicons name="restaurant-outline" size={26} color={theme.control} /></View>}
       </Tap>
     </FadeIn>
   );
@@ -304,30 +304,30 @@ function Pill({ icon, iconColor, text, strong }: { icon: React.ComponentProps<ty
 
 const s = StyleSheet.create({
   cover: { width: "100%", height: 220 },
-  bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: "#EEEEF2" },
+  bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.line },
   barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
   barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   coverShade: { position: "absolute", left: 0, right: 0, top: 0, height: 90, backgroundColor: "rgba(0,0,0,0.18)" },
   back: { position: "absolute", left: 12, top: 4 },
   fav: { position: "absolute", right: 12, top: 4 },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
+  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   head: { backgroundColor: theme.surface, marginTop: -22, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingTop: 52, gap: 12 },
   logoWrap: { position: "absolute", top: -38, left: 16, padding: 3, borderRadius: 22, backgroundColor: theme.surface },
   pill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  notice: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "#FFF4EE", borderRadius: 12, padding: 10 },
+  notice: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.tint, borderRadius: 12, padding: 10 },
   logo: { width: 56, height: 56, borderRadius: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   storeTabs: { flexDirection: "row", backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border },
   storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
   tabLine: { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: theme.accent },
   box: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
-  reply: { backgroundColor: "#F6F6F8", borderRadius: 12, padding: 10, gap: 2 },
+  reply: { backgroundColor: theme.soft, borderRadius: 12, padding: 10, gap: 2 },
   infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, minHeight: 28, alignItems: "center" },
   tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   tab: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.background, justifyContent: "center" },
   sectionTitle: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8, backgroundColor: theme.surface },
-  product: { flexDirection: "row", gap: 14, backgroundColor: theme.surface, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#F0F0F3" },
+  product: { flexDirection: "row", gap: 14, backgroundColor: theme.surface, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: theme.line },
   photo: { width: 104, height: 104, borderRadius: 14 },
-  noPhoto: { backgroundColor: "#F4F4F6", alignItems: "center", justifyContent: "center" },
-  badge: { backgroundColor: "#E7F6EC", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  noPhoto: { backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  badge: { backgroundColor: theme.successSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
 });

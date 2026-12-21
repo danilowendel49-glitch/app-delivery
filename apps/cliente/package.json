@@ -1,7 +1,7 @@
 {
   "name": "@app/cliente",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "dependencies": {
     "@app/shared": "workspace:*",
     "@app/ui": "workspace:*",

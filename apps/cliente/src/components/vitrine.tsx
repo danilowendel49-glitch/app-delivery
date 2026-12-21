@@ -104,7 +104,7 @@ export function StoreLogo({ uri, name, size = 64 }: { uri: string | null; name: 
   const r = size * 0.26;
   if (uri) return <Image source={uri} style={[s.logo, { width: size, height: size, borderRadius: r }]} contentFit="cover" transition={150} />;
   return (
-    <View style={[s.logo, { width: size, height: size, borderRadius: r, backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}>
+    <View style={[s.logo, { width: size, height: size, borderRadius: r, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}>
       <T v="h2" style={{ color: theme.accent, fontSize: size * 0.4 }}>{name.trim().charAt(0).toUpperCase()}</T>
     </View>
   );
@@ -156,7 +156,7 @@ export function FeaturedStore({ store, rank }: { store: StoreSummary; rank?: num
       <View>
         {store.cover_url
           ? <Image source={store.cover_url} style={s.featImg} contentFit="cover" transition={200} />
-          : <View style={[s.featImg, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={32} color="#F7B9A5" /></View>}
+          : <View style={[s.featImg, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={32} color={theme.tintIcon} /></View>}
         {rank ? <View style={s.rank}><T v="title" style={{ color: "#fff", fontSize: 12 }}>{rank}º</T></View> : null}
         {store.rating ? <View style={[s.ratePill, s.featRate]}><Ionicons name="star" size={11} color="#FBBF24" /><T v="title" style={{ color: "#fff", fontSize: 12 }}>{rating(store.rating)}</T></View> : null}
         <View style={s.featLogo}><StoreLogo uri={store.logo_url} name={store.name} size={40} /></View>
@@ -167,7 +167,7 @@ export function FeaturedStore({ store, rank }: { store: StoreSummary; rank?: num
           <Ionicons name="time-outline" size={13} color={theme.muted} />
           <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
         </View>
-        {fee ? <View style={s.meta}><Ionicons name="bicycle-outline" size={13} color={store.minFeeCents === 0 ? "#15803D" : theme.muted} /><T v="small" style={store.minFeeCents === 0 ? s.free : undefined} lines={1}>{fee}</T></View> : null}
+        {fee ? <View style={s.meta}><Ionicons name="bicycle-outline" size={13} color={store.minFeeCents === 0 ? theme.success : theme.muted} /><T v="small" style={store.minFeeCents === 0 ? s.free : undefined} lines={1}>{fee}</T></View> : null}
       </View>
     </Tap>
   );
@@ -215,7 +215,7 @@ export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (
               <Tap role="link" label={st.name} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: st.id } })} style={[s.openRow, i > 0 && s.openSep, !st.open && { opacity: 0.6 }]}>
                 <View>
                   {st.cover_url ? <Image source={st.cover_url} style={s.openImg} contentFit="cover" transition={200} />
-                    : <View style={[s.openImg, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={22} color="#F7B9A5" /></View>}
+                    : <View style={[s.openImg, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={22} color={theme.tintIcon} /></View>}
                   <View style={s.openLogo}><StoreLogo uri={st.logo_url} name={st.name} size={30} /></View>
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
@@ -231,7 +231,7 @@ export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (
                       {feeText(st) ? <><T v="small">·</T><T v="small" style={st.minFeeCents === 0 ? s.free : undefined} lines={1}>{feeText(st)}</T></> : null}
                     </View>
                   ) : <T v="small" style={s.closed}>{st.openingText ?? "Fechada agora"}</T>}
-                  {hint ? <View style={s.hint}><T v="title" style={{ fontSize: 11, color: "#15803D" }}>{hint}</T></View> : null}
+                  {hint ? <View style={s.hint}><T v="title" style={{ fontSize: 11, color: theme.success }}>{hint}</T></View> : null}
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={theme.muted} />
               </Tap>
@@ -259,52 +259,52 @@ export function SectionTitle({ title, hint }: { title: string; hint?: string }) 
 }
 
 const s = StyleSheet.create({
-  open: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 8, borderWidth: 1, borderColor: "#EEEEF2",
+  open: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 8, borderWidth: 1, borderColor: theme.line,
     shadowColor: "#1B1B1F", shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   liveDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16A34A", borderWidth: 3, borderColor: "#BBF7D0" },
   openRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
-  openSep: { borderTopWidth: 1, borderTopColor: "#F0F0F2" },
+  openSep: { borderTopWidth: 1, borderTopColor: theme.line },
   openImg: { width: 76, height: 76, borderRadius: 16 },
   openLogo: { position: "absolute", right: -6, bottom: -6, borderRadius: 11, padding: 2, backgroundColor: theme.surface },
   tabs: { flexDirection: "row", gap: 6, marginTop: 4 },
-  tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 999, paddingHorizontal: 6, minHeight: 38, backgroundColor: "#F4F4F6" },
-  tabOn: { backgroundColor: theme.text },
-  tabCount: { backgroundColor: "#E6E6EA", borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
-  hint: { alignSelf: "flex-start", backgroundColor: "#E7F6EC", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 2 },
-  openAll: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#FDEFEA", borderRadius: 14, minHeight: 48 },
+  tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 999, paddingHorizontal: 6, minHeight: 38, backgroundColor: theme.soft },
+  tabOn: { backgroundColor: theme.inverse },
+  tabCount: { backgroundColor: theme.soft, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  hint: { alignSelf: "flex-start", backgroundColor: theme.successSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 2 },
+  openAll: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: theme.tint, borderRadius: 14, minHeight: 48 },
   rail: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
   railItem: { alignItems: "center", gap: 6, flex: 1, minWidth: 60, maxWidth: 84 },
-  railCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "transparent" },
+  railCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "transparent" },
   railCircleOn: { borderColor: theme.accent },
   railCircleAccent: { backgroundColor: "#fff", borderColor: "rgba(255,255,255,0.6)" },
   railCircleOnAccent: { borderColor: "#1B1B1F", borderWidth: 3 },
   railImg: { width: "100%", height: "100%" },
   railLabel: { fontFamily: "PlusJakartaSans_700Bold", color: theme.text, fontSize: 12 },
-  logo: { borderWidth: 1, borderColor: "#EEEEF2", backgroundColor: theme.surface },
+  logo: { borderWidth: 1, borderColor: theme.line, backgroundColor: theme.surface },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10 },
   meta: { flexDirection: "row", alignItems: "center", gap: 4 },
   rate: { color: "#B7791F", fontFamily: "PlusJakartaSans_700Bold" },
-  free: { color: "#15803D", fontFamily: "PlusJakartaSans_700Bold" },
+  free: { color: theme.success, fontFamily: "PlusJakartaSans_700Bold" },
   closed: { fontFamily: "PlusJakartaSans_700Bold", color: theme.muted },
-  cashback: { alignSelf: "flex-start", backgroundColor: "#E7F6EC", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginTop: 4 },
-  cashbackText: { color: "#15803D", fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
-  feat: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  cashback: { alignSelf: "flex-start", backgroundColor: theme.successSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginTop: 4 },
+  cashbackText: { color: theme.success, fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
+  feat: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   featImg: { width: "100%", height: 112 },
   featRate: { position: "absolute", top: 8, right: 8, backgroundColor: "rgba(27,27,31,0.8)" },
   rank: { position: "absolute", top: 8, left: 8, backgroundColor: theme.accent, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   cardName: { fontSize: 15, lineHeight: 20, minHeight: 40 },
-  big: { backgroundColor: theme.surface, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2",
+  big: { backgroundColor: theme.surface, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: theme.line,
     shadowColor: "#1B1B1F", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   bigImg: { width: "100%", height: 150 },
   bigLogo: { position: "absolute", left: 14, bottom: -24, borderRadius: 17, padding: 3, backgroundColor: theme.surface },
   bigClosed: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(27,27,31,0.55)", flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
-  bigTag: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#15803D", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  bigTag: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.success, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   ratePill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#1B1B1F", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  deal: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
+  deal: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   dealImg: { width: "100%", height: 132 },
   dealOff: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   dealAdd: { position: "absolute", right: 8, bottom: -18, width: 36, height: 36, borderRadius: 18, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: theme.surface },
-  save: { alignSelf: "flex-start", backgroundColor: "#FEE2E2", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
+  save: { alignSelf: "flex-start", backgroundColor: theme.dangerSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
   featLogo: { position: "absolute", left: 10, bottom: -20, borderRadius: 14, padding: 2, backgroundColor: theme.surface },
 });
 
@@ -317,7 +317,7 @@ export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?
         <View>
           {store.cover_url
             ? <Image source={store.cover_url} style={s.bigImg} contentFit="cover" transition={200} />
-            : <View style={[s.bigImg, { backgroundColor: "#FDE7DF", alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={40} color="#F7B9A5" /></View>}
+            : <View style={[s.bigImg, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Ionicons name="storefront" size={40} color={theme.tintIcon} /></View>}
           {!store.open && (
             <View style={s.bigClosed}><Ionicons name="moon" size={14} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 13 }}>{store.openingText ?? "Fechada agora"}</T></View>
           )}
@@ -366,7 +366,7 @@ export function DealCard({ deal }: { deal: Deal }) {
   return (
     <Tap role="link" label={`${deal.name}, ${off}% de desconto`} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: deal.id } })} style={s.deal}>
       <View>
-        {deal.photo_url ? <Image source={deal.photo_url} style={s.dealImg} contentFit="cover" transition={200} /> : <View style={[s.dealImg, { backgroundColor: "#F4F4F6" }]} />}
+        {deal.photo_url ? <Image source={deal.photo_url} style={s.dealImg} contentFit="cover" transition={200} /> : <View style={[s.dealImg, { backgroundColor: theme.soft }]} />}
         <View style={s.dealOff}><Ionicons name="flash" size={11} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 13 }}>-{off}%</T></View>
         <View style={s.dealAdd}><Ionicons name="add" size={22} color="#fff" /></View>
       </View>
@@ -374,7 +374,7 @@ export function DealCard({ deal }: { deal: Deal }) {
         <T v="title" lines={2} style={s.cardName}>{deal.name}</T>
         <T v="small" lines={1}>{cleanName(deal.storeName)}</T>
         <T v="small" style={{ textDecorationLine: "line-through", marginTop: 4 }}>{formatBRL(deal.original_price_cents)}</T>
-        <T v="price" style={{ color: "#15803D", fontSize: 18 }}>{formatBRL(deal.price_cents)}</T>
+        <T v="price" style={{ color: theme.success, fontSize: 18 }}>{formatBRL(deal.price_cents)}</T>
         <View style={s.save}><T v="title" style={{ color: "#B91C1C", fontSize: 11 }}>Economize {formatBRL(save)}</T></View>
       </View>
     </Tap>
