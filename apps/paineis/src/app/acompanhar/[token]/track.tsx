@@ -1,6 +1,7 @@
 "use client";
 
 import { ORDER_STATUS_LABEL, orderTracking, scheduleText, type OrderStatus } from "@app/shared";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -13,7 +14,8 @@ type Track = {
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"];
 
-export function TrackPage({ token }: { token: string }) {
+export function TrackPage() {
+  const { token } = useParams<{ token: string }>();
   const [data, setData] = useState<Track | null | undefined>(undefined);
 
   useEffect(() => {
