@@ -1,6 +1,6 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
-import { ORDER_ISSUES_SELECT, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
+import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -49,7 +49,7 @@ export type StoreOrder = {
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
   change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null;
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
-  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[] }[];
+  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   source: string; order_issues: OrderIssue[];
 };

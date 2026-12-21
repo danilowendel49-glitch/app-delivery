@@ -927,16 +927,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"product_components": {
+                  Row: {
+                    "component_id": string,"position": number,"product_id": string,"quantity": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "component_id": string,"position"?: number,"product_id": string,"quantity"?: number
+                  }
+                  Update: {
+                    "component_id"?: string,"position"?: number,"product_id"?: string,"quantity"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_components_component_id_fkey"
+      columns: ["component_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_components_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"products": {
                   Row: {
-                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"unit": string,"product_available": boolean | null
+                    "active": boolean,"adults_only": boolean,"barcode": string | null,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"unit": string,"product_available": boolean | null
                   }
                   ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string,"unit"?: string
+                    "active"?: boolean,"adults_only"?: boolean,"barcode"?: string | null,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string,"unit"?: string
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string,"unit"?: string
+                    "active"?: boolean,"adults_only"?: boolean,"barcode"?: string | null,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string,"unit"?: string
                   }
                   Relationships: [
                     {

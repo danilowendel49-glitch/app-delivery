@@ -54,3 +54,14 @@ export const issueTextForCustomer = (i: OrderIssue): string => {
     ? `Faltou ${names(i)}. ${formatBRL(i.refund_cents)} voltam para o Pix ou cartão que você usou.`
     : `Faltou ${names(i)}. A loja vai devolver ${formatBRL(i.amount_cents)} direto para você.`;
 };
+
+/** O que o item do pedido guarda além do nome: itens do combo e venda só para maiores de 18. */
+export type ItemSnapshotExtras = { components?: { name: string; quantity: number }[] | null; adults_only?: boolean | null };
+
+/** Linhas extras do item para a loja e para a comanda: o que o combo inclui e o aviso de maiores de 18. */
+export const itemExtraLines = (snap: ItemSnapshotExtras | null | undefined): string[] => {
+  const lines: string[] = [];
+  if (snap?.components?.length) lines.push(`Inclui: ${snap.components.map((c) => `${c.quantity}× ${c.name}`).join(", ")}`);
+  if (snap?.adults_only) lines.push("Só para maiores de 18");
+  return lines;
+};

@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -141,6 +141,7 @@ export default function StoreOrderDetail() {
               <View style={{ flex: 1, gap: 2 }}>
                 <T v="body">{i.product_snapshot?.name ?? "Item"}</T>
                 {i.options_snapshot?.length ? <T v="small">{i.options_snapshot.map((o) => o.name).join(", ")}</T> : null}
+                {itemExtraLines(i.product_snapshot).map((l) => <T key={l} v="small">{l}</T>)}
                 {i.product_snapshot?.notes ? <T v="small" style={{ color: theme.gold }}>Obs.: {i.product_snapshot.notes}</T> : null}
               </View>
               <T v="body">{formatBRL(i.total_cents)}</T>

@@ -3,7 +3,7 @@
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
+import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
 import { MissingItemForm } from "./missing-item";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 
@@ -145,6 +145,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
             <div style={{ flex: 1 }}>
               <div>{i.product_snapshot?.name}</div>
               {i.options_snapshot?.length ? <div className="muted small-up">{i.options_snapshot.map((o) => o.name).join(", ")}</div> : null}
+              {itemExtraLines(i.product_snapshot).map((l) => <div key={l} className="muted small-up">{l}</div>)}
               {i.product_snapshot?.notes ? <div className="obs">✎ {i.product_snapshot.notes}</div> : null}
             </div>
             <span>{formatBRL(i.total_cents)}</span>
