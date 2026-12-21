@@ -2,6 +2,7 @@ import { formatPhoneBR } from "@app/shared";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { TipKey } from "../../components/tip-key";
 import { Button, Card, Chip, Header, Icon, T } from "../../components/ui";
 import { firstName, usePartner } from "../../lib/partner";
 import { useSession } from "../../lib/session";
@@ -55,6 +56,8 @@ export default function Perfil() {
         <Card style={{ gap: 0, paddingVertical: 4 }}>
           {rows.map((r, i) => <Row key={r.label} {...r} last={i === rows.length - 1} />)}
         </Card>
+
+        {session && p ? <TipKey partnerId={session.user.id} /> : null}
 
         <Button label="Sair" kind="secondary" onPress={signOut} />
       </ScrollView>
