@@ -38,6 +38,14 @@
           "photosPermission": "Usamos suas fotos para enviar os documentos do cadastro de entregador.",
           "cameraPermission": "Usamos a câmera para tirar as fotos dos documentos e a selfie do cadastro."
         }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Usamos o Bluetooth para imprimir as comandas dos pedidos na impressora térmica da loja."
+        }
       ]
     ],
     "experiments": {
