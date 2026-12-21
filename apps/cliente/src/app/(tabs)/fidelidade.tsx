@@ -55,6 +55,6 @@ function Visitor() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "#EEEEF2" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 32 },
 });

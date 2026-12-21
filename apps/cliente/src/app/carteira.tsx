@@ -1,7 +1,7 @@
 // Carteira do cliente: saldo de cashback, indique e ganhe, meus cupons e preferências de aviso.
 import { BRAND_NAME, formatBRL } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmailConsent } from "../components/email-consent";
@@ -87,8 +87,13 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
       {tab ? <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><T v="h1">Fidelidade</T></View> : <Header />}
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={s.balance}>
-          <T v="small" style={{ color: "#D9F99D" }}>Saldo para usar nos pedidos</T>
-          <T v="h1" style={{ color: "#fff", fontSize: 32 }}>{formatBRL(w.balance_cents)}</T>
+          <View style={[s.bubble, { width: 160, height: 160, right: -40, top: -50 }]} />
+          <View style={[s.bubble, { width: 90, height: 90, right: 60, bottom: -40 }]} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={s.balanceIcon}><Icon name="wallet" size={18} color="#166534" /></View>
+            <T v="title" style={{ color: "#D9F99D", fontSize: 13 }}>Saldo para usar nos pedidos</T>
+          </View>
+          <CountUp cents={w.balance_cents} />
           <T v="small" style={{ color: "#fff", opacity: 0.85 }}>Lojas com cashback devolvem parte do que você gasta. Na hora de pagar, é só marcar &quot;Usar meu saldo&quot;.</T>
         </View>
 
@@ -189,11 +194,30 @@ function Header() {
   );
 }
 
+/** Saldo que "conta" de zero até o valor quando a tela abre. */
+function CountUp({ cents }: { cents: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const start = Date.now();
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / 900);
+      setShown(Math.round(cents * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [cents]);
+  return <T v="h1" style={{ color: "#fff", fontSize: 36, marginTop: 4, fontVariant: ["tabular-nums"] }}>{formatBRL(shown)}</T>;
+}
+
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
-  balance: { backgroundColor: "#166534", borderRadius: 20, padding: 18, gap: 4 },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  balance: { backgroundColor: "#166534", borderRadius: 24, padding: 20, gap: 4, overflow: "hidden" },
+  bubble: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.08)" },
+  balanceIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: "#D9F99D", alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "#EEEEF2" },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   codeBox: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFF1EB", borderRadius: 14, padding: 12, borderWidth: 1, borderColor: "#FBD3C2", borderStyle: "dashed" },
   coupon: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
