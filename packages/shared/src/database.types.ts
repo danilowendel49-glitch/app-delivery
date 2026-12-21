@@ -799,6 +799,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"peak_windows": {
+                  Row: {
+                    "city_id": string,"created_at": string,"end_time": string,"id": string,"max_partners": number | null,"start_time": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"end_time": string,"id"?: string,"max_partners"?: number | null,"start_time": string,"weekday": number
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"end_time"?: string,"id"?: string,"max_partners"?: number | null,"start_time"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "peak_windows_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"print_jobs": {
                   Row: {
                     "city_id": string,"created_at": string,"id": string,"order_id": string,"printed_at": string | null,"printer": string | null,"reason": string,"store_id": string
@@ -1343,6 +1363,9 @@ isOneToOne: false
 "city_payouts":
 { Args: { "city": string,"week"?: string }; Returns: Json
                            },
+"city_peak":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
@@ -1444,6 +1467,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_home":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"partner_peak":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_pickup_order":
