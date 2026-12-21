@@ -7,6 +7,7 @@ import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
 import { Stars } from "@/components/loja/extra-pages";
 import { statusInfo } from "@/components/pedidos/status";
+import { DailySummaryCard } from "@/components/cidade/daily-summary";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
@@ -311,6 +312,8 @@ export function FeesPage() {
               </div>
             );
           })}
+          <DailySummaryCard cityId={city.id} enabled={Number(rules.daily_summary_enabled ?? 0) === 1} canEdit={isAdmin}
+            onToggle={(on) => void saveRule("daily_summary_enabled", on ? 1 : null)} />
         </section>
       ) : null}
 
