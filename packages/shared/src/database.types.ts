@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"campaign_sends": {
                   Row: {
-                    "campaign_id": string,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at": string,"error": string | null,"id": string,"message": string,"profile_id": string,"ref": string,"sent_at": string | null,"status": string
+                    "campaign_id": string | null,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at": string,"error": string | null,"id": string,"message": string,"profile_id": string,"ref": string,"sent_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id": string,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at"?: string,"error"?: string | null,"id"?: string,"message": string,"profile_id": string,"ref": string,"sent_at"?: string | null,"status"?: string
+                    "campaign_id"?: string | null,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at"?: string,"error"?: string | null,"id"?: string,"message": string,"profile_id": string,"ref": string,"sent_at"?: string | null,"status"?: string
                   }
                   Update: {
-                    "campaign_id"?: string,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"created_at"?: string,"error"?: string | null,"id"?: string,"message"?: string,"profile_id"?: string,"ref"?: string,"sent_at"?: string | null,"status"?: string
+                    "campaign_id"?: string | null,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"created_at"?: string,"error"?: string | null,"id"?: string,"message"?: string,"profile_id"?: string,"ref"?: string,"sent_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -1444,6 +1444,9 @@ isOneToOne: false
 { Args: { "city": string }; Returns: Json
                            },
 "city_store_fees":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_summary_preview":
 { Args: { "city": string }; Returns: Json
                            },
 "complete_order":
