@@ -1,6 +1,6 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
-import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
+import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type StoreScreen, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -9,6 +9,8 @@ export type StoreInfo = {
   id: string; name: string; is_open: boolean; paused_until: string | null;
   /** O dono liberou a tela de Pedidos para este acesso? (o dono sempre pode) */
   canOrders: boolean;
+  /** Telas que este acesso pode usar (o dono usa todas; o funcionário, as que o dono liberou em Equipe) */
+  screens: StoreScreen[];
 };
 
 type StoreCtx = {
@@ -36,9 +38,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
       .then(({ data }) => {
         if (!active) return;
-        const role = data?.[0] as { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders"> | null } | undefined;
+        const role = data?.[0] as { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders" | "screens"> | null } | undefined;
         const row = role?.stores ?? null;
-        setState({ uid, store: row && role ? { ...row, canOrders: storeScreensFor([role], role.store_id).includes("pedidos") } : null });
+        const screens = role ? storeScreensFor([role], role.store_id) : [];
+        setState({ uid, store: row && role ? { ...row, screens, canOrders: screens.includes("pedidos") } : null });
       });
     return () => { active = false; };
   }, [uid, loading, version]);

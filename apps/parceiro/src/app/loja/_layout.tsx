@@ -1,5 +1,6 @@
 // Área da loja no app empresarial (para a loja que não usa computador).
 import { Ionicons } from "@expo/vector-icons";
+import type { StoreScreen } from "@app/shared";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { View } from "react-native";
@@ -20,6 +21,7 @@ export default function StoreLayout() {
   if (!session) return <Redirect href="/entrar" />;
   if (store === undefined) return <Loading />;
   if (store === null) return <Redirect href="/" />;
+  const can = (screen: StoreScreen) => store.screens.includes(screen);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -34,6 +36,10 @@ export default function StoreLayout() {
         }}
       >
         <Tabs.Screen name="index" options={{ title: "Pedidos", tabBarIcon: icon("receipt-outline") }} />
+        {/* Cada aba aparece só para quem o dono liberou a tela em Equipe (o dono vê todas) */}
+        <Tabs.Screen name="cardapio" options={{ title: "Cardápio", tabBarIcon: icon("fast-food-outline"), href: can("cardapio") ? undefined : null }} />
+        <Tabs.Screen name="hoje" options={{ title: "Hoje", tabBarIcon: icon("stats-chart-outline"), href: can("numeros") || can("avaliacoes") ? undefined : null }} />
+        <Tabs.Screen name="repasses" options={{ title: "Repasses", tabBarIcon: icon("wallet-outline"), href: can("repasses") ? undefined : null }} />
         <Tabs.Screen name="conta" options={{ title: "Loja", tabBarIcon: icon("storefront-outline") }} />
       </Tabs>
     </View>

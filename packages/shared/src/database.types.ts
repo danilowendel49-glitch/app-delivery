@@ -1847,6 +1847,9 @@ isOneToOne: false
 "store_team":
 { Args: { "store": string }; Returns: Json
                            },
+"store_today":
+{ Args: { "store": string }; Returns: Json
+                           },
 "toggle_favorite_store":
 { Args: { "store": string }; Returns: boolean
                            },

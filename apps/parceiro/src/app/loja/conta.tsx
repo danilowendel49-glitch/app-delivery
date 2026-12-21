@@ -44,8 +44,8 @@ export default function StoreAccount() {
           <ErrorText>{error}</ErrorText>
         </Card>
         <Card>
-          <T v="title">Cardápio, horários e repasses</T>
-          <T v="muted">Por enquanto ficam no painel da loja, pelo navegador do celular ou do computador.</T>
+          <T v="title">Cadastro de produtos, horários e equipe</T>
+          <T v="muted">Ficam no painel da loja, no computador (ou pelo navegador do celular). Aqui no app você pausa produtos, vê o dia e os repasses.</T>
         </Card>
         <Button label="Sair" kind="secondary" onPress={() => { void supabase.auth.signOut(); }} />
       </ScrollView>
