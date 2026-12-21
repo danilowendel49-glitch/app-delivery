@@ -23,6 +23,7 @@ export default function RootLayout() {
             <Stack.Screen name="checkout" options={{ presentation: "modal" }} />
             <Stack.Screen name="enderecos" options={{ presentation: "modal" }} />
             <Stack.Screen name="carteira" options={{ presentation: "modal" }} />
+            <Stack.Screen name="premios" options={{ presentation: "modal" }} />
           </Stack>
         </CartProvider>
       </CityProvider>

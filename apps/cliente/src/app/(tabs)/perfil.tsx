@@ -28,6 +28,14 @@ export default function Perfil() {
           </View>
           <Icon name="chevron-forward" size={18} />
         </Pressable>
+        <Pressable onPress={() => router.push("/premios")} style={[s.card, s.row]} accessibilityRole="button">
+          <Icon name="gift-outline" color={theme.accent} />
+          <View style={{ flex: 1 }}>
+            <T v="title">Roleta e sorteios</T>
+            <T v="small">Seus giros, seus números e os prêmios que você ganhou</T>
+          </View>
+          <Icon name="chevron-forward" size={18} />
+        </Pressable>
         <Pressable onPress={() => router.push("/cidade")} style={[s.card, s.row]} accessibilityRole="button">
             <Icon name="location-outline" color={theme.accent} />
             <View style={{ flex: 1 }}>

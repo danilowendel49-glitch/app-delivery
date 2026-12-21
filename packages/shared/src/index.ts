@@ -31,4 +31,5 @@ export * from "./store-screens";
 export * from "./percent";
 export * from "./review-replies";
 export * from "./store-statement";
+export * from "./prizes";
 export * from "./printer-ble";
