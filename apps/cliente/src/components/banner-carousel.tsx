@@ -15,7 +15,7 @@ const GAP = 12;
  * Banners da cidade: um por vez, na largura da tela, encaixando no lugar ao soltar,
  * com as bolinhas embaixo dizendo em qual está. Antes o próximo banner aparecia cortado do lado.
  */
-export function BannerCarousel({ banners }: { banners: Banner[] }) {
+export function BannerCarousel({ banners, compact }: { banners: Banner[]; compact?: boolean }) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -56,14 +56,14 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
           onScroll={(e) => setIndex(Math.max(0, Math.min(banners.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
         >
           {banners.map((b) => (
-            <Pressable key={b.id} style={[s.banner, { width }]} accessibilityRole="button"
+            <Pressable key={b.id} style={[s.banner, compact && s.compact, { width }]} accessibilityRole="button"
               accessibilityLabel={[b.title, b.subtitle].filter(Boolean).join(". ") || "Promoção"}
               onPress={() => (b.store_id ? router.push({ pathname: "/loja/[id]", params: { id: b.store_id } }) : router.push("/buscar"))}>
               {b.image_url ? <Image source={b.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
               {b.title || b.subtitle ? (
                 <View style={[s.text, b.image_url ? s.shade : null]}>
                   {b.title ? <T v="small" style={s.kicker}>{b.title}</T> : null}
-                  {b.subtitle ? <T v="h2" style={{ color: "#fff" }} lines={2}>{b.subtitle}</T> : null}
+                  {b.subtitle ? <T v="h2" style={{ color: "#fff", fontSize: compact ? 16 : 18 }} lines={2}>{b.subtitle.replace(/R\$ /g, "R$\u00a0")}</T> : null}
                   {b.coupon_code ? <T v="small" style={{ color: "#fff" }}>Use o cupom {b.coupon_code}</T> : null}
                   {b.cta_label ? <View style={s.cta}><T v="title" style={{ color: "#fff", fontSize: 13 }}>{b.cta_label}</T></View> : null}
                 </View>
@@ -77,7 +77,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
           {banners.map((b, i) => (
             <Pressable key={b.id} hitSlop={8} onPress={() => ref.current?.scrollTo({ x: i * step, animated: true })}
               accessibilityLabel={`Ir para o banner ${i + 1}`}>
-              <View style={[s.dot, i === index && s.dotOn]} />
+              <View style={[s.dot, i === index && s.dotOn, compact && s.dotLight, compact && i === index && s.dotLightOn]} />
             </Pressable>
           ))}
         </View>
@@ -88,6 +88,9 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
 
 const s = StyleSheet.create({
   banner: { height: 156, borderRadius: 20, overflow: "hidden", backgroundColor: "#2A211D" },
+  // Banner menor que "flutua" sobre o topo laranja: fica na primeira tela, em destaque
+  // Banner dentro do topo laranja: primeira coisa que o cliente vê, rodando sozinho
+  compact: { height: 150 },
   text: { flex: 1, padding: 18, gap: 4, justifyContent: "center" },
   shade: { backgroundColor: "rgba(27,27,31,0.55)" },
   kicker: { color: "#FDBA74", fontFamily: "PlusJakartaSans_700Bold", textTransform: "uppercase", letterSpacing: 0.4 },
@@ -95,4 +98,6 @@ const s = StyleSheet.create({
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#CFCFD6" },
   dotOn: { width: 18, backgroundColor: theme.accent },
+  dotLight: { backgroundColor: "rgba(255,255,255,0.45)" },
+  dotLightOn: { backgroundColor: "#fff" },
 });

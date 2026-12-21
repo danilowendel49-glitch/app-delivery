@@ -142,15 +142,15 @@ export default function Inicio() {
                   <Icon name={session ? "person" : "person-outline"} size={20} color={theme.accent} />
                 </Pressable>
               </View>
-              <T v="h1" style={{ color: "#fff", fontSize: 26, letterSpacing: -0.5 }}>{session ? "Bateu a fome?" : "O que vai ser hoje?"}</T>
+              {/* Busca enxuta: a pergunta "O que vai ser hoje?" virou o texto da própria busca, para sobrar espaço ao banner */}
               <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
                 <Icon name="search" size={18} color={theme.accent} />
-                <T v="muted" style={{ fontSize: 15 }}>Buscar pizza, lanche, açaí…</T>
+                <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>O que vai ser hoje? Pizza, lanche, açaí…</T>
               </Pressable>
-              {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} onAccent />}
+              {banners.length > 0 && browsing ? <BannerCarousel banners={banners} compact /> : null}
             </View>
+            {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
-            {banners.length > 0 && browsing && <BannerCarousel banners={banners} />}
             <PrizesCallout />
             {browsing && deals.length > 0 && (
               <View style={{ gap: 12 }}>
@@ -229,13 +229,13 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.accent },
-  hero: { backgroundColor: theme.accent, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 22, gap: 16, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  hero: { backgroundColor: theme.accent, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18, gap: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   timer: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DC2626", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   where: { flex: 1, gap: 1, minHeight: 44, justifyContent: "center" },
   profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 16, paddingHorizontal: 14, minHeight: 52,
+  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 14, minHeight: 46,
     shadowColor: "#7A1F05", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: "#EEEEF2" },
   recentPhoto: { width: "100%", height: 90 },
