@@ -19,6 +19,8 @@ export const storeColumnOf = (s: OrderStatus): StoreColumnKey | null =>
 
 /** O que a loja precisa saber do pagamento: cobrar ou não. */
 export function storePaymentText(o: { payment_method: PaymentMethod; total_cents: number; change_for_cents: number | null }) {
+  // Reenvio de item que faltou (ou pedido todo coberto por desconto): não há o que cobrar
+  if (o.total_cents === 0) return { short: "✓ Nada a cobrar", long: "✓ Nada a cobrar do cliente", paid: true };
   switch (o.payment_method) {
     case "pix_online": return { short: "✓ Pix pago", long: "✓ Pix pago no app · nada a cobrar", paid: true };
     case "cartao_online": return { short: "✓ Cartão pago", long: "✓ Cartão pago no app · nada a cobrar", paid: true };

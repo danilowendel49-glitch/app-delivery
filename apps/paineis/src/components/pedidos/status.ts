@@ -34,6 +34,7 @@ export const STATUS_FILTERS: { key: string; label: string; statuses: string[] | 
 
 export const SOURCE_LABEL: Record<string, string> = {
   app: "App do cliente", lancado_cidade: "Lançado pela central", lancado_loja: "Lançado pela loja",
+  reenvio: "Reenvio de item que faltou",
 };
 
 export const payLabel = (m: string) => PAYMENT_METHOD_LABEL[m as PaymentMethod] ?? m;

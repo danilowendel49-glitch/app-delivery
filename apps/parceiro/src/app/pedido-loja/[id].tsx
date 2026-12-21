@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -19,7 +19,9 @@ export default function StoreOrderDetail() {
   const { store } = useStore();
   const [order, setOrder] = useState<StoreOrder | null | undefined>(undefined);
   const [customer, setCustomer] = useState<Customer | null>(null);
-  const [mode, setMode] = useState<"none" | "reason" | "code">("none");
+  const [mode, setMode] = useState<"none" | "reason" | "code" | "missing">("none");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [resolution, setResolution] = useState<MissingResolution>("estorno");
   const [choice, setChoice] = useState("");
   const [other, setOther] = useState("");
   const [code, setCode] = useState("");
@@ -85,6 +87,23 @@ export default function StoreOrderDetail() {
       setRushed(err ? null : RUSH_DONE_TEXT[String(data)] ?? "Pressa pedida.");
     });
   };
+  const openItems = openMissingItems(order);
+  const missingAmount = openItems.filter((i) => picked.includes(i.id)).reduce((n, i) => n + i.total_cents, 0);
+  const sendMissing = () => {
+    setBusy(true);
+    setError(null);
+    void supabase.rpc("store_missing_item", { order_id: order.id, item_ids: picked, resolution }).then(async ({ data, error: err }) => {
+      setBusy(false);
+      if (err) { setError(friendly(err)); return; }
+      const r = data as { resend_number?: number; refund_cents?: number; amount_cents?: number };
+      setRushed(resolution === "reenvio"
+        ? `Reenvio aberto no pedido #${r.resend_number}. Ele já está em preparo.`
+        : r.refund_cents ? `${formatBRL(r.refund_cents)} vão voltar para o cliente.` : `Registrado. Devolva ${formatBRL(r.amount_cents ?? 0)} direto ao cliente.`);
+      setMode("none");
+      setPicked([]);
+      await load();
+    });
+  };
   const primary = () => {
     if (!action) return;
     if (action.kind === "complete") { setMode("code"); return; }
@@ -136,7 +155,39 @@ export default function StoreOrderDetail() {
           <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long}</T>
         </Card>
 
+        {order.order_issues?.map((i) => <Card key={i.id}><T v="title">Item que faltou</T><T v="muted">{issueTextForStore(i)}</T></Card>)}
         <ErrorText>{error}</ErrorText>
+        {rushed ? <T v="small">{rushed}</T> : null}
+
+        {mode === "missing" ? (
+          <Card style={{ gap: 10 }}>
+            <T v="title">O que faltou?</T>
+            <View style={s.reasons}>
+              {openItems.map((i) => {
+                const on = picked.includes(i.id);
+                return (
+                  <Pressable key={i.id} onPress={() => setPicked((p) => (on ? p.filter((x) => x !== i.id) : [...p, i.id]))}
+                    accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`}
+                    style={[s.reason, on && s.reasonOn]}>
+                    <T v="body">{on ? "✓ " : ""}{i.quantity}× {i.product_snapshot?.name ?? "Item"} · {formatBRL(i.total_cents)}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <T v="title">Como resolver?</T>
+            <View style={s.reasons}>
+              {(["estorno", "reenvio"] as const).filter((r) => r === "estorno" || order.type === "entrega").map((r) => (
+                <Pressable key={r} onPress={() => setResolution(r)} accessibilityRole="radio" accessibilityState={{ selected: resolution === r }}
+                  accessibilityLabel={r === "estorno" ? "Devolver o valor" : "Mandar de novo"} style={[s.reason, resolution === r && s.reasonOn]}>
+                  <T v="body">{r === "estorno" ? "Devolver o valor" : "Mandar de novo"}</T>
+                </Pressable>
+              ))}
+            </View>
+            <T v="small">{missingOptionText(resolution, order, missingAmount)}</T>
+            <Button label={resolution === "reenvio" ? "Mandar de novo" : `Devolver ${formatBRL(missingAmount)}`} busy={busy} disabled={picked.length === 0} onPress={sendMissing} />
+            <Button label="Voltar" kind="secondary" onPress={() => setMode("none")} />
+          </Card>
+        ) : null}
 
         {mode === "code" ? (
           <Card style={{ gap: 10 }}>
@@ -179,7 +230,8 @@ export default function StoreOrderDetail() {
             {action ? <Button label={action.label} kind={isNew ? "green" : "primary"} busy={busy} onPress={primary} /> : null}
             {isNew ? <Button label="Recusar" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
             {canRushOrder(order) ? <Button label={rushed ? "Pressa pedida" : "Pedir pressa ao entregador"} kind="secondary" disabled={busy || !!rushed} onPress={rush} /> : null}
-            {rushed ? <T v="small">{rushed}</T> : null}
+            {canReportMissingItem(order) ? <Button label="Faltou item" kind="secondary" disabled={busy}
+              onPress={() => { setPicked(openItems.length === 1 ? [openItems[0]!.id] : []); setResolution("estorno"); setMode("missing"); }} /> : null}
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
           </View>
         ) : null}

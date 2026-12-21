@@ -605,6 +605,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_issues": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"item_ids": (string)[],"items": NonNullable<Json>,"order_id": string,"refund_cents": number,"resend_order_id": string | null,"resolution": string,"store_charge_cents": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_ids": (string)[],"items": NonNullable<Json>,"order_id": string,"refund_cents"?: number,"resend_order_id"?: string | null,"resolution": string,"store_charge_cents"?: number,"store_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_ids"?: (string)[],"items"?: NonNullable<Json>,"order_id"?: string,"refund_cents"?: number,"resend_order_id"?: string | null,"resolution"?: string,"store_charge_cents"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_issues_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_resend_order_id_fkey"
+      columns: ["resend_order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_items": {
                   Row: {
                     "id": string,"options_snapshot": NonNullable<Json>,"order_id": string,"product_id": string | null,"product_snapshot": NonNullable<Json>,"quantity": number,"total_cents": number,"unit_price_cents": number
@@ -957,14 +1001,14 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount_cents": number,"approved_by": string | null,"attempts": number,"created_at": string,"gateway_id": string | null,"id": string,"payment_id": string,"reason": string,"status": Database["public"]['Enums']["refund_status"],"updated_at": string
+                    "amount_cents": number,"approved_by": string | null,"attempts": number,"created_at": string,"gateway_id": string | null,"id": string,"issue_id": string | null,"payment_id": string,"reason": string,"status": Database["public"]['Enums']["refund_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"payment_id": string,"reason": string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
+                    "amount_cents": number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"issue_id"?: string | null,"payment_id": string,"reason": string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"payment_id"?: string,"reason"?: string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
+                    "amount_cents"?: number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"issue_id"?: string | null,"payment_id"?: string,"reason"?: string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -974,9 +1018,15 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "refunds_issue_id_fkey"
+      columns: ["issue_id"]
+isOneToOne: false
+      referencedRelation: "order_issues"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "refunds_payment_id_fkey"
       columns: ["payment_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "payments"
       referencedColumns: ["id"]
     }
@@ -1583,6 +1633,9 @@ isOneToOne: false
                            },
 "store_dashboard":
 { Args: { "days"?: number,"store": string }; Returns: Json
+                           },
+"store_missing_item":
+{ Args: { "item_ids": (string)[],"order_id": string,"resolution": string }; Returns: Json
                            },
 "store_private":
 { Args: { "store": string }; Returns: Json

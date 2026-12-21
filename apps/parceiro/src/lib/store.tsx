@@ -1,6 +1,6 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
-import type { OrderStatus, OrderType, PaymentMethod } from "@app/shared";
+import { ORDER_ISSUES_SELECT, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -51,11 +51,12 @@ export type StoreOrder = {
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
+  source: string; order_issues: OrderIssue[];
 };
 
 export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, address_snapshot,
-  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, source,
+  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
 export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(", ");
 

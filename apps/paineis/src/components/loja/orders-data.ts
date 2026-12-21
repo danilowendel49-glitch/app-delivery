@@ -1,6 +1,6 @@
 "use client";
 
-import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderStatus, type PaymentMethod, type StoreColumnKey } from "@app/shared";
+import { ORDER_ISSUES_SELECT, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -12,13 +12,13 @@ export type StoreOrder = {
   order_items: { id: string; quantity: number; unit_price_cents: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[]; products?: { is_drink: boolean } | null }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   coupons: { code: string } | null;
-  source: string; has_drink: boolean;
+  source: string; has_drink: boolean; order_issues: OrderIssue[];
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, customer_id, city_id, store_id, address_snapshot, source, has_drink,
   order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
-  order_events(id, status, at, note), coupons(code)`;
+  order_events(id, status, at, note), coupons(code), ${ORDER_ISSUES_SELECT}`;
 
 /** Colunas do painel (protótipo 3-painel-loja/Main). As regras ficam em packages/shared, iguais às do app do celular. */
 export const COLUMNS = STORE_COLUMNS;
