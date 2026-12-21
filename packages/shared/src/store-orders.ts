@@ -38,21 +38,24 @@ export function storePaymentText(o: { payment_method: PaymentMethod; total_cents
 export type StoreAction = { label: string; short: string; kind: "accept" | "advance" | "complete" };
 
 /** Botão principal de cada etapa. "complete" pede o código de entrega do cliente. */
-export function storePrimaryAction(o: { status: OrderStatus; type: OrderType }, acceptLabel = "Aceitar pedido"): StoreAction | null {
+export function storePrimaryAction(o: { status: OrderStatus; type: OrderType; own_delivery?: boolean | null }, acceptLabel = "Aceitar pedido"): StoreAction | null {
   switch (o.status) {
     case "enviado_loja": return { label: acceptLabel, short: "Aceitar", kind: "accept" };
     case "aceito":
     case "em_preparo": return { label: "Pedido pronto", short: "Pronto", kind: "advance" };
     case "pronto": return o.type === "entrega"
-      ? { label: "Entreguei ao entregador", short: "Saiu", kind: "advance" }
+      ? o.own_delivery
+        ? { label: "Saiu com o motoboy da loja", short: "Saiu", kind: "advance" }
+        : { label: "Entreguei ao entregador", short: "Saiu", kind: "advance" }
       : { label: "Cliente retirou (pedir código)", short: "Retirou", kind: "complete" };
     case "coletado": return { label: "Marcar como entregue (pedir código)", short: "Entregue", kind: "complete" };
     default: return null;
   }
 }
 
-/** "Pedir pressa" aparece só no pedido de entrega que já está pronto, esperando o entregador. */
-export const canRushOrder = (o: { status: OrderStatus; type: OrderType }) => o.type === "entrega" && o.status === "pronto";
+/** "Pedir pressa" aparece só no pedido de entrega que já está pronto, esperando o entregador do app. */
+export const canRushOrder = (o: { status: OrderStatus; type: OrderType; own_delivery?: boolean | null }) =>
+  o.type === "entrega" && o.status === "pronto" && !o.own_delivery;
 export const RUSH_DONE_TEXT: Record<string, string> = {
   sem_entregador: "Pressa pedida. A central foi avisada e a oferta saiu para mais entregadores.",
   com_entregador: "Pressa pedida. A central foi avisada para cobrar o entregador.",

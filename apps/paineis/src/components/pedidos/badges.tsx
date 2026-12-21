@@ -1,8 +1,8 @@
 "use client";
 
 // Selos do pedido, como no painel antigo ("possui bebida", "primeiro pedido", "lançado", "reembolsado").
-export function OrderBadges({ hasDrink, firstOrder, source, refunded }: {
-  hasDrink?: boolean; firstOrder?: boolean; source?: string; refunded?: boolean;
+export function OrderBadges({ hasDrink, firstOrder, source, refunded, ownDelivery }: {
+  hasDrink?: boolean; firstOrder?: boolean; source?: string; refunded?: boolean; ownDelivery?: boolean;
 }) {
   return (
     <>
@@ -10,6 +10,7 @@ export function OrderBadges({ hasDrink, firstOrder, source, refunded }: {
       {hasDrink ? <span className="tag badge-drink" title="Tem bebida: o entregador leva separado">Bebida</span> : null}
       {source === "reenvio" ? <span className="tag badge-launched" title="Reenvio de item que faltou, sem cobrança para o cliente">Reenvio</span>
         : source && source !== "app" ? <span className="tag badge-launched" title="Pedido feito por telefone ou WhatsApp">Lançado</span> : null}
+      {ownDelivery ? <span className="tag badge-own" title="A loja entrega com motoboy próprio: não vai para os entregadores do app">Motoboy da loja</span> : null}
       {refunded ? <span className="tag badge-refund">Reembolsado</span> : null}
     </>
   );

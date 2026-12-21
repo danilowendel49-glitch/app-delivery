@@ -17,7 +17,7 @@ type Order = {
   id: string; number: number; status: string; type: string; store_id: string; partner_id: string | null;
   total_cents: number; payment_method: string; created_at: string; updated_at: string; scheduled_for: string | null; dispatch_alert: boolean; rush_at: string | null;
   address_snapshot: { neighborhood?: string | null; street?: string | null; number?: string | null } | null;
-  cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean;
+  cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean; own_delivery: boolean;
 };
 type Flags = Record<string, { has_drink: boolean; first_order: boolean }>;
 type Alert = {
@@ -75,7 +75,7 @@ export function CentralPage() {
     const since = startOfTodaySP();
     Promise.all([
       db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at, scheduled_for,
-        dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, stores(name)`).eq("city_id", city.id)
+        dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, own_delivery, stores(name)`).eq("city_id", city.id)
         .or(`status.in.(enviado_loja,aceito,em_preparo,pronto,coletado),created_at.gte.${since}`)
         .order("created_at", { ascending: false }).limit(300),
       db.rpc("city_alerts", { city: city.id }),
@@ -176,8 +176,8 @@ export function CentralPage() {
       <button key={o.id} className={`kcard city-card${s.cls === "late" ? " late" : ""}`} onClick={() => setSelected(o.id)}
         style={{ borderLeft: `5px solid ${statusInfo(o.status).fg}` }}>
         <div className="row"><strong>#{o.number}</strong><span className={`sla ${s.cls}`}>{s.text}</span></div>
-        {flags[o.id]?.first_order || flags[o.id]?.has_drink || o.has_drink || o.source !== "app" ? (
-          <div className="row-left wrap"><OrderBadges hasDrink={flags[o.id]?.has_drink ?? o.has_drink} firstOrder={flags[o.id]?.first_order} source={o.source} /></div>
+        {flags[o.id]?.first_order || flags[o.id]?.has_drink || o.has_drink || o.own_delivery || o.source !== "app" ? (
+          <div className="row-left wrap"><OrderBadges hasDrink={flags[o.id]?.has_drink ?? o.has_drink} firstOrder={flags[o.id]?.first_order} source={o.source} ownDelivery={o.own_delivery} /></div>
         ) : null}
         <div><strong>{o.stores?.name}</strong><div className="muted small-up">{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "—" : "Retirada"}</div></div>
         <div className="row"><span className={`tag pay-${pay[1]}`}>{pay[0]}</span><strong>{brl(o.total_cents)}</strong></div>

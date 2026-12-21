@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { storeColumnOf, storePaymentText, storePrimaryAction } from "./store-orders";
+import { canRushOrder, storeColumnOf, storePaymentText, storePrimaryAction } from "./store-orders";
 
 describe("pedidos do lado da loja", () => {
   it("coloca cada situação na coluna certa", () => {
@@ -23,5 +23,15 @@ describe("pedidos do lado da loja", () => {
     expect(storePrimaryAction({ status: "pronto", type: "retirada" })?.kind).toBe("complete");
     expect(storePrimaryAction({ status: "coletado", type: "entrega" })?.kind).toBe("complete");
     expect(storePrimaryAction({ status: "entregue", type: "entrega" })).toBeNull();
+  });
+});
+
+describe("motoboy próprio da loja", () => {
+  it("a loja marca a saída com o motoboy dela e não pede pressa", () => {
+    expect(storePrimaryAction({ status: "pronto", type: "entrega", own_delivery: true })?.label).toBe("Saiu com o motoboy da loja");
+    expect(storePrimaryAction({ status: "pronto", type: "entrega" })?.label).toBe("Entreguei ao entregador");
+    expect(storePrimaryAction({ status: "coletado", type: "entrega", own_delivery: true })?.kind).toBe("complete");
+    expect(canRushOrder({ status: "pronto", type: "entrega", own_delivery: true })).toBe(false);
+    expect(canRushOrder({ status: "pronto", type: "entrega" })).toBe(true);
   });
 });
