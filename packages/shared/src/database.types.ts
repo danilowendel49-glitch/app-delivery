@@ -277,6 +277,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"city_wheels": {
+                  Row: {
+                    "active": boolean,"city_id": string,"ends_at": string | null,"min_order_cents": number,"prize_valid_days": number,"starts_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"city_id": string,"ends_at"?: string | null,"min_order_cents"?: number,"prize_valid_days"?: number,"starts_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"city_id"?: string,"ends_at"?: string | null,"min_order_cents"?: number,"prize_valid_days"?: number,"starts_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_wheels_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: true
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"coupons": {
                   Row: {
                     "active": boolean,"city_id": string,"code": string,"created_at": string,"id": string,"profile_id": string | null,"rules": NonNullable<Json>,"store_id": string | null,"store_share_bp": number,"title": string | null,"type": Database["public"]['Enums']["coupon_type"],"usage_limit": number | null,"valid_from": string | null,"valid_to": string | null,"value": number
@@ -1143,6 +1163,114 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"raffle_draws": {
+                  Row: {
+                    "city_id": string,"claim_until": string,"claimed_at": string | null,"customer_id": string,"delivered_at": string | null,"delivered_by": string | null,"drawn_at": string,"id": string,"position": number,"raffle_id": string,"status": Database["public"]['Enums']["raffle_draw_status"],"ticket_id": string,"tickets_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"claim_until": string,"claimed_at"?: string | null,"customer_id": string,"delivered_at"?: string | null,"delivered_by"?: string | null,"drawn_at"?: string,"id"?: string,"position": number,"raffle_id": string,"status"?: Database["public"]['Enums']["raffle_draw_status"],"ticket_id": string,"tickets_count": number
+                  }
+                  Update: {
+                    "city_id"?: string,"claim_until"?: string,"claimed_at"?: string | null,"customer_id"?: string,"delivered_at"?: string | null,"delivered_by"?: string | null,"drawn_at"?: string,"id"?: string,"position"?: number,"raffle_id"?: string,"status"?: Database["public"]['Enums']["raffle_draw_status"],"ticket_id"?: string,"tickets_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "raffle_draws_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_draws_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_draws_delivered_by_fkey"
+      columns: ["delivered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_draws_raffle_id_fkey"
+      columns: ["raffle_id"]
+isOneToOne: false
+      referencedRelation: "raffles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_draws_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "raffle_tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"raffle_tickets": {
+                  Row: {
+                    "city_id": string,"created_at": string,"customer_id": string,"id": string,"number": number,"order_id": string,"raffle_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"customer_id": string,"id"?: string,"number": number,"order_id": string,"raffle_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"customer_id"?: string,"id"?: string,"number"?: number,"order_id"?: string,"raffle_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "raffle_tickets_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_tickets_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_tickets_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffle_tickets_raffle_id_fkey"
+      columns: ["raffle_id"]
+isOneToOne: false
+      referencedRelation: "raffles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"raffles": {
+                  Row: {
+                    "city_id": string,"claim_days": number,"created_at": string,"created_by": string | null,"draw_at": string,"drawn_at": string | null,"ends_at": string,"id": string,"min_order_cents": number,"prize": string,"starts_at": string,"status": Database["public"]['Enums']["raffle_status"],"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"claim_days"?: number,"created_at"?: string,"created_by"?: string | null,"draw_at": string,"drawn_at"?: string | null,"ends_at": string,"id"?: string,"min_order_cents"?: number,"prize": string,"starts_at": string,"status"?: Database["public"]['Enums']["raffle_status"],"title": string
+                  }
+                  Update: {
+                    "city_id"?: string,"claim_days"?: number,"created_at"?: string,"created_by"?: string | null,"draw_at"?: string,"drawn_at"?: string | null,"ends_at"?: string,"id"?: string,"min_order_cents"?: number,"prize"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["raffle_status"],"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "raffles_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "raffles_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"refunds": {
                   Row: {
                     "amount_cents": number,"approved_by": string | null,"attempts": number,"created_at": string,"gateway_id": string | null,"id": string,"issue_id": string | null,"payment_id": string,"reason": string,"status": Database["public"]['Enums']["refund_status"],"updated_at": string
@@ -1503,6 +1631,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wheel_prizes": {
+                  Row: {
+                    "active": boolean,"city_id": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["wheel_prize_kind"],"label": string,"max_discount_cents": number | null,"min_order_cents": number,"value": number,"weight": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"city_id": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["wheel_prize_kind"],"label": string,"max_discount_cents"?: number | null,"min_order_cents"?: number,"value"?: number,"weight": number
+                  }
+                  Update: {
+                    "active"?: boolean,"city_id"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["wheel_prize_kind"],"label"?: string,"max_discount_cents"?: number | null,"min_order_cents"?: number,"value"?: number,"weight"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wheel_prizes_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wheel_spins": {
+                  Row: {
+                    "city_id": string,"coupon_id": string | null,"customer_id": string,"earned_at": string,"id": string,"order_id": string,"prize_id": string | null,"prize_kind": Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label": string | null,"prize_value": number | null,"spun_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"coupon_id"?: string | null,"customer_id": string,"earned_at"?: string,"id"?: string,"order_id": string,"prize_id"?: string | null,"prize_kind"?: Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label"?: string | null,"prize_value"?: number | null,"spun_at"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string,"coupon_id"?: string | null,"customer_id"?: string,"earned_at"?: string,"id"?: string,"order_id"?: string,"prize_id"?: string | null,"prize_kind"?: Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label"?: string | null,"prize_value"?: number | null,"spun_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wheel_spins_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wheel_spins_coupon_id_fkey"
+      columns: ["coupon_id"]
+isOneToOne: false
+      referencedRelation: "coupons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wheel_spins_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wheel_spins_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wheel_spins_prize_id_fkey"
+      columns: ["prize_id"]
+isOneToOne: false
+      referencedRelation: "wheel_prizes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1601,6 +1793,15 @@ isOneToOne: false
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
+"city_prizes":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_raffle_action":
+{ Args: { "action": string,"raffle": string }; Returns: undefined
+                           },
+"city_remove_wheel_prize":
+{ Args: { "prize": string }; Returns: undefined
+                           },
 "city_reports":
 { Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
                            },
@@ -1617,6 +1818,15 @@ isOneToOne: false
 { Args: { "city": string,"data": Json }; Returns: string
                            },
 "city_save_coupon":
+{ Args: { "city": string,"data": Json }; Returns: string
+                           },
+"city_save_raffle":
+{ Args: { "city": string,"data": Json }; Returns: string
+                           },
+"city_save_wheel":
+{ Args: { "city": string,"data": Json }; Returns: undefined
+                           },
+"city_save_wheel_prize":
 { Args: { "city": string,"data": Json }; Returns: string
                            },
 "city_send_campaign":
@@ -1670,6 +1880,9 @@ isOneToOne: false
                            },
 "my_order_code":
 { Args: { "order_id": string }; Returns: string
+                           },
+"my_prizes":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1790,6 +2003,9 @@ isOneToOne: false
 "quote_order":
 { Args: { "address": string,"coupon"?: string,"items": Json,"scheduled_for"?: string,"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
                            },
+"raffle_claim":
+{ Args: { "draw_id": string }; Returns: undefined
+                           },
 "register_push_token":
 { Args: { "platform"?: string,"token": string }; Returns: undefined
                            },
@@ -1855,10 +2071,13 @@ isOneToOne: false
                            },
 "track_order":
 { Args: { "token": string }; Returns: Json
+                           },
+"wheel_spin":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {
-            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp"|"email","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"agendado"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega"|"pix_loja","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
+            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp"|"email","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"agendado"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega"|"pix_loja","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","raffle_draw_status": "aguardando"|"resgatado"|"entregue"|"expirado","raffle_status": "rascunho"|"ativo"|"sorteado"|"encerrado"|"cancelado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente","wheel_prize_kind": "valor"|"percentual"|"frete_gratis"|"nada"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1974,7 +2193,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp", "email"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "agendado", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega", "pix_loja"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
+            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp", "email"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "agendado", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega", "pix_loja"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"raffle_draw_status": ["aguardando", "resgatado", "entregue", "expirado"],"raffle_status": ["rascunho", "ativo", "sorteado", "encerrado", "cancelado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"],"wheel_prize_kind": ["valor", "percentual", "frete_gratis", "nada"]
           }
         }
 } as const

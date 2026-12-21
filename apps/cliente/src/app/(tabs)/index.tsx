@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
 import { StoreCard, type StoreSummary } from "../../components/store-card";
 import { Icon, T } from "../../components/ui";
@@ -70,6 +71,7 @@ export default function Inicio() {
                 </View>
                 <Icon name="chevron-down" size={18} />
               </Pressable>
+            <PrizesCallout />
             {usedSegments.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 <Chip label="Tudo" on={!segment} onPress={() => setSegment(null)} />
