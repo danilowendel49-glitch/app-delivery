@@ -2,7 +2,7 @@ import { formatBRL } from "@app/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState, type ComponentProps } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { HScroll } from "../../components/hscroll";
@@ -42,6 +42,8 @@ export default function Inicio() {
   const [segment, setSegment] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [version, setVersion] = useState(0);
+  // Busca flutuante: aparece no alto quando o cliente rola a tela, para buscar sem voltar ao topo
+  const [scrollY] = useState(() => new Animated.Value(0));
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -121,34 +123,58 @@ export default function Inicio() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <FlatList
+      <AnimatedList
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
+        scrollEventThrottle={16}
         data={stores ? shown : []}
         keyExtractor={(i) => i.id}
         contentContainerStyle={s.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setVersion((v) => v + 1); }} />}
         ListHeaderComponent={
           <View style={{ gap: 20 }}>
-            <View style={s.hero}>
-              <View style={s.topRow}>
-                <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                  <T v="small" style={{ color: "rgba(255,255,255,0.85)" }}>Entregar em</T>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    <Icon name="location" size={16} color="#fff" />
-                    <T v="title" style={{ fontSize: 17, color: "#fff" }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
-                    <Icon name="chevron-down" size={16} color="#fff" />
+            {TOPO === "b" ? (
+              // Opção B: o banner ocupa o topo de ponta a ponta; endereço, perfil e busca ficam por cima dele
+              <View style={s.heroB}>
+                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: 150, backgroundColor: theme.text, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />}
+                <View style={s.overlay} pointerEvents="box-none">
+                  <View style={s.topRow}>
+                    <Pressable onPress={() => router.push("/cidade")} style={[s.whereB, s.glass]} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
+                      <Icon name="location" size={16} color="#fff" />
+                      <T v="title" style={{ fontSize: 14, color: "#fff" }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+                      <Icon name="chevron-down" size={14} color="#fff" />
+                    </Pressable>
+                    <Pressable onPress={() => router.push("/buscar")} style={[s.iconBtn, s.glass]} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
+                      <Icon name="search" size={19} color="#fff" />
+                    </Pressable>
+                    <Pressable onPress={() => router.push("/perfil")} style={[s.iconBtn, s.glass]} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
+                      <Icon name={session ? "person" : "person-outline"} size={19} color="#fff" />
+                    </Pressable>
                   </View>
-                </Pressable>
-                <Pressable onPress={() => router.push("/perfil")} style={s.profile} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                  <Icon name={session ? "person" : "person-outline"} size={20} color={theme.accent} />
-                </Pressable>
+                </View>
               </View>
-              {/* Busca enxuta: a pergunta "O que vai ser hoje?" virou o texto da própria busca, para sobrar espaço ao banner */}
-              <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
-                <Icon name="search" size={18} color={theme.accent} />
-                <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>O que vai ser hoje? Pizza, lanche, açaí…</T>
-              </Pressable>
-              {banners.length > 0 && browsing ? <BannerCarousel banners={banners} compact /> : null}
-            </View>
+            ) : (
+              // Opção A: topo branco e limpo, busca fina e o banner grande logo abaixo
+              <View style={s.heroA}>
+                <View style={s.topRow}>
+                  <Pressable onPress={() => router.push("/cidade")} style={s.whereA} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
+                    <T v="small">Entregar em</T>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                      <Icon name="location" size={16} color={theme.accent} />
+                      <T v="title" style={{ fontSize: 16 }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+                      <Icon name="chevron-down" size={16} color={theme.accent} />
+                    </View>
+                  </Pressable>
+                  <Pressable onPress={() => router.push("/perfil")} style={s.profileA} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
+                    <Icon name={session ? "person" : "person-outline"} size={20} color={theme.accent} />
+                  </Pressable>
+                </View>
+                <Pressable onPress={() => router.push("/buscar")} style={s.searchA} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
+                  <Icon name="search" size={17} color={theme.muted} />
+                  <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>O que vai ser hoje? Pizza, lanche, açaí…</T>
+                </Pressable>
+                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} compact /> : null}
+              </View>
+            )}
             {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
             <PrizesCallout />
@@ -212,6 +238,7 @@ export default function Inicio() {
           </View>
         ) : <StoreListSkeleton />}
       />
+      <FloatingSearch scrollY={scrollY} showAt={TOPO === "b" ? 240 : 120} />
       <CartBar />
     </SafeAreaView>
   );
@@ -227,8 +254,41 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
   );
 }
 
+const AnimatedList = Animated.createAnimatedComponent(FlatList<StoreSummary & { favorite?: boolean }>);
+
+/** Busca que desce do alto, com sombra, depois que o topo some da tela. */
+function FloatingSearch({ scrollY, showAt }: { scrollY: Animated.Value; showAt: number }) {
+  const y = scrollY.interpolate({ inputRange: [showAt, showAt + 60], outputRange: [-80, 0], extrapolate: "clamp" });
+  const opacity = scrollY.interpolate({ inputRange: [showAt, showAt + 40], outputRange: [0, 1], extrapolate: "clamp" });
+  return (
+    <Animated.View style={[s.floatWrap, { opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">
+      <Pressable onPress={() => router.push("/buscar")} style={s.floatSearch} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
+        <Icon name="search" size={18} color={theme.accent} />
+        <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>Buscar pizza, lanche, açaí…</T>
+        <View style={s.floatGo}><Icon name="arrow-forward" size={16} color="#fff" /></View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** Demonstração: ?topo=b mostra a opção B do topo (para o Danilo escolher). */
+const TOPO = typeof window !== "undefined" && new URLSearchParams(window.location?.search ?? "").get("topo") === "b" ? "b" : "a";
+
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.accent },
+  screen: { flex: 1, backgroundColor: theme.background },
+  heroA: { gap: 12 },
+  floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
+  floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 999, paddingLeft: 16, paddingRight: 6, minHeight: 50,
+    borderWidth: 1, borderColor: "#EEEEF2", shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  floatGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  whereA: { flex: 1, gap: 1, minHeight: 44, justifyContent: "center" },
+  profileA: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FDEFEA", alignItems: "center", justifyContent: "center" },
+  searchA: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 12, paddingHorizontal: 12, minHeight: 42, borderWidth: 1, borderColor: "#E8E8EC" },
+  heroB: { marginHorizontal: -16, marginTop: -16 },
+  overlay: { position: "absolute", top: 0, left: 0, right: 0, padding: 16, paddingTop: 12 },
+  whereB: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 42, borderRadius: 21, paddingHorizontal: 14 },
+  glass: { backgroundColor: "rgba(27,27,31,0.45)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
   hero: { backgroundColor: theme.accent, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18, gap: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   timer: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DC2626", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
