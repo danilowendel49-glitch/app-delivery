@@ -19,14 +19,31 @@ const ORDER_STEP: Record<string, string> = {
   aceito: "Indo para a loja", em_preparo: "Indo para a loja", pronto: "Pedido pronto na loja", coletado: "Levando ao cliente",
 };
 
+type Peak = { bonus_cents: number; active: boolean; until: string | null; waiting: boolean; ahead: number | null; windows: { weekday: number; start_time: string; end_time: string }[] };
+const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const hm = (t: string) => t.slice(0, 5);
+/** Próximo horário de pico de hoje ou dos próximos dias, em texto curto. */
+function nextPeak(p: Peak): string | null {
+  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const time = now.toTimeString().slice(0, 8);
+  for (let n = 0; n < 7; n++) {
+    const day = (now.getDay() + n) % 7;
+    const w = p.windows.find((x) => x.weekday === day && (n > 0 || x.start_time > time));
+    if (w) return `${n === 0 ? "hoje" : n === 1 ? "amanhã" : WEEKDAY[day]}, das ${hm(w.start_time)} às ${hm(w.end_time)}`;
+  }
+  return null;
+}
+
 type Goal = { id: string; title: string; period: string; target: number; bonus_cents: number; until_time: string | null; done: number; paid: boolean };
 
 export default function Home() {
   const { home, name, setOnline, busy, error, refresh } = usePartner();
   const [goal, setGoal] = useState<Goal | null>(null);
+  const [peak, setPeak] = useState<Peak | null>(null);
 
   useFocusEffect(useCallback(() => {
     void refresh();
+    void supabase.rpc("partner_peak").then(({ data }) => setPeak((data as Peak | null) ?? null));
     void supabase.rpc("partner_goals_progress").then(({ data }) => {
       const goals = ((data as { goals?: Goal[] } | null)?.goals ?? []);
       setGoal(goals.find((g) => g.period === "dia") ?? goals[0] ?? null);
@@ -108,6 +125,16 @@ export default function Home() {
             </Card>
           )}
           <ErrorText>{error}</ErrorText>
+
+          {home.status === "aprovado" && peak && (peak.active || nextPeak(peak)) ? (
+            <Card style={{ gap: 4 }}>
+              <T v="title">{peak.active ? `Horário de pico até ${hm(peak.until ?? "")}` : `Próximo horário de pico: ${nextPeak(peak)}`}</T>
+              {peak.bonus_cents > 0 ? <T v="small" style={{ color: theme.greenSoft }}>Bônus de {formatBRL(peak.bonus_cents)} por entrega aceita no horário de pico.</T> : null}
+              {on && peak.waiting ? (
+                <T v="small">Já tem bastante gente online. Você está na fila de espera, com {peak.ahead} {peak.ahead === 1 ? "entregador" : "entregadores"} na frente. Os pedidos chegam quando chegar a sua vez. Você não perde nada por esperar.</T>
+              ) : !peak.active ? <T v="small">Você fica online quando quiser. No pico tem mais pedido.</T> : null}
+            </Card>
+          ) : null}
 
           {far ? (
             <View style={s.warn} accessibilityRole="alert">

@@ -14,7 +14,7 @@ import { brl, useCity } from "./city-context";
 
 type Order = {
   id: string; number: number; status: string; type: string; store_id: string; partner_id: string | null;
-  total_cents: number; payment_method: string; created_at: string; updated_at: string; dispatch_alert: boolean;
+  total_cents: number; payment_method: string; created_at: string; updated_at: string; dispatch_alert: boolean; rush_at: string | null;
   address_snapshot: { neighborhood?: string | null; street?: string | null; number?: string | null } | null;
   cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean;
 };
@@ -74,7 +74,7 @@ export function CentralPage() {
     const since = startOfTodaySP();
     Promise.all([
       db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at,
-        dispatch_alert, address_snapshot, cancel_reason, source, has_drink, stores(name)`).eq("city_id", city.id)
+        dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, stores(name)`).eq("city_id", city.id)
         .or(`status.in.(enviado_loja,aceito,em_preparo,pronto,coletado),created_at.gte.${since}`)
         .order("created_at", { ascending: false }).limit(300),
       db.rpc("city_alerts", { city: city.id }),
@@ -149,8 +149,9 @@ export function CentralPage() {
 
   const partnerText = (o: Order) => {
     if (o.type === "retirada") return { text: "Retirada no balcão", cls: "muted" };
-    if (o.partner_id) return { text: `Entregador: ${partnerName.get(o.partner_id) ?? "—"}`, cls: "" };
-    if (["pronto"].includes(o.status) || o.dispatch_alert) return { text: "Sem entregador ainda", cls: "error-text" };
+    const rush = o.rush_at && o.status === "pronto" ? " · loja pediu pressa" : "";
+    if (o.partner_id) return { text: `Entregador: ${partnerName.get(o.partner_id) ?? "—"}${rush}`, cls: rush ? "error-text" : "" };
+    if (["pronto"].includes(o.status) || o.dispatch_alert) return { text: `Sem entregador ainda${rush}`, cls: "error-text" };
     if (["aceito", "em_preparo"].includes(o.status)) return { text: "Procurando entregador", cls: "muted" };
     return { text: "Despacho automático ao aceitar", cls: "muted" };
   };

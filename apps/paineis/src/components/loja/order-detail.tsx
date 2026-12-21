@@ -3,6 +3,7 @@
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { RUSH_DONE_TEXT, canRushOrder } from "@app/shared";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -34,6 +35,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [printed, setPrinted] = useState(false);
+  const [rushed, setRushed] = useState<string | null>(null);
   const [shownFor, setShownFor] = useState(order.id);
 
   // Trocou de pedido: limpa o que estava digitado
@@ -44,6 +46,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
     setChoice("");
     setError(null);
     setPrinted(false);
+    setRushed(null);
     setCustomer(null);
   }
 
@@ -56,6 +59,14 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
       active = false;
     };
   }, [order.id]);
+
+  const rush = async () => {
+    setBusy(true);
+    const { data, error: err } = await getSupabase().rpc("store_rush_order", { order_id: order.id });
+    setBusy(false);
+    setError(err ? err.message : null);
+    setRushed(err ? null : RUSH_DONE_TEXT[String(data)] ?? "Pressa pedida.");
+  };
 
   const st = styleOf(order.status);
   const pay = paymentText(order);
@@ -151,6 +162,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
       </div>
 
       {error ? <p className="error">{error}</p> : null}
+      {rushed ? <p><span className="ok-msg">{rushed}</span></p> : null}
 
       {mode === "code" && (
         <div className="inline-form">
@@ -194,6 +206,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
         <div className="actions">
           {order.status === "enviado_loja" && <button className="btn" onClick={() => setMode("reject")}>Recusar</button>}
           {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Problema</button>}
+          {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}
           {col && col !== "novos" && (
             <button className="btn" disabled={printed} title="Imprimir de novo"
               onClick={async () => {
