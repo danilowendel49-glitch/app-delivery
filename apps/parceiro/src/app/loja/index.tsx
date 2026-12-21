@@ -1,10 +1,13 @@
-// Pedidos da loja no celular: novos no topo com alerta, e um toque para aceitar ou avançar.
-import { STORE_COLUMNS, type StoreColumnKey, formatBRL, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+// Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
+// resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
+import { STORE_COLUMNS, type StoreColumnKey, formatBRL, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, FadeIn, Icon, Loading, T } from "../../components/ui";
+import { Breathe } from "../../components/motion";
+import { NewOrderAlert } from "../../components/new-order-alert";
+import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Icon, Loading, Progress, T } from "../../components/ui";
 import { useNewOrderAlarm } from "../../lib/alarm";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
@@ -23,6 +26,7 @@ export default function StoreOrders() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<Tab>("agora");
+  const [later, setLater] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     if (!storeId) return;
@@ -57,6 +61,13 @@ export default function StoreOrders() {
 
   const waiting = (orders ?? []).filter((o) => o.status === "enviado_loja");
   const ringing = waiting.length > 0;
+  const alertOrder = store?.canOrders ? waiting.find((o) => !later.includes(o.id)) ?? null : null;
+
+  // Relógio: a cada segundo com pedido novo na tela (contagem), a cada 30 s no resto (tempo de preparo)
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), alertOrder ? 1000 : 30_000);
+    return () => clearInterval(t);
+  }, [alertOrder]);
   // Alerta: som e vibração a cada 15 segundos enquanto houver pedido novo esperando
   const alarm = useNewOrderAlarm(ringing);
 
@@ -81,6 +92,9 @@ export default function StoreOrders() {
   const closed = !store.is_open || (store.paused_until != null && new Date(store.paused_until).getTime() > now);
   const live = orders.filter((o) => { const c = storeColumnOf(o.status); return c !== null && c !== "feito"; });
   const done = orders.filter((o) => storeColumnOf(o.status) === "feito");
+  // Mesma conta da tela Hoje: só o que foi entregue, pelos produtos (sem a taxa de entrega)
+  const soldToday = done.reduce((a, o) => a + o.subtotal_cents, 0);
+  const countToday = done.length;
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: "agora", label: "Agora", count: live.length },
     { key: "agendados", label: "Agendados", count: scheduled.length },
@@ -93,6 +107,8 @@ export default function StoreOrders() {
     const waitedSec = Math.max(0, Math.floor((now - new Date(storeArrivedAt(o)).getTime()) / 1000));
     const isNew = o.status === "enviado_loja";
     const col = storeColumnOf(o.status);
+    const prep = prepState(o.status, prepStartedAt(o), store.prep_minutes ?? 20, now);
+    const stepIdx = STEP_KEYS.indexOf(col as (typeof STEP_KEYS)[number]);
     return (
       <FadeIn key={o.id} delay={Math.min(i, 6) * 40}>
         <Card style={[s.order, isNew && s.newCard]} onPress={() => router.push({ pathname: "/pedido-loja/[id]", params: { id: o.id } })}>
@@ -105,6 +121,22 @@ export default function StoreOrders() {
           </View>
           <T v="small">{o.scheduled_for ? `Agendado ${scheduleText(o.scheduled_for, now)}` : hm.format(new Date(o.created_at))} · {o.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T>
           {isNew ? <Chip label={storeAlertText(waitedSec)} tone={storeAlertLevel(waitedSec) >= 2 ? "danger" : "gold"} icon="alarm-outline" /> : null}
+          {stepIdx >= 0 && col !== "feito" ? (
+            <View style={s.steps}>
+              {STEP_KEYS.slice(0, 4).map((k, n) => (
+                <View key={k} style={[s.stepBar, { backgroundColor: n <= stepIdx ? STRIPE[col!] : theme.surface2 }]} />
+              ))}
+            </View>
+          ) : null}
+          {prep ? (
+            <View style={{ gap: 6 }}>
+              <View style={s.row}>
+                <Icon name="flame-outline" size={15} color={prep.late ? theme.danger : theme.gold} />
+                <T v="small" style={{ flex: 1, color: prep.late ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>Preparo: {prep.text}</T>
+              </View>
+              <Progress percent={prep.ratio * 100} color={prep.late ? theme.danger : prep.ratio > 0.8 ? theme.gold : theme.greenText} />
+            </View>
+          ) : null}
           <T v="body" lines={2}>{itemsSummary(o)}</T>
           <View style={s.payRow}>
             <Icon name={pay.paid ? "checkmark-circle" : "cash-outline"} size={16} color={pay.paid ? theme.greenSoft : theme.gold} />
@@ -129,6 +161,33 @@ export default function StoreOrders() {
             <View style={[s.dot, { backgroundColor: closed ? theme.danger : theme.greenText }]} />
             <T v="small" style={{ color: closed ? theme.danger : theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{closed ? "Fechada" : "Aberta"}</T>
           </Pressable>
+        </View>
+
+        {/* Resumo do dia e o funil de agora */}
+        <View style={s.hero}>
+          <View style={s.row}>
+            <View style={{ flex: 1 }}>
+              <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.5 }}>VENDIDO HOJE</T>
+              <CountUp value={soldToday} format={formatBRL} style={{ fontSize: 30 }} />
+              <T v="small">{plural(countToday, "entregue", "entregues")} · {live.length} em andamento</T>
+            </View>
+            <Pressable onPress={() => router.push("/loja/hoje")} accessibilityRole="button" style={s.more}>
+              <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>Ver o dia</T>
+              <Icon name="chevron-forward" size={14} color={theme.accentSoft} />
+            </Pressable>
+          </View>
+          <View style={s.funnel}>
+            {STEP_KEYS.slice(0, 4).map((k) => {
+              const n = live.filter((o) => storeColumnOf(o.status) === k).length;
+              const tile = (
+                <View style={[s.tile, n > 0 && { borderColor: STRIPE[k] }]}>
+                  <T v="h2" style={{ color: n > 0 ? STRIPE[k] : theme.muted }}>{n}</T>
+                  <T v="small" lines={1}>{FUNNEL[k]}</T>
+                </View>
+              );
+              return <View key={k} style={{ flex: 1 }}>{k === "novos" && n > 0 ? <Breathe scale={1.05}>{tile}</Breathe> : tile}</View>;
+            })}
+          </View>
         </View>
 
         <View style={s.tabsWrap}>
@@ -213,9 +272,18 @@ export default function StoreOrders() {
           <T v="title" style={{ color: "#fff" }}>Lançar pedido</T>
         </Pressable>
       ) : null}
+      {alertOrder ? (
+        <NewOrderAlert order={alertOrder} more={waiting.filter((o) => o.id !== alertOrder.id).length} busy={busyId === alertOrder.id}
+          waitedSec={Math.max(0, Math.floor((now - new Date(storeArrivedAt(alertOrder)).getTime()) / 1000))}
+          onAccept={() => void act(alertOrder)} onLater={() => setLater((l) => [...l, alertOrder.id])}
+          onOpen={() => { setLater((l) => [...l, alertOrder.id]); router.push({ pathname: "/pedido-loja/[id]", params: { id: alertOrder.id } }); }} />
+      ) : null}
     </SafeAreaView>
   );
 }
+
+const STEP_KEYS = ["novos", "prep", "pronto", "rota", "feito"] as const;
+const FUNNEL: Record<string, string> = { novos: "Novos", prep: "Preparo", pronto: "Prontos", rota: "Em rota" };
 
 type Tab = "agora" | "agendados" | "entregues";
 const STRIPE: Record<StoreColumnKey, string> = { novos: theme.accent, prep: theme.gold, pronto: theme.greenText, rota: theme.blue, feito: theme.line };
@@ -239,6 +307,12 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   payRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   newCard: { borderWidth: 1.5, borderColor: theme.accent },
+  hero: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 14 },
+  more: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 10, minHeight: 36 },
+  funnel: { flexDirection: "row", gap: 8 },
+  tile: { alignItems: "center", gap: 2, paddingVertical: 10, borderRadius: 14, backgroundColor: theme.surface2, borderWidth: 1.5, borderColor: "transparent" },
+  steps: { flexDirection: "row", gap: 4 },
+  stepBar: { flex: 1, height: 4, borderRadius: 2 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   fab: { position: "absolute", right: 16, bottom: 16, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 20, minHeight: 54,

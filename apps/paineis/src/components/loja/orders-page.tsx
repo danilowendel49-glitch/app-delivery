@@ -1,6 +1,6 @@
 "use client";
 
-import { formatBRL, scheduleText, storeAlertLevel, storeAlertText } from "@app/shared";
+import { formatBRL, scheduleText, storeAlertLevel, storeAlertText, elapsedText } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderDetail, primaryAction, runAction } from "@/components/loja/order-detail";
 import {
@@ -11,6 +11,7 @@ import { useStore } from "@/components/loja/store-context";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { getSupabase } from "@/lib/supabase";
+import { Live, Stat } from "@/components/viz";
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const today = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
@@ -85,12 +86,11 @@ export function OrdersPage() {
         </div>
       </div>
 
-      <div className="kpis">
-        <div className="card kpi"><span className="muted">Vendas hoje</span><strong>{formatBRL(sales)}</strong></div>
-        <div className="card kpi"><span className="muted">Pedidos</span><strong>{valid.length}</strong>
-          <span className="muted small-up">{valid.length ? `${formatBRL(Math.round(sales / valid.length))} méd.` : "—"}</span></div>
-        <div className="card kpi"><span className="muted">Preparo médio</span><strong>{prepAvg !== null ? `${prepAvg} min` : "—"}</strong></div>
-        <div className="card kpi"><span className="muted">Entregues</span><strong>{delivered.length}</strong></div>
+      <div className="stats">
+        <Stat icon="dinheiro" tone="accent" label="Vendas hoje" value={sales} format={formatBRL} sub={<Live />} />
+        <Stat icon="pedidos" label="Pedidos" value={valid.length} sub={valid.length ? `ticket médio ${formatBRL(Math.round(sales / valid.length))}` : "nenhum ainda hoje"} />
+        <Stat icon="central" tone={prepAvg !== null && prepAvg > 30 ? "danger" : "plain"} label="Preparo médio" text={prepAvg !== null ? `${prepAvg} min` : "—"} sub="do aceite até pronto" />
+        <Stat icon="pronto" tone="green" label="Entregues" value={delivered.length} sub={valid.length ? `${Math.round((delivered.length / valid.length) * 100)}% dos pedidos de hoje` : "—"} />
       </div>
 
       {scheduled.length > 0 && (
@@ -210,7 +210,7 @@ function OrderCard({ o, now, selected, compact, onClick }: { o: StoreOrder; now:
       <div className="ocard-top">
         <strong>#{o.number}</strong>
         {!compact && <span className="tag" style={{ color: st.fg, background: st.bg }}>{col ? st.label : "Cancelado"}</span>}
-        {sla && <span className={`sla ${sla}`}>⏱ {mins} min</span>}
+        {sla && <span className={`sla ${sla}`}>⏱ {elapsedText(mins)}</span>}
         {o.status === "enviado_loja" && waitLevel > 0 ? <span className={`sla ${waitLevel >= 3 ? "late" : "warn"}`}>{storeAlertText(waiting)}</span> : null}
         <span className="grow" />
         <strong>{formatBRL(o.total_cents)}</strong>

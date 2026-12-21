@@ -8,6 +8,7 @@ import { NetworkSettings } from "./settings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
+import { AreaChart, CompareBars, CountUp, Live, Stat } from "@/components/viz";
 
 type Counts = Record<string, number>;
 type Indicators = {
@@ -168,21 +169,21 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const ticketPrev = i.orders_prev_month ? Math.round(i.sold_prev_month_cents / i.orders_prev_month) : 0;
   const rate = (c: number, o: number) => (c + o ? (c / (c + o)) * 100 : null);
   const kpis = [
-    { label: "Faturamento do mês", value: brl(i.sold_month_cents), d: delta(i.sold_month_cents, i.sold_prev_month_cents), ref: "mês passado até hoje" },
-    { label: "Receita da rede no mês (comissões)", value: brl(i.commission_month_cents), d: delta(i.commission_month_cents, i.commission_prev_month_cents), ref: "mês passado até hoje" },
-    { label: "Pedidos hoje", value: String(i.orders_today), d: delta(i.orders_today, i.orders_yesterday_same_time), ref: `ontem neste horário (${i.orders_yesterday_same_time})` },
-    { label: "Faturamento de hoje", value: brl(i.sold_today_cents), d: delta(i.sold_today_cents, i.sold_yesterday_same_time_cents), ref: "ontem neste horário" },
-    { label: "Ticket médio do mês", value: brl(ticket), d: delta(ticket, ticketPrev), ref: "mês passado" },
-    { label: "Cancelamento no mês", value: cancelRate(i.cancelled_month, i.orders_month), d: delta(rate(i.cancelled_month, i.orders_month), rate(i.cancelled_prev_month, i.orders_prev_month), true), ref: "mês passado" },
-    { label: "Tempo médio de entrega", value: i.avg_delivery_min != null ? `${i.avg_delivery_min} min` : "—", d: delta(i.avg_delivery_min, i.avg_delivery_prev_min, true), ref: "mês passado" },
-    { label: "Nota média das lojas", value: i.rating != null ? String(i.rating).replace(".", ",") : "—", d: { text: `${i.reviews} avaliações`, cls: "" }, ref: "" },
+    { icon: "dinheiro", label: "Faturamento do mês", value: brl(i.sold_month_cents), d: delta(i.sold_month_cents, i.sold_prev_month_cents), ref: "mês passado até hoje" },
+    { icon: "carteira", label: "Receita da rede no mês (comissões)", value: brl(i.commission_month_cents), d: delta(i.commission_month_cents, i.commission_prev_month_cents), ref: "mês passado até hoje" },
+    { icon: "pedidos", label: "Pedidos hoje", value: String(i.orders_today), d: delta(i.orders_today, i.orders_yesterday_same_time), ref: `ontem neste horário (${i.orders_yesterday_same_time})` },
+    { icon: "dinheiro", label: "Faturamento de hoje", value: brl(i.sold_today_cents), d: delta(i.sold_today_cents, i.sold_yesterday_same_time_cents), ref: "ontem neste horário" },
+    { icon: "cupom", label: "Ticket médio do mês", value: brl(ticket), d: delta(ticket, ticketPrev), ref: "mês passado" },
+    { icon: "alerta", label: "Cancelamento no mês", value: cancelRate(i.cancelled_month, i.orders_month), d: delta(rate(i.cancelled_month, i.orders_month), rate(i.cancelled_prev_month, i.orders_prev_month), true), ref: "mês passado" },
+    { icon: "central", label: "Tempo médio de entrega", value: i.avg_delivery_min != null ? `${i.avg_delivery_min} min` : "—", d: delta(i.avg_delivery_min, i.avg_delivery_prev_min, true), ref: "mês passado" },
+    { icon: "estrela", label: "Nota média das lojas", value: i.rating != null ? String(i.rating).replace(".", ",") : "—", d: { text: `${i.reviews} avaliações`, cls: "" }, ref: "" },
   ];
+  const kpiToday = delta(i.sold_today_cents, i.sold_yesterday_same_time_cents);
   const alerts: Alert[] = [...data.alerts, ...charges.filter((c) => c.overdue > 0).map((c): Alert => ({
     priority: 2, kind: "cobranca_vencida", city: c.name, city_id: c.city_id, title: "Cobrança de loja vencida",
     detail: `${c.overdue} ${c.overdue === 1 ? "cobrança" : "cobranças"}, ${brl(c.overdue_cents)}${c.blocked_stores ? ` · ${plural(c.blocked_stores, "loja bloqueada", "lojas bloqueadas")}` : ""}`,
   }))].sort((a, b) => a.priority - b.priority);
   const urgent = alerts.filter((a) => a.priority === 1).length;
-  const maxDay = Math.max(1, ...data.days.map((d) => d.cents));
 
   return (
     <>
@@ -195,25 +196,53 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
 
       {tab === "geral" ? (
         <>
-          <div className="kpis">
-            <div className="card kpi"><p>Cidades</p><strong>{i.cities.ativa ?? 0} ativas</strong><p>{i.cities.implantacao ?? 0} em implantação · {i.cities.pausada ?? 0} pausadas</p></div>
-            <div className="card kpi"><p>Lojas</p><strong>{i.stores.ativa ?? 0} ativas</strong><p>{i.stores.aberta_agora ?? 0} abertas agora · {i.stores.em_analise ?? 0} em análise · {(i.stores.pausada ?? 0) + (i.stores.bloqueada ?? 0)} paradas</p></div>
-            <div className="card kpi"><p>Entregadores</p><strong>{i.partners.aprovado ?? 0} ativos</strong><p>{i.partners.online ?? 0} online agora · {i.partners.em_analise ?? 0} esperando aprovação</p></div>
-            {kpis.map((k) => (
-              <div key={k.label} className="card kpi"><p>{k.label}</p><strong>{k.value}</strong><p><span className={`delta ${k.d.cls}`}>{k.d.text}</span>{k.ref ? ` vs. ${k.ref}` : ""}</p></div>
+          <div className="hero-split">
+            <section className="card big">
+              <div className="row"><span className="stat-label">Faturamento de hoje na rede</span><Live label="atualiza a cada minuto" /></div>
+              <div className="row-left" style={{ alignItems: "baseline", gap: 12 }}>
+                <span className="big-value"><CountUp value={i.sold_today_cents} format={brl} /></span>
+                {kpiToday.text !== "—" ? <span className={`pill-delta ${kpiToday.cls}`}>{kpiToday.text} vs. ontem neste horário</span> : null}
+              </div>
+              <p className="stat-sub">{plural(i.orders_today, "pedido", "pedidos")} hoje · mês: {brl(i.sold_month_cents)}</p>
+              <AreaChart label="Vendas por dia nos últimos 14 dias" format={brl}
+                points={data.days.map((d) => ({ key: d.day, label: d.day.slice(8, 10), value: d.cents, tip: `${d.day.slice(8, 10)}/${d.day.slice(5, 7)} · ${plural(d.orders, "pedido", "pedidos")}` }))} />
+            </section>
+            <div className="hero-side">
+              <Stat icon="carteira" tone="accent" label="Receita da rede no mês (comissões)" value={i.commission_month_cents} format={brl}
+                delta={delta(i.commission_month_cents, i.commission_prev_month_cents)} sub="vs. mês passado até hoje" />
+              <Stat icon="pedidos" label="Pedidos hoje" value={i.orders_today} delta={delta(i.orders_today, i.orders_yesterday_same_time)}
+                sub={`ontem neste horário: ${i.orders_yesterday_same_time}`} spark={data.days.map((d) => d.orders)} />
+            </div>
+          </div>
+          <div className="stats">
+            <Stat icon="cidades" label="Cidades" text={plural(i.cities.ativa ?? 0, "ativa", "ativas")} sub={`${i.cities.implantacao ?? 0} em implantação · ${i.cities.pausada ?? 0} pausadas`} />
+            <Stat icon="loja" label="Lojas" text={plural(i.stores.ativa ?? 0, "ativa", "ativas")} sub={`${i.stores.aberta_agora ?? 0} abertas agora · ${i.stores.em_analise ?? 0} em análise`} />
+            <Stat icon="equipe" tone="green" label="Entregadores online" value={i.partners.online ?? 0} sub={`de ${i.partners.aprovado ?? 0} ativos · ${i.partners.em_analise ?? 0} esperando aprovação`} />
+            {kpis.filter((k) => !/hoje|Receita/.test(k.label)).map((k) => (
+              <Stat key={k.label} icon={k.icon} label={k.label} text={k.value} delta={k.d.cls || k.d.text.startsWith("▲") || k.d.text.startsWith("▼") ? k.d : undefined}
+                sub={k.ref ? `vs. ${k.ref}` : k.d.text} />
             ))}
           </div>
           {urgent ? <p className="tip" style={{ marginTop: 16 }}><strong>{urgent} {urgent === 1 ? "alerta pede" : "alertas pedem"} ação agora</strong><span>Veja na aba Alertas.</span></p> : null}
 
           <h2 style={{ marginTop: 24 }}>Cidades</h2>
           <div className="cards">
-            {data.cities.map((c) => (
-              <button key={c.id} className="card" style={{ textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit", borderLeft: `6px solid ${CITY_STATUS[c.status]?.fg ?? "#52525B"}` }} onClick={() => openCity(c.id)} aria-label={`Abrir o painel de ${c.name}`}>
-                <div className="row"><strong>{c.name} · {c.state}</strong><Tag s={CITY_STATUS[c.status] ?? { label: c.status, fg: "#52525B", bg: "#ECECF0" }} /></div>
-                <p className="muted">{c.orders_24h} pedidos em 24 h · {brl(c.sold_month_cents)} no mês</p>
-                <p className="muted">{c.stores_active} lojas · {c.partners_approved} entregadores</p>
-              </button>
-            ))}
+            {data.cities.map((c) => {
+              const share = i.sold_month_cents ? c.sold_month_cents / i.sold_month_cents : 0;
+              return (
+                <button key={c.id} className="card city-card" style={{ borderLeft: `6px solid ${CITY_STATUS[c.status]?.fg ?? "#52525B"}` }} onClick={() => openCity(c.id)} aria-label={`Abrir o painel de ${c.name}`}>
+                  <div className="row"><strong style={{ fontSize: 17 }}>{c.name} · {c.state}</strong><Tag s={CITY_STATUS[c.status] ?? { label: c.status, fg: "#52525B", bg: "#ECECF0" }} /></div>
+                  <div className="mini-row">
+                    <span><b>{brl(c.sold_month_cents)}</b>no mês</span>
+                    <span><b>{c.orders_24h}</b>pedidos em 24 h</span>
+                    <span><b>{c.stores_active}</b>lojas</span>
+                    <span><b>{c.partners_approved}</b>entregadores</span>
+                  </div>
+                  <div className="share" title={`${Math.round(share * 100)}% do faturamento da rede no mês`}><i style={{ width: `${Math.max(2, share * 100)}%` }} /></div>
+                  <span className="stat-sub">{Math.round(share * 100)}% do faturamento da rede no mês</span>
+                </button>
+              );
+            })}
           </div>
           <p className="muted small-up" style={{ marginTop: 8 }}>Clique numa cidade para abrir o painel dela (na primeira vez ele pede o seu login de novo).</p>
           <h3 style={{ marginTop: 24 }}>Mapa das cidades</h3>
@@ -225,29 +254,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
 
           <div className="dash-grid">
             <section className="card">
-              <h2>Vendas por dia · últimos 14 dias</h2>
-              <div className="bars" role="img" aria-label="Vendas por dia nos últimos 14 dias">
-                {data.days.map((d) => (
-                  <div key={d.day} className="bar-group" title={`${d.day.slice(8, 10)}/${d.day.slice(5, 7)}: ${brl(d.cents)} · ${d.orders} pedidos`}>
-                    <div className="bar-pair"><span className="bar now" style={{ height: `${(d.cents / maxDay) * 100}%` }} /></div>
-                    <span className="bar-label">{d.day.slice(8, 10)}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section className="card">
               <div className="row"><h2>Faturamento mês a mês</h2><span className="legend"><i className="sw now" />Este ano <i className="sw prev" />Ano passado</span></div>
-              <div className="bars" role="img" aria-label="Faturamento mês a mês">
-                {data.months.map((m, n) => {
-                  const max = Math.max(1, ...data.months.flatMap((x) => [x.this, x.last]));
-                  return (
-                    <div key={n} className="bar-group" title={`${MONTHS[n]}: ${brl(m.this)} · ano passado ${brl(m.last)}`}>
-                      <div className="bar-pair"><span className="bar now" style={{ height: `${(m.this / max) * 100}%` }} /><span className="bar prev" style={{ height: `${(m.last / max) * 100}%` }} /></div>
-                      <span className="bar-label">{MONTHS[n]}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              <CompareBars label="Faturamento mês a mês" format={brl} prevLabel="Ano passado"
+                points={data.months.map((m, n) => ({ key: String(n), label: MONTHS[n]!, value: m.this, prev: m.last, tip: MONTHS[n] }))} />
             </section>
           </div>
         </>

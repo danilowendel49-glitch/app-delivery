@@ -5,6 +5,7 @@ import { plural } from "@app/shared";
 // Dashboard da cidade (protótipo 4-painel-cidade/Dashboard)
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { CompareBars } from "@/components/viz";
 import { brl, useCity } from "./city-context";
 
 type Dash = {
@@ -29,20 +30,10 @@ function delta(cur: number, prev: number) {
 
 /** Barras lado a lado (atual em destaque, anterior em cinza) com o valor ao passar o mouse. */
 function Bars({ data, labels, money = true, single = false }: { data: { this: number; last: number }[]; labels: string[]; money?: boolean; single?: boolean }) {
-  const max = Math.max(1, ...data.flatMap((d) => [d.this, single ? 0 : d.last]));
-  const fmt = (v: number) => (money ? brl(v) : `${v} pedidos`);
+  const fmt = (v: number) => (money ? brl(v) : plural(v, "pedido", "pedidos"));
   return (
-    <div className="bars" role="img" aria-label="Gráfico de barras">
-      {data.map((d, i) => (
-        <div key={i} className="bar-group" title={`${labels[i]}: ${fmt(d.this)}${single ? "" : ` · anterior ${fmt(d.last)}`}`}>
-          <div className="bar-pair">
-            <span className="bar now" style={{ height: `${(d.this / max) * 100}%` }} />
-            {single ? null : <span className="bar prev" style={{ height: `${(d.last / max) * 100}%` }} />}
-          </div>
-          <span className="bar-label">{labels[i]}</span>
-        </div>
-      ))}
-    </div>
+    <CompareBars label="Gráfico de barras" format={fmt} prevLabel="Anterior"
+      points={data.map((d, i) => ({ key: String(i), label: labels[i] ?? "", value: d.this, prev: single ? undefined : d.last, tip: labels[i] }))} />
   );
 }
 

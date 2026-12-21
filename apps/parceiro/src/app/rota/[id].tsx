@@ -1,12 +1,14 @@
-// Coleta e entrega (protótipo Rota.dc.html): 4 passos, abrir no Maps/Waze, código do cliente.
+// Coleta e entrega: cartão grande de "para onde ir agora", as 4 etapas em linha do tempo, código do cliente em quadradinhos,
+// deslizar para confirmar cada etapa e comemoração com confete e o valor ganho no fim.
 import { collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerProblem } from "../../components/partner-problem";
 import { useChatUnread } from "../../lib/chat";
-import { Button, Card, ErrorText, Icon, Loading, T } from "../../components/ui";
+import { Breathe, Confetti, Ring, SlideUp, SwipeButton, buzz } from "../../components/motion";
+import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
@@ -39,6 +41,7 @@ export default function Rota() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const codeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const unread = useChatUnread(id ?? null, "entregador");
 
   const [version, setVersion] = useState(0);
@@ -99,7 +102,7 @@ export default function Rota() {
     else {
       if (!/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números que aparecem no app do cliente"); }
       res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order!.id, code }));
-      if (!res.error) setDone(true);
+      if (!res.error) { setDone(true); buzz("sucesso"); }
     }
     setBusy(false);
     if (res.error) return setError(friendly(res.error));
@@ -107,88 +110,152 @@ export default function Rota() {
     await refreshHome();
   }
 
+  const atStore = step < 2;
+  const place = atStore
+    ? { icon: "storefront" as const, name: order.stores?.name ?? "Loja", line: order.stores?.address ?? "" }
+    : { icon: "home" as const, name: customer?.name ?? "Cliente", line: `${customerAddress}${a.neighborhood ? ` · ${a.neighborhood}` : ""}` };
+
+  if (step === 4) {
+    return (
+      <SafeAreaView style={[s.screen, { justifyContent: "center" }]}>
+        <Confetti />
+        <SlideUp style={{ alignItems: "center", gap: 14 }}>
+          <Ring size={150} stroke={10} progress={1} color={theme.greenText}>
+            <Icon name="checkmark" size={64} color={theme.greenText} />
+          </Ring>
+          <T v="h1">Entrega concluída!</T>
+          <T v="muted">Pedido #{order.number} · {order.stores?.name}</T>
+          <View style={s.earned}>
+            <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>NA SUA CARTEIRA</T>
+            <CountUp value={order.partner_amount_cents ?? 0} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
+            {home ? <T v="small">Hoje: {formatBRL(home.earned_today_cents)} · {home.deliveries_today} {home.deliveries_today === 1 ? "entrega" : "entregas"}</T> : null}
+          </View>
+        </SlideUp>
+        <View style={{ gap: 10, marginTop: 28 }}>
+          {next ? (
+            <Button label={`Próxima entrega: #${next.number}`} onPress={() => router.replace({ pathname: "/rota/[id]", params: { id: next.id } })} />
+          ) : (
+            <Button label="Voltar e receber mais pedidos" kind="green" onPress={() => router.replace("/")} />
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={s.screen}>
       <View style={s.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.replace("/")} style={s.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.replace("/")} style={s.round}>
           <Icon name="chevron-back" />
         </Pressable>
-        <T v="h2" style={{ flex: 1 }}>Coleta e entrega</T>
-      </View>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
-        <T v="muted">Pedido #{order.number} · etapa {Math.min(step + 1, 4)} de 4</T>
-        <View style={s.steps}>
-          {[0, 1, 2, 3].map((i) => <View key={i} style={[s.stepBar, { backgroundColor: i <= step ? theme.accent : theme.line }]} />)}
+        <View style={{ flex: 1 }}>
+          <T v="title">Pedido #{order.number}</T>
+          <T v="small">Etapa {Math.min(step + 1, 4)} de 4 · {formatBRL(order.partner_amount_cents ?? 0)} pela corrida</T>
         </View>
+        {!cancelled ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Conversa, ${unread} novas` : "Conversa"} style={s.round}
+            onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "entregador" } })}>
+            <Icon name="chatbubble-ellipses-outline" />
+            {unread ? <View style={s.unread}><T v="small" style={{ color: "#fff", fontSize: 10, fontFamily: "PlusJakartaSans_700Bold" }}>{unread}</T></View> : null}
+          </Pressable>
+        ) : null}
+      </View>
 
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
         {cancelled ? (
           <Card><T v="title" style={{ color: theme.danger }}>Pedido cancelado</T><T v="muted">Não precisa mais buscar este pedido.</T></Card>
         ) : null}
 
-        {step < 4 && !cancelled ? (
-          <View style={s.mapsRow}>
-            <Button label="Abrir no Maps" kind="secondary" style={{ flex: 1, minHeight: 44 }} onPress={() => Linking.openURL(maps.google)} />
-            <Button label="Abrir no Waze" kind="secondary" style={{ flex: 1, minHeight: 44 }} onPress={() => Linking.openURL(maps.waze)} />
-          </View>
+        {/* Para onde ir agora */}
+        {!cancelled ? (
+          <FadeIn key={step}>
+            <View style={s.now}>
+              <View style={s.nowHead}>
+                <Breathe><View style={s.nowIcon}><Icon name={place.icon} size={24} color="#fff" /></View></Breathe>
+                <View style={{ flex: 1 }}>
+                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{ROUTE_STEPS[step].title.toUpperCase()}</T>
+                  <T v="h2" lines={1}>{place.name}</T>
+                  <T v="small" lines={2}>{place.line}</T>
+                </View>
+              </View>
+              {step === 0 || step === 2 ? (
+                <View style={s.nav}>
+                  <Pressable style={s.navBtn} onPress={() => Linking.openURL(maps.google)} accessibilityRole="link">
+                    <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Google Maps</T>
+                  </Pressable>
+                  <Pressable style={s.navBtn} onPress={() => Linking.openURL(maps.waze)} accessibilityRole="link">
+                    <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Waze</T>
+                  </Pressable>
+                </View>
+              ) : null}
+              {step === 1 ? (
+                <View style={s.items}>
+                  <T v="small">{order.status === "pronto" ? "Pedido pronto · confira com a loja" : "A loja está preparando · confira com a loja"}</T>
+                  {order.order_items.map((i, n) => (
+                    <View key={n} style={s.itemRow}><View style={s.qty}><T v="title" style={{ fontSize: 13 }}>{i.quantity}×</T></View><T v="body" style={{ flex: 1 }}>{i.product_snapshot?.name ?? "Item"}</T></View>
+                  ))}
+                </View>
+              ) : null}
+              {step >= 2 ? (
+                <>
+                  {a.complement ? <T v="small">Complemento: {a.complement}</T> : null}
+                  {a.reference ? <T v="small">Referência: {a.reference}</T> : null}
+                  {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
+                </>
+              ) : null}
+              <View style={s.pay}>
+                <Icon name={order.payment_method.endsWith("online") ? "checkmark-circle" : "cash-outline"} size={18} color={order.payment_method.endsWith("online") ? theme.greenSoft : theme.gold} />
+                <T v="small" style={{ color: theme.text, flex: 1 }}>{collectInstruction(order.payment_method, order.total_cents, order.change_for_cents)}</T>
+              </View>
+            </View>
+          </FadeIn>
         ) : null}
 
-        {/* Loja */}
-        <Card style={[step < 2 && s.current]}>
-          <T v="small">{step === 0 ? ROUTE_STEPS[0].title : step === 1 ? ROUTE_STEPS[1].title : "Coleta"}</T>
-          <T v="title">{order.stores?.name}</T>
-          <T v="muted">{order.stores?.address}</T>
-          {step <= 1 ? (
-            <>
-              <T v="small">{order.status === "pronto" ? "Pedido pronto" : "A loja está preparando"} · confira com a loja</T>
-              <T v="body">{order.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(" · ")}</T>
-            </>
-          ) : null}
-        </Card>
-
-        {/* Cliente */}
-        <Card style={[step >= 2 && step < 4 && s.current]}>
-          <T v="small">{step === 2 ? ROUTE_STEPS[2].title : step === 3 ? "Você chegou no cliente" : "Entrega"}</T>
-          <T v="title">{customer?.name ?? "Cliente"}</T>
-          <T v="muted">{customerAddress}{a.neighborhood ? ` · ${a.neighborhood}` : ""}</T>
-          {a.complement ? <T v="small">{a.complement}</T> : null}
-          {a.reference ? <T v="small">Ref.: {a.reference}</T> : null}
-          {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
-          <View style={s.pay}>
-            <Icon name="cash-outline" size={16} color={theme.gold} />
-            <T v="small" style={{ color: theme.text, flex: 1 }}>{collectInstruction(order.payment_method, order.total_cents, order.change_for_cents)}</T>
-          </View>
-        </Card>
-
+        {/* Código do cliente em 4 quadradinhos */}
         {step === 3 && !cancelled ? (
-          <Card>
+          <Card style={{ gap: 10 }}>
             <T v="title">Peça o código ao cliente</T>
-            <T v="small">Código de 4 números que aparece no app do cliente</T>
-            <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad"
-              maxLength={4} placeholder="0000" placeholderTextColor={theme.muted} style={s.code} accessibilityLabel="Código de entrega" />
+            <T v="small">São 4 números que aparecem no app do cliente</T>
+            <Pressable onPress={() => codeRef.current?.focus()} style={s.codeRow} accessibilityRole="button" accessibilityLabel="Digitar o código">
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} style={[s.codeBox, code.length === i && s.codeBoxOn, code[i] ? s.codeBoxFilled : null]}>
+                  <T v="h1" style={{ fontSize: 30 }}>{code[i] ?? ""}</T>
+                </View>
+              ))}
+            </Pressable>
+            <TextInput ref={codeRef} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" autoFocus
+              maxLength={4} style={s.hiddenInput} accessibilityLabel="Código de entrega" />
           </Card>
         ) : null}
 
-        {step === 4 ? (
-          <Card style={{ alignItems: "center", paddingVertical: 24 }}>
-            <Icon name="checkmark-circle" size={48} color={theme.greenText} />
-            <T v="h2">Entrega concluída</T>
-            <T v="accent">+ {formatBRL(order.partner_amount_cents ?? 0)} na sua carteira</T>
-          </Card>
-        ) : null}
-        {step < 4 && !cancelled ? (
-          <Button label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com o cliente ou a loja"} kind="secondary"
-            onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "entregador" } })} />
-        ) : null}
-        {step < 4 && !cancelled ? <PartnerProblem orderId={order.id} /> : null}
+        {/* As 4 etapas */}
+        <Card style={{ gap: 0 }}>
+          {ROUTE_STEPS.slice(0, 4).map((st, i) => {
+            const isDone = i < step, isNow = i === step && !cancelled;
+            return (
+              <View key={i} style={s.tl}>
+                <View style={s.tlRail}>
+                  <View style={[s.tlDot, isDone && { backgroundColor: theme.greenText, borderColor: theme.greenText }, isNow && { borderColor: theme.accent, backgroundColor: theme.accent }]}>
+                    {isDone ? <Icon name="checkmark" size={12} color={theme.background} /> : null}
+                  </View>
+                  {i < 3 ? <View style={[s.tlLine, isDone && { backgroundColor: theme.greenText }]} /> : null}
+                </View>
+                <T v={isNow ? "title" : "body"} style={[{ paddingBottom: 14, flex: 1 }, !isNow && !isDone && { color: theme.muted }]}>{st.title}</T>
+                {i === 1 && order.partner_at_store_at ? <T v="small">{new Date(order.partner_at_store_at).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</T> : null}
+              </View>
+            );
+          })}
+        </Card>
+
+        {!cancelled ? <PartnerProblem orderId={order.id} /> : null}
         <ErrorText>{error}</ErrorText>
       </ScrollView>
 
-      {step < 4 && !cancelled ? (
-        <Button label={ROUTE_STEPS[step].button} onPress={act} busy={busy} kind={step === 3 ? "green" : "primary"} />
-      ) : next ? (
-        <Button label={`Próxima entrega: #${next.number}`} onPress={() => router.replace({ pathname: "/rota/[id]", params: { id: next.id } })} />
+      {!cancelled ? (
+        <SwipeButton label={step === 3 ? (code.length === 4 ? "Deslize para finalizar" : "Digite o código acima") : `Deslize: ${ROUTE_STEPS[step].button.toLowerCase()}`}
+          color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && code.length < 4} />
       ) : (
-        <Button label="Voltar ao mapa" kind="secondary" onPress={() => router.replace("/")} />
+        <Button label="Voltar ao início" kind="secondary" onPress={() => router.replace("/")} />
       )}
     </SafeAreaView>
   );
@@ -196,15 +263,26 @@ export default function Rota() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
-  steps: { flexDirection: "row", gap: 6 },
-  stepBar: { flex: 1, height: 6, borderRadius: 3 },
-  mapsRow: { flexDirection: "row", gap: 8 },
-  current: { borderWidth: 2, borderColor: theme.accent },
-  pay: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, backgroundColor: theme.surface2, borderRadius: 10, padding: 10 },
-  code: {
-    marginTop: 6, backgroundColor: theme.surface2, borderRadius: 14, minHeight: 60, textAlign: "center", letterSpacing: 12,
-    fontFamily: "PlusJakartaSans_700Bold", fontSize: 28, color: theme.text,
-  },
+  top: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8 },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  unread: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  now: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },
+  nowHead: { flexDirection: "row", gap: 14, alignItems: "center" },
+  nowIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  nav: { flexDirection: "row", gap: 8 },
+  navBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface2 },
+  items: { gap: 8 },
+  itemRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  qty: { minWidth: 36, height: 30, borderRadius: 8, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, padding: 12 },
+  codeRow: { flexDirection: "row", gap: 10, justifyContent: "center" },
+  codeBox: { width: 62, height: 72, borderRadius: 16, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+  codeBoxOn: { borderColor: theme.accent },
+  codeBoxFilled: { borderColor: theme.green },
+  hiddenInput: { position: "absolute", opacity: 0, width: 1, height: 1 },
+  tl: { flexDirection: "row", gap: 12 },
+  tlRail: { alignItems: "center", width: 20 },
+  tlDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
+  tlLine: { flex: 1, width: 2, backgroundColor: theme.border, marginVertical: 2 },
+  earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
 });

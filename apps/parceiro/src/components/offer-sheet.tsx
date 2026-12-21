@@ -1,14 +1,15 @@
-// Oferta de pedido em tela cheia, com contagem regressiva (protótipo Oferta.dc.html).
+// Oferta de corrida em tela cheia: valor no meio de um anel que esvazia com o tempo, rota A → B e deslizar para aceitar
+// (como nos apps de corrida grandes: evita aceitar sem querer).
 // Antes de aceitar: valor, distâncias, bairro e forma de pagamento. Nada do cliente.
 import { formatBRL, formatKm, secondsLeft } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePartner, type OfferDetails } from "../lib/partner";
 import { theme } from "../theme";
-import { MapArt } from "./map-art";
-import { Button, Chip, ErrorText, Progress, T } from "./ui";
+import { SlideUp, SwipeButton, TimerRing, buzz } from "./motion";
+import { Chip, ErrorText, Icon, T } from "./ui";
 
 export function OfferSheet() {
   const { offers, accept, decline, error, home } = usePartner();
@@ -16,6 +17,10 @@ export function OfferSheet() {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<"aceitar" | "recusar" | null>(null);
   const first = offers[0];
+
+  // Vibra forte quando chega uma oferta nova
+  const firstId = first?.id;
+  useEffect(() => { if (firstId) buzz("forte"); }, [firstId]);
 
   useEffect(() => {
     if (!first) return;
@@ -48,80 +53,111 @@ export function OfferSheet() {
     setBusy(null);
   }
 
+  const perKm = km > 0 ? Math.round(amount / km) : 0;
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]} accessibilityViewIsModal>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
-        <MapArt height={260} route>
-          <SafeAreaView edges={["top"]} style={s.mapTop}>
-            <View style={s.tag}><T v="title" style={{ fontSize: 13 }}>{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Novo pedido"}</T></View>
-            <View style={[s.tag, { backgroundColor: left <= 10 ? theme.danger : theme.accent }]}>
-              <T v="title" style={{ fontSize: 13, color: "#fff" }}>{left} s para aceitar</T>
-            </View>
-          </SafeAreaView>
-        </MapArt>
-
-        <View style={s.sheet}>
-          <Progress percent={(left / total) * 100} color={left <= 10 ? theme.danger : theme.accent} />
-
-          <View style={s.moneyRow}>
-            <View>
-              <T v="muted" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Você ganha</T>
-              <T v="big">{formatBRL(amount)}</T>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <T v="muted"><T v="title" style={{ fontSize: 13 }}>{formatKm(km)}</T> no total</T>
-              <T v="muted">cerca de {minutes} min</T>
-            </View>
-          </View>
-
-          <View style={s.stops}>
-            <View style={s.stop}>
-              <View style={[s.pin, { backgroundColor: "#fff" }]}><T v="title" style={{ fontSize: 12, color: theme.accent }}>A</T></View>
-              <View style={{ flex: 1, gap: 1 }}>
-                <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
-                <T v="title">{d.store_name}</T>
-                <T v="small">{d.ready_in_minutes > 0 ? `Pedido pronto em ${d.ready_in_minutes} min` : "Pedido pronto"}</T>
+    <View style={[StyleSheet.absoluteFill, s.backdrop]} accessibilityViewIsModal>
+      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+        <SlideUp style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={s.content} bounces={false}>
+            <View style={s.head}>
+              <View style={s.tag}>
+                <Icon name="notifications" size={14} color={theme.accentSoft} />
+                <T v="title" style={{ fontSize: 13 }}>{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Nova corrida"}</T>
               </View>
+              {activeCount > 0 ? <Chip tone="accent" icon="layers-outline" label="Junto com a sua entrega" /> : null}
             </View>
-            {details.map((x, i) => (
-              <View style={s.stop} key={i}>
-                <View style={[s.pin, { backgroundColor: theme.accent }]}><T v="title" style={{ fontSize: 12, color: "#fff" }}>{String.fromCharCode(66 + i)}</T></View>
-                <View style={{ flex: 1, gap: 1 }}>
-                  <T v="small">Entrega · {formatKm(x.delivery_km)} da loja</T>
-                  <T v="title">Bairro {x.neighborhood ?? "—"}</T>
-                  <T v="small">Endereço completo aparece ao aceitar</T>
+
+            {/* Valor no meio do anel que esvazia com o tempo */}
+            <View style={{ alignItems: "center", marginTop: 4 }}>
+              <TimerRing size={230} stroke={10} left={left} total={total}>
+                <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>VOCÊ GANHA</T>
+                <T v="big" style={{ fontSize: 44, lineHeight: 50 }}>{formatBRL(amount)}</T>
+                <View style={[s.secs, left <= 10 && { backgroundColor: theme.dangerBg }]}>
+                  <Icon name="timer-outline" size={14} color={left <= 10 ? theme.danger : theme.muted} />
+                  <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>{left} s</T>
+                </View>
+              </TimerRing>
+            </View>
+
+            <View style={s.facts}>
+              <Fact icon="navigate-outline" value={formatKm(km)} label="no total" />
+              <Fact icon="time-outline" value={`${minutes} min`} label="mais ou menos" />
+              <Fact icon="speedometer-outline" value={perKm ? `${formatBRL(perKm)}` : "—"} label="por km" />
+            </View>
+
+            {/* Rota: coleta e entregas, com a linha entre elas */}
+            <View style={s.stops}>
+              <View style={s.stop}>
+                <View style={s.rail}>
+                  <View style={[s.pin, { backgroundColor: "#fff" }]}><Icon name="storefront" size={14} color={theme.accent} /></View>
+                  <View style={s.line} />
+                </View>
+                <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
+                  <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
+                  <T v="title">{d.store_name}</T>
+                  <T v="small" style={{ color: d.ready_in_minutes > 0 ? theme.gold : theme.greenSoft }}>{d.ready_in_minutes > 0 ? `Fica pronto em ${d.ready_in_minutes} min` : "Pedido pronto para buscar"}</T>
                 </View>
               </View>
-            ))}
-          </View>
+              {details.map((x, i) => (
+                <View style={s.stop} key={i}>
+                  <View style={s.rail}>
+                    <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color="#fff" /></View>
+                    {i < details.length - 1 ? <View style={s.line} /> : null}
+                  </View>
+                  <View style={{ flex: 1, gap: 1, paddingBottom: i < details.length - 1 ? 14 : 0 }}>
+                    <T v="small">Entrega · {formatKm(x.delivery_km)} da loja</T>
+                    <T v="title">Bairro {x.neighborhood ?? "—"}</T>
+                    <T v="small">O endereço completo aparece quando você aceitar</T>
+                  </View>
+                </View>
+              ))}
+            </View>
 
-          <View style={s.chips}>
-            {collect ? <Chip tone="gold" icon="cash-outline" label={`Cobrar ${formatBRL(collect)} na entrega`} />
-              : <Chip tone="green" icon="checkmark-circle-outline" label="Pago pelo app" />}
-            <Chip icon="bag-handle-outline" label={items === 1 ? "1 item" : `${items} itens`} />
-            <Chip tone="gold" icon="trophy-outline" label="Conta para a meta" />
-            {activeCount > 0 ? <Chip tone="accent" icon="layers-outline" label="Junto com a entrega que você já tem" /> : null}
-          </View>
-          <ErrorText>{error}</ErrorText>
+            <View style={s.chips}>
+              {collect ? <Chip tone="gold" icon="cash-outline" label={`Cobrar ${formatBRL(collect)} na entrega`} />
+                : <Chip tone="green" icon="checkmark-circle-outline" label="Pago pelo app" />}
+              <Chip icon="bag-handle-outline" label={items === 1 ? "1 item" : `${items} itens`} />
+              <Chip tone="gold" icon="trophy-outline" label="Conta para a meta" />
+            </View>
+            <ErrorText>{error}</ErrorText>
+          </ScrollView>
 
           <View style={s.actions}>
-            <Button label="Recusar" kind="secondary" style={{ flex: 1, minHeight: 58 }} onPress={onDecline} busy={busy === "recusar"} disabled={busy === "aceitar"} />
-            <Button label="Aceitar pedido" style={{ flex: 2, minHeight: 58 }} onPress={onAccept} busy={busy === "aceitar"} disabled={busy === "recusar"} />
+            <SwipeButton label="Deslize para aceitar" color={theme.green} onConfirm={() => void onAccept()} busy={busy === "aceitar"} disabled={busy === "recusar"} />
+            <Pressable onPress={() => void onDecline()} disabled={busy !== null} accessibilityRole="button" style={s.decline}>
+              <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : "Recusar esta corrida"}</T>
+            </Pressable>
           </View>
-        </View>
-      </ScrollView>
+        </SlideUp>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function Fact({ icon, value, label }: { icon: React.ComponentProps<typeof Icon>["name"]; value: string; label: string }) {
+  return (
+    <View style={s.fact}>
+      <Icon name={icon} size={18} color={theme.accentSoft} />
+      <T v="title" style={{ fontSize: 15 }}>{value}</T>
+      <T v="small">{label}</T>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  mapTop: { position: "absolute", top: 0, left: 16, right: 16, paddingTop: 12, flexDirection: "row", justifyContent: "space-between" },
-  tag: { backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  sheet: { flexGrow: 1, marginTop: -28, backgroundColor: theme.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, gap: 16 },
-  moneyRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  stops: { backgroundColor: theme.surface, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, gap: 14 },
+  backdrop: { backgroundColor: theme.background },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, gap: 16 },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  tag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  secs: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.surface2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 4 },
+  facts: { flexDirection: "row", gap: 8 },
+  fact: { flex: 1, alignItems: "center", gap: 2, backgroundColor: theme.surface, borderRadius: 16, paddingVertical: 12 },
+  stops: { backgroundColor: theme.surface, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 16 },
   stop: { flexDirection: "row", gap: 12 },
-  pin: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  rail: { alignItems: "center", width: 30 },
+  pin: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  line: { flex: 1, width: 2, marginVertical: 4, borderRadius: 1, backgroundColor: theme.border },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  actions: { flexDirection: "row", gap: 10, marginTop: "auto" },
+  actions: { paddingHorizontal: 20, paddingBottom: 8, paddingTop: 6, gap: 4 },
+  decline: { minHeight: 48, alignItems: "center", justifyContent: "center" },
 });

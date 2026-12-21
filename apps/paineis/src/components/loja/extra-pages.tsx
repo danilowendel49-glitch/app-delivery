@@ -7,6 +7,7 @@ import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
+import { AreaChart, Stat } from "@/components/viz";
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim();
@@ -14,6 +15,11 @@ function delta(cur: number, prev: number) {
   if (!prev) return cur ? "novo" : "—";
   const p = Math.round(((cur - prev) / prev) * 100);
   return `${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}%`;
+}
+/** A mesma tendência, já com a cor (verde subiu, vermelho caiu) para a pílula do cartão. */
+function pill(cur: number, prev: number) {
+  const text = delta(cur, prev);
+  return { text, cls: text.startsWith("▲") ? "up" : text.startsWith("▼") ? "down" : "" };
 }
 
 // ---------------------------------------------------------------------------
@@ -45,7 +51,6 @@ export function StoreNumbersPage() {
   if (error) return <p className="error">{error}</p>;
   if (!d) return <p className="muted">Somando as vendas…</p>;
   const ticket = d.orders ? Math.round(d.sold_cents / d.orders) : 0;
-  const max = Math.max(1, ...d.by_day.map((x) => x.cents));
   return (
     <>
       <div className="row">
@@ -56,36 +61,31 @@ export function StoreNumbersPage() {
           ))}
         </div>
       </div>
-      <div className="kpis">
-        <div className="card kpi"><p>Vendido</p><strong>{formatBRL(d.sold_cents)}</strong><p>{delta(d.sold_cents, d.sold_prev_cents)} vs. período anterior</p></div>
-        <div className="card kpi"><p>Pedidos</p><strong>{d.orders}</strong><p><span className="muted">{delta(d.orders, d.orders_prev)} vs. período anterior</span></p></div>
-        <div className="card kpi"><p>Ticket médio</p><strong>{formatBRL(ticket)}</strong><p><span className="muted">{d.cancelled} cancelados no período</span></p></div>
-        <div className="card kpi"><p>Nota da loja</p><strong>{d.rating != null ? String(d.rating).replace(".", ",") : "—"}</strong><p><span className="muted">{d.reviews} avaliações</span></p></div>
+      <div className="stats">
+        <Stat icon="dinheiro" tone="accent" label="Vendido" value={d.sold_cents} format={formatBRL} delta={pill(d.sold_cents, d.sold_prev_cents)} sub="vs. período anterior" spark={d.by_day.map((x) => x.cents)} />
+        <Stat icon="pedidos" label="Pedidos" value={d.orders} delta={pill(d.orders, d.orders_prev)} sub="vs. período anterior" spark={d.by_day.map((x) => x.orders)} />
+        <Stat icon="cupom" label="Ticket médio" value={ticket} format={formatBRL} sub={plural(d.cancelled, "cancelado no período", "cancelados no período")} />
+        <Stat icon="estrela" tone="gold" label="Nota da loja" text={d.rating != null ? String(d.rating).replace(".", ",") : "—"} sub={plural(d.reviews, "avaliação", "avaliações")} />
       </div>
       <section className="card">
-        <h2>Vendas por dia</h2>
-        <div className="bars" role="img" aria-label="Vendas por dia">
-          {d.by_day.map((x, i) => (
-            <div key={x.day} className="bar-group" title={`${dateBR(`${x.day.slice(0, 10)}T12:00:00Z`)}: ${formatBRL(x.cents)} · ${x.orders} pedidos`}>
-              <div className="bar-pair"><span className="bar now" style={{ height: `${(x.cents / max) * 100}%` }} /></div>
-              <span className="bar-label">{d.by_day.length <= 10 || i % 5 === 0 ? x.day.slice(8, 10) : ""}</span>
-            </div>
-          ))}
-        </div>
+        <div className="row"><h2>Vendas por {days === 365 ? "mês" : "dia"}</h2><span className="muted small-up">passe o mouse no gráfico para ver cada dia</span></div>
+        <AreaChart label="Vendas por dia" format={formatBRL} height={240}
+          points={d.by_day.map((x) => ({ key: x.day, label: days === 365 ? x.day.slice(5, 7) + "/" + x.day.slice(2, 4) : x.day.slice(8, 10) + "/" + x.day.slice(5, 7),
+            value: x.cents, tip: `${dateBR(`${x.day.slice(0, 10)}T12:00:00Z`)} · ${plural(x.orders, "pedido", "pedidos")}` }))} />
       </section>
       <div className="two-col">
         <section className="card">
           <h2>10 produtos mais vendidos</h2>
           {d.top_products.length === 0 ? <p>Sem vendas no período.</p> : null}
           <ol className="rank">
-            {d.top_products.map((p) => <li key={p.name}><span className="grow">{p.name}</span><strong>{p.qty} un.</strong><span className="muted">{formatBRL(p.cents)}</span></li>)}
+            {d.top_products.map((p) => <li key={p.name} className="bar-li" style={{ ["--w" as string]: `${(p.qty / Math.max(1, d.top_products[0]!.qty)) * 100}%` }}><span className="grow">{p.name}</span><strong>{p.qty} un.</strong><span className="muted">{formatBRL(p.cents)}</span></li>)}
           </ol>
         </section>
         <section className="card">
           <h2>10 clientes mais fiéis</h2>
           {d.top_customers.length === 0 ? <p>Sem vendas no período.</p> : null}
           <ol className="rank">
-            {d.top_customers.map((c, i) => <li key={i}><span className="grow">{cleanName(c.name)}</span><strong>{plural(c.orders, "pedido", "pedidos")}</strong><span className="muted">{formatBRL(c.cents)}</span></li>)}
+            {d.top_customers.map((c, i) => <li key={i} className="bar-li" style={{ ["--w" as string]: `${(c.cents / Math.max(1, d.top_customers[0]!.cents)) * 100}%` }}><span className="grow">{cleanName(c.name)}</span><strong>{plural(c.orders, "pedido", "pedidos")}</strong><span className="muted">{formatBRL(c.cents)}</span></li>)}
           </ol>
         </section>
       </div>
