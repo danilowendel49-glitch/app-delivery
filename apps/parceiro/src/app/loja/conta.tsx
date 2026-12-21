@@ -2,9 +2,9 @@
 import { formatPhoneBR } from "@app/shared";
 import { useState } from "react";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
+import { Button, Card, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { useSession } from "../../lib/session";
 import { useSavedPrinter } from "../../lib/printer";
@@ -36,16 +36,31 @@ export default function StoreAccount() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={s.content}>
         <Header title={store.name} subtitle={session?.user.phone ? formatPhoneBR(session.user.phone) : undefined} />
-        <Card style={{ gap: 12 }}>
-          <Chip label={paused ? `Pausada até ${hm.format(new Date(store.paused_until!))}` : store.is_open ? "Loja aberta: recebendo pedidos" : "Loja fechada: não recebe pedidos"}
-            tone={paused ? "gold" : store.is_open ? "green" : "danger"} />
-          {store.is_open
-            ? <Button label="Fechar a loja" kind="secondary" busy={busy} onPress={() => setOpen(false)} />
-            : <Button label="Abrir a loja" kind="green" busy={busy} onPress={() => setOpen(true)} />}
-          {store.is_open && !paused ? <Button label="Pausar 30 minutos" kind="secondary" disabled={busy} onPress={() => setOpen(true, 30)} /> : null}
+        <View style={[s.status, { backgroundColor: paused ? theme.goldBg : store.is_open ? theme.greenBg : theme.dangerBg }]}>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: store.is_open }} accessibilityLabel={store.is_open ? "Fechar a loja" : "Abrir a loja"}
+            disabled={busy} onPress={() => setOpen(!store.is_open)} style={s.statusRow}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="h2" style={{ color: paused ? theme.gold : store.is_open ? theme.greenSoft : theme.danger }}>
+                {paused ? "Loja pausada" : store.is_open ? "Loja aberta" : "Loja fechada"}
+              </T>
+              <T v="small" style={{ color: theme.text }}>
+                {paused ? `Volta a receber às ${hm.format(new Date(store.paused_until!))}` : store.is_open ? "Recebendo pedidos agora" : "Não recebe pedidos. Toque para abrir."}
+              </T>
+            </View>
+            <View style={[s.switch, { backgroundColor: store.is_open ? theme.green : theme.surface2 }, busy && { opacity: 0.6 }]}>
+              <View style={[s.knob, { left: store.is_open ? 31 : 3 }]} />
+            </View>
+          </Pressable>
+          {store.is_open && !paused ? (
+            <Pressable onPress={() => setOpen(true, 30)} disabled={busy} accessibilityRole="button" style={s.pause}>
+              <Icon name="pause-circle-outline" size={18} color={theme.text} />
+              <T v="title" style={{ fontSize: 14 }}>Pausar 30 minutos</T>
+              <T v="small" style={{ flex: 1, textAlign: "right" }}>cozinha cheia</T>
+            </Pressable>
+          ) : null}
           {paused ? <Button label="Voltar a receber agora" kind="green" disabled={busy} onPress={() => setOpen(true)} /> : null}
           <ErrorText>{error}</ErrorText>
-        </Card>
+        </View>
         {store.screens.includes("cupons") ? (
           <Card onPress={() => router.push("/loja-promocoes")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Icon name="pricetag-outline" />
@@ -68,7 +83,10 @@ export default function StoreAccount() {
           <T v="title">Cadastro de produtos, horários e equipe</T>
           <T v="muted">Ficam no painel da loja, no computador (ou pelo navegador do celular). Aqui no app você pausa produtos, vê o dia e os repasses.</T>
         </Card>
-        <Button label="Sair" kind="secondary" onPress={() => { void supabase.auth.signOut(); }} />
+        <Pressable onPress={() => { void supabase.auth.signOut(); }} accessibilityRole="button" style={s.exit}>
+          <Icon name="log-out-outline" size={18} color={theme.muted} />
+          <T v="muted">Sair da conta</T>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -77,4 +95,10 @@ export default function StoreAccount() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 16, paddingBottom: 32 },
+  status: { borderRadius: 20, padding: 16, gap: 12 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 },
+  switch: { width: 62, height: 34, borderRadius: 17 },
+  knob: { position: "absolute", top: 3, width: 28, height: 28, borderRadius: 14, backgroundColor: "#fff" },
+  pause: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 14, paddingHorizontal: 14, minHeight: 48 },
+  exit: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 },
 });

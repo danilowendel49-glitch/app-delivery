@@ -33,7 +33,7 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: theme.background },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: "Mapa", tabBarIcon: icon("map-outline") }} />
+        <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icon("home-outline") }} />
         {/* Escala retirada por enquanto (Danilo, 20/12): a tela continua no código, só não aparece na barra. */}
         <Tabs.Screen name="escala" options={{ href: null }} />
         <Tabs.Screen name="carteira" options={{ title: "Carteira", tabBarIcon: icon("wallet-outline") }} />
