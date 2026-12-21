@@ -6,6 +6,7 @@ import { plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { InvitesList, NewStoreForm } from "./new-store";
 
 type Pending = { kind: "loja" | "entregador"; id: string; name: string; since: string; detail: string; documents: { label: string; path: string }[] };
 type Store = { id: string; name: string; status: string; segment: string | null; open_now: boolean; sales_cents: number; cancels_30d: number; no_photo: number };
@@ -159,6 +160,8 @@ export function PeoplePage() {
   const [data, setData] = useState<People | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -193,7 +196,9 @@ export function PeoplePage() {
 
       <div className="dash-grid">
         <section className="card">
-          <div className="row"><h2>Lojas parceiras</h2><span className="muted">vendas dos últimos 7 dias</span></div>
+          <div className="row"><h2>Lojas parceiras</h2>{isAdmin && !adding ? <button className="btn sm primary" onClick={() => { setAdding(true); setNotice(null); }}>Cadastrar loja</button> : <span className="muted">vendas dos últimos 7 dias</span>}</div>
+          {adding ? <NewStoreForm cityId={city.id} onClose={() => setAdding(false)} onDone={(t) => { setAdding(false); setNotice(t); reload(); }} /> : null}
+          {notice ? <p className="ok-msg">{notice}</p> : null}
           <ul className="people">
             {data.stores.map((s) => {
               const warn = s.status === "ativa" && s.sales_cents === 0 ? "sem vender 7 dias" : s.cancels_30d >= 5 ? "cancela muito" : s.no_photo > 0 ? `${s.no_photo} sem foto` : "";
@@ -207,6 +212,7 @@ export function PeoplePage() {
               );
             })}
           </ul>
+          {isAdmin ? <InvitesList cityId={city.id} version={version} onChange={reload} /> : null}
         </section>
         <section className="card">
           <div className="row"><h2>Ranking de entregadores</h2><span className="muted">esta semana</span></div>
