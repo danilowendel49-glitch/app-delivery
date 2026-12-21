@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { RUSH_DONE_TEXT, canRushOrder, deliveryCodeResult, scheduleText } from "@app/shared";
@@ -14,7 +14,8 @@ const STEPS = [
   { label: "Em rota", status: "coletado" },
 ] as const;
 
-type Customer = { name: string; phone: string | null; orders_here: number };
+// A loja não recebe o telefone do cliente: quem fala com o cliente é a central.
+type Customer = { name: string; orders_here: number };
 
 /** Botão principal de cada etapa (mesmos textos do protótipo). */
 export const primaryAction = (o: StoreOrder) => storePrimaryAction(o, "Aceitar e imprimir");
@@ -76,7 +77,6 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
   const col = columnOf(order.status);
   const cancelNote = [...order.order_events].reverse().find((e) => e.note)?.note;
   const addr = order.address_snapshot;
-  const whats = customer?.phone ? `https://wa.me/${customer.phone.replace(/\D/g, "")}` : null;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
     setBusy(true);
@@ -133,9 +133,8 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
               ? `${addr.street}${addr.number ? `, ${addr.number}` : ""}${addr.complement ? ` (${addr.complement})` : ""} · ${addr.neighborhood ?? ""}${addr.reference ? ` · ${addr.reference}` : ""}`
               : "Retirada no balcão"}
           </div>
-          {customer?.phone ? <div className="muted small-up">{formatPhoneBR(customer.phone)}</div> : null}
+          <div className="muted small-up">Precisa falar com o cliente? Chame a central.</div>
         </div>
-        {whats ? <a className="btn sm" href={whats} target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp">💬</a> : null}
       </div>
 
       <div className="items">
