@@ -8,6 +8,8 @@ import { Placeholder, T } from "./ui";
 export type StoreSummary = {
   id: string; name: string; cover_url: string | null; logo_url: string | null; rating: number | null; prep_minutes: number;
   segmentName: string | null; open: boolean; openingText: string | null; minFeeCents: number | null; cashbackBp?: number; favorite?: boolean;
+  /** frete grátis acima deste valor (null = sem frete grátis) */
+  freeAboveCents?: number | null;
 };
 
 /** Cartão de loja da vitrine (protótipo 1-app-cliente/Main). */

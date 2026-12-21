@@ -11,7 +11,21 @@ export const supabaseConfigured = Boolean(url && key);
 // Na geração estática da versão web (no servidor) não existe navegador para guardar a sessão.
 const isServer = Platform.OS === "web" && typeof window === "undefined";
 
+// Visitante sem login: a cidade escolhida vai num cabeçalho, para o banco mostrar só a vitrine dela.
+// Com login o banco usa a cidade do perfil e ignora o cabeçalho.
+let guestCityId: string | null = null;
+export function setGuestCity(id: string | null) {
+  guestCityId = id;
+}
+const cityFetch: typeof fetch = (input, init) => {
+  if (!guestCityId) return fetch(input, init);
+  const headers = new Headers(init?.headers);
+  headers.set("x-city", guestCityId);
+  return fetch(input, { ...init, headers });
+};
+
 export const supabase = createClient<Database>(url || "http://localhost", key || "missing", {
+  global: { fetch: cityFetch },
   auth: {
     storage: isServer ? undefined : AsyncStorage,
     persistSession: !isServer,

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { theme } from "../theme";
@@ -68,5 +69,20 @@ const s = StyleSheet.create({
   button: { backgroundColor: theme.accent, borderRadius: 14, minHeight: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: "#fff" },
+  prompt: { backgroundColor: theme.surface, borderRadius: 20, padding: 24, gap: 12, alignItems: "center" },
   placeholder: { backgroundColor: "#F1EFEA", alignItems: "center", justifyContent: "center", overflow: "hidden" },
 });
+
+/** Tela de quem ainda não entrou: diz em uma frase por que entrar e leva ao login. */
+export function LoginPrompt({ title, text, next, icon = "person-circle-outline" }: {
+  title: string; text: string; next?: string; icon?: ComponentProps<typeof Ionicons>["name"];
+}) {
+  return (
+    <View style={s.prompt}>
+      <Ionicons name={icon} size={48} color={theme.accent} />
+      <T v="h2" style={{ textAlign: "center" }}>{title}</T>
+      <T v="muted" style={{ textAlign: "center", fontSize: 15 }}>{text}</T>
+      <Button label="Entrar com meu celular" onPress={() => router.push({ pathname: "/entrar", params: next ? { next } : {} })} style={{ alignSelf: "stretch" }} />
+    </View>
+  );
+}

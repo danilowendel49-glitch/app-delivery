@@ -1,7 +1,10 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
-import { supabase } from "./supabase";
+import { setGuestCity, supabase } from "./supabase";
+
+const STORAGE_KEY = "cidade:v1";
 
 export type City = { id: string; name: string; state: string };
 type CityState = {
@@ -31,16 +34,22 @@ async function cityFromGps(): Promise<City | "denied" | "outside" | "error"> {
 }
 
 export function CityProvider({ children }: { children: ReactNode }) {
-  const { session } = useSession();
+  const { session, loading } = useSession();
   const [city, setCity] = useState<City | null>(null);
   const [status, setStatus] = useState<CityState["status"]>("loading");
+  const uid = session?.user.id ?? null;
 
+  // Guarda a cidade no aparelho (vale para quem ainda não entrou) e, com login, no perfil.
   const chooseCity = useCallback(async (c: City) => {
-    const { error } = await supabase.rpc("set_my_city", { city: c.id });
-    if (error) throw error;
+    if (uid) {
+      const { error } = await supabase.rpc("set_my_city", { city: c.id });
+      if (error) throw error;
+    }
+    setGuestCity(c.id);
+    void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(c));
     setCity(c);
     setStatus("ready");
-  }, []);
+  }, [uid]);
 
   const detectByGps = useCallback(async () => {
     const found = await cityFromGps();
@@ -50,13 +59,24 @@ export function CityProvider({ children }: { children: ReactNode }) {
   }, [chooseCity]);
 
   useEffect(() => {
-    if (!session) return;
+    if (loading) return;
     let active = true;
     (async () => {
-      const { data } = await supabase.from("profiles").select("cities(id, name, state)").eq("id", session.user.id).single();
-      const saved = data?.cities ?? null;
+      const raw = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
+      const local = raw ? (JSON.parse(raw) as City) : null;
+      let saved: City | null = local;
+      if (uid) {
+        const { data } = await supabase.from("profiles").select("cities(id, name, state)").eq("id", uid).single();
+        saved = data?.cities ?? null;
+        // Entrou agora: a cidade que o visitante escolheu passa para o perfil
+        if (!saved && local) {
+          const { error } = await supabase.rpc("set_my_city", { city: local.id });
+          if (!error) saved = local;
+        }
+      }
       if (!active) return;
       if (saved) {
+        setGuestCity(saved.id);
         setCity(saved);
         setStatus("ready");
       }
@@ -72,7 +92,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [session, chooseCity]);
+  }, [uid, loading, chooseCity]);
 
   return <CityContext.Provider value={{ city, status, chooseCity, detectByGps }}>{children}</CityContext.Provider>;
 }

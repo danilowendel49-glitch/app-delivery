@@ -6,7 +6,7 @@ import { supabase } from "./supabase";
 export async function fetchStores(): Promise<StoreSummary[]> {
   const [{ data: stores }, { data: hoods }] = await Promise.all([
     supabase.from("stores")
-      .select("id, name, cover_url, logo_url, rating, prep_minutes, is_open, cashback_bp, segment_id, extra_segment_ids, segments(name), store_hours(weekday, opens_at, closes_at)")
+      .select("id, name, cover_url, logo_url, rating, prep_minutes, is_open, cashback_bp, free_delivery_above_cents, segment_id, extra_segment_ids, segments(name), store_hours(weekday, opens_at, closes_at)")
       .eq("status", "ativa"),
     supabase.from("neighborhoods").select("delivery_fee_cents"),
   ]);
@@ -17,7 +17,7 @@ export async function fetchStores(): Promise<StoreSummary[]> {
       return {
         id: st.id, name: st.name, cover_url: st.cover_url, logo_url: st.logo_url, rating: st.rating, prep_minutes: st.prep_minutes,
         segmentName: st.segments?.name ?? null, segmentId: st.segment_id, segmentIds: [st.segment_id, ...(st.extra_segment_ids ?? [])].filter((x): x is string => Boolean(x)), open, cashbackBp: st.cashback_bp,
-        openingText: open ? null : nextOpeningText(st.store_hours) ?? "Fechada", minFeeCents: minFee,
+        freeAboveCents: st.free_delivery_above_cents, openingText: open ? null : nextOpeningText(st.store_hours) ?? "Fechada", minFeeCents: minFee,
       };
     })
     .sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name, "pt-BR"));

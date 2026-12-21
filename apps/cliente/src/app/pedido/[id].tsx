@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { RequireLogin } from "../../components/require-login";
 import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
 import { OrderReview } from "../../components/order-review";
@@ -23,6 +24,8 @@ type OrderRow = {
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
   partner_at_customer_at: string | null;
   own_delivery: boolean;
+  cashback_used_cents: number; cashback_earn_cents: number;
+  payments: { refunds: { id: string; amount_cents: number; status: "aguardando_aprovacao" | "pendente" | "feito" | "falhou"; updated_at: string }[] }[];
   stores: { name: string; prep_minutes: number } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
@@ -30,14 +33,22 @@ type OrderRow = {
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, stores(name, prep_minutes),
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, cashback_used_cents, cashback_earn_cents,
+  payments(refunds(id, amount_cents, status, updated_at)), stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const ddmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const REFUND_TEXT = {
+  aguardando_aprovacao: "Esperando a central aprovar",
+  pendente: "Devolução pedida ao banco",
+  feito: "Devolvido",
+  falhou: "Não deu certo ainda. A central vai resolver",
+} as const;
 const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"];
 
 /** Acompanhar pedido (protótipo 1-app-cliente/Pedido), atualizado ao vivo. */
-export default function Pedido() {
+function PedidoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [version, setVersion] = useState(0);
@@ -90,6 +101,7 @@ export default function Pedido() {
     : `${hm.format(etaBase + (prep + extra[0]) * 60_000)} – ${hm.format(etaBase + (prep + extra[1]) * 60_000)}`;
   const held = order.status === "aguardando_pagamento" || order.status === "agendado";
   const lastNote = [...events].reverse().find((e) => e.note)?.note;
+  const refunds = (order.payments ?? []).flatMap((p) => p.refunds ?? []);
 
   return (
     <SafeAreaView style={s.screen}>
@@ -180,6 +192,7 @@ export default function Pedido() {
           <Line label="Produtos" value={formatBRL(order.subtotal_cents)} />
           {order.type === "entrega" && <Line label="Entrega" value={order.delivery_fee_cents ? formatBRL(order.delivery_fee_cents) : "Grátis"} />}
           {order.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(order.discount_cents)}`} />}
+          {order.cashback_used_cents > 0 && <Line label="Cashback usado" value={`− ${formatBRL(order.cashback_used_cents)}`} />}
           <View style={s.lineRow}><T v="title">Total</T><T v="title">{formatBRL(order.total_cents)}</T></View>
           <T v="small">
             {PAYMENT_METHOD_LABEL[order.payment_method]}
@@ -190,7 +203,23 @@ export default function Pedido() {
           ) : <T v="small">Retirada no balcão</T>}
           {order.scheduled_for ? <T v="small">Agendado para {scheduleText(order.scheduled_for)}</T> : null}
           {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
+          {order.cashback_earn_cents > 0 && !cancelled ? (
+            <T v="small" style={{ color: "#1E7A3C" }}>{order.status === "entregue" ? "Você ganhou" : "Você ganha"} {formatBRL(order.cashback_earn_cents)} de cashback{order.status === "entregue" ? "" : " quando o pedido for entregue"}</T>
+          ) : null}
         </View>
+
+        {refunds.length ? (
+          <View style={s.card}>
+            <T v="title">Devolução do dinheiro</T>
+            {refunds.map((r) => (
+              <View key={r.id} style={s.lineRow}>
+                <T v="body" style={{ flex: 1 }}>{REFUND_TEXT[r.status]}{r.status === "feito" ? ` em ${ddmm.format(new Date(r.updated_at))}` : ""}</T>
+                <T v="title">{formatBRL(r.amount_cents)}</T>
+              </View>
+            ))}
+            <T v="small">O valor volta pela mesma forma que você pagou.</T>
+          </View>
+        ) : null}
 
         <View style={s.card}>
           <T v="title">Linha do tempo</T>
@@ -314,3 +343,8 @@ const s = StyleSheet.create({
   qr: { width: 200, height: 200, alignSelf: "center" },
   pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 10, backgroundColor: "#FAFAFB" },
 });
+
+export default function Pedido() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <RequireLogin next={`/pedido/${id}`}><PedidoScreen /></RequireLogin>;
+}

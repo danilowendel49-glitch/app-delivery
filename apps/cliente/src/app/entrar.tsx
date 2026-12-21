@@ -1,7 +1,7 @@
 import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, normalizePhoneBR, type DemoAccount } from "@app/shared";
-import { Redirect } from "expo-router";
+import { Redirect, router, useLocalSearchParams, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
@@ -12,7 +12,17 @@ const DEMO = process.env.EXPO_PUBLIC_DEMO === "1";
 
 /** Login por telefone: digita o número, recebe um código de 6 números e entra. Sem senha. */
 export default function Entrar() {
-  const { session } = useSession();
+  const { session, needsSignup, signup } = useSession();
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const target = (next && next.startsWith("/") ? next : "/") as Href;
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!sentAt) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [sentAt]);
+  const waitResend = sentAt ? Math.max(0, 30 - Math.floor((now - sentAt) / 1000)) : 0;
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState<string | null>(null);
@@ -20,17 +30,20 @@ export default function Entrar() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (session) return <Redirect href="/" />;
+  if (session && !signup) return <View style={styles.screen}><ActivityIndicator color={theme.accent} style={{ marginTop: 80 }} /></View>;
+  if (session && signup && !needsSignup) return <Redirect href={target} />;
+  if (session && needsSignup) return <FirstAccess target={target} />;
 
   async function sendCode() {
     setError(null);
-    const normalized = normalizePhoneBR(phoneInput);
+    const normalized = step === "code" && phone ? phone : normalizePhoneBR(phoneInput);
     if (!normalized) return setError("Confira o número com DDD. Ex.: (62) 99999-1234");
     setBusy(true);
     const { error: err } = await supabase.auth.signInWithOtp({ phone: normalized });
     setBusy(false);
     if (err) return setError("Não conseguimos enviar o código agora. Tente de novo em instantes.");
     setPhone(normalized);
+    setSentAt(Date.now());
     setStep("code");
   }
 
@@ -62,7 +75,9 @@ export default function Entrar() {
         {step === "phone" ? (
           <View style={styles.card}>
             <Text style={styles.h1}>Entre com seu celular</Text>
-            <Text style={styles.muted}>Vamos mandar um código de 6 números. Não precisa de senha.</Text>
+            <Text style={styles.muted}>{next === "/checkout"
+              ? "Para acompanhar o pedido e salvar o endereço. Sua sacola continua guardada."
+              : "Vamos mandar um código de 6 números. Não precisa de senha."}</Text>
             <TextInput
               style={styles.input}
               placeholder="(62) 99999-1234"
@@ -75,6 +90,9 @@ export default function Entrar() {
               onSubmitEditing={sendCode}
             />
             <Button label="Receber código" onPress={sendCode} busy={busy} />
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={styles.linkBox} accessibilityRole="button">
+              <Text style={styles.link}>Continuar olhando sem entrar</Text>
+            </Pressable>
           </View>
         ) : (
           <View style={styles.card}>
@@ -93,7 +111,12 @@ export default function Entrar() {
               onSubmitEditing={confirmCode}
             />
             <Button label="Entrar" onPress={confirmCode} busy={busy} disabled={code.trim().length < 6} />
-            <Pressable onPress={() => { setStep("phone"); setCode(""); setError(null); }}>
+            <Pressable onPress={() => void sendCode()} disabled={busy || waitResend > 0} style={styles.linkBox} accessibilityRole="button">
+              <Text style={[styles.link, waitResend > 0 && { color: theme.muted }]}>
+                {waitResend > 0 ? `Não chegou? Reenviar em ${waitResend} s` : "Não chegou? Reenviar código"}
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => { setStep("phone"); setCode(""); setError(null); }} style={styles.linkBox} accessibilityRole="button">
               <Text style={styles.link}>Trocar número</Text>
             </Pressable>
           </View>
@@ -111,7 +134,58 @@ export default function Entrar() {
             ))}
           </View>
         )}
-        <Text style={styles.footer}>Ao entrar você aceita os termos de uso e a política de privacidade do {BRAND_NAME}.</Text>
+        <Text style={styles.footer}>No primeiro acesso você lê e aceita os termos de uso e a política de privacidade do {BRAND_NAME}.</Text>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/** Primeiro acesso: nome (o que a loja e o entregador veem) e aceite dos termos. Propaganda é escolha à parte, depois. */
+function FirstAccess({ target }: { target: Href }) {
+  const { signup, refreshSignup } = useSession();
+  const [name, setName] = useState(signup?.needs_name ? "" : signup?.full_name ?? "");
+  const [accept, setAccept] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setError(null);
+    if (name.trim().length < 2) return setError("Informe seu nome");
+    if (!accept) return setError("Para continuar, marque que leu e aceita os termos");
+    setBusy(true);
+    const { error: err } = await supabase.rpc("complete_signup", { full_name: name.trim(), accept_terms: true });
+    if (err) {
+      setBusy(false);
+      return setError(err.message);
+    }
+    await refreshSignup();
+    setBusy(false);
+    router.replace(target);
+  }
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.body}>
+        <Text style={styles.brand}>{theme.title}</Text>
+        <View style={styles.card}>
+          <Text style={styles.h1}>{signup?.needs_name ? "Como podemos te chamar?" : "Antes de continuar"}</Text>
+          {signup?.needs_name ? (
+            <>
+              <Text style={styles.muted}>É o nome que a loja e o entregador veem.</Text>
+              <TextInput style={styles.input} placeholder="Seu nome" placeholderTextColor={theme.muted} autoComplete="name"
+                textContentType="name" autoCapitalize="words" maxLength={80} value={name} onChangeText={setName} accessibilityLabel="Seu nome" />
+            </>
+          ) : null}
+          <Pressable onPress={() => setAccept(!accept)} accessibilityRole="checkbox" accessibilityState={{ checked: accept }} style={styles.check}>
+            <Text style={[styles.box, accept && styles.boxOn]}>{accept ? "✓" : ""}</Text>
+            <Text style={[styles.muted, { flex: 1, fontSize: 15, color: theme.text }]}>Li e aceito os termos de uso e a política de privacidade.</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/termos")} accessibilityRole="link" style={styles.linkBox}>
+            <Text style={styles.link}>Ler os termos e a política de privacidade</Text>
+          </Pressable>
+          <Button label="Continuar" onPress={save} busy={busy} />
+        </View>
+        {error && <Text style={styles.error}>{error}</Text>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -145,6 +219,10 @@ const styles = StyleSheet.create({
   button: { backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
   buttonOff: { opacity: 0.5 },
   buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, color: "#fff" },
+  linkBox: { minHeight: 44, justifyContent: "center" },
+  check: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  box: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, borderColor: theme.border, textAlign: "center", lineHeight: 22, color: "#fff", fontFamily: "PlusJakartaSans_700Bold" },
+  boxOn: { backgroundColor: theme.accent, borderColor: theme.accent },
   link: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accent, textAlign: "center" },
   error: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: "#D92D20" },
   demo: {
