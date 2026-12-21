@@ -21,6 +21,7 @@ export default function Inicio() {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [segment, setSegment] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -32,9 +33,11 @@ export default function Inicio() {
       fetchStores(),
       supabase.from("segments").select("id, name").order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
-    ]).then(([st, sg, bn]) => {
+      supabase.from("favorite_stores").select("store_id"),
+    ]).then(([st, sg, bn, fv]) => {
       if (!active) return;
       setStores(st);
+      setFavorites(new Set((fv.data ?? []).map((f) => f.store_id)));
       setSegments(sg.data ?? []);
       setBanners((bn.data ?? []).filter((b) => (!b.starts_at || b.starts_at <= now) && (!b.ends_at || b.ends_at > now)));
       setRefreshing(false);
@@ -44,7 +47,10 @@ export default function Inicio() {
     };
   }, [city, version]);
 
-  const shown = (stores ?? []).filter((s) => !segment || s.segmentId === segment);
+  // Favoritas primeiro, sem mudar a ordem do resto
+  const shown = (stores ?? []).filter((s) => !segment || s.segmentId === segment)
+    .map((s) => ({ ...s, favorite: favorites.has(s.id) }))
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite));
   const usedSegments = segments.filter((sg) => stores?.some((s) => s.segmentId === sg.id));
 
   return (
