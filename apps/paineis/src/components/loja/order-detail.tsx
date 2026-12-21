@@ -3,7 +3,7 @@
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { RUSH_DONE_TEXT, canRushOrder, deliveryCodeResult } from "@app/shared";
+import { RUSH_DONE_TEXT, canRushOrder, deliveryCodeResult, scheduleText } from "@app/shared";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -104,7 +104,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
     <section className="detail" aria-label={`Pedido ${order.number}`}>
       <div className="detail-head">
         <div>
-          <div className="muted small-up">Pedido · feito às {hm.format(new Date(order.created_at))}</div>
+          <div className="muted small-up">{order.scheduled_for ? `Pedido agendado para ${scheduleText(order.scheduled_for)}` : `Pedido · feito às ${hm.format(new Date(order.created_at))}`}</div>
           <div className="detail-num">#{order.number}</div>
         </div>
         <span className="tag" style={{ color: st.fg, background: st.bg }}>{col ? st.label : ORDER_STATUS_LABEL[order.status]}</span>

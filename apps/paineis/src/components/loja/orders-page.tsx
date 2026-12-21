@@ -1,10 +1,10 @@
 "use client";
 
-import { formatBRL, storeAlertLevel, storeAlertText } from "@app/shared";
+import { formatBRL, scheduleText, storeAlertLevel, storeAlertText } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderDetail, primaryAction, runAction } from "@/components/loja/order-detail";
 import {
-  COLUMNS, columnOf, itemsSummary, minutesSince, paymentText, styleOf, useNewOrderAlarm, useStoreOrders,
+  COLUMNS, columnOf, itemsSummary, minutesWaiting, paymentText, styleOf, useNewOrderAlarm, useStoreOrders,
   type ColumnKey, type StoreOrder,
 } from "@/components/loja/orders-data";
 import { useStore } from "@/components/loja/store-context";
@@ -18,7 +18,7 @@ const today = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", 
 /** Pedidos da loja (protótipo 3-painel-loja/Main): lista + detalhe ou kanban, ao vivo e com alerta sonoro. */
 export function OrdersPage() {
   const { store, refreshStores } = useStore();
-  const { orders, reload } = useStoreOrders(store.id);
+  const { orders, scheduled, reload } = useStoreOrders(store.id);
   const [view, setView] = useState<"lista" | "kanban">("lista");
   const [filter, setFilter] = useState<ColumnKey | "todos">("todos");
   const [selected, setSelected] = useState<string | null>(null);
@@ -92,6 +92,28 @@ export function OrdersPage() {
         <div className="card kpi"><span className="muted">Preparo médio</span><strong>{prepAvg !== null ? `${prepAvg} min` : "—"}</strong></div>
         <div className="card kpi"><span className="muted">Entregues</span><strong>{delivered.length}</strong></div>
       </div>
+
+      {scheduled.length > 0 && (
+        <section className="card" aria-label="Pedidos agendados">
+          <strong>Agendados · {scheduled.length}</strong>
+          <p className="muted small-up">Já estão pagos ou confirmados pelo cliente. Cada um entra em “Novos” perto da hora, para você aceitar e preparar.</p>
+          <table className="table">
+            <thead><tr><th>Pedido</th><th>Para quando</th><th>Tipo</th><th>Itens</th><th>Pagamento</th><th>Total</th></tr></thead>
+            <tbody>
+              {scheduled.map((o) => (
+                <tr key={o.id}>
+                  <td><strong>#{o.number}</strong></td>
+                  <td>{capitalize(scheduleText(o.scheduled_for!, now))}</td>
+                  <td>{o.type === "entrega" ? `Entrega${o.address_snapshot?.neighborhood ? ` · ${o.address_snapshot.neighborhood}` : ""}` : "Retirada no balcão"}</td>
+                  <td>{itemsSummary(o)}{o.notes ? ` · Obs.: ${o.notes}` : ""}</td>
+                  <td>{paymentText(o).short}</td>
+                  <td>{formatBRL(o.total_cents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <div className="row">
         <span className="muted small-up">
@@ -177,7 +199,7 @@ export function OrdersPage() {
 function OrderCard({ o, now, selected, compact, onClick }: { o: StoreOrder; now: number; selected?: boolean; compact?: boolean; onClick: () => void }) {
   const st = styleOf(o.status);
   const col = columnOf(o.status);
-  const mins = minutesSince(o.created_at, now);
+  const mins = minutesWaiting(o, now);
   const open = col !== null && col !== "feito";
   const sla = !open ? null : mins >= 20 ? "late" : mins >= 10 ? "warn" : "ok";
   const pay = paymentText(o);

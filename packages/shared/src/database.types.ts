@@ -1546,13 +1546,13 @@ isOneToOne: false
             }[]
                            },
 "place_order":
-{ Args: { "address": string,"change_for_cents"?: number,"client_key"?: string,"coupon"?: string,"cpf"?: string,"full_name"?: string,"items": Json,"notes"?: string,"payment_method": Database["public"]['Enums']["payment_method"],"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
+{ Args: { "address": string,"change_for_cents"?: number,"client_key"?: string,"coupon"?: string,"cpf"?: string,"full_name"?: string,"items": Json,"notes"?: string,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string,"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
                            },
 "product_available":
 { Args: { "p": Omit<Database["public"]['Tables']["products"]['Row'], Database["public"]['Tables']["products"]['ComputedFields']> }; Returns: boolean
                            },
 "quote_order":
-{ Args: { "address": string,"coupon"?: string,"items": Json,"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
+{ Args: { "address": string,"coupon"?: string,"items": Json,"scheduled_for"?: string,"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
                            },
 "register_push_token":
 { Args: { "platform"?: string,"token": string }; Returns: undefined
@@ -1601,7 +1601,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega"|"pix_loja","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
+            "app_role": "rede_admin"|"cidade_admin"|"cidade_operador"|"loja_dono"|"loja_funcionario"|"parceiro"|"cliente","campaign_channel": "push"|"whatsapp","city_status": "implantacao"|"ativa"|"pausada","coupon_type": "valor"|"percentual"|"frete_gratis","fee_rule_type": "bairro"|"km","option_pricing": "soma"|"maior"|"media","order_status": "criado"|"aguardando_pagamento"|"agendado"|"enviado_loja"|"aceito"|"em_preparo"|"pronto"|"coletado"|"entregue"|"cancelado_cliente"|"cancelado_loja"|"cancelado_sistema"|"recusado","order_type": "entrega"|"retirada","partner_status": "em_analise"|"aprovado"|"suspenso"|"recusado","payment_method": "pix_online"|"cartao_online"|"dinheiro_entrega"|"cartao_entrega"|"pix_loja","payment_status": "pendente"|"confirmado"|"falhou"|"estornado"|"expirado","refund_status": "aguardando_aprovacao"|"pendente"|"feito"|"falhou","store_status": "em_analise"|"ativa"|"pausada"|"bloqueada","vehicle_type": "moto"|"carro"|"bicicleta","wallet_owner_type": "loja"|"parceiro"|"cidade"|"cliente"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1717,7 +1717,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega", "pix_loja"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
+            "app_role": ["rede_admin", "cidade_admin", "cidade_operador", "loja_dono", "loja_funcionario", "parceiro", "cliente"],"campaign_channel": ["push", "whatsapp"],"city_status": ["implantacao", "ativa", "pausada"],"coupon_type": ["valor", "percentual", "frete_gratis"],"fee_rule_type": ["bairro", "km"],"option_pricing": ["soma", "maior", "media"],"order_status": ["criado", "aguardando_pagamento", "agendado", "enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"],"order_type": ["entrega", "retirada"],"partner_status": ["em_analise", "aprovado", "suspenso", "recusado"],"payment_method": ["pix_online", "cartao_online", "dinheiro_entrega", "cartao_entrega", "pix_loja"],"payment_status": ["pendente", "confirmado", "falhou", "estornado", "expirado"],"refund_status": ["aguardando_aprovacao", "pendente", "feito", "falhou"],"store_status": ["em_analise", "ativa", "pausada", "bloqueada"],"vehicle_type": ["moto", "carro", "bicicleta"],"wallet_owner_type": ["loja", "parceiro", "cidade", "cliente"]
           }
         }
 } as const

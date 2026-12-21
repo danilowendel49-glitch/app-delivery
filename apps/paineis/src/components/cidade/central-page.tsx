@@ -2,7 +2,7 @@
 
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -14,7 +14,7 @@ import { brl, useCity } from "./city-context";
 
 type Order = {
   id: string; number: number; status: string; type: string; store_id: string; partner_id: string | null;
-  total_cents: number; payment_method: string; created_at: string; updated_at: string; dispatch_alert: boolean; rush_at: string | null;
+  total_cents: number; payment_method: string; created_at: string; updated_at: string; scheduled_for: string | null; dispatch_alert: boolean; rush_at: string | null;
   address_snapshot: { neighborhood?: string | null; street?: string | null; number?: string | null } | null;
   cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean;
 };
@@ -73,7 +73,7 @@ export function CentralPage() {
     let active = true;
     const since = startOfTodaySP();
     Promise.all([
-      db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at,
+      db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at, scheduled_for,
         dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, stores(name)`).eq("city_id", city.id)
         .or(`status.in.(enviado_loja,aceito,em_preparo,pronto,coletado),created_at.gte.${since}`)
         .order("created_at", { ascending: false }).limit(300),
@@ -156,7 +156,11 @@ export function CentralPage() {
     return { text: "Despacho automático ao aceitar", cls: "muted" };
   };
   const sla = (o: Order) => {
-    const m = mins(o.created_at, now);
+    if (o.status === "agendado") return { text: o.scheduled_for ? scheduleText(o.scheduled_for, now) : "agendado", cls: "ok" };
+    // Pedido agendado: a espera conta de quando ele chegou à loja e o atraso, da hora marcada
+    const base = !o.scheduled_for ? o.created_at
+      : o.status === "enviado_loja" ? o.updated_at : new Date(new Date(o.scheduled_for).getTime() - 45 * 60_000).toISOString();
+    const m = mins(base, now);
     if (o.status === "entregue") return { text: "entregue", cls: "ok" };
     const late = o.status === "enviado_loja" ? m >= 3 : m >= 45;
     const warn = !late && m >= 25;
@@ -312,7 +316,7 @@ export function CentralPage() {
 const STATUS_LABEL: Record<string, string> = {
   enviado_loja: "Aguardando loja", aceito: "Aceito", em_preparo: "Em preparo", pronto: "Pronto", coletado: "Em rota", entregue: "Entregue",
   cancelado_cliente: "Cancelado pelo cliente", cancelado_loja: "Cancelado pela loja", cancelado_sistema: "Cancelado", recusado: "Recusado",
-  criado: "Criado", aguardando_pagamento: "Aguardando pagamento",
+  criado: "Criado", aguardando_pagamento: "Aguardando pagamento", agendado: "Agendado",
 };
 
 function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; partners: Partner[]; onClose: () => void; onChanged: () => void }) {

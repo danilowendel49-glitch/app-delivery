@@ -163,8 +163,8 @@ export default function Produto() {
           </View>
           <Button
             style={{ flex: 1 }}
-            label={!open ? "Loja fechada" : soldOut ? "Esgotado" : `Adicionar  ${formatBRL(result?.totalCents ?? 0)}`}
-            disabled={!open || soldOut}
+            label={soldOut ? "Esgotado" : `${open ? "Adicionar" : "Adicionar para agendar"}  ${formatBRL(result?.totalCents ?? 0)}`}
+            disabled={soldOut}
             onPress={() => addToCart()}
           />
         </View>

@@ -1,6 +1,9 @@
-import { PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, type PaymentMethod } from "@app/shared";
+import {
+  PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, scheduleDays, scheduleText,
+  type PaymentMethod, type StoreHourRow,
+} from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, Icon, T } from "../components/ui";
@@ -43,6 +46,10 @@ export default function Checkout() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [clientKey] = useState(newClientKey);
+  const [storeInfo, setStoreInfo] = useState<{ prep_minutes: number; store_hours: StoreHourRow[] } | null>(null);
+  const [scheduling, setScheduling] = useState(false);
+  const [dayKey, setDayKey] = useState<string | null>(null);
+  const [scheduledFor, setScheduledFor] = useState<string | null>(null);
 
   // Volta da tela de endereços: recarrega o escolhido
   useFocusEffect(
@@ -67,19 +74,34 @@ export default function Checkout() {
       .then(({ data }) => setProfile(data ?? { full_name: null, cpf: null, email: null }));
   }, [session]);
 
+  // Horário da loja, para montar os dias e horas do pedido agendado
+  const storeId = cart?.storeId;
+  useEffect(() => {
+    if (!storeId) return;
+    supabase.from("stores").select("prep_minutes, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
+      .then(({ data }) => setStoreInfo(data ?? null));
+  }, [storeId]);
+  const days = useMemo(
+    () => (storeInfo && scheduling ? scheduleDays(storeInfo.store_hours, storeInfo.prep_minutes, type) : []),
+    [storeInfo, scheduling, type],
+  );
+  const day = days.find((d) => d.key === dayKey) ?? days[0];
+  // Trocar entrega por retirada muda a antecedência: o horário escolhido pode deixar de existir
+  const when = scheduling ? (days.some((d) => d.slots.some((x) => x.iso === scheduledFor)) ? scheduledFor : null) : null;
+
   // Resumo sempre vem do servidor (preço, taxa e cupom de verdade)
   const addressId = address?.id ?? null;
   useEffect(() => {
     if (!cart) return;
     let active = true;
-    fetchQuote(cart, type, type === "entrega" ? addressId : null, coupon, useCashback).then(
+    fetchQuote(cart, type, type === "entrega" ? addressId : null, coupon, useCashback, when).then(
       (q) => { if (active) { setQuote(q); setQuoteError(null); } },
       (e: Error) => { if (active) setQuoteError(e.message); },
     );
     return () => {
       active = false;
     };
-  }, [cart, type, addressId, coupon, useCashback]);
+  }, [cart, type, addressId, coupon, useCashback, when]);
 
   if (!cart) {
     return (
@@ -99,12 +121,14 @@ export default function Checkout() {
   const needCpf = online && !profile?.cpf;
   const needEmail = online && !profile?.email;
   const total = quote?.total_cents ?? 0;
-  const problems = [...(quote?.errors ?? []), ...(quoteError ? [quoteError] : [])];
-  const buttonLabel = `${pay === "pix_online" ? "Pagar com Pix" : pay === "cartao_online" ? "Pagar" : "Fazer pedido"} · ${formatBRL(total)}`;
+  const missingTime = scheduling && !when;
+  const problems = missingTime ? [] : [...(quote?.errors ?? []), ...(quoteError ? [quoteError] : [])];
+  const buttonLabel = `${pay === "pix_online" ? "Pagar com Pix" : pay === "cartao_online" ? "Pagar" : when ? "Agendar pedido" : "Fazer pedido"} · ${formatBRL(total)}`;
 
   const submit = async () => {
     setError(null);
     if (type === "entrega" && !address) { setError("Escolha o endereço de entrega"); return; }
+    if (missingTime) { setError("Escolha o dia e a hora do pedido"); return; }
     if (needName && name.trim().length < 3) { setError("Informe seu nome completo"); return; }
     if (needCpf && !isValidCPF(cpf)) { setError("CPF inválido"); return; }
     if (needEmail && !isValidEmail(email)) { setError("E-mail inválido"); return; }
@@ -122,7 +146,7 @@ export default function Checkout() {
       const r = await placeOrder({
         cart, type, address: type === "entrega" ? address!.id : null, method, coupon, changeForCents, notes, clientKey,
         fullName: needName ? name.trim() : undefined, cpf: needCpf ? cpf : undefined,
-        useCashback: useCashback && (quote?.cashback_usable_cents ?? 0) > 0,
+        useCashback: useCashback && (quote?.cashback_usable_cents ?? 0) > 0, scheduledFor: when,
       });
       track("purchase", { value: total / 100, currency: "BRL", transaction_id: r.order_id });
       clear();
@@ -171,6 +195,43 @@ export default function Checkout() {
             <T v="small">A loja avisa quando estiver pronto. Sem taxa de entrega.</T>
           </View>
         )}
+
+        <View style={s.card}>
+          <T v="muted">Quando</T>
+          <View style={s.segment}>
+            {([false, true] as const).map((v) => (
+              <Pressable key={String(v)} onPress={() => setScheduling(v)} style={[s.segBtn, scheduling === v && s.segOn]} accessibilityRole="radio"
+                accessibilityState={{ selected: scheduling === v }}>
+                <T v="title" style={scheduling === v ? { color: "#fff" } : undefined}>{v ? "Agendar" : "Agora"}</T>
+              </Pressable>
+            ))}
+          </View>
+          {scheduling && (days.length === 0 ? (
+            <T v="small">{storeInfo ? "Esta loja não tem horário para agendar nos próximos dias." : "Carregando horários…"}</T>
+          ) : (
+            <>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {days.map((d) => (
+                  <Pressable key={d.key} onPress={() => { setDayKey(d.key); setScheduledFor(null); }} style={[s.chip, day?.key === d.key && s.chipOn]}
+                    accessibilityRole="radio" accessibilityState={{ selected: day?.key === d.key }}>
+                    <T v="body" style={day?.key === d.key ? { color: "#fff" } : undefined}>{d.label}</T>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <View style={s.slots}>
+                {day?.slots.map((x) => (
+                  <Pressable key={x.iso} onPress={() => setScheduledFor(x.iso)} style={[s.chip, when === x.iso && s.chipOn]}
+                    accessibilityRole="radio" accessibilityState={{ selected: when === x.iso }} accessibilityLabel={`${day.label} às ${x.label}`}>
+                    <T v="body" style={when === x.iso ? { color: "#fff" } : undefined}>{x.label}</T>
+                  </Pressable>
+                ))}
+              </View>
+              <T v="small">{when
+                ? `${type === "entrega" ? "Entrega" : "Retirada"} ${scheduleText(when)}. A loja recebe o pedido perto da hora.`
+                : "Escolha o dia e a hora. Dá para agendar com até 7 dias de antecedência."}</T>
+            </>
+          ))}
+        </View>
 
         <View style={s.card}>
           <T v="muted">Pagamento</T>
@@ -268,11 +329,14 @@ export default function Checkout() {
 
       <SafeAreaView edges={["bottom"]} style={s.footer}>
         {problems.map((p) => <T key={p} v="accent">{p}</T>)}
+        {!scheduling && problems.includes("A loja está fechada agora") ? (
+          <Pressable onPress={() => setScheduling(true)} accessibilityRole="button"><T v="accent">Agendar para quando a loja abrir</T></Pressable>
+        ) : null}
         {error ? <T v="accent">{error}</T> : null}
         {quote && quote.cashback_earn_cents > 0 ? (
           <T v="small" style={{ textAlign: "center", color: "#1E7A3C" }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
         ) : null}
-        <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || problems.length > 0} />
+        <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
         <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
       </SafeAreaView>
     </SafeAreaView>
@@ -310,6 +374,9 @@ const s = StyleSheet.create({
   segment: { flexDirection: "row", backgroundColor: "#EDEDF0", borderRadius: 12, padding: 4, gap: 4 },
   segBtn: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 9 },
   segOn: { backgroundColor: theme.text },
+  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#EDEDF0" },
+  chipOn: { backgroundColor: theme.accent },
+  slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   notes: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
   sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: "#D4D4DA" },
   swOn: { backgroundColor: "#1E7A3C" },

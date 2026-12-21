@@ -2,6 +2,7 @@
 export const ORDER_STATUSES = [
   "criado",
   "aguardando_pagamento",
+  "agendado",
   "enviado_loja",
   "aceito",
   "em_preparo",
@@ -20,8 +21,10 @@ const CANCEL: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancelado
 
 /** Para onde cada estado pode ir. Retirada no balcão vai de "pronto" direto para "entregue". */
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  criado: ["aguardando_pagamento", "enviado_loja", ...CANCEL],
-  aguardando_pagamento: ["enviado_loja", ...CANCEL],
+  criado: ["aguardando_pagamento", "agendado", "enviado_loja", ...CANCEL],
+  aguardando_pagamento: ["agendado", "enviado_loja", ...CANCEL],
+  // Pedido agendado fica guardado até a hora de ir para a loja (hora marcada menos o preparo).
+  agendado: ["enviado_loja", ...CANCEL],
   enviado_loja: ["aceito", "recusado", ...CANCEL],
   aceito: ["em_preparo", ...CANCEL],
   em_preparo: ["pronto", ...CANCEL],
@@ -52,6 +55,7 @@ export function isFinal(status: OrderStatus): boolean {
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   criado: "Pedido criado",
   aguardando_pagamento: "Aguardando pagamento",
+  agendado: "Agendado",
   enviado_loja: "Recebido pela loja",
   aceito: "Preparando",
   em_preparo: "Preparando",
@@ -71,7 +75,7 @@ export function isActive(status: OrderStatus): boolean {
 
 /** O cliente só cancela sozinho antes da loja aceitar (depois, fala com o suporte). */
 export function customerCanCancel(status: OrderStatus): boolean {
-  return status === "criado" || status === "aguardando_pagamento" || status === "enviado_loja";
+  return status === "criado" || status === "aguardando_pagamento" || status === "agendado" || status === "enviado_loja";
 }
 
 /** Passos mostrados na linha do tempo do cliente, conforme o tipo do pedido. */

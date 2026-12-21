@@ -1,13 +1,13 @@
 "use client";
 
-import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeColumnOf, storePaymentText, type OrderStatus, type PaymentMethod, type StoreColumnKey } from "@app/shared";
+import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderStatus, type PaymentMethod, type StoreColumnKey } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
 export type StoreOrder = {
   id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
-  change_for_cents: number | null; notes: string | null; created_at: string; customer_id: string; city_id: string; store_id: string;
+  change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null; customer_id: string; city_id: string; store_id: string;
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
   order_items: { id: string; quantity: number; unit_price_cents: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[]; products?: { is_drink: boolean } | null }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
@@ -16,7 +16,7 @@ export type StoreOrder = {
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, customer_id, city_id, store_id, address_snapshot, source, has_drink,
+  change_for_cents, notes, created_at, scheduled_for, customer_id, city_id, store_id, address_snapshot, source, has_drink,
   order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
   order_events(id, status, at, note), coupons(code)`;
 
@@ -38,6 +38,8 @@ export const styleOf = (s: OrderStatus) => STATUS_STYLE[columnOf(s) ?? "cancelad
 export const paymentText = storePaymentText;
 
 export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(", ");
+/** Minutos desde que o pedido chegou à loja (o agendado chega perto da hora marcada, não na compra). */
+export const minutesWaiting = (o: StoreOrder, now: number) => minutesSince(storeArrivedAt(o), now);
 export const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
 
 /** Início do dia de hoje em Goiás (UTC-3, sem horário de verão). */
@@ -51,7 +53,7 @@ export function startOfTodaySP(now = new Date()) {
  * com conferência a cada 20 s caso a internet da loja oscile.
  */
 export function useStoreOrders(storeId: string) {
-  const [state, setState] = useState<{ storeId: string; list: StoreOrder[] } | null>(null);
+  const [state, setState] = useState<{ storeId: string; list: StoreOrder[]; scheduled: StoreOrder[] } | null>(null);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -60,13 +62,20 @@ export function useStoreOrders(storeId: string) {
     const since = new Date(Date.now() - 36 * 3600_000).toISOString();
     getSupabase().from("orders").select(SELECT).eq("store_id", storeId)
       .not("status", "in", "(criado,aguardando_pagamento)")
-      .gte("created_at", since).order("created_at", { ascending: false }).limit(200)
+      // Agendado entra pela hora marcada: pode ter sido comprado dias antes
+      .or(`created_at.gte.${since},scheduled_for.gte.${since}`).order("created_at", { ascending: false }).limit(200)
       .then(({ data }) => {
         if (!active || !data) return;
         const today = startOfTodaySP();
         // Hoje inteiro; de ontem, só o que ainda está em andamento
         const open = (o: StoreOrder) => columnOf(o.status) !== null && columnOf(o.status) !== "feito";
-        setState({ storeId, list: (data as unknown as StoreOrder[]).filter((o) => o.created_at >= today || open(o)) });
+        const all = data as unknown as StoreOrder[];
+        setState({
+          storeId,
+          list: all.filter((o) => o.status !== "agendado" && (storeArrivedAt(o) >= today || open(o))),
+          scheduled: all.filter((o) => o.status === "agendado" && o.scheduled_for)
+            .sort((a, b) => (a.scheduled_for! < b.scheduled_for! ? -1 : 1)),
+        });
       });
     return () => {
       active = false;
@@ -85,7 +94,8 @@ export function useStoreOrders(storeId: string) {
     };
   }, [storeId, reload]);
 
-  return { orders: state?.storeId === storeId ? state.list : null, reload };
+  const mine = state?.storeId === storeId ? state : null;
+  return { orders: mine?.list ?? null, scheduled: mine?.scheduled ?? [], reload };
 }
 
 /**

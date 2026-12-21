@@ -1,5 +1,5 @@
 import {
-  ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, orderTracking,
+  ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, orderTracking, scheduleText,
   type OrderStatus, type PaymentMethod,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
@@ -16,7 +16,7 @@ import { theme } from "../../theme";
 type OrderRow = {
   id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
-  change_for_cents: number | null; notes: string | null; created_at: string;
+  change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null;
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
   partner_at_customer_at: string | null;
   stores: { name: string; prep_minutes: number } | null;
@@ -25,7 +25,7 @@ type OrderRow = {
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -78,7 +78,11 @@ export default function Pedido() {
   const prep = order.stores?.prep_minutes ?? 30;
   const etaBase = new Date(accepted ?? order.created_at).getTime();
   const extra = order.type === "entrega" ? [10, 20] : [0, 5];
-  const eta = `${hm.format(etaBase + (prep + extra[0]) * 60_000)} – ${hm.format(etaBase + (prep + extra[1]) * 60_000)}`;
+  // Pedido agendado: vale a hora que o cliente marcou
+  const eta = order.scheduled_for
+    ? hm.format(new Date(order.scheduled_for))
+    : `${hm.format(etaBase + (prep + extra[0]) * 60_000)} – ${hm.format(etaBase + (prep + extra[1]) * 60_000)}`;
+  const held = order.status === "aguardando_pagamento" || order.status === "agendado";
   const lastNote = [...events].reverse().find((e) => e.note)?.note;
 
   return (
@@ -101,18 +105,26 @@ export default function Pedido() {
             <T v="h1">{order.type === "entrega" ? "Pedido entregue. Bom apetite!" : "Pedido retirado. Bom apetite!"}</T>
           ) : order.status === "aguardando_pagamento" ? (
             <T v="h1">Falta pagar</T>
+          ) : order.status === "agendado" && order.scheduled_for ? (
+            <>
+              <T v="muted">{order.type === "entrega" ? "Entrega agendada para" : "Retirada agendada para"}</T>
+              <T v="h1" style={{ fontSize: 26 }}>{scheduleText(order.scheduled_for)}</T>
+              <T v="small">A loja recebe o pedido perto da hora e começa a preparar. Você pode cancelar até a loja aceitar.</T>
+            </>
           ) : (
             <>
-              <T v="muted">{order.type === "entrega" ? "Chega entre" : "Pronto para retirar entre"}</T>
+              <T v="muted">{order.scheduled_for
+                ? (order.type === "entrega" ? "Agendado para chegar por volta de" : "Agendado para retirar por volta de")
+                : order.type === "entrega" ? "Chega entre" : "Pronto para retirar entre"}</T>
               <T v="h1" style={{ fontSize: 30 }}>{eta}</T>
               <T v="accent">{tracking.stages[tracking.current]?.label ?? ORDER_STATUS_LABEL[order.status]}</T>
               <T v="small">{tracking.now}{tracking.next ? ` ${tracking.next}` : ""}</T>
             </>
           )}
-          {!cancelled && order.status !== "aguardando_pagamento" && (
+          {!cancelled && !held && (
             <T v="small">Etapa {Math.max(tracking.current, 0) + 1} de {tracking.stages.length}</T>
           )}
-          {!cancelled && order.status !== "aguardando_pagamento" && (
+          {!cancelled && !held && (
             <View style={s.progress}>
               {tracking.stages.map((st, i) => (
                 <View key={st.key} style={{ flex: 1 }} accessibilityLabel={`${st.label}${i === tracking.current ? ", etapa atual" : i < tracking.current ? ", concluída" : ""}`}>
@@ -125,7 +137,7 @@ export default function Pedido() {
 
         {order.status === "aguardando_pagamento" && <PaymentBox orderId={order.id} onChange={reload} />}
 
-        {order.type === "entrega" && !cancelled && order.status !== "entregue" && order.status !== "aguardando_pagamento" && (
+        {order.type === "entrega" && !cancelled && order.status !== "entregue" && !held && (
           <View style={[s.card, s.row]}>
             <View style={{ flex: 1 }}>
               <T v="title">Código de entrega</T>
@@ -158,6 +170,7 @@ export default function Pedido() {
           {order.address_snapshot ? (
             <T v="small">Entregar em {order.address_snapshot.street}{order.address_snapshot.number ? `, ${order.address_snapshot.number}` : ""} · {order.address_snapshot.neighborhood}</T>
           ) : <T v="small">Retirada no balcão</T>}
+          {order.scheduled_for ? <T v="small">Agendado para {scheduleText(order.scheduled_for)}</T> : null}
           {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
         </View>
 
