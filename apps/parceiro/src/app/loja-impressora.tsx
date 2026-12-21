@@ -1,0 +1,157 @@
+// Impressora da loja por Bluetooth: procurar, escolher, imprimir teste e ligar a impressão automática.
+import type { CodePage } from "@app/shared";
+import { Redirect, router } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { bluetoothAvailable, printBytes, scanPrinters, useSavedPrinter, type FoundPrinter, type SavedPrinter } from "../lib/printer";
+import { testReceipt } from "../lib/receipt";
+import { useStore } from "../lib/store";
+import { theme } from "../theme";
+
+const WIDTHS: [32 | 48, string][] = [[32, "58 mm (pequena)"], [48, "80 mm (grande)"]];
+const PAGES: [CodePage, string][] = [["cp850", "Padrão"], ["cp860", "Português (CP860)"], ["ascii", "Sem acentos"]];
+
+export default function StorePrinter() {
+  const { store } = useStore();
+  const { printer, save } = useSavedPrinter();
+  const [found, setFound] = useState<FoundPrinter[] | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (store === null) return <Redirect href="/" />;
+  if (!store || printer === undefined) return <Loading />;
+  const available = bluetoothAvailable();
+
+  const scan = async () => {
+    setScanning(true);
+    setError(null);
+    setMsg(null);
+    setFound([]);
+    try {
+      const list = await scanPrinters(setFound);
+      if (list.length === 0) setError("Nenhum aparelho encontrado. Ligue a impressora, deixe perto do celular e procure de novo.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const update = async (patch: Partial<SavedPrinter>) => {
+    if (!printer) return;
+    await save({ ...printer, ...patch });
+  };
+
+  const test = async (p: SavedPrinter) => {
+    setBusy(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const target = await printBytes(p, testReceipt(store.name, p));
+      // guarda por onde a impressora aceitou, para a próxima comanda sair mais rápido
+      await save({ ...p, ...target });
+      setMsg("Comanda de teste enviada. Confira se os acentos saíram certos.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const choose = async (f: FoundPrinter) => {
+    const p: SavedPrinter = { id: f.id, name: f.name, width: printer?.width ?? 32, codePage: printer?.codePage ?? "cp850", autoPrint: printer?.autoPrint ?? true };
+    await save(p);
+    setFound(null);
+    await test(p);
+  };
+
+  return (
+    <SafeAreaView style={s.screen}>
+      <ScrollView contentContainerStyle={s.content}>
+        <View style={s.top}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/loja/conta"))} style={s.back}>
+            <Icon name="chevron-back" />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <T v="h1">Impressora</T>
+            <T v="muted">Impressora térmica por Bluetooth, ligada a este celular</T>
+          </View>
+        </View>
+
+        {!available ? (
+          <Card style={{ gap: 6 }}>
+            <T v="title">Só no app instalado</T>
+            <T v="muted">A impressão por Bluetooth funciona no app [MARCA] Empresarial instalado no celular (Android ou iPhone). Pelo navegador, use o app de impressora no computador.</T>
+          </Card>
+        ) : null}
+
+        {printer ? (
+          <Card style={{ gap: 12 }}>
+            <View style={s.row}>
+              <Icon name="print-outline" color={theme.greenSoft} />
+              <T v="title" style={{ flex: 1 }}>{printer.name}</T>
+              <Chip label="Escolhida" tone="green" />
+            </View>
+            <T v="small">Tamanho do papel</T>
+            <View style={s.row}>
+              {WIDTHS.map(([w, label]) => (
+                <Pressable key={w} accessibilityRole="button" accessibilityState={{ selected: printer.width === w }} onPress={() => update({ width: w })}>
+                  <Chip label={label} tone={printer.width === w ? "accent" : "neutral"} />
+                </Pressable>
+              ))}
+            </View>
+            <T v="small">Acentos (troque se o teste sair com letras estranhas)</T>
+            <View style={s.row}>
+              {PAGES.map(([c, label]) => (
+                <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: printer.codePage === c }} onPress={() => update({ codePage: c })}>
+                  <Chip label={label} tone={printer.codePage === c ? "accent" : "neutral"} />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: printer.autoPrint }} onPress={() => update({ autoPrint: !printer.autoPrint })} style={s.switchRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T v="title">Imprimir sozinho ao aceitar</T>
+                <T v="small">Se a loja também usa o app de impressora no computador, deixe ligado só em um dos dois para não sair a comanda duas vezes.</T>
+              </View>
+              <Chip label={printer.autoPrint ? "Ligado" : "Desligado"} tone={printer.autoPrint ? "green" : "neutral"} />
+            </Pressable>
+            <Button label="Imprimir teste" busy={busy} disabled={!available} onPress={() => test(printer)} />
+            <Button label="Esquecer esta impressora" kind="secondary" disabled={busy} onPress={() => { void save(null); setMsg(null); }} />
+          </Card>
+        ) : null}
+
+        {msg ? <T v="body" style={{ color: theme.greenSoft }}>{msg}</T> : null}
+        <ErrorText>{error}</ErrorText>
+
+        <Button label={scanning ? "Procurando…" : printer ? "Trocar de impressora" : "Procurar impressora"} kind={printer ? "secondary" : "primary"}
+          busy={scanning} disabled={!available || busy} onPress={scan} />
+        {found && found.length > 0 ? (
+          <View style={{ gap: 8 }}>
+            <T v="small">Toque na sua impressora (ela imprime um teste)</T>
+            {found.map((f) => (
+              <Card key={f.id} onPress={() => choose(f)} style={s.row}>
+                <Icon name={f.printer ? "print-outline" : "bluetooth-outline"} color={f.printer ? theme.text : theme.muted} />
+                <T v={f.printer ? "title" : "body"} style={{ flex: 1 }}>{f.name}</T>
+                {f.printer ? <Chip label="impressora" tone="gold" /> : null}
+              </Card>
+            ))}
+          </View>
+        ) : null}
+        <T v="small">Funciona com impressoras térmicas que têm Bluetooth BLE (a maioria das portáteis de 58 mm). Ligue a impressora antes de procurar. Não precisa parear nas configurações do celular.</T>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  content: { padding: 16, gap: 14, paddingBottom: 32 },
+  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface2, borderRadius: 14, padding: 12 },
+});

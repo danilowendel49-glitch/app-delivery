@@ -1,11 +1,13 @@
 // Loja: abrir, fechar ou pausar, e sair.
 import { formatPhoneBR } from "@app/shared";
 import { useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { router } from "expo-router";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, Header, Loading, T } from "../../components/ui";
+import { Button, Card, Chip, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { useSession } from "../../lib/session";
+import { useSavedPrinter } from "../../lib/printer";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -18,6 +20,7 @@ export default function StoreAccount() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
+  const { printer } = useSavedPrinter();
   if (!store) return <Loading />;
 
   const paused = store.paused_until != null && new Date(store.paused_until).getTime() > now;
@@ -42,6 +45,14 @@ export default function StoreAccount() {
           {store.is_open && !paused ? <Button label="Pausar 30 minutos" kind="secondary" disabled={busy} onPress={() => setOpen(true, 30)} /> : null}
           {paused ? <Button label="Voltar a receber agora" kind="green" disabled={busy} onPress={() => setOpen(true)} /> : null}
           <ErrorText>{error}</ErrorText>
+        </Card>
+        <Card onPress={() => router.push("/loja-impressora")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Icon name="print-outline" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="title">Impressora</T>
+            <T v="muted">{printer ? `${printer.name}${printer.autoPrint ? " · imprime ao aceitar" : ""}` : "Ligar uma impressora térmica por Bluetooth"}</T>
+          </View>
+          <Icon name="chevron-forward" color={theme.muted} />
         </Card>
         <Card>
           <T v="title">Cadastro de produtos, horários e equipe</T>

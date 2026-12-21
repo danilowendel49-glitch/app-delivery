@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
+import { printStoreOrder } from "../../lib/receipt";
 import { STORE_ORDER_SELECT, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -27,6 +28,8 @@ export default function StoreOrderDetail() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [rushed, setRushed] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [printMsg, setPrintMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -67,17 +70,18 @@ export default function StoreOrderDetail() {
   const cancelNote = [...order.order_events].reverse().find((e) => e.note)?.note;
   const reason = cancelReasonText(choice, other);
 
-  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
+  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>): Promise<boolean> => {
     setBusy(true);
     setError(null);
     const { error: e } = await fn();
     setBusy(false);
-    if (e) { setError(friendly(e)); return; }
+    if (e) { setError(friendly(e)); return false; }
     setMode("none");
     setChoice("");
     setOther("");
     setCode("");
     await load();
+    return true;
   };
   const rush = () => {
     setBusy(true);
@@ -107,9 +111,24 @@ export default function StoreOrderDetail() {
   const primary = () => {
     if (!action) return;
     if (action.kind === "complete") { setMode("code"); return; }
-    void run(() => action.kind === "accept"
+    const accepting = action.kind === "accept";
+    void run(() => accepting
       ? supabase.rpc("store_accept_order", { order_id: order.id })
-      : supabase.rpc("store_advance_order", { order_id: order.id }));
+      : supabase.rpc("store_advance_order", { order_id: order.id }))
+      .then((ok) => { if (ok && accepting) void printNow(true); });
+  };
+  // Comanda na impressora Bluetooth deste celular (sozinha ao aceitar, se a loja ligou; ou pelo botão)
+  const printNow = async (onlyAuto = false) => {
+    if (!onlyAuto) { setPrinting(true); setPrintMsg(null); }
+    try {
+      const r = await printStoreOrder(order.id, store.name, { onlyAuto });
+      if (r === "sem_impressora" && !onlyAuto) { router.push("/loja-impressora"); return; }
+      if (r === "impresso") setPrintMsg("Comanda enviada para a impressora.");
+    } catch (e) {
+      setPrintMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPrinting(false);
+    }
   };
 
   return (
@@ -234,6 +253,8 @@ export default function StoreOrderDetail() {
             {canReportMissingItem(order) ? <Button label="Faltou item" kind="secondary" disabled={busy}
               onPress={() => { setPicked(openItems.length === 1 ? [openItems[0]!.id] : []); setResolution("estorno"); setMode("missing"); }} /> : null}
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
+            {!isNew && col !== null ? <Button label="Imprimir comanda" kind="secondary" busy={printing} disabled={busy} onPress={() => { void printNow(); }} /> : null}
+            {printMsg ? <T v="small" style={{ color: printMsg.startsWith("Comanda enviada") ? theme.greenSoft : theme.danger }}>{printMsg}</T> : null}
           </View>
         ) : null}
       </ScrollView>

@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Header, Loading, T } from "../../components/ui";
 import { useNewOrderAlarm } from "../../lib/alarm";
 import { friendly } from "../../lib/errors";
+import { printStoreOrder } from "../../lib/receipt";
 import { STORE_ORDER_SELECT, itemsSummary, startOfTodaySP, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -71,6 +72,8 @@ export default function StoreOrders() {
       : await supabase.rpc("store_advance_order", { order_id: o.id });
     setBusyId(null);
     if (e) setError(friendly(e));
+    // Imprime sozinho na impressora Bluetooth deste celular, se a loja ligou essa opção
+    else if (action.kind === "accept") void printStoreOrder(o.id, store.name, { onlyAuto: true }).catch((pe: unknown) => setError(pe instanceof Error ? pe.message : String(pe)));
     await load();
   };
 
