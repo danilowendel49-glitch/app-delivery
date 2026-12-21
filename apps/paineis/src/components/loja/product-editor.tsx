@@ -19,7 +19,10 @@ type Group = {
 type Product = {
   id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null;
   category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean; unit: string;
+  barcode: string | null; adults_only: boolean;
 };
+type Component = { component_id: string; quantity: number };
+type Pick = { id: string; name: string; price_cents: number };
 
 const PRICING_TEXT: Record<OptionPricing, string> = {
   soma: "Soma o preço de cada opção (adicionais)",
@@ -29,6 +32,11 @@ const PRICING_TEXT: Record<OptionPricing, string> = {
 
 const newGroup = (): Group => ({
   id: crypto.randomUUID(), name: "", min_choices: 0, max_choices: 1, required: false, pricing: "soma", options: [], isNew: true,
+});
+/** Atalho: tamanhos P, M e G, cada um com o seu preço (o cliente escolhe um). */
+const sizeGroup = (): Group => ({
+  id: crypto.randomUUID(), name: "Tamanho", min_choices: 1, max_choices: 1, required: true, pricing: "soma", isNew: true,
+  options: ["P", "M", "G"].map((name) => ({ id: crypto.randomUUID(), name, price_cents: 0, active: true, isNew: true })),
 });
 const newOption = (): Option => ({ id: crypto.randomUUID(), name: "", price_cents: 0, active: true, isNew: true });
 
@@ -42,7 +50,10 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     productId ? null : {
       id: crypto.randomUUID(), name: "", description: "", price_cents: null, original_price_cents: null,
       category_id: defaultCategoryId, photo_url: null, active: true, stock: null, is_drink: false, unit: "unidade",
+      barcode: null, adults_only: false,
     });
+  const [components, setComponents] = useState<Component[]>([]);
+  const [others, setOthers] = useState<Pick[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [removedGroups, setRemovedGroups] = useState<string[]>([]);
   const [removedOptions, setRemovedOptions] = useState<string[]>([]);
@@ -50,15 +61,22 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const [photoBusy, setPhotoBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Produtos da loja que podem entrar num combo (quem já é combo não entra em outro)
+  useEffect(() => {
+    db.from("products").select("id, name, price_cents, product_components!product_components_product_id_fkey(component_id)").eq("store_id", storeId).order("name")
+      .then(({ data }) => setOthers((data ?? []).filter((x) => x.product_components.length === 0).map(({ id, name, price_cents }) => ({ id, name, price_cents }))));
+  }, [db, storeId]);
+
   useEffect(() => {
     if (!productId) return;
     db.from("products")
-      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
+      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
       .eq("id", productId).single()
       .then(({ data }) => {
         if (!data) return setError("Produto não encontrado.");
-        const { option_groups, ...p } = data;
+        const { option_groups, product_components, ...p } = data;
         setProduct({ ...p, description: p.description ?? "" });
+        setComponents([...product_components].sort((a, b) => a.position - b.position).map(({ component_id, quantity }) => ({ component_id, quantity })));
         setGroups(
           [...option_groups].sort((a, b) => a.position - b.position).map(({ options, ...g }) => ({
             ...g, options: [...options].sort((a, b) => a.position - b.position),
@@ -73,6 +91,9 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const setGroup = (i: number, patch: Partial<Group>) => setGroups(groups.map((g, j) => (j === i ? { ...g, ...patch } : g)));
   const setOption = (gi: number, oi: number, patch: Partial<Option>) =>
     setGroup(gi, { options: groups[gi]!.options.map((o, j) => (j === oi ? { ...o, ...patch } : o)) });
+
+  const pickOf = (id: string) => others.find((x) => x.id === id);
+  const comboSum = components.reduce((n, c) => n + (pickOf(c.component_id)?.price_cents ?? 0) * c.quantity, 0);
 
   const missing = productMissingFields({
     name: product.name, priceCents: product.price_cents,
@@ -95,6 +116,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   function validate(): string | null {
     if (!product!.name.trim()) return "Dê um nome ao produto.";
     if (product!.price_cents == null) return "Informe o preço.";
+    if (product!.barcode && !/^\d{8,14}$/.test(product!.barcode)) return "O código de barras tem de 8 a 14 números.";
     for (const g of groups) {
       if (!g.name.trim()) return "Todo grupo de complementos precisa de um nome.";
       const min = g.required ? Math.max(1, g.min_choices) : g.min_choices;
@@ -116,8 +138,18 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         id: p.id, store_id: storeId, name: p.name.trim(), description: p.description.trim() || null,
         price_cents: p.price_cents!, original_price_cents: p.original_price_cents, category_id: p.category_id,
         photo_url: p.photo_url, active: p.active, stock: p.stock, is_drink: p.is_drink, unit: p.unit,
+        barcode: p.barcode || null, adults_only: p.adults_only,
       });
       if (e1) throw e1;
+      // Combo: grava a lista do jeito que está na tela
+      const keep = components.map((c) => c.component_id);
+      const gone = db.from("product_components").delete().eq("product_id", p.id);
+      const { error: ec1 } = await (keep.length ? gone.not("component_id", "in", `(${keep.join(",")})`) : gone);
+      if (ec1) throw ec1;
+      if (components.length) {
+        const { error: ec2 } = await db.from("product_components").upsert(components.map((c, i) => ({ product_id: p.id, component_id: c.component_id, quantity: c.quantity, position: i })));
+        if (ec2) throw new Error(ec2.message);
+      }
       if (removedOptions.length) {
         const { error } = await db.from("options").delete().in("id", removedOptions);
         if (error) throw error;
@@ -141,8 +173,9 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         }
       }
       onSaved();
-    } catch {
-      setError("Não foi possível salvar. Confira a internet e tente de novo.");
+    } catch (e) {
+      // As regras do combo vêm do banco já em português
+      setError(e instanceof Error && /combo/i.test(e.message) ? e.message : "Não foi possível salvar. Confira a internet e tente de novo.");
     } finally {
       setBusy(false);
     }
@@ -240,9 +273,49 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         É bebida (o pedido mostra o selo &quot;Bebida&quot; para o entregador)
       </label>
 
+      <label className="check" title="O cliente confirma que tem 18 anos ou mais antes de colocar na sacola">
+        <input type="checkbox" checked={product.adults_only} onChange={(e) => set({ adults_only: e.target.checked })} />
+        Só para maiores de 18 (bebida alcoólica): o cliente confirma a idade antes de adicionar
+      </label>
+      <label className="field">Código de barras (opcional)
+        <input inputMode="numeric" value={product.barcode ?? ""} placeholder="Ex.: 7891234567895"
+               onChange={(e) => set({ barcode: e.target.value.replace(/\D/g, "").slice(0, 14) || null })} />
+      </label>
+
+      <div className="row">
+        <h3 style={{ margin: 0 }}>Combo</h3>
+      </div>
+      <p className="muted small-up" style={{ margin: 0 }}>
+        Para vender vários produtos juntos por um preço só, escolha aqui o que o combo inclui. O preço do combo é o preço deste produto.
+      </p>
+      {components.map((c, i) => (
+        <div key={c.component_id} className="row-left">
+          <input className="input" style={{ width: 72 }} inputMode="numeric" aria-label="Quantidade no combo" value={c.quantity}
+                 onChange={(e) => setComponents(components.map((x, j) => (j === i ? { ...x, quantity: Math.min(20, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)) } : x)))} />
+          <span style={{ flex: 1 }}>{pickOf(c.component_id)?.name ?? "Produto"}</span>
+          <button className="btn sm" aria-label="Tirar do combo" onClick={() => setComponents(components.filter((_, j) => j !== i))}>Tirar</button>
+        </div>
+      ))}
+      <select className="input" value="" aria-label="Adicionar produto ao combo"
+              onChange={(e) => e.target.value && setComponents([...components, { component_id: e.target.value, quantity: 1 }])}>
+        <option value="">+ Adicionar produto ao combo</option>
+        {others.filter((x) => x.id !== product.id && !components.some((c) => c.component_id === x.id)).map((x) => (
+          <option key={x.id} value={x.id}>{x.name} · {formatBRL(x.price_cents)}</option>
+        ))}
+      </select>
+      {components.length > 0 && product.price_cents != null ? (
+        <p className="muted small-up" style={{ margin: 0 }}>
+          Separados, esses produtos somam {formatBRL(comboSum)}.{" "}
+          {comboSum > product.price_cents ? `No combo o cliente economiza ${formatBRL(comboSum - product.price_cents)}.` : "O combo não está mais barato que comprar separado."}
+        </p>
+      ) : null}
+
       <div className="row">
         <h3 style={{ margin: 0 }}>Blocos de escolha</h3>
-        <button className="btn sm" onClick={() => setGroups([...groups, newGroup()])}>+ Bloco de escolha</button>
+        <div className="row-left">
+          <button className="btn sm" title="Tamanhos com preços diferentes, como P, M e G" onClick={() => setGroups([...groups, sizeGroup()])}>+ Tamanhos</button>
+          <button className="btn sm" onClick={() => setGroups([...groups, newGroup()])}>+ Bloco de escolha</button>
+        </div>
       </div>
       {groups.length === 0 && <p className="muted" style={{ margin: 0 }}>Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;.</p>}
       {groups.map((g, gi) => (

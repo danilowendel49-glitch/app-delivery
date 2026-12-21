@@ -92,7 +92,7 @@ export function StoreSupportPage() {
   );
 }
 
-/** Painel da cidade: responder e encerrar os chamados das lojas. */
+/** Painel da cidade: responder e encerrar os chamados das lojas, dos clientes e dos entregadores. */
 export function CitySupportPage() {
   const { city } = useCity();
   const [rows, setRows] = useState<Ticket[] | null>(null);
@@ -119,7 +119,7 @@ export function CitySupportPage() {
   return (
     <>
       <div className="row">
-        <div><p className="muted">{city.name} · chamados das lojas</p><h1 className="h1">Suporte</h1></div>
+        <div><p className="muted">{city.name} · chamados das lojas, dos clientes e dos entregadores</p><h1 className="h1">Suporte</h1></div>
         <div className="seg">
           {([["aberto", `Aguardando (${count("aberto")})`], ["respondido", "Respondidos"], ["fechado", "Encerrados"], ["todos", "Todos"]] as const).map(([k, label]) => (
             <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{label}</button>

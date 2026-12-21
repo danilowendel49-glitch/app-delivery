@@ -11,6 +11,7 @@ type Category = { id: string; name: string; position: number; active: boolean; a
 type Product = {
   id: string; name: string; description: string | null; price_cents: number; photo_url: string | null; active: boolean;
   category_id: string | null; sold_out_until: string | null; stock: number | null; position: number;
+  barcode: string | null; adults_only: boolean; product_components: { component_id: string }[];
   option_groups: { id: string; required: boolean; min_choices: number; max_choices: number; pricing: OptionPricing; options: { id: string; price_cents: number; active: boolean }[] }[];
 };
 
@@ -38,6 +39,7 @@ export function MenuPage() {
   const [editingCategory, setEditingCategory] = useState<Category | "new" | null>(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const [version, setVersion] = useState(0);
   /** Recarrega o cardápio do banco. */
@@ -47,7 +49,7 @@ export function MenuPage() {
     let active = true;
     Promise.all([
       db.from("menu_categories").select("id, name, position, active, available_from, available_to").eq("store_id", store.id).order("position"),
-      db.from("products").select("id, name, description, price_cents, photo_url, active, category_id, sold_out_until, stock, position, option_groups(id, required, min_choices, max_choices, pricing, options(id, price_cents, active))")
+      db.from("products").select("id, name, description, price_cents, photo_url, active, category_id, sold_out_until, stock, position, barcode, adults_only, product_components!product_components_product_id_fkey(component_id), option_groups(id, required, min_choices, max_choices, pricing, options(id, price_cents, active))")
         .eq("store_id", store.id).order("position").order("name"),
     ]).then(([c, p]) => {
       if (!active) return;
@@ -62,7 +64,11 @@ export function MenuPage() {
 
   if (!categories) return <p className="muted">Carregando cardápio…</p>;
 
-  const inCategory = products.filter((p) => (selected === "none" ? p.category_id == null : p.category_id === selected));
+  // Busca por nome ou código de barras olha o cardápio inteiro, não só a categoria aberta
+  const q = query.trim().toLowerCase();
+  const inCategory = q
+    ? products.filter((p) => p.name.toLowerCase().includes(q) || (p.barcode ?? "").includes(q))
+    : products.filter((p) => (selected === "none" ? p.category_id == null : p.category_id === selected));
   const noPhoto = products.filter((p) => p.active && !p.photo_url).length;
   const uncategorized = products.filter((p) => p.category_id == null).length;
 
@@ -131,7 +137,9 @@ export function MenuPage() {
         </nav>
 
         <section className="products">
-          {inCategory.length === 0 && <p className="empty">Nenhum produto aqui ainda. Toque em &quot;+ Novo produto&quot;.</p>}
+          <input className="input" style={{ width: "100%" }} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+                 placeholder="Buscar por nome ou código de barras" aria-label="Buscar produto por nome ou código de barras" />
+          {inCategory.length === 0 && <p className="empty">{q ? "Nenhum produto com esse nome ou código." : <>Nenhum produto aqui ainda. Toque em &quot;+ Novo produto&quot;.</>}</p>}
           {inCategory.map((p) => {
             const off = isSoldOut(p);
             return (
@@ -142,6 +150,8 @@ export function MenuPage() {
                   <strong>{p.name}</strong>
                   <div>
                     {[p.description, p.option_groups.length ? `${p.option_groups.length} grupo(s) de complementos` : null,
+                      p.product_components.length ? `combo com ${p.product_components.length} produto(s)` : null, p.adults_only ? "só para maiores de 18" : null,
+                      p.barcode ? `cód. ${p.barcode}` : null,
                       p.stock != null ? `estoque ${p.stock}` : null, !p.active ? "escondido do app" : null]
                       .filter(Boolean).join(" · ")}
                   </div>

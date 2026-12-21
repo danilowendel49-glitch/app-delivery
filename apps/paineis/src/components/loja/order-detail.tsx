@@ -3,7 +3,9 @@
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { RUSH_DONE_TEXT, canRushOrder, deliveryCodeResult, scheduleText } from "@app/shared";
+import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
+import { MissingItemForm } from "./missing-item";
+import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -30,7 +32,7 @@ export async function runAction(o: StoreOrder, kind: "accept" | "advance") {
 
 export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged: () => void }) {
   const [customer, setCustomer] = useState<Customer | null>(null);
-  const [mode, setMode] = useState<"none" | "reject" | "cancel" | "code">("none");
+  const [mode, setMode] = useState<"none" | "reject" | "cancel" | "code" | "missing">("none");
   const [text, setText] = useState("");
   const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -144,6 +146,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
             <div style={{ flex: 1 }}>
               <div>{i.product_snapshot?.name}</div>
               {i.options_snapshot?.length ? <div className="muted small-up">{i.options_snapshot.map((o) => o.name).join(", ")}</div> : null}
+              {itemExtraLines(i.product_snapshot).map((l) => <div key={l} className="muted small-up">{l}</div>)}
               {i.product_snapshot?.notes ? <div className="obs">✎ {i.product_snapshot.notes}</div> : null}
             </div>
             <span>{formatBRL(i.total_cents)}</span>
@@ -160,6 +163,8 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
         <div className={`pay ${pay.paid ? "paid" : "due"}`}>{pay.long}</div>
       </div>
 
+      {order.order_issues?.map((i) => <div key={i.id} className="tip"><strong>Item que faltou</strong><span>{issueTextForStore(i)}</span></div>)}
+      {col && order.source !== "app" ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
       {error ? <p className="error">{error}</p> : null}
       {rushed ? <p><span className="ok-msg">{rushed}</span></p> : null}
 
@@ -201,8 +206,13 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
         </div>
       )}
 
+      {mode === "missing" && (
+        <MissingItemForm order={order} onBack={() => setMode("none")} onDone={(t) => { setMode("none"); setRushed(t); onChanged(); }} />
+      )}
+
       {mode === "none" && (
         <div className="actions">
+          {canReportMissingItem(order) && <button className="btn" onClick={() => setMode("missing")}>Faltou item</button>}
           {order.status === "enviado_loja" && <button className="btn" onClick={() => setMode("reject")}>Recusar</button>}
           {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Problema</button>}
           {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}

@@ -12,7 +12,8 @@ import { theme } from "../../theme";
 
 type Data = {
   id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null; unit: string;
-  sold_out_until: string | null; stock: number | null;
+  sold_out_until: string | null; stock: number | null; adults_only: boolean;
+  product_components: { quantity: number; position: number; products: { name: string } | null }[];
   stores: { id: string; name: string; city_id: string; is_open: boolean; store_hours: StoreHour[] };
   groups: MenuOptionGroup[];
 };
@@ -27,10 +28,12 @@ export default function Produto() {
   const [notes, setNotes] = useState("");
   const [tried, setTried] = useState(false);
   const [askReplace, setAskReplace] = useState(false);
+  const [adult, setAdult] = useState(false);
 
   useEffect(() => {
     supabase.from("products")
-      .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit,
+      .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit, adults_only,
+        product_components!product_components_product_id_fkey(quantity, position, products!product_components_component_id_fkey(name)),
         stores(id, name, city_id, is_open, store_hours(weekday, opens_at, closes_at)), ${GROUPS_SELECT}`)
       .eq("id", id).maybeSingle()
       .then(({ data: d }) => {
@@ -68,6 +71,8 @@ export default function Produto() {
   function addToCart(replace = false) {
     setTried(true);
     if (!result || result.errors.length || !data) return;
+    // Bebida alcoólica: só entra na sacola depois de confirmar a idade
+    if (data.adults_only && !adult) return;
     const optionsText = data.groups
       .flatMap((g) => (selection[g.id] ?? []).map((oid) => g.options.find((o) => o.id === oid)?.name))
       .filter(Boolean).join(" · ");
@@ -92,6 +97,9 @@ export default function Produto() {
         <View style={s.block}>
           <T v="h1">{data.name}</T>
           {data.description ? <T v="muted">{data.description}</T> : null}
+          {data.product_components.length > 0 ? (
+            <T v="small">Este combo inclui: {[...data.product_components].sort((a, b) => a.position - b.position).map((c) => `${c.quantity}× ${c.products?.name ?? "item"}`).join(", ")}</T>
+          ) : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
             {data.price_cents > 0 && <T v="h2">{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
             {data.original_price_cents && data.original_price_cents > data.price_cents ? (
@@ -155,6 +163,14 @@ export default function Produto() {
           </View>
         )}
         {tried && result && result.errors.length > 0 && <T v="accent">{result.errors[0]}</T>}
+        {data.adults_only && !soldOut ? (
+          <Pressable onPress={() => setAdult((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: adult }}
+            style={{ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 44 }}>
+            <Icon name={adult ? "checkbox" : "square-outline"} />
+            <T v="body" style={{ flex: 1 }}>Tenho 18 anos ou mais. Venda de bebida alcoólica só para maiores.</T>
+          </Pressable>
+        ) : null}
+        {data.adults_only && tried && !adult && !soldOut ? <T v="accent">Confirme que você tem 18 anos ou mais para adicionar.</T> : null}
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           <View style={s.qty}>
             <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><T v="h2">−</T></Pressable>

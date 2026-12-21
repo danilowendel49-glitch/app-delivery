@@ -1,6 +1,6 @@
 import {
-  ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, orderTracking, scheduleText,
-  type OrderStatus, type PaymentMethod,
+  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
+  type OrderIssue, type OrderStatus, type PaymentMethod,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { OrderHelp } from "../../components/order-help";
 import { Button, Icon, Loading, T } from "../../components/ui";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
@@ -22,11 +23,12 @@ type OrderRow = {
   stores: { name: string; prep_minutes: number } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
+  order_issues: OrderIssue[];
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, stores(name, prep_minutes),
-  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note)`;
+  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"];
@@ -135,6 +137,18 @@ export default function Pedido() {
           )}
         </View>
 
+        {order.order_issues?.map((i) => (
+          <View key={i.id} style={s.hero}>
+            <T v="title">Faltou item neste pedido</T>
+            <T v="muted">{issueTextForCustomer(i)}</T>
+            {i.resend_order_id ? (
+              <Pressable onPress={() => router.push(`/pedido/${i.resend_order_id}`)} accessibilityRole="link">
+                <T v="accent">Acompanhar o reenvio</T>
+              </Pressable>
+            ) : null}
+          </View>
+        ))}
+
         {order.status === "aguardando_pagamento" && <PaymentBox orderId={order.id} onChange={reload} />}
 
         {order.type === "entrega" && !cancelled && order.status !== "entregue" && !held && (
@@ -185,6 +199,7 @@ export default function Pedido() {
         </View>
 
         {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
+        {order.status !== "aguardando_pagamento" ? <OrderHelp orderId={order.id} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

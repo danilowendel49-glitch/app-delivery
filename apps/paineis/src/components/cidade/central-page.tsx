@@ -2,6 +2,7 @@
 
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
+import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -325,6 +326,8 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
   const [reasonChoice, setReasonChoice] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [byStore, setByStore] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmWhy, setConfirmWhy] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -361,9 +364,26 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
           </div>
         ) : null}
 
+        {open ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
         {error ? <p className="error">{error}</p> : null}
         {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
+        {(order.type === "entrega" && order.status === "coletado") || (order.type === "retirada" && order.status === "pronto") ? (
+          confirmOpen ? (
+            <div className="card form">
+              <label className="field">Por que confirmar sem o código?
+                <input value={confirmWhy} onChange={(e) => setConfirmWhy(e.target.value)} maxLength={200} autoFocus
+                  placeholder="Ex.: cliente confirmou por telefone que recebeu" aria-label="Motivo de confirmar sem o código" />
+              </label>
+              <p className="muted small-up">Use só quando o pedido foi entregue e o cliente não tem o código à mão. O motivo fica no histórico com o seu nome.</p>
+              <div className="row">
+                <button className="btn primary" disabled={busy || confirmWhy.trim().length < 5}
+                  onClick={() => run(() => getSupabase().rpc("city_confirm_delivery", { order_id: order.id, reason: confirmWhy }))}>Confirmar entrega</button>
+                <button className="btn" onClick={() => setConfirmOpen(false)}>Voltar</button>
+              </div>
+            </div>
+          ) : <button className="btn" onClick={() => setConfirmOpen(true)}>Confirmar entrega sem o código</button>
+        ) : null}
         {open ? (
           cancelOpen ? (
             <div className="card form">

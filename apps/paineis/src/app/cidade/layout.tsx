@@ -16,6 +16,7 @@ const NAV = [
   { href: "/cidade/relatorios", label: "Relatórios" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores" },
   { href: "/cidade/pico", label: "Horários de pico" },
+  { href: "/cidade/saude", label: "Saúde da operação" },
   { href: "/cidade/clientes", label: "Clientes" },
   { href: "/cidade/caixa", label: "Caixa" },
   { href: "/cidade/repasses", label: "Repasses" },

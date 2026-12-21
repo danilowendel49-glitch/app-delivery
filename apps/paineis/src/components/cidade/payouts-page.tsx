@@ -155,7 +155,7 @@ export function PayoutsPage() {
                 <td className="price">{lojas ? brl(r.details.partner_collected_cents ?? 0) : (r.details.cash_cents ? `− ${brl(r.details.cash_cents)}` : brl(0))}
                   {r.details.cash_returned_cents ? <div className="muted small-up">{lojas ? "ficou na loja" : "devolveu"} {brl(r.details.cash_returned_cents)}</div> : null}
                   {!lojas && r.details.adjustments_cents ? <div className="muted small-up">vales e ajustes {brl(r.details.adjustments_cents)}</div> : null}</td>
-                <td className="price">{lojas ? `− ${brl(r.details.commission_cents ?? 0)}` : r.details.deliveries}{lojas && r.details.unattended_fee_cents ? <div className="muted small-up">− {brl(r.details.unattended_fee_cents)} não atendido</div> : null}{lojas && r.details.free_delivery_cents ? <div className="muted small-up">− {brl(r.details.free_delivery_cents)} frete grátis</div> : null}</td>
+                <td className="price">{lojas ? `− ${brl(r.details.commission_cents ?? 0)}` : r.details.deliveries}{lojas && r.details.unattended_fee_cents ? <div className="muted small-up">− {brl(r.details.unattended_fee_cents)} não atendido</div> : null}{lojas && r.details.free_delivery_cents ? <div className="muted small-up">− {brl(r.details.free_delivery_cents)} frete grátis</div> : null}{lojas && r.details.missing_item_cents ? <div className="muted small-up">− {brl(r.details.missing_item_cents)} item que faltou</div> : null}</td>
                 <td className={`price ${neg ? "error-text" : ""}`}><strong>{brl(r.amount_cents)}</strong></td>
                 <td>
                   {!open ? <span className="tag pay-paid">{STATUS[r.status]}</span>

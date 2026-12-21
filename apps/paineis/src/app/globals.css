@@ -389,3 +389,5 @@ a.card:hover { outline: 2px solid var(--accent); }
 .tag.adj-desconto { color: #991b1b; background: #fee2e2; }
 .cash-canceled td { opacity: 0.5; }
 .tip.row { display: flex; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

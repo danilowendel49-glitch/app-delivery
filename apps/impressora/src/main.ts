@@ -1,7 +1,7 @@
 // App da impressora da loja: fica aberto no computador do balcão e imprime cada pedido aceito.
 // Busca a fila "print_jobs" a cada 5 s e também ouve o banco ao vivo; se a internet ou a
 // impressora cair, tenta de novo sozinho na próxima volta (nada se perde).
-import { buildReceipt, normalizePhoneBR, type CodePage, type Database, type ReceiptOrder } from "@app/shared";
+import { buildReceipt, itemExtraLines, normalizePhoneBR, type CodePage, type Database, type ItemSnapshotExtras, type ReceiptOrder } from "@app/shared";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -172,7 +172,7 @@ type JobOrder = {
   number: number; type: "entrega" | "retirada"; payment_method: ReceiptOrder["paymentMethod"]; created_at: string;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number; change_for_cents: number | null;
   notes: string | null; address_snapshot: ReceiptOrder["address"]; stores: { name: string } | null;
-  order_items: { quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null }; options_snapshot: { name: string }[] }[];
+  order_items: { quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
 };
 
 async function receiptFor(orderId: string, reprint: boolean, c: Config) {
@@ -192,7 +192,7 @@ async function receiptFor(orderId: string, reprint: boolean, c: Config) {
       customerName: customer.name ?? "Cliente", customerPhone: customer.phone ?? null, address: o.address_snapshot, reprint,
       items: o.order_items.map((i) => ({
         quantity: i.quantity, name: i.product_snapshot?.name ?? "Item", totalCents: i.total_cents,
-        options: (i.options_snapshot ?? []).map((x) => x.name), notes: i.product_snapshot?.notes ?? null,
+        options: [...(i.options_snapshot ?? []).map((x) => x.name), ...itemExtraLines(i.product_snapshot)], notes: i.product_snapshot?.notes ?? null,
       })),
     }, { width: c.width, codePage: c.codePage }),
   };

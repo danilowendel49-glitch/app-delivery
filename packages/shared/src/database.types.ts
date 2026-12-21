@@ -605,6 +605,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_issues": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"item_ids": (string)[],"items": NonNullable<Json>,"order_id": string,"refund_cents": number,"resend_order_id": string | null,"resolution": string,"store_charge_cents": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_ids": (string)[],"items": NonNullable<Json>,"order_id": string,"refund_cents"?: number,"resend_order_id"?: string | null,"resolution": string,"store_charge_cents"?: number,"store_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_ids"?: (string)[],"items"?: NonNullable<Json>,"order_id"?: string,"refund_cents"?: number,"resend_order_id"?: string | null,"resolution"?: string,"store_charge_cents"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_issues_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_resend_order_id_fkey"
+      columns: ["resend_order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_issues_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_items": {
                   Row: {
                     "id": string,"options_snapshot": NonNullable<Json>,"order_id": string,"product_id": string | null,"product_snapshot": NonNullable<Json>,"quantity": number,"total_cents": number,"unit_price_cents": number
@@ -628,6 +672,32 @@ isOneToOne: false
       columns: ["product_id"]
 isOneToOne: false
       referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_track_links": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"order_id": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"order_id": string,"token"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"order_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_track_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_track_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
       referencedColumns: ["id"]
     }
                   ]
@@ -883,16 +953,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"product_components": {
+                  Row: {
+                    "component_id": string,"position": number,"product_id": string,"quantity": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "component_id": string,"position"?: number,"product_id": string,"quantity"?: number
+                  }
+                  Update: {
+                    "component_id"?: string,"position"?: number,"product_id"?: string,"quantity"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_components_component_id_fkey"
+      columns: ["component_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_components_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"products": {
                   Row: {
-                    "active": boolean,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"unit": string,"product_available": boolean | null
+                    "active": boolean,"adults_only": boolean,"barcode": string | null,"category_id": string | null,"description": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"sold_out_until": string | null,"stock": number | null,"store_id": string,"unit": string,"product_available": boolean | null
                   }
                   ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string,"unit"?: string
+                    "active"?: boolean,"adults_only"?: boolean,"barcode"?: string | null,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id": string,"unit"?: string
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string,"unit"?: string
+                    "active"?: boolean,"adults_only"?: boolean,"barcode"?: string | null,"category_id"?: string | null,"description"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"sold_out_until"?: string | null,"stock"?: number | null,"store_id"?: string,"unit"?: string
                   }
                   Relationships: [
                     {
@@ -957,14 +1053,14 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount_cents": number,"approved_by": string | null,"attempts": number,"created_at": string,"gateway_id": string | null,"id": string,"payment_id": string,"reason": string,"status": Database["public"]['Enums']["refund_status"],"updated_at": string
+                    "amount_cents": number,"approved_by": string | null,"attempts": number,"created_at": string,"gateway_id": string | null,"id": string,"issue_id": string | null,"payment_id": string,"reason": string,"status": Database["public"]['Enums']["refund_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"payment_id": string,"reason": string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
+                    "amount_cents": number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"issue_id"?: string | null,"payment_id": string,"reason": string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"payment_id"?: string,"reason"?: string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
+                    "amount_cents"?: number,"approved_by"?: string | null,"attempts"?: number,"created_at"?: string,"gateway_id"?: string | null,"id"?: string,"issue_id"?: string | null,"payment_id"?: string,"reason"?: string,"status"?: Database["public"]['Enums']["refund_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -974,9 +1070,15 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "refunds_issue_id_fkey"
+      columns: ["issue_id"]
+isOneToOne: false
+      referencedRelation: "order_issues"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "refunds_payment_id_fkey"
       columns: ["payment_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "payments"
       referencedColumns: ["id"]
     }
@@ -1359,6 +1461,9 @@ isOneToOne: false
 "city_check_cash_all":
 { Args: { "city": string,"day": string,"partner": string }; Returns: number
                            },
+"city_confirm_delivery":
+{ Args: { "order_id": string,"reason": string }; Returns: undefined
+                           },
 "city_customers":
 { Args: { "city": string,"filter"?: string,"page"?: number,"search"?: string }; Returns: Json
                            },
@@ -1367,6 +1472,9 @@ isOneToOne: false
                            },
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
+                           },
+"city_health":
+{ Args: { "city": string }; Returns: Json
                            },
 "city_invoices_month":
 { Args: { "city": string,"month"?: string }; Returns: Json
@@ -1483,6 +1591,9 @@ isOneToOne: false
 "network_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_readiness":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "network_royalties":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1494,6 +1605,12 @@ isOneToOne: false
                            },
 "order_full":
 { Args: { "order_id": string }; Returns: Json
+                           },
+"order_help":
+{ Args: { "kind": string,"note"?: string,"order_id": string }; Returns: string
+                           },
+"order_track_link":
+{ Args: { "order_id": string }; Returns: string
                            },
 "partner_accept_offer":
 { Args: { "offer_id": string }; Returns: string
@@ -1584,6 +1701,9 @@ isOneToOne: false
 "store_dashboard":
 { Args: { "days"?: number,"store": string }; Returns: Json
                            },
+"store_missing_item":
+{ Args: { "item_ids": (string)[],"order_id": string,"resolution": string }; Returns: Json
+                           },
 "store_private":
 { Args: { "store": string }; Returns: Json
                            },
@@ -1601,6 +1721,9 @@ isOneToOne: false
                            },
 "toggle_favorite_store":
 { Args: { "store": string }; Returns: boolean
+                           },
+"track_order":
+{ Args: { "token": string }; Returns: Json
                            }
           }
           Enums: {
