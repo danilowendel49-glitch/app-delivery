@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { PAYMENT_METHOD_LABEL, STORE_SCREENS, formatBRL, type PaymentMethod, formatPhoneBR, isLowRating, storeScreensText, suggestedReplies } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, formatPhoneBR, isLowRating, storeScreensText, suggestedReplies } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
@@ -405,29 +405,24 @@ export function StoreReviewsPage() {
 // ---------------------------------------------------------------------------
 // Repasses da loja
 // ---------------------------------------------------------------------------
-type Payout = { id: string; week: string; period_end: string; amount_cents: number; status: string; due_date: string | null; details: Record<string, number> | null };
-const PAYOUT_STATUS: Record<string, string> = { pago: "Pago", cobranca_enviada: "Cobrança enviada", recebido: "Recebido", aguardando_conferencia: "A conferir" };
 
 export function StorePayoutsPage() {
   const { store } = useStore();
-  const [rows, setRows] = useState<Payout[] | null>(null);
+  const [rows, setRows] = useState<StorePayout[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     getSupabase().from("payouts").select("id, week, period_end, amount_cents, status, due_date, details").eq("owner_type", "loja").eq("owner_id", store.id)
       .order("week", { ascending: false }).limit(52)
-      .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as Payout[]); } });
+      .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as StorePayout[]); } });
     return () => { active = false; };
   }, [store.id]);
 
-  const [statement, setStatement] = useState<{ from: string; to: string; payout?: Payout } | null>(null);
+  const [statement, setStatement] = useState<{ from: string; to: string; payout?: StorePayout } | null>(null);
   const open = (rows ?? []).filter((r) => r.status === "aguardando_conferencia").reduce((a, r) => a + r.amount_cents, 0);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-  const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-  const lastEnd = (rows ?? []).reduce<string | null>((a, r) => (a && a > r.period_end ? a : r.period_end), null);
-  // Período em andamento: do dia seguinte ao último fechamento até hoje (no máximo 31 dias)
-  const runningFrom = lastEnd && lastEnd < today ? (addDays(lastEnd, 1) < addDays(today, -31) ? addDays(today, -31) : addDays(lastEnd, 1)) : addDays(today, -6);
+  const runningFrom = runningStatementPeriod(rows ?? []).from;
   return (
     <>
       <div><p className="muted">O repasse fecha no prazo escolhido em Horários e loja: toda semana, a cada quinze dias ou uma vez por mês</p><h1 className="h1">Repasses</h1></div>
@@ -459,7 +454,7 @@ export function StorePayoutsPage() {
                 <tr key={r.id}>
                   <td>{dateBR(`${r.week}T12:00:00Z`)} a {dateBR(`${r.period_end}T12:00:00Z`)}</td>
                   <td><strong>{formatBRL(Math.abs(r.amount_cents))}</strong> <span className="muted">{r.amount_cents >= 0 ? "a receber" : "a pagar para a cidade"}</span></td>
-                  <td><span className={`sla ${r.status === "aguardando_conferencia" ? "warn" : "ok"}`}>{PAYOUT_STATUS[r.status] ?? r.status}</span></td>
+                  <td><span className={`sla ${r.status === "aguardando_conferencia" ? "warn" : "ok"}`}>{PAYOUT_STATUS_LABEL[r.status] ?? r.status}</span></td>
                   <td className="num"><button className="btn sm" onClick={() => setStatement({ from: r.week, to: r.period_end, payout: r })}>Ver extrato</button></td>
                 </tr>
               ))}
@@ -476,40 +471,17 @@ export function StorePayoutsPage() {
 // ---------------------------------------------------------------------------
 // Extrato: os pedidos do período com a parte da loja, devoluções e descontos
 // ---------------------------------------------------------------------------
-type StatementData = {
-  orders: { id: string; number: number; day: string; type: string; payment_method: PaymentMethod; source: string; subtotal_cents: number; delivery_fee_cents: number;
-    discount_cents: number; total_cents: number; own_delivery: boolean; commission_cents: number; discount_store_cents: number; free_delivery_store_cents: number; store_cents: number;
-    received_by: "operacao" | "loja" | "entregador" }[];
-  issues: { id: string; number: number; resolution: "estorno" | "reenvio"; refund_cents: number; store_charge_cents: number; created_at: string }[];
-  refunds: { id: string; number: number; amount_cents: number; reason: string; status: string; created_at: string; item_only: boolean }[];
-  unattended: { number: number; fee_cents: number }[];
-};
-const RECEIVED_BY = { operacao: "App (online)", loja: "Loja", entregador: "Entregador (dinheiro)" } as const;
-const REFUND_STATUS: Record<string, string> = { aguardando_aprovacao: "Esperando a cidade aprovar", pendente: "Em andamento", feito: "Devolvido", falhou: "Falhou" };
 
-// Onde o cliente pagou (só informação) e o que sai do repasse da loja
-const PAID_LINES: [string, string][] = [
-  ["online_cents", "Pago no app (Pix e cartão online)"],
-  ["store_collected_cents", "Recebido direto pela loja (maquininha, Pix da loja, retirada)"],
-  ["partner_collected_cents", "Recebido em dinheiro pelo entregador"],
-  ["cash_returned_cents", "Dinheiro que o entregador devolveu à loja"],
-];
-const CHARGE_LINES: [string, string][] = [
-  ["commission_cents", "Comissão do app"],
-  ["free_delivery_cents", "Frete grátis pago pela loja"],
-  ["unattended_fee_cents", "Taxa de não atendido"],
-  ["missing_item_cents", "Itens que faltaram"],
-];
 
-function Statement({ from, to, payout, onClose }: { from: string; to: string; payout?: Payout; onClose: () => void }) {
+function Statement({ from, to, payout, onClose }: { from: string; to: string; payout?: StorePayout; onClose: () => void }) {
   const { store } = useStore();
-  const [d, setD] = useState<StatementData | null>(null);
+  const [d, setD] = useState<StoreStatementData | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     getSupabase().rpc("store_statement", { store: store.id, p_from: from, p_to: to }).then(({ data, error: err }) => {
       if (!active) return;
-      if (err) setError(err.message); else setD(data as unknown as StatementData);
+      if (err) setError(err.message); else setD(data as unknown as StoreStatementData);
     });
     return () => { active = false; };
   }, [store.id, from, to]);
@@ -529,11 +501,11 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
           <div className="totals">
             <div><span>Pedidos entregues</span><strong>{details.orders ?? 0}</strong></div>
             <div className="totals-head">Onde o cliente pagou</div>
-            {PAID_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
+            {STATEMENT_PAID_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
               <div key={k}><span>{label}</span><span>{formatBRL(details[k] ?? 0)}</span></div>
             ))}
             <div className="totals-head">Sai da parte da loja</div>
-            {CHARGE_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
+            {STATEMENT_CHARGE_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
               <div key={k}><span>{label}</span><span>− {formatBRL(details[k] ?? 0)}</span></div>
             ))}
             <p className="muted small-up">O saldo é a parte da loja nos pedidos menos o que ela já recebeu direto do cliente.</p>
@@ -553,7 +525,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
                     <tr key={o.id}>
                       <td>{dateBR(`${o.day}T12:00:00Z`).slice(0, 5)}</td>
                       <td>#{o.number}{o.source !== "app" ? <span className="muted"> · lançado</span> : null}</td>
-                      <td>{PAYMENT_METHOD_LABEL[o.payment_method] ?? o.payment_method}<div className="muted small-up">{RECEIVED_BY[o.received_by]}</div></td>
+                      <td>{PAYMENT_METHOD_LABEL[o.payment_method as PaymentMethod] ?? o.payment_method}<div className="muted small-up">{RECEIVED_BY_LABEL[o.received_by]}</div></td>
                       <td className="num">{formatBRL(o.subtotal_cents)}</td>
                       <td className="num">− {formatBRL(o.commission_cents)}</td>
                       <td className="num"><strong>{formatBRL(o.store_cents)}</strong>
@@ -582,7 +554,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
                     <tr key={`u${u.number}`}><td>#{u.number}</td><td>Taxa de não atendido</td><td /><td className="num">− {formatBRL(u.fee_cents)}</td></tr>
                   ))}
                   {d.refunds.map((r) => (
-                    <tr key={r.id}><td>#{r.number}</td><td>Devolução ao cliente · {r.reason}</td><td>{REFUND_STATUS[r.status] ?? r.status}</td>
+                    <tr key={r.id}><td>#{r.number}</td><td>Devolução ao cliente · {r.reason}</td><td>{REFUND_STATUS_LABEL[r.status] ?? r.status}</td>
                       <td className="num muted">{formatBRL(r.amount_cents)}</td></tr>
                   ))}
                 </tbody>

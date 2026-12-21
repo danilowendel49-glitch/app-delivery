@@ -1,10 +1,11 @@
 // Pedidos da loja no celular: novos no topo com alerta, e um toque para aceitar ou avançar.
-import { STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, formatBRL, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { STORE_COLUMNS, formatBRL, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Vibration, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Header, Loading, T } from "../../components/ui";
+import { useNewOrderAlarm } from "../../lib/alarm";
 import { friendly } from "../../lib/errors";
 import { STORE_ORDER_SELECT, itemsSummary, startOfTodaySP, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
@@ -54,13 +55,8 @@ export default function StoreOrders() {
 
   const waiting = (orders ?? []).filter((o) => o.status === "enviado_loja");
   const ringing = waiting.length > 0;
-  // Alerta: o celular vibra a cada 15 segundos enquanto houver pedido novo esperando
-  useEffect(() => {
-    if (!ringing || Platform.OS === "web") return;
-    Vibration.vibrate([0, 500, 200, 500]);
-    const t = setInterval(() => Vibration.vibrate([0, 500, 200, 500]), STORE_ALERT_REPEAT_SECONDS * 1000);
-    return () => clearInterval(t);
-  }, [ringing]);
+  // Alerta: som e vibração a cada 15 segundos enquanto houver pedido novo esperando
+  const alarm = useNewOrderAlarm(ringing);
 
   if (!store || orders === null) return <Loading />;
 
@@ -85,11 +81,18 @@ export default function StoreOrders() {
         <Header title="Pedidos" subtitle={store.name}
           right={<Chip label={closed ? "Loja fechada" : "Loja aberta"} tone={closed ? "danger" : "green"} />} />
         <ErrorText>{error}</ErrorText>
+        {!alarm.enabled ? (
+          <Card style={[{ gap: 10 }, ringing && s.newCard]}>
+            <T v="title">{ringing ? "Pedido novo esperando, mas o som está desligado" : "Som do alerta desligado"}</T>
+            <T v="muted">Pelo navegador, o som só toca depois de um toque aqui. Toque uma vez para ouvir os pedidos novos.</T>
+            <Button label="Ativar som" kind={ringing ? "green" : "secondary"} onPress={alarm.enable} />
+          </Card>
+        ) : null}
         {!store.canOrders ? (
           <Card><T v="title">Tela não liberada</T><T v="muted">O dono da loja não liberou os Pedidos para você. Você vê a lista, mas não consegue aceitar nem avançar pedido. Peça a ele para liberar em Equipe, no painel da loja.</T></Card>
         ) : null}
         {orders.length === 0 && scheduled.length === 0 ? (
-          <Card><T v="title">Nenhum pedido hoje ainda</T><T v="muted">Quando chegar um pedido, ele aparece aqui e o celular vibra até você aceitar ou recusar.</T></Card>
+          <Card><T v="title">Nenhum pedido hoje ainda</T><T v="muted">Quando chegar um pedido, ele aparece aqui e o celular toca e vibra até você aceitar ou recusar.</T></Card>
         ) : null}
         {STORE_COLUMNS.map((col) => {
           const list = orders.filter((o) => storeColumnOf(o.status) === col.key);

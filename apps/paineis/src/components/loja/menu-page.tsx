@@ -1,6 +1,6 @@
 "use client";
 
-import { endOfTodayISO, formatBRL, startingPriceCents, type OptionPricing } from "@app/shared";
+import { endOfTodayISO, isProductSoldOut, formatBRL, startingPriceCents, type OptionPricing } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
 import { Drawer, ProductEditor } from "@/components/loja/product-editor";
@@ -27,7 +27,7 @@ function priceLabel(p: Product) {
   return hasExtras && from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from);
 }
 
-const isSoldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out_until) > new Date()) || p.stock === 0;
+const isSoldOut = (p: Product) => isProductSoldOut(p);
 
 export function MenuPage() {
   const { store } = useStore();
