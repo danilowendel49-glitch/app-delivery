@@ -5,6 +5,11 @@ set search_path = public, extensions;
 
 select plan(24);
 
+-- O código de entrega só o cliente enxerga; o teste lê como dono do banco
+create or replace function pg_temp.code(o uuid) returns text language sql security definer as $$
+  select delivery_code::text from public.orders where id = o;
+$$;
+
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -63,8 +68,7 @@ select is(store_advance_order(:'p1'), 'pronto', 'pedido pronto');
 select is(store_advance_order(:'p1'), 'coletado', 'entregou ao entregador');
 select throws_ok(format($$update orders set status = 'entregue' where id = '%s'$$, :'p1'),
   'Para marcar como entregue, use o código de entrega', 'não marca entregue sem código');
-select throws_ok(format($$select complete_order('%s', '0000')$$, :'p1'),
-  'Código de entrega errado. Peça o código ao cliente.', 'código errado é recusado');
+select is(complete_order(:'p1', '0000'), false, 'código errado é recusado');
 select pg_temp.logout();
 select delivery_code as cod1 from orders where id = :'p1' \gset
 select pg_temp.login(:loja);

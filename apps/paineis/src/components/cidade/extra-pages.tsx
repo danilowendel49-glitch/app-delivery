@@ -181,13 +181,13 @@ export function FeesPage() {
     const db = getSupabase();
     Promise.all([
       db.from("neighborhoods").select("id, name, delivery_fee_cents, free_delivery_eligible").eq("city_id", city.id).order("name"),
-      db.from("stores").select("id, name, commission_bp, launched_commission_bp, unattended_fee_cents, payout_frequency, status").eq("city_id", city.id).order("name"),
+      db.rpc("city_store_fees", { city: city.id }),
       db.from("holidays").select("id, day, name").eq("city_id", city.id).order("day"),
       db.from("cities").select("rules").eq("id", city.id).single(),
     ]).then(([h, s, f, c]) => {
       if (!active) return;
       setHoods((h.data ?? []) as Hood[]);
-      setStores((s.data ?? []) as StoreFee[]);
+      setStores((s.data ?? []) as unknown as StoreFee[]);
       setHolidays((f.data ?? []) as Holiday[]);
       setRules(((c.data?.rules ?? {}) as Record<string, unknown>) ?? {});
     });

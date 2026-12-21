@@ -20,4 +20,6 @@ export * from "./cash";
 export * from "./invoice-export";
 export * from "./email";
 export * from "./cancel-reasons";
+export * from "./delivery-code";
+export * from "./payout-period";
 export * from "./store-orders";

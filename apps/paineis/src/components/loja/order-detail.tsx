@@ -3,7 +3,7 @@
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, formatPhoneBR, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { RUSH_DONE_TEXT, canRushOrder } from "@app/shared";
+import { RUSH_DONE_TEXT, canRushOrder, deliveryCodeResult } from "@app/shared";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -172,7 +172,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
           <div className="row-left">
             <button className="btn" onClick={() => setMode("none")}>Voltar</button>
             <button className="btn primary" disabled={text.length !== 4 || busy}
-              onClick={() => run(() => sb.rpc("complete_order", { order_id: order.id, code: text }))}>Confirmar entrega</button>
+              onClick={() => run(async () => deliveryCodeResult(await sb.rpc("complete_order", { order_id: order.id, code: text })))}>Confirmar entrega</button>
           </div>
         </div>
       )}

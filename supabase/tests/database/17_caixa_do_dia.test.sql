@@ -5,6 +5,11 @@ set search_path = public, extensions;
 
 select plan(43);
 
+-- O código de entrega só o cliente enxerga; o teste lê como dono do banco
+create or replace function pg_temp.code(o uuid) returns text language sql security definer as $$
+  select delivery_code::text from public.orders where id = o;
+$$;
+
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -30,11 +35,11 @@ begin
     end if;
     perform pg_temp.login(partner);
     perform public.partner_pickup_order(o);
-    perform public.complete_order(o, (select delivery_code from public.orders where id = o));
+    perform public.complete_order(o, pg_temp.code(o));
   else
     perform pg_temp.login('a0000000-0000-0000-0000-000000000004');
     perform public.store_advance_order(o);
-    perform public.complete_order(o, (select delivery_code from public.orders where id = o));
+    perform public.complete_order(o, pg_temp.code(o));
   end if;
   perform pg_temp.logout();
 end $$;
