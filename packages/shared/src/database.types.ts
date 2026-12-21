@@ -1763,6 +1763,9 @@ isOneToOne: false
 "store_rush_order":
 { Args: { "order_id": string }; Returns: string
                            },
+"store_set_staff_screens":
+{ Args: { "role_id": string,"screens": (string)[] }; Returns: undefined
+                           },
 "store_team":
 { Args: { "store": string }; Returns: Json
                            },

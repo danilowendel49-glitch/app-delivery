@@ -1,28 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { isStoreOwner, storeScreensFor, type StoreScreen } from "@app/shared";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
 import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
-const NAV = [
-  { href: "/loja", label: "Pedidos" },
-  { href: "/loja/cardapio", label: "Cardápio" },
-  { href: "/loja/numeros", label: "Dashboard" },
-  { href: "/loja/cupons", label: "Cupons" },
-  { href: "/loja/avaliacoes", label: "Avaliações" },
-  { href: "/loja/repasses", label: "Repasses" },
-  { href: "/loja/dados", label: "Horários e loja" },
-  { href: "/loja/equipe", label: "Equipe" },
+// "screen" é a tela que o dono libera para o funcionário; Equipe é só do dono e Suporte é de todos.
+const NAV: { href: string; label: string; screen?: StoreScreen; owner?: boolean }[] = [
+  { href: "/loja", label: "Pedidos", screen: "pedidos" },
+  { href: "/loja/cardapio", label: "Cardápio", screen: "cardapio" },
+  { href: "/loja/numeros", label: "Dashboard", screen: "numeros" },
+  { href: "/loja/cupons", label: "Cupons", screen: "cupons" },
+  { href: "/loja/avaliacoes", label: "Avaliações", screen: "avaliacoes" },
+  { href: "/loja/repasses", label: "Repasses", screen: "repasses" },
+  { href: "/loja/dados", label: "Horários e loja", screen: "dados" },
+  { href: "/loja/equipe", label: "Equipe", owner: true },
   { href: "/loja/suporte", label: "Suporte" },
 ];
 
 export default function StoreLayout({ children }: { children: ReactNode }) {
   const access = useAccess();
   const router = useRouter();
+  const pathname = usePathname();
   const [stores, setStores] = useState<StoreInfo[] | null>(null);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -57,6 +60,12 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  const owner = isStoreOwner(access.roles, store.id);
+  const screens = storeScreensFor(access.roles, store.id);
+  const nav = NAV.filter((n) => (n.owner ? owner : !n.screen || screens.includes(n.screen)));
+  const here = [...NAV].sort((x, y) => y.href.length - x.href.length).find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`));
+  const blocked = here ? !nav.includes(here) : false;
+
   const paused = store.paused_until ? new Date(store.paused_until) > new Date() : false;
 
   const choose = (id: string) => {
@@ -68,7 +77,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     <StoreContext.Provider value={{ store, stores, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
       <PanelShell
         area="Painel da loja"
-        nav={NAV}
+        nav={nav.map(({ href, label }) => ({ href, label }))}
         userName={access.name}
         onSignOut={() => getSupabase().auth.signOut()}
         context={
@@ -85,7 +94,13 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           </div>
         }
       >
-        {children}
+        {blocked ? (
+          <section className="card stack">
+            <h1 className="h1">Tela não liberada</h1>
+            <p className="muted">O dono da loja não liberou esta tela para você. Peça a ele para liberar em Equipe.</p>
+            {nav[0] ? <Link className="btn primary sm" href={nav[0].href}>Ir para {nav[0].label}</Link> : null}
+          </section>
+        ) : children}
       </PanelShell>
     </StoreContext.Provider>
   );

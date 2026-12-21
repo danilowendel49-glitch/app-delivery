@@ -9,7 +9,7 @@ export type Access = {
   loading: boolean;
   session: Session | null;
   name: string | null;
-  roles: { role: Role; city_id: string | null; store_id: string | null }[];
+  roles: { role: Role; city_id: string | null; store_id: string | null; permissions: string[] }[];
 };
 
 /** Quem está logado e quais papéis tem. */
@@ -23,7 +23,7 @@ export function useAccess(): Access {
       if (!session) return active && setState({ loading: false, session: null, name: null, roles: [] });
       const [{ data: profile }, { data: roles }] = await Promise.all([
         supabase.from("profiles").select("full_name").eq("id", session.user.id).single(),
-        supabase.from("user_roles").select("role, city_id, store_id").eq("profile_id", session.user.id),
+        supabase.from("user_roles").select("role, city_id, store_id, permissions").eq("profile_id", session.user.id),
       ]);
       if (active) setState({ loading: false, session, name: profile?.full_name ?? null, roles: roles ?? [] });
     }

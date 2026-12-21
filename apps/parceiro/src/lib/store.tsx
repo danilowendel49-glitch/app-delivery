@@ -1,11 +1,15 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
-import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
+import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
 
-export type StoreInfo = { id: string; name: string; is_open: boolean; paused_until: string | null };
+export type StoreInfo = {
+  id: string; name: string; is_open: boolean; paused_until: string | null;
+  /** O dono liberou a tela de Pedidos para este acesso? (o dono sempre pode) */
+  canOrders: boolean;
+};
 
 type StoreCtx = {
   /** undefined = carregando; null = este acesso não é de loja */
@@ -28,12 +32,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => { if (active) setState({ uid: null, store: null }); });
       return () => { active = false; };
     }
-    supabase.from("user_roles").select("store_id, stores(id, name, is_open, paused_until)")
+    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, is_open, paused_until)")
       .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
       .then(({ data }) => {
         if (!active) return;
-        const row = (data?.[0] as { stores: StoreInfo | null } | undefined)?.stores ?? null;
-        setState({ uid, store: row });
+        const role = data?.[0] as { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders"> | null } | undefined;
+        const row = role?.stores ?? null;
+        setState({ uid, store: row && role ? { ...row, canOrders: storeScreensFor([role], role.store_id).includes("pedidos") } : null });
       });
     return () => { active = false; };
   }, [uid, loading, version]);
