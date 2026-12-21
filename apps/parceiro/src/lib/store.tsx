@@ -6,7 +6,7 @@ import { useSession } from "./session";
 import { supabase } from "./supabase";
 
 export type StoreInfo = {
-  id: string; name: string; is_open: boolean; paused_until: string | null;
+  id: string; name: string; city_id: string; is_open: boolean; paused_until: string | null;
   /** O dono liberou a tela de Pedidos para este acesso? (o dono sempre pode) */
   canOrders: boolean;
   /** Telas que este acesso pode usar (o dono usa todas; o funcionário, as que o dono liberou em Equipe) */
@@ -34,7 +34,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => { if (active) setState({ uid: null, store: null }); });
       return () => { active = false; };
     }
-    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, is_open, paused_until)")
+    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until)")
       .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
       .then(({ data }) => {
         if (!active) return;
