@@ -491,3 +491,18 @@ a.card:hover { outline: 2px solid var(--accent); }
 .kpis > .kpi:first-child:not(.plain) .muted { color: rgb(255 255 255 / 88%); }
 .tag.badge-own { color: #92400e; background: #fef3c7; }
 @media screen { [data-theme="dark"] .tag.badge-own { color: #fcd34d; background: rgb(245 158 11 / 16%); } }
+
+/* Abas que não cabem: rolam para o lado numa linha só, sem quebrar o texto em 2 ou 3 linhas */
+.seg-scroll { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.seg-scroll::-webkit-scrollbar { display: none; }
+.seg-scroll button { flex: none; white-space: nowrap; }
+
+/* Celular: o topo dos painéis não pode ser mais largo que a tela (antes a tela "vazava" para o lado) */
+.shell { overflow-x: clip; }
+@media (max-width: 600px) {
+  .topnav-right { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .context-chip { min-width: 0; max-width: 100%; }
+  .context-chip select { max-width: 130px; }
+  .content { padding: 18px 14px 28px; }
+  .h1 { font-size: 26px; }
+}

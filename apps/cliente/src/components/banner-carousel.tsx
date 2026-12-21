@@ -1,0 +1,80 @@
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, View, type ScrollView } from "react-native";
+import type { ComponentRef } from "react";
+import { theme } from "../theme";
+import { HScroll } from "./hscroll";
+import { T } from "./ui";
+
+export type Banner = { id: string; image_url: string | null; title: string | null; subtitle: string | null; cta_label: string | null; store_id: string | null; coupon_code: string | null };
+
+const GAP = 12;
+
+/**
+ * Banners da cidade: um por vez, na largura da tela, encaixando no lugar ao soltar,
+ * com as bolinhas embaixo dizendo em qual está. Antes o próximo banner aparecia cortado do lado.
+ */
+export function BannerCarousel({ banners }: { banners: Banner[] }) {
+  const [width, setWidth] = useState(0);
+  const [index, setIndex] = useState(0);
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const step = width + GAP;
+
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
+      {width > 0 && (
+        <HScroll
+          ref={ref}
+          pageWidth={step}
+          // No navegador o encaixe é o "pagingEnabled" (cada banner tem a largura da tela); no celular, snapToInterval
+          pagingEnabled={Platform.OS === "web"}
+          snapToInterval={Platform.OS === "web" ? undefined : step}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          disableIntervalMomentum
+          contentContainerStyle={{ gap: GAP }}
+          scrollEventThrottle={32}
+          onScroll={(e) => setIndex(Math.max(0, Math.min(banners.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
+        >
+          {banners.map((b) => (
+            <Pressable key={b.id} style={[s.banner, { width }]} accessibilityRole="button"
+              accessibilityLabel={[b.title, b.subtitle].filter(Boolean).join(". ") || "Promoção"}
+              onPress={() => (b.store_id ? router.push({ pathname: "/loja/[id]", params: { id: b.store_id } }) : router.push("/buscar"))}>
+              {b.image_url ? <Image source={b.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
+              {b.title || b.subtitle ? (
+                <View style={[s.text, b.image_url ? s.shade : null]}>
+                  {b.title ? <T v="small" style={s.kicker}>{b.title}</T> : null}
+                  {b.subtitle ? <T v="h2" style={{ color: "#fff" }} lines={2}>{b.subtitle}</T> : null}
+                  {b.coupon_code ? <T v="small" style={{ color: "#fff" }}>Use o cupom {b.coupon_code}</T> : null}
+                  {b.cta_label ? <View style={s.cta}><T v="title" style={{ color: "#fff", fontSize: 13 }}>{b.cta_label}</T></View> : null}
+                </View>
+              ) : null}
+            </Pressable>
+          ))}
+        </HScroll>
+      )}
+      {banners.length > 1 && (
+        <View style={s.dots} accessibilityRole="adjustable" accessibilityLabel={`Banner ${index + 1} de ${banners.length}`}>
+          {banners.map((b, i) => (
+            <Pressable key={b.id} hitSlop={8} onPress={() => ref.current?.scrollTo({ x: i * step, animated: true })}
+              accessibilityLabel={`Ir para o banner ${i + 1}`}>
+              <View style={[s.dot, i === index && s.dotOn]} />
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  banner: { height: 156, borderRadius: 20, overflow: "hidden", backgroundColor: "#2A211D" },
+  text: { flex: 1, padding: 18, gap: 4, justifyContent: "center" },
+  shade: { backgroundColor: "rgba(27,27,31,0.55)" },
+  kicker: { color: "#FDBA74", fontFamily: "PlusJakartaSans_700Bold", textTransform: "uppercase", letterSpacing: 0.4 },
+  cta: { alignSelf: "flex-start", backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#CFCFD6" },
+  dotOn: { width: 18, backgroundColor: theme.accent },
+});

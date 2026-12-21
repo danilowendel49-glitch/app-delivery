@@ -1,4 +1,5 @@
 import { PlusJakartaSans_400Regular, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, useFonts } from "@expo-google-fonts/plus-jakarta-sans";
+import { installWebFrame } from "@app/shared";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
@@ -7,6 +8,8 @@ import { PartnerProvider } from "../lib/partner";
 import { SessionProvider } from "../lib/session";
 import { StoreProvider } from "../lib/store";
 import { APP_MAX_WIDTH, theme } from "../theme";
+
+installWebFrame();
 
 export default function RootLayout() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });

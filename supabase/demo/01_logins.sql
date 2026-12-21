@@ -22,3 +22,9 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
 from auth.users u
 where u.email like '%@demo.app.br'
   and not exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email');
+
+-- As pessoas da demonstração já aceitaram os termos provisórios: quem testa entra direto,
+-- sem cair na tela "Antes de continuar" a cada login. Contas novas continuam passando pelo aceite.
+update public.profiles p set terms_accepted_at = now(), terms_version = app.terms_version()
+from auth.users u
+where u.id = p.id and u.email like '%@demo.app.br';

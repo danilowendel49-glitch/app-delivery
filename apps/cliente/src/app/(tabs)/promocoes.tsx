@@ -12,6 +12,7 @@ import { Icon, Placeholder, T } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
+import { HScroll } from "../../components/hscroll";
 
 type Offer = { id: string; name: string; photo_url: string | null; price_cents: number; original_price_cents: number };
 type StoreRow = {
@@ -104,7 +105,7 @@ export default function Promocoes() {
               {st.cashback_bp > 0 ? <Badge text={`${(st.cashback_bp / 100).toLocaleString("pt-BR")}% de cashback`} /> : null}
             </View>
             {st.offers.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              <HScroll contentContainerStyle={{ gap: 10 }}>
                 {st.offers.map((p) => (
                   <Pressable key={p.id} style={s.offer} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })}
                     accessibilityRole="link" accessibilityLabel={`${p.name}, de ${formatBRL(p.original_price_cents)} por ${formatBRL(p.price_cents)}`}>
@@ -114,7 +115,7 @@ export default function Promocoes() {
                     <T v="price" style={{ color: theme.accent }}>{formatBRL(p.price_cents)}</T>
                   </Pressable>
                 ))}
-              </ScrollView>
+              </HScroll>
             ) : null}
           </View>
         ))}

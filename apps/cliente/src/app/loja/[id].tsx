@@ -2,7 +2,7 @@ import { formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, starti
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, SectionList, StyleSheet, View } from "react-native";
+import { Pressable, SectionList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, Placeholder, T } from "../../components/ui";
@@ -10,6 +10,7 @@ import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
+import { HScroll } from "../../components/hscroll";
 
 type Product = {
   id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null;
@@ -142,13 +143,13 @@ export default function Loja() {
               ))}
             </View>
             {tab === "produtos" && sections.length > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
+              <HScroll contentContainerStyle={s.tabs}>
                 {sections.map((sec, i) => (
                   <Pressable key={sec.key} style={s.tab} onPress={() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 })}>
                     <T v="title" style={{ fontSize: 13 }}>{sec.title}</T>
                   </Pressable>
                 ))}
-              </ScrollView>
+              </HScroll>
             )}
           </View>
         }

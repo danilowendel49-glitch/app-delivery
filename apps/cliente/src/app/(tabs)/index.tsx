@@ -1,8 +1,10 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BannerCarousel, type Banner } from "../../components/banner-carousel";
+import { HScroll } from "../../components/hscroll";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { CartBar } from "../../components/cart-bar";
 import { StoreCard, type StoreSummary } from "../../components/store-card";
@@ -18,7 +20,6 @@ import { theme } from "../../theme";
 type Segment = { id: string; name: string };
 type Recent = { id: string; number: number; stores: { name: string; cover_url: string | null } | null; order_items: { quantity: number; product_snapshot: { name?: string } }[] };
 type Filter = "abertas" | "frete" | "cashback";
-type Banner = { id: string; image_url: string | null; title: string | null; subtitle: string | null; cta_label: string | null; store_id: string | null; coupon_code: string | null };
 
 /** Início (protótipo 1-app-cliente/Main): segmentos, banners e lojas da cidade. */
 export default function Inicio() {
@@ -114,39 +115,22 @@ export default function Inicio() {
               <T v="muted" style={{ fontSize: 15 }}>Buscar lojas e produtos</T>
             </Pressable>
             <PrizesCallout />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <HScroll contentContainerStyle={{ gap: 8 }}>
               {([["abertas", "Abertas agora"], ["frete", "Frete grátis"], ["cashback", "Cashback"]] as const).filter(([k]) => counts[k] > 0 || filter === k).map(([k, label]) => (
                 <Chip key={k} label={`${label} (${counts[k]})`} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
               ))}
-            </ScrollView>
+            </HScroll>
             {usedSegments.length > 0 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <HScroll contentContainerStyle={{ gap: 8 }}>
                 <Chip label="Tudo" on={!segment} onPress={() => setSegment(null)} />
                 {usedSegments.map((sg) => <Chip key={sg.id} label={sg.name} on={segment === sg.id} onPress={() => setSegment(sg.id)} />)}
-              </ScrollView>
+              </HScroll>
             )}
-            {banners.length > 0 && (
-              <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-                {banners.map((b) => (
-                  <Pressable key={b.id} style={s.banner} accessibilityRole="button" accessibilityLabel={[b.title, b.subtitle].filter(Boolean).join(". ") || "Promoção"}
-                    onPress={() => (b.store_id ? router.push({ pathname: "/loja/[id]", params: { id: b.store_id } }) : router.push("/buscar"))}>
-                    {b.image_url ? <Image source={b.image_url} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-                    {b.title || b.subtitle ? (
-                      <View style={[s.bannerText, b.image_url ? s.bannerShade : null]}>
-                        {b.title ? <T v="small" style={s.kicker}>{b.title}</T> : null}
-                        {b.subtitle ? <T v="h2" style={{ color: "#fff" }} lines={2}>{b.subtitle}</T> : null}
-                        {b.coupon_code ? <T v="small" style={{ color: "#fff" }}>Use o cupom {b.coupon_code}</T> : null}
-                        {b.cta_label ? <View style={s.cta}><T v="title" style={{ color: "#fff", fontSize: 13 }}>{b.cta_label}</T></View> : null}
-                      </View>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </ScrollView>
-            )}
+            {banners.length > 0 && <BannerCarousel banners={banners} />}
             {recent.length > 0 && !filter && !segment ? (
               <View style={{ gap: 8 }}>
                 <T v="h2">Pedir de novo</T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                <HScroll contentContainerStyle={{ gap: 10 }}>
                   {recent.map((o) => (
                     <Pressable key={o.id} style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id}
                       accessibilityRole="button" accessibilityLabel={`Pedir de novo em ${o.stores?.name}`}>
@@ -156,14 +140,14 @@ export default function Inicio() {
                       <T v="accent" style={{ fontSize: 13 }}>{againBusy === o.id ? "Montando a sacola…" : "Pedir de novo"}</T>
                     </Pressable>
                   ))}
-                </ScrollView>
+                </HScroll>
                 {againMsg ? <T v="accent">{againMsg}</T> : null}
               </View>
             ) : null}
             {favoriteStores.length > 0 && !filter && !segment ? (
               <View style={{ gap: 8 }}>
                 <T v="h2">Suas favoritas</T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                <HScroll contentContainerStyle={{ gap: 10 }}>
                   {favoriteStores.map((st) => (
                     <Pressable key={st.id} style={s.recent} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: st.id } })} accessibilityRole="link">
                       {st.cover_url ? <Image source={st.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: "#F1EFEA" }]} />}
@@ -171,7 +155,7 @@ export default function Inicio() {
                       <T v="small" style={{ color: st.open ? "#1FA971" : "#D92D20" }}>{st.open ? "Aberta" : st.openingText ?? "Fechada"}</T>
                     </Pressable>
                   ))}
-                </ScrollView>
+                </HScroll>
               </View>
             ) : null}
             <T v="h2">{filter === "abertas" ? "Abertas agora" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback" : segment ? segments.find((x) => x.id === segment)?.name : "Lojas na sua cidade"}</T>
@@ -205,9 +189,4 @@ const s = StyleSheet.create({
   recentPhoto: { width: "100%", height: 80, borderRadius: 12 },
   chip: { paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.text, borderColor: theme.text },
-  banner: { width: 320, height: 150, borderRadius: 18, overflow: "hidden", backgroundColor: "#2A211D" },
-  bannerText: { flex: 1, padding: 16, gap: 4, justifyContent: "center" },
-  bannerShade: { backgroundColor: "rgba(27,27,31,0.55)" },
-  kicker: { color: "#FDBA74", fontFamily: "PlusJakartaSans_700Bold", textTransform: "uppercase", letterSpacing: 0.4 },
-  cta: { alignSelf: "flex-start", backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },
 });

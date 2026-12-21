@@ -8,6 +8,7 @@ import { Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
+import { HScroll } from "../components/hscroll";
 
 const dm = (iso: string) => {
   const [, m, d] = iso.slice(0, 10).split("-");
@@ -50,7 +51,7 @@ export default function Extrato() {
         <T v="h2" style={{ flex: 1 }}>Extrato</T>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <HScroll contentContainerStyle={{ gap: 8 }}>
           {(st.weeks.length ? st.weeks : [{ week: st.week, total_cents: 0, status: "aberta" }]).map((w) => {
             const on = w.week === st.week;
             return (
@@ -61,7 +62,7 @@ export default function Extrato() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </HScroll>
 
         <Card style={{ gap: 6 }}>
           <View style={s.between}>

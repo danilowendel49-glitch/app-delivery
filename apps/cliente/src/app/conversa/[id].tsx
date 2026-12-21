@@ -10,6 +10,7 @@ import { Icon, Loading, T } from "../../components/ui";
 import { chatSeenKey } from "../../lib/chat";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
+import { HScroll } from "../../components/hscroll";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
@@ -104,13 +105,13 @@ function CustomerChatScreen() {
         </ScrollView>
         {open ? (
           <View style={s.composer}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            <HScroll contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
               {CHAT_QUICK_REPLIES.cliente.map((q) => (
                 <Pressable key={q} accessibilityRole="button" accessibilityLabel={`Enviar: ${q}`} disabled={busy} onPress={() => send(q)} style={s.quick}>
                   <T v="small" style={{ color: theme.text }}>{q}</T>
                 </Pressable>
               ))}
-            </ScrollView>
+            </HScroll>
             {error ? <T v="small" style={{ color: "#B42318" }}>{error}</T> : null}
             <View style={s.row}>
               <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Escrever mensagem…" placeholderTextColor={theme.muted}
