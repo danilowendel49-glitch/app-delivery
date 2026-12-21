@@ -1,36 +1,155 @@
 "use client";
 
-// Moldura dos painéis: barra no topo com navegação em "pílulas" (visual claro com cartões laranja).
+// Moldura dos painéis. No computador: menu na lateral, com ícones e grupos (Operação, Vendas, Dinheiro...).
+// No celular: barra fina no topo e, embaixo, as 4 telas principais e "Mais" com o resto.
 import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 
-export type NavItem = { href: string; label: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  /** Grupo do menu lateral; itens seguidos do mesmo grupo ficam juntos */
+  group?: string;
+  /** Número pequeno ao lado (ex.: avaliações baixas, alertas) */
+  badge?: number;
+  /** Para telas que trocam por aba, sem mudar de endereço (painel da rede) */
+  active?: boolean;
+  onSelect?: () => void;
+};
 
 export function PanelShell({ area, nav, context, userName, onSignOut, children }: {
   area: string; nav: NavItem[]; context: ReactNode; userName: string | null; onSignOut: () => void; children: ReactNode;
 }) {
   const pathname = usePathname();
+  const { theme, toggle } = useStoreTheme();
+  // O "Mais" fica aberto só na tela em que foi aberto: trocar de tela já fecha
+  const [moreAt, setMoreAt] = useState<string | null>(null);
+  const more = moreAt === pathname;
+  const setMore = (v: boolean | ((m: boolean) => boolean)) => setMoreAt((typeof v === "function" ? v(more) : v) ? pathname : null);
   const initials = (userName ?? "?").replace(/\(.*\)/, "").trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
+  const isOn = (i: NavItem) => i.active ?? pathname === i.href;
+
+  const item = (i: NavItem, cls: string) => {
+    const body = (
+      <>
+        <NavIcon label={i.label} />
+        <span className="nav-label">{i.label}</span>
+        {i.badge ? <span className="nav-badge">{i.badge}</span> : null}
+      </>
+    );
+    const className = `${cls}${isOn(i) ? " active" : ""}`;
+    return i.onSelect
+      ? <button key={i.label} type="button" className={className} aria-current={isOn(i) ? "page" : undefined} onClick={() => { i.onSelect?.(); setMore(false); }}>{body}</button>
+      : <Link key={i.href + i.label} href={i.href} className={className} aria-current={isOn(i) ? "page" : undefined}>{body}</Link>;
+  };
+
+  const groups: { name: string; items: NavItem[] }[] = [];
+  for (const i of nav) {
+    const g = i.group ?? "";
+    const last = groups[groups.length - 1];
+    if (last && last.name === g) last.items.push(i); else groups.push({ name: g, items: [i] });
+  }
+  const main = nav.slice(0, 4);
+  const rest = nav.slice(4);
+  const restOn = rest.some(isOn);
+
   return (
     <div className="shell">
-      <header className="topnav no-print">
-        <div className="topnav-brand"><span className="logo-dot" /><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
-        <nav className="pills" aria-label="Seções do painel">
-          {nav.map((i) => (
-            <Link key={i.href} href={i.href} className={`pill${pathname === i.href ? " active" : ""}`}>{i.label}</Link>
+      <aside className="side no-print" aria-label="Menu do painel">
+        <div className="side-brand"><span className="logo-dot" /><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
+        <div className="side-context">{context}</div>
+        <nav className="side-nav">
+          {groups.map((g, n) => (
+            <div key={`${g.name}-${n}`} className="side-group">
+              {g.name ? <p className="side-title">{g.name}</p> : null}
+              {g.items.map((i) => item(i, "side-link"))}
+            </div>
           ))}
         </nav>
-        <div className="topnav-right">
-          {context}
-          <div className="user-chip" title={userName ?? ""}>
-            <span className="user-avatar">{initials || "?"}</span>
-            <button className="linkbtn small-up" onClick={onSignOut}>Sair</button>
+        <div className="side-user">
+          <span className="user-avatar">{initials || "?"}</span>
+          <span className="side-name" title={userName ?? ""}>{(userName ?? "Sem nome").replace(/\s*\(teste\)/i, "")}</span>
+          <ThemeToggle theme={theme} onToggle={toggle} />
+          <button className="linkbtn" onClick={onSignOut}>Sair</button>
+        </div>
+      </aside>
+
+      <header className="mtop no-print">
+        <div className="side-brand"><span className="logo-dot" /><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
+        <div className="mtop-context">{context}</div>
+      </header>
+
+      <main className="content">{children}</main>
+
+      <nav className="mbar no-print" aria-label="Telas principais">
+        {main.map((i) => item(i, "mbar-link"))}
+        {rest.length ? (
+          <button type="button" className={`mbar-link${restOn || more ? " active" : ""}`} onClick={() => setMore((m) => !m)} aria-expanded={more}>
+            <NavIcon label="Mais" />
+            <span className="nav-label">Mais</span>
+          </button>
+        ) : null}
+      </nav>
+      {more ? (
+        <div className="msheet-bg no-print" onClick={() => setMore(false)}>
+          <div className="msheet" role="dialog" aria-label="Mais telas" onClick={(e) => e.stopPropagation()}>
+            <div className="msheet-grab" />
+            <div className="msheet-grid">{rest.map((i) => item(i, "msheet-link"))}</div>
+            <div className="side-user">
+              <span className="user-avatar">{initials || "?"}</span>
+              <span className="side-name">{(userName ?? "Sem nome").replace(/\s*\(teste\)/i, "")}</span>
+              <ThemeToggle theme={theme} onToggle={toggle} />
+              <button className="linkbtn" onClick={onSignOut}>Sair</button>
+            </div>
           </div>
         </div>
-      </header>
-      <main className="content">{children}</main>
+      ) : null}
     </div>
+  );
+}
+
+/** Ícones simples (traço), escolhidos pelo nome da tela. */
+const PATHS: Record<string, string> = {
+  pedidos: "M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6",
+  cardapio: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 7h6",
+  painel: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  cupom: "M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3v4zM13 4v16",
+  estrela: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+  carteira: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 7l12-4v4M16 13h2",
+  loja: "M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M10 20v-5h4v5",
+  equipe: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a5 5 0 0 0-4-5",
+  ajuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01",
+  central: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  mapa: "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14",
+  relatorio: "M6 3h9l5 5v13H6zM14 3v6h6M9 13h7M9 17h7",
+  raio: "M13 2L4 14h7l-1 8 9-12h-7z",
+  saude: "M3 12h4l2-6 4 12 2-6h6",
+  pessoas: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  dinheiro: "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9v.01M18 15v.01",
+  nota: "M7 3h10v18l-5-3-5 3z",
+  megafone: "M3 10v4h4l8 5V5L7 10H3zM19 9a4 4 0 0 1 0 6",
+  presente: "M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9S10 3 7 5s5 4 5 4zm0 0s2-6 5-4-5 4-5 4z",
+  ajustes: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  cidades: "M3 21V9l6-4v16M9 21V3l12 6v12M13 11h4M13 15h4",
+  alerta: "M12 3l10 18H2zM12 10v5M12 18h.01",
+  pronto: "M5 12l5 5L20 7",
+  mais: "M5 12h.01M12 12h.01M19 12h.01",
+};
+const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
+  [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
+  [/cupo|marketing/i, "cupom"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$/i, "loja"],
+  [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
+  [/saúde/i, "saude"], [/lojas e entregadores|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
+  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/^mais$/i, "mais"],
+];
+function NavIcon({ label }: { label: string }) {
+  const key = ICON_FOR.find(([re]) => re.test(label))?.[1] ?? "mais";
+  return (
+    <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[key]} />
+    </svg>
   );
 }

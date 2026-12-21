@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, formatPhoneBR, isLowRating, storeScreensText, suggestedReplies } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, formatPhoneBR, isLowRating, storeScreensText, suggestedReplies, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
@@ -85,7 +85,7 @@ export function StoreNumbersPage() {
           <h2>10 clientes mais fiéis</h2>
           {d.top_customers.length === 0 ? <p>Sem vendas no período.</p> : null}
           <ol className="rank">
-            {d.top_customers.map((c, i) => <li key={i}><span className="grow">{cleanName(c.name)}</span><strong>{c.orders} pedidos</strong><span className="muted">{formatBRL(c.cents)}</span></li>)}
+            {d.top_customers.map((c, i) => <li key={i}><span className="grow">{cleanName(c.name)}</span><strong>{plural(c.orders, "pedido", "pedidos")}</strong><span className="muted">{formatBRL(c.cents)}</span></li>)}
           </ol>
         </section>
       </div>

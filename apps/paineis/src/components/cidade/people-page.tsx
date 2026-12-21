@@ -1,5 +1,7 @@
 "use client";
 
+import { plural } from "@app/shared";
+
 // Lojas e entregadores (protótipo 4-painel-cidade/Lojas): aprovações, lojas parceiras e ranking de entregadores.
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -120,7 +122,7 @@ function PixRequests({ cityId, isAdmin }: { cityId: string; isAdmin: boolean }) 
   if (!list || list.length === 0) return null;
   return (
     <section className="card">
-      <div className="row"><h2>Troca de chave Pix do repasse</h2><span className="muted">{list.length} pendente(s)</span></div>
+      <div className="row"><h2>Troca de chave Pix do repasse</h2><span className="muted">{plural(list.length, "pendente", "pendentes")}</span></div>
       <p className="muted small-up">Antes de aprovar, ligue para o entregador e confirme que foi a própria pessoa que pediu. Até aprovar, o repasse segue na chave antiga.</p>
       {list.map((r) => (
         <div key={r.id} className="pending">
@@ -181,7 +183,7 @@ export function PeoplePage() {
       </div>
 
       <section className="card">
-        <div className="row"><h2>Esperando sua aprovação</h2><span className="muted">{data.pending.length} pendente(s)</span></div>
+        <div className="row"><h2>Esperando sua aprovação</h2><span className="muted">{plural(data.pending.length, "pendente", "pendentes")}</span></div>
         {data.pending.length === 0 ? <p>Ninguém esperando. Novos entregadores se cadastram pelo app do parceiro.</p> : null}
         {data.pending.map((p) => <PendingCard key={p.id} p={p} isAdmin={isAdmin} onDone={reload} />)}
         {!isAdmin && data.pending.length ? <p className="muted small-up">Só o franqueado aprova ou recusa.</p> : null}

@@ -44,8 +44,8 @@ export default function Carteira() {
           </T>
           <T v="big" style={{ color: "#fff" }}>{formatBRL(Math.abs(w.balance_cents))}</T>
           <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
-            {w.cash_cents > 0 ? `Já descontado ${formatBRL(w.cash_cents)} que você recebeu em dinheiro dos clientes. ` : ""}
-            Pix automático para a chave cadastrada, sem precisar pedir.
+            {w.cash_cents > 0 ? `Já descontados ${formatBRL(w.cash_cents)} recebidos em dinheiro. ` : ""}
+            Pix automático na sua chave.
           </T>
         </View>
 

@@ -13,7 +13,14 @@ import { theme } from "../theme";
 type Review = { id: string; store_rating: number | null; comment: string | null; store_reply: string | null; hidden: boolean; created_at: string; orders: { number: number } | null };
 type Filter = "todas" | "baixas" | "sem_resposta";
 const dm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-const stars = (n: number | null) => `${"★".repeat(n ?? 0)}${"☆".repeat(5 - (n ?? 0))}`;
+/** Nota em estrelas desenhadas (ícones), não em texto. */
+function Stars({ n }: { n: number | null }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 1 }} accessibilityLabel={`${n ?? 0} de 5 estrelas`}>
+      {[1, 2, 3, 4, 5].map((i) => <Icon key={i} name={i <= (n ?? 0) ? "star" : "star-outline"} size={15} color={i <= (n ?? 0) ? theme.gold : theme.border} />)}
+    </View>
+  );
+}
 
 export default function StoreReviews() {
   const { filtro } = useLocalSearchParams<{ filtro?: string }>();
@@ -92,7 +99,7 @@ export default function StoreReviews() {
           return (
             <Card key={r.id} style={[{ gap: 10 }, low && s.low]}>
               <View style={s.row}>
-                <T v="title" style={{ color: theme.gold }}>{stars(r.store_rating)}</T>
+                <Stars n={r.store_rating} />
                 <T v="title">#{r.orders?.number ?? "—"}</T>
                 <T v="small">{dm.format(new Date(r.created_at))}</T>
                 {low ? <Chip label="nota baixa" tone="danger" /> : null}
@@ -102,7 +109,11 @@ export default function StoreReviews() {
               {r.store_reply ? (
                 <View style={s.reply}><T v="small">Resposta da loja</T><T v="body">{r.store_reply}</T></View>
               ) : allowed && openId !== r.id ? (
-                <Button label="Responder" kind={low ? "primary" : "secondary"} onPress={() => setOpenId(r.id)} />
+                <Pressable onPress={() => setOpenId(r.id)} accessibilityRole="button" accessibilityLabel="Responder"
+                  style={({ pressed }) => [s.answer, low && s.answerLow, pressed && { opacity: 0.85 }]}>
+                  <Icon name="chatbubble-ellipses-outline" size={16} color={low ? "#fff" : theme.accentSoft} />
+                  <T v="title" style={{ fontSize: 14, color: low ? "#fff" : theme.accentSoft }}>Responder</T>
+                </Pressable>
               ) : allowed ? (
                 <>
                   <T v="small">Respostas prontas (toque para usar e ajuste se quiser)</T>
@@ -126,6 +137,8 @@ export default function StoreReviews() {
 }
 
 const s = StyleSheet.create({
+  answer: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 40 },
+  answerLow: { backgroundColor: theme.accent, borderColor: theme.accent },
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
   top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },

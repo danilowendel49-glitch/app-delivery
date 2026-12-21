@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps, ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { theme } from "../theme";
+
+const NATIVE = Platform.OS !== "web";
 
 type Variant = "h1" | "h2" | "title" | "body" | "muted" | "small" | "big" | "accent";
 
@@ -35,9 +37,9 @@ export function Button({ label, onPress, disabled, busy, style, kind = "primary"
       onPress={onPress}
       disabled={disabled || busy}
       style={({ pressed }) => [s.button, kind === "secondary" && s.secondary, kind === "green" && { backgroundColor: theme.green },
-        (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.85 }, style]}
+        disabled && !busy && s.off, busy && { opacity: 0.7 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }, style]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>{label}</Text>}
+      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.buttonText, disabled && { color: theme.muted }]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -82,10 +84,69 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   return <View style={[s.card, style]}>{children}</View>;
 }
 
+/** Barra de progresso que enche devagar quando aparece. */
 export function Progress({ percent, color = theme.accent }: { percent: number; color?: string }) {
+  const [w] = useState(() => new Animated.Value(0));
+  const target = Math.max(0, Math.min(100, percent));
+  useEffect(() => {
+    Animated.timing(w, { toValue: target, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [w, target]);
   return (
     <View style={s.track}>
-      <View style={[s.bar, { width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: color }]} />
+      <Animated.View style={[s.bar, { width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }), backgroundColor: color }]} />
+    </View>
+  );
+}
+
+/** Número que sobe até o valor (ganhos, saldo). */
+export function CountUp({ value, format, style }: { value: number; format: (n: number) => string; style?: StyleProp<TextStyle> }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = Date.now();
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / 900);
+      setShown(Math.round(value * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <Text style={[variants.big, style]}>{format(shown)}</Text>;
+}
+
+/** Aparece subindo um pouco, com atraso opcional (para os cartões entrarem em sequência). */
+export function FadeIn({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE }).start();
+  }, [v, delay]);
+  return (
+    <Animated.View style={[{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Ondas que crescem e somem em volta de um ponto (radar de "procurando pedidos"). */
+export function Ripple({ color, size = 44, children }: { color: string; size?: number; children?: ReactNode }) {
+  const [a] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }));
+    loop.start();
+    return () => loop.stop();
+  }, [a]);
+  const ring = (offset: number) => {
+    const t = Animated.modulo(Animated.add(a, offset), 1);
+    return (
+      <Animated.View pointerEvents="none" style={{ position: "absolute", width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: color,
+        opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.9] }) }] }} />
+    );
+  };
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      {ring(0)}{ring(0.5)}
+      {children}
     </View>
   );
 }
@@ -104,6 +165,8 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 4 },
   button: { backgroundColor: theme.accent, borderRadius: 18, minHeight: 56, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface2 },
+  /** Botão desligado: cinza, nunca laranja apagado (que parecia marrom e quebrado) */
+  off: { backgroundColor: theme.surface2 },
   buttonText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 16, color: "#fff" },
   card: { backgroundColor: theme.surface, borderRadius: 18, padding: 16, gap: 6 },
   track: { height: 8, borderRadius: 4, backgroundColor: theme.line, overflow: "hidden" },

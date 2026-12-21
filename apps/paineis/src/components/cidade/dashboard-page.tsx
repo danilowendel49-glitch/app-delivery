@@ -1,5 +1,7 @@
 "use client";
 
+import { plural } from "@app/shared";
+
 // Dashboard da cidade (protótipo 4-painel-cidade/Dashboard)
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -105,7 +107,7 @@ export function DashboardPage() {
           <h2>Lojas que mais venderam</h2>
           {d.top_stores.length === 0 ? <p>Sem vendas no período.</p> : null}
           <ol className="rank">
-            {d.top_stores.map((s) => <li key={s.name}><span className="grow">{s.name}</span><strong>{brl(s.cents)}</strong><span className="muted">{s.orders} pedidos</span></li>)}
+            {d.top_stores.map((s) => <li key={s.name}><span className="grow">{s.name}</span><strong>{brl(s.cents)}</strong><span className="muted">{plural(s.orders, "pedido", "pedidos")}</span></li>)}
           </ol>
         </section>
         <section className="card">
@@ -117,7 +119,7 @@ export function DashboardPage() {
           <h2>Bairros que mais pedem</h2>
           {d.top_neighborhoods.length === 0 ? <p>Sem entregas no período.</p> : null}
           <ol className="rank">
-            {d.top_neighborhoods.map((n) => <li key={n.name ?? "-"}><span className="grow">{n.name ?? "Sem bairro"}</span><strong>{n.orders} pedidos</strong></li>)}
+            {d.top_neighborhoods.map((n) => <li key={n.name ?? "-"}><span className="grow">{n.name ?? "Sem bairro"}</span><strong>{plural(n.orders, "pedido", "pedidos")}</strong></li>)}
           </ol>
         </section>
         <section className="card">

@@ -1,11 +1,10 @@
-// Início do entregador (protótipo Main.dc.html): online/offline, ganhos do dia, meta e pedidos em andamento.
+// Início do entregador: botão grande de ficar online, ganhos do dia, meta, movimento e pico, pedidos em andamento.
 import { formatBRL, formatKm, formatOnlineTime, goalPercent } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MapArt } from "../../components/map-art";
-import { Button, Card, ErrorText, Icon, Loading, Progress, T } from "../../components/ui";
+import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, Progress, Ripple, T } from "../../components/ui";
 import { firstName, isFarFromStores, usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -68,50 +67,41 @@ export default function Home() {
   const left = goal ? Math.max(0, goal.target - goal.done) : 0;
   const far = home.status === "aprovado" && home.online && isFarFromStores(home);
 
+  const approved = home.status === "aprovado";
+  const next = peak ? nextPeak(peak) : null;
+
   return (
     <View style={s.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
-        <MapArt height={MAP_H} pulse={on && !far}>
-          <SafeAreaView edges={["top"]} style={s.mapTop}>
-            <View style={s.who}>
-              <View style={s.avatar}><T v="title">{firstName(name).slice(0, 1) || "?"}</T></View>
-              <View>
-                <T v="title" style={{ fontSize: 13 }}>{firstName(name) || "Parceiro"}</T>
-                <T v="small">{home.rating ? `★ ${home.rating.toLocaleString("pt-BR")} · ` : ""}Nível {home.level}</T>
-              </View>
+      <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={s.content}>
+          <View style={s.top}>
+            <View style={s.avatar}><T v="h2">{firstName(name).slice(0, 1) || "?"}</T></View>
+            <View style={{ flex: 1 }}>
+              <T v="h2" lines={1}>{greeting()}, {firstName(name) || "parceiro"}</T>
+              <T v="small">Nível {home.level}{home.rating ? ` · ★ ${home.rating.toLocaleString("pt-BR")}` : ""} · {home.city}</T>
             </View>
-            <View style={[s.pill, on ? { backgroundColor: theme.greenBg } : null]}>
+            <View style={[s.pill, on && { backgroundColor: theme.greenBg }]}>
               <View style={[s.dot, { backgroundColor: on ? theme.greenText : theme.muted }]} />
               <T v="small" style={{ color: on ? theme.greenSoft : theme.muted, fontFamily: "PlusJakartaSans_700Bold" }}>{on ? "Online" : "Offline"}</T>
             </View>
-          </SafeAreaView>
-          {home.busy_neighborhood && home.status === "aprovado" ? (
-            <View style={s.hint}><View style={s.dot} /><T v="small" style={{ color: theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>Muitos pedidos no {home.busy_neighborhood} agora</T></View>
-          ) : null}
-        </MapArt>
+          </View>
 
-        <View style={s.sheet}>
-          {home.active_orders.map((o) => (
-            <Pressable key={o.id} accessibilityRole="button" style={s.active}
-              onPress={() => router.push({ pathname: "/rota/[id]", params: { id: o.id } })}>
-              <View style={{ flex: 1 }}>
-                <T v="title" style={{ color: "#fff", fontSize: 15 }}>Pedido #{o.number} · {ORDER_STEP[o.status] ?? o.status}</T>
-                <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{o.store_name} → {o.neighborhood ?? "cliente"} · toque para ver a rota</T>
-              </View>
-              <Icon name="chevron-forward" color="#fff" />
-            </Pressable>
+          {home.active_orders.map((o, i) => (
+            <FadeIn key={o.id} delay={i * 60}>
+              <Pressable accessibilityRole="button" style={s.active}
+                onPress={() => router.push({ pathname: "/rota/[id]", params: { id: o.id } })}>
+                <View style={s.activeIcon}><Icon name="bicycle" color="#fff" size={22} /></View>
+                <View style={{ flex: 1 }}>
+                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>#{o.number} · {ORDER_STEP[o.status] ?? o.status}</T>
+                  <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{o.store_name} → {o.neighborhood ?? "cliente"}</T>
+                </View>
+                <T v="title" style={{ color: "#fff" }}>Rota</T>
+                <Icon name="chevron-forward" color="#fff" />
+              </Pressable>
+            </FadeIn>
           ))}
 
-          {home.status === "aprovado" ? (
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={on ? "Ficar offline" : "Ficar online"} disabled={busy}
-              onPress={() => setOnline(!on)} style={[s.toggle, { backgroundColor: on ? theme.green : "#3A3D45" }, busy && { opacity: 0.6 }]}>
-              <View style={{ flex: 1 }}>
-                <T v="h2" style={{ color: "#fff", fontSize: 17 }}>{on ? "Você está online" : "Você está offline"}</T>
-                <T v="small" style={{ color: "#fff", opacity: 0.85 }}>{on ? (far ? "Longe das lojas: nenhum pedido vai chegar" : `Recebendo pedidos em ${home.city}`) : "Toque para começar a receber pedidos"}</T>
-              </View>
-              <View style={s.switch}><View style={[s.knob, { left: on ? 25 : 3 }]} /></View>
-            </Pressable>
-          ) : (
+          {!approved ? (
             <Card style={{ gap: 8 }}>
               <T v="title">{STATUS_TEXT[home.status] ?? home.status}</T>
               {home.status === "recusado" ? (
@@ -122,17 +112,6 @@ export default function Home() {
               ) : home.status === "em_analise" ? (
                 <T v="muted">A central confere seus documentos, normalmente no mesmo dia. Assim que aprovar, você já pode ficar online.</T>
               ) : null}
-            </Card>
-          )}
-          <ErrorText>{error}</ErrorText>
-
-          {home.status === "aprovado" && peak && (peak.active || nextPeak(peak)) ? (
-            <Card style={{ gap: 4 }}>
-              <T v="title">{peak.active ? `Horário de pico até ${hm(peak.until ?? "")}` : `Próximo horário de pico: ${nextPeak(peak)}`}</T>
-              {peak.bonus_cents > 0 ? <T v="small" style={{ color: theme.greenSoft }}>Bônus de {formatBRL(peak.bonus_cents)} por entrega aceita no horário de pico.</T> : null}
-              {on && peak.waiting ? (
-                <T v="small">Já tem bastante gente online. Você está na fila de espera, com {peak.ahead} {peak.ahead === 1 ? "entregador" : "entregadores"} na frente. Os pedidos chegam quando chegar a sua vez. Você não perde nada por esperar.</T>
-              ) : !peak.active ? <T v="small">Você fica online quando quiser. No pico tem mais pedido.</T> : null}
             </Card>
           ) : null}
 
@@ -148,15 +127,70 @@ export default function Home() {
               </View>
             </View>
           ) : on && home.active_orders.length === 0 ? (
-            <View style={s.searching}>
-              <View style={s.radar}><View style={s.radarDot} /></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T v="title">Procurando pedidos perto de você</T>
-                <T v="small">{home.waiting_orders > 0
-                  ? `${home.waiting_orders} ${home.waiting_orders === 1 ? "pedido esperando" : "pedidos esperando"} entregador em ${home.city}. A oferta aparece aqui na tela.`
-                  : "Quando uma loja aceitar um pedido, a oferta aparece aqui na tela."}</T>
+            <FadeIn>
+              <View style={s.searching}>
+                <Ripple color={theme.greenText}><View style={s.radarDot} /></Ripple>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T v="title">{peak?.waiting ? "Você está na fila de espera" : "Procurando pedidos perto de você"}</T>
+                  <T v="small">{peak?.waiting
+                    ? `${peak.ahead} ${peak.ahead === 1 ? "entregador" : "entregadores"} na sua frente. Os pedidos chegam quando chegar a sua vez, sem perder nada.`
+                    : home.waiting_orders > 0
+                      ? `${home.waiting_orders} ${home.waiting_orders === 1 ? "pedido esperando" : "pedidos esperando"} entregador. A oferta aparece aqui na tela.`
+                      : "Quando uma loja aceitar um pedido, a oferta aparece aqui na tela."}</T>
+                </View>
               </View>
-            </View>
+            </FadeIn>
+          ) : null}
+
+          {approved ? (
+            <FadeIn delay={60}>
+              <Card style={s.earn} onPress={() => router.push("/carteira")}>
+                <View style={s.between}>
+                  <T v="muted">Ganhos de hoje</T>
+                  <T v="accent">Carteira ›</T>
+                </View>
+                <CountUp value={home.earned_today_cents} format={formatBRL} />
+                <View style={s.mini}>
+                  <View style={s.miniItem}><Icon name="cube-outline" size={16} color={theme.muted} /><T v="title">{home.deliveries_today}</T><T v="small">{home.deliveries_today === 1 ? "entrega" : "entregas"}</T></View>
+                  <View style={s.miniItem}><Icon name="time-outline" size={16} color={theme.muted} /><T v="title">{formatOnlineTime(home.online_minutes_today)}</T><T v="small">online</T></View>
+                </View>
+              </Card>
+            </FadeIn>
+          ) : null}
+
+          {approved && goal ? (
+            <FadeIn delay={120}>
+              <Card onPress={() => router.push("/metas")} style={{ gap: 10 }}>
+                <View style={s.between}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                    <Icon name="trophy-outline" size={18} color={theme.gold} />
+                    <T v="title" lines={1} style={{ flex: 1 }}>{goal.title}: {goal.target} entregas</T>
+                  </View>
+                  <View style={s.bonus}><T v="small" style={{ color: theme.gold, fontFamily: "PlusJakartaSans_700Bold" }}>+ {formatBRL(goal.bonus_cents)}</T></View>
+                </View>
+                <Progress percent={goalPercent(goal.done, goal.target)} color={goal.paid ? theme.greenText : theme.accent} />
+                <T v="small">{goal.paid ? "Meta batida! O bônus já está na carteira." :
+                  `${goal.done} de ${goal.target} · faltam ${left} ${left === 1 ? "entrega" : "entregas"}${goal.until_time ? ` até as ${goal.until_time.replace(":00", "h")}` : ""}`}</T>
+              </Card>
+            </FadeIn>
+          ) : null}
+
+          {approved ? (
+            <FadeIn delay={180}>
+              <View style={s.row2}>
+                <Card style={s.half}>
+                  <View style={[s.badge, { backgroundColor: theme.dangerBg }]}><Icon name="flame-outline" size={18} color={theme.accentSoft} /></View>
+                  <T v="small">Movimento agora</T>
+                  <T v="title" lines={2}>{home.busy_neighborhood ? `Mais pedidos no ${home.busy_neighborhood}` : home.waiting_orders > 0 ? `${home.waiting_orders} esperando entregador` : "Calmo no momento"}</T>
+                </Card>
+                <Card style={s.half}>
+                  <View style={[s.badge, { backgroundColor: theme.goldBg }]}><Icon name="flash-outline" size={18} color={theme.gold} /></View>
+                  <T v="small">{peak?.active ? "Horário de pico agora" : "Próximo pico"}</T>
+                  <T v="title" lines={2}>{peak?.active ? `Até ${hm(peak.until ?? "")}` : next ?? "Sem pico marcado"}</T>
+                  {peak && peak.bonus_cents > 0 && (peak.active || next) ? <T v="small" style={{ color: theme.greenSoft }}>+ {formatBRL(peak.bonus_cents)} por entrega</T> : null}
+                </Card>
+              </View>
+            </FadeIn>
           ) : null}
 
           {home.rain_bonus_cents > 0 ? (
@@ -165,55 +199,55 @@ export default function Home() {
               <T v="title" style={{ flex: 1 }}>Chuva: cada entrega vale + {formatBRL(home.rain_bonus_cents)}</T>
             </Card>
           ) : null}
+          <ErrorText>{error}</ErrorText>
+        </ScrollView>
 
-          {home.status === "aprovado" ? <>
-          <View style={s.stats}>
-            <Card style={s.stat} onPress={() => router.push("/carteira")}>
-              <T v="small">Ganhos hoje</T><T v="h2">{formatBRL(home.earned_today_cents)}</T>
-            </Card>
-            <Card style={s.stat}><T v="small">Entregas</T><T v="h2">{home.deliveries_today}</T></Card>
-            <Card style={s.stat}><T v="small">Online</T><T v="h2">{formatOnlineTime(home.online_minutes_today)}</T></Card>
-          </View>
-
-          {goal ? (
-            <Card onPress={() => router.push("/metas")} style={{ gap: 8 }}>
-              <View style={s.between}>
-                <T v="title" style={{ fontSize: 13 }}>{goal.title}: {goal.target} entregas</T>
-                <T v="title" style={{ fontSize: 13, color: theme.gold }}>+ {formatBRL(goal.bonus_cents)}</T>
+        {approved ? (
+          <View style={s.dock}>
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={on ? "Pausar pedidos" : "Ficar online"} disabled={busy}
+              onPress={() => setOnline(!on)}
+              style={({ pressed }) => [s.go, on ? s.goOn : null, busy && { opacity: 0.6 }, pressed && { transform: [{ scale: 0.98 }] }]}>
+              <Icon name={on ? "pause" : "power"} size={22} color={on ? theme.text : "#fff"} />
+              <View>
+                <T v="h2" style={{ color: on ? theme.text : "#fff" }}>{on ? "Pausar pedidos" : "Ficar online"}</T>
+                <T v="small" style={{ color: on ? theme.muted : "rgba(255,255,255,0.85)" }}>{on ? "Você para de receber ofertas novas" : "Começar a receber pedidos"}</T>
               </View>
-              <Progress percent={goalPercent(goal.done, goal.target)} />
-              <T v="small">{goal.paid ? "Meta batida! O bônus já está na carteira." :
-                `Faltam ${left} ${left === 1 ? "entrega" : "entregas"}${goal.until_time ? ` até as ${goal.until_time.replace(":00", "h")}` : ""}`}</T>
-            </Card>
-          ) : null}
-          </> : null}
-        </View>
-      </ScrollView>
+            </Pressable>
+          </View>
+        ) : null}
+      </SafeAreaView>
     </View>
   );
 }
 
-const MAP_H = 300;
+/** Bom dia, boa tarde ou boa noite, pelo horário de Goiás. */
+function greeting() {
+  const h = Number(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", hour12: false })) % 24;
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   empty: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 14 },
-  mapTop: { position: "absolute", top: 0, left: 16, right: 16, paddingTop: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  who: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.background, borderRadius: 999, paddingVertical: 6, paddingLeft: 6, paddingRight: 14 },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  pill: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
-  hint: { position: "absolute", left: 16, bottom: 40, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.background, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.accent },
-  sheet: { marginTop: -28, backgroundColor: theme.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 18, gap: 12 },
-  active: { backgroundColor: theme.accent, borderRadius: 18, padding: 16, flexDirection: "row", alignItems: "center", gap: 8 },
-  toggle: { borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, flexDirection: "row", alignItems: "center", minHeight: 64 },
-  switch: { width: 52, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.3)" },
-  knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: "#fff" },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 12 },
+  top: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  pill: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: theme.accent },
+  active: { backgroundColor: theme.accent, borderRadius: 18, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  activeIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
   warn: { flexDirection: "row", gap: 12, backgroundColor: theme.goldBg, borderRadius: 18, padding: 16 },
-  searching: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: 18, padding: 16 },
-  radar: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.greenBg, alignItems: "center", justifyContent: "center" },
+  searching: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: theme.greenBg, borderRadius: 18, padding: 16 },
   radarDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: theme.greenText },
-  stats: { flexDirection: "row", gap: 8 },
-  stat: { flex: 1, gap: 2, padding: 12 },
-  between: { flexDirection: "row", justifyContent: "space-between" },
+  earn: { gap: 8, padding: 18 },
+  mini: { flexDirection: "row", gap: 18, marginTop: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.line },
+  miniItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  bonus: { backgroundColor: theme.goldBg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  row2: { flexDirection: "row", gap: 12 },
+  half: { flex: 1, gap: 4, minHeight: 128 },
+  badge: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  dock: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: theme.line },
+  go: { minHeight: 66, borderRadius: 20, backgroundColor: theme.green, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, paddingHorizontal: 18 },
+  goOn: { backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.border },
 });

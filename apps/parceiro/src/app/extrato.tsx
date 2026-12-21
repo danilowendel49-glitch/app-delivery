@@ -87,7 +87,7 @@ export default function Extrato() {
           {st.lines.map((l) => (
             <View key={l.id} style={s.item}>
               <View style={{ flex: 1 }}>
-                <T v="body" lines={1}>{statementLineTitle(l)}</T>
+                <T v="body" lines={2}>{statementLineTitle(l)}</T>
                 <T v="small">{when(l.at)}{l.note ? ` · ${l.note}` : ""}</T>
               </View>
               <T v="title" style={{ color: l.amount_cents < 0 ? theme.danger : theme.greenSoft }}>

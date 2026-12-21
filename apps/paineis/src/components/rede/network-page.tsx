@@ -1,5 +1,7 @@
 "use client";
 
+import { plural } from "@app/shared";
+
 // Painel da rede (briefing, seção 25): a rede inteira numa tela, com atalho para cada cidade.
 import { Readiness } from "./readiness";
 import { NetworkSettings } from "./settings";
@@ -32,8 +34,8 @@ type Overview = {
   months: { this: number; last: number }[]; cities: CityRow[]; stores: StoreRow[]; alerts: Alert[];
 };
 
-const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
-type Tab = (typeof TABS)[number][0];
+export const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
+export type Tab = (typeof TABS)[number][0];
 const CITY_STATUS: Record<string, { label: string; fg: string; bg: string }> = {
   ativa: { label: "Ativa", fg: "#166534", bg: "#DCFCE7" },
   implantacao: { label: "Em implantação", fg: "#92400E", bg: "#FEF3C7" },
@@ -118,7 +120,7 @@ const dayBr = (iso: string) => iso.split("-").reverse().join("/");
 const monthBr = (ym: string) => ym.split("-").reverse().join("/");
 const csvMoney = (v: number) => (v / 100).toFixed(2).replace(".", ",");
 
-export function NetworkPage() {
+export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number) => void }) {
   const [data, setData] = useState<Overview | null>(null);
   const [royalties, setRoyalties] = useState<Royalty[]>([]);
   const [details, setDetails] = useState<Details | null>(null);
@@ -126,7 +128,6 @@ export function NetworkPage() {
   const [charges, setCharges] = useState<Charges[]>([]);
   const [cityPoints, setCityPoints] = useState<CityPoint[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("geral");
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   /**
@@ -154,6 +155,10 @@ export function NetworkPage() {
     return () => clearInterval(t);
   }, [load]);
 
+  // Avisa o menu quantos alertas há (número ao lado de "Alertas")
+  const alertCount = (data?.alerts.length ?? 0) + charges.filter((c) => c.overdue > 0).length;
+  useEffect(() => { onAlerts?.(alertCount); }, [onAlerts, alertCount]);
+
   const stores = useMemo(() => (data?.stores ?? []).filter((s) => (!cityFilter || s.city_id === cityFilter) && (!statusFilter || s.status === statusFilter)), [data, cityFilter, statusFilter]);
 
   if (error) return <p className="error">{error}</p>;
@@ -174,7 +179,7 @@ export function NetworkPage() {
   ];
   const alerts: Alert[] = [...data.alerts, ...charges.filter((c) => c.overdue > 0).map((c): Alert => ({
     priority: 2, kind: "cobranca_vencida", city: c.name, city_id: c.city_id, title: "Cobrança de loja vencida",
-    detail: `${c.overdue} ${c.overdue === 1 ? "cobrança" : "cobranças"}, ${brl(c.overdue_cents)}${c.blocked_stores ? ` · ${c.blocked_stores} loja(s) bloqueada(s)` : ""}`,
+    detail: `${c.overdue} ${c.overdue === 1 ? "cobrança" : "cobranças"}, ${brl(c.overdue_cents)}${c.blocked_stores ? ` · ${plural(c.blocked_stores, "loja bloqueada", "lojas bloqueadas")}` : ""}`,
   }))].sort((a, b) => a.priority - b.priority);
   const urgent = alerts.filter((a) => a.priority === 1).length;
   const maxDay = Math.max(1, ...data.days.map((d) => d.cents));
@@ -184,14 +189,7 @@ export function NetworkPage() {
       <div className="row">
         <div>
           <p className="muted">Todas as cidades · atualiza a cada minuto</p>
-          <h1 className="h1">A rede hoje</h1>
-        </div>
-        <div className="seg seg-scroll" role="tablist">
-          {TABS.map(([k, label]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
-              {label}{k === "alertas" && alerts.length ? ` (${alerts.length})` : ""}
-            </button>
-          ))}
+          <h1 className="h1">{tab === "geral" ? "A rede hoje" : TABS.find(([k]) => k === tab)?.[1]}</h1>
         </div>
       </div>
 

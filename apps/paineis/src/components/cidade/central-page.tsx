@@ -3,7 +3,7 @@
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { TrackLinkButton } from "@/components/pedidos/track-link";
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -201,7 +201,7 @@ export function CentralPage() {
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
 
       <div className="kpis">
-        <div className="card kpi"><p>Em andamento</p><strong>{active.length} pedidos</strong><p>em {dash?.stores_open ?? 0} lojas abertas</p></div>
+        <div className="card kpi"><p>Em andamento</p><strong>{plural(active.length, "pedido", "pedidos")}</strong><p>em {dash?.stores_open ?? 0} lojas abertas</p></div>
         <div className="card kpi"><p>Entregadores</p><strong>{dash?.partners_online ?? 0} de {dash?.partners_total ?? 0} online</strong><p>{dash?.partners_free ?? 0} livres agora</p></div>
         <div className="card kpi"><p>Entrega média hoje</p><strong>{dash?.today_avg_delivery_min != null ? `${dash.today_avg_delivery_min} min` : "—"}</strong><p>meta: até 40 min</p></div>
         <div className="card kpi"><p>Vendido hoje na cidade</p><strong>{brl(dash?.today_sold_cents ?? 0)}</strong><p>sua comissão {brl(dash?.today_commission_cents ?? 0)}</p></div>
@@ -222,7 +222,7 @@ export function CentralPage() {
                 {a.kind === "atraso" && `#${a.number} ${a.store_name} está em rota há ${mins(a.since, now)} min.`}
               </strong>
               <div className="muted small-up">
-                {a.kind === "sem_entregador" && `Ninguém aceitou depois de ${Math.max(1, (a.rounds ?? 1) - 1)} rodada(s)${a.bonus_cents ? `, já com ${brl(a.bonus_cents)} de bônus` : ""}. Ofereça um bônus ou passe para alguém.`}
+                {a.kind === "sem_entregador" && `Ninguém aceitou depois de ${plural(Math.max(1, (a.rounds ?? 1) - 1), "rodada", "rodadas")}${a.bonus_cents ? `, já com ${brl(a.bonus_cents)} de bônus` : ""}. Ofereça um bônus ou passe para alguém.`}
                 {a.kind === "loja_parada" && "Ligue para a loja. Se passar do dobro do tempo, o sistema cancela e devolve o dinheiro sozinho."}
                 {a.kind === "reembolso" && "O pedido foi cancelado depois que a loja aceitou. Aprove para devolver o dinheiro ao cliente."}
                 {a.kind === "atraso" && "Fale com o entregador ou com o cliente."}

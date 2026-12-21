@@ -3,15 +3,15 @@
 import { endOfTodayISO, formatBRL, isProductSoldOut } from "@app/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Chip, ErrorText, Header, Loading, T } from "../../components/ui";
+import { Card, Chip, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
 type Category = { id: string; name: string; position: number; active: boolean };
-type Product = { id: string; name: string; price_cents: number; active: boolean; category_id: string | null; sold_out_until: string | null; stock: number | null; position: number };
+type Product = { id: string; name: string; price_cents: number; active: boolean; category_id: string | null; sold_out_until: string | null; stock: number | null; position: number; photo_url: string | null };
 
 export default function StoreMenu() {
   const { store } = useStore();
@@ -27,7 +27,7 @@ export default function StoreMenu() {
     if (!storeId) return;
     const [c, p] = await Promise.all([
       supabase.from("menu_categories").select("id, name, position, active").eq("store_id", storeId).order("position"),
-      supabase.from("products").select("id, name, price_cents, active, category_id, sold_out_until, stock, position").eq("store_id", storeId).order("position"),
+      supabase.from("products").select("id, name, price_cents, active, category_id, sold_out_until, stock, position, photo_url").eq("store_id", storeId).order("position"),
     ]);
     if (c.error || p.error) { setError("Não foi possível carregar o cardápio. Confira a internet."); setCategories((x) => x ?? []); return; }
     setError(null);
@@ -94,6 +94,9 @@ export default function StoreMenu() {
                 <Pressable key={p.id} accessibilityRole="switch" accessibilityState={{ checked: !off, busy: busyId === p.id }}
                   accessibilityLabel={`${p.name}: ${off ? "pausado" : "disponível"}`} disabled={busyId === p.id} onPress={() => toggle(p)}
                   style={({ pressed }) => [s.item, off && s.itemOff, pressed && { opacity: 0.85 }]}>
+                  {p.photo_url
+                    ? <Image source={{ uri: p.photo_url }} style={[s.thumb, off && { opacity: 0.4 }]} accessibilityIgnoresInvertColors />
+                    : <View style={[s.thumb, s.noPhoto]}><Icon name="image-outline" size={20} color={theme.muted} /></View>}
                   <View style={{ flex: 1, gap: 2 }}>
                     <T v="title" lines={2}>{p.name}</T>
                     <T v="small">{formatBRL(p.price_cents)}{p.stock != null && p.stock > 0 ? ` · estoque ${p.stock}` : ""}{p.stock === 0 ? " · estoque zerado" : ""}</T>
@@ -115,5 +118,7 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   search: { backgroundColor: theme.surface, color: theme.text, borderRadius: 14, paddingHorizontal: 14, minHeight: 48, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, borderWidth: 1, borderColor: theme.border },
   item: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 14, minHeight: 64 },
+  thumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: theme.surface2 },
+  noPhoto: { alignItems: "center", justifyContent: "center" },
   itemOff: { opacity: 0.75, borderWidth: 1, borderColor: theme.dangerBg },
 });

@@ -5,8 +5,7 @@
 import { useEffect, useState } from "react";
 import {
   CASH_STATUS_LABEL, cashChangeCents, cashMessage, cashOpenCents, cashTotals, formatPhoneBR, parseBRL, splitInstallments,
-  validPartial, whatsappLink, type CashOrder,
-} from "@app/shared";
+  validPartial, whatsappLink, type CashOrder, plural } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
@@ -140,14 +139,14 @@ function MoneyTab() {
         <div className="tip row">
           <div>
             <strong>Dias anteriores com dinheiro em aberto</strong>
-            <span>{data.older_open.orders} pedido(s) somando {brl(data.older_open.cents)} ainda sem confirmação.</span>
+            <span>{plural(data.older_open.orders, "pedido", "pedidos")} somando {brl(data.older_open.cents)} ainda sem confirmação.</span>
           </div>
           <button className="btn sm" onClick={() => setDay(data.older_open.last_day)}>Ver {ddmm(data.older_open.last_day)}</button>
         </div>
       ) : null}
 
       <div className="kpis">
-        <div className="card kpi"><p>Recebido em dinheiro</p><strong>{brl(totals.received)}</strong><p>{totals.orders} pedido(s)</p></div>
+        <div className="card kpi"><p>Recebido em dinheiro</p><strong>{brl(totals.received)}</strong><p>{plural(totals.orders, "pedido", "pedidos")}</p></div>
         <div className="card kpi"><p>Devolvido para a loja</p><strong>{brl(totals.returned)}</strong><p>entregou ou parcial</p></div>
         <div className="card kpi"><p>Em aberto</p><strong>{brl(totals.open)}</strong><p>{totals.waiting} aguardando · {totals.problems} com problema</p></div>
         <div className="card kpi"><p>Entregadores com dinheiro</p><strong>{data.partners.length}</strong>
@@ -371,7 +370,7 @@ function AdjustmentsTab() {
                 <td>
                   {data.can_adjust && !a.canceled_at && open.length > 0 ? (
                     <button className="linkbtn error-text" disabled={busy} onClick={() => cancel(a)}>
-                      {open.length === a.parcels.length ? "cancelar" : `cancelar ${open.length} parcela(s)`}
+                      {open.length === a.parcels.length ? "cancelar" : `cancelar ${plural(open.length, "parcela", "parcelas")}`}
                     </button>
                   ) : null}
                 </td>
