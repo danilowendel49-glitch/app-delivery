@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { OrderHelp } from "../../components/order-help";
 import { Button, Icon, Loading, T } from "../../components/ui";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
@@ -198,6 +199,7 @@ export default function Pedido() {
         </View>
 
         {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
+        {order.status !== "aguardando_pagamento" ? <OrderHelp orderId={order.id} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

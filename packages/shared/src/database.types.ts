@@ -1435,6 +1435,9 @@ isOneToOne: false
 "city_check_cash_all":
 { Args: { "city": string,"day": string,"partner": string }; Returns: number
                            },
+"city_confirm_delivery":
+{ Args: { "order_id": string,"reason": string }; Returns: undefined
+                           },
 "city_customers":
 { Args: { "city": string,"filter"?: string,"page"?: number,"search"?: string }; Returns: Json
                            },
@@ -1570,6 +1573,9 @@ isOneToOne: false
                            },
 "order_full":
 { Args: { "order_id": string }; Returns: Json
+                           },
+"order_help":
+{ Args: { "kind": string,"note"?: string,"order_id": string }; Returns: string
                            },
 "partner_accept_offer":
 { Args: { "offer_id": string }; Returns: string

@@ -10,6 +10,7 @@ import { useCity } from "./city-context";
 
 type Day = { day: string; orders: number; sold_cents: number; commission_cents: number; delivery_fee_cents: number; discount_cents: number; lost: number; avg_total_min: number | null };
 type Store = { id: string; name: string; orders: number; sold_cents: number; subtotal_cents: number; commission_cents: number; discount_store_cents: number; lost_by_store: number; lost_other: number; avg_prep_min: number | null };
+type Missed = { id: string; name: string; missed: number; missed_cents: number; received: number };
 type Cancel = { status: string; reason: string; orders: number; lost_cents: number; unattended_fee_cents: number };
 type Partner = { id: string; name: string; deliveries: number; paid_cents: number; km: number; avg_route_min: number | null };
 type Coupon = { code: string; title: string | null; store_coupon: boolean; orders: number; discount_cents: number; discount_store_cents: number; sold_cents: number };
@@ -17,14 +18,14 @@ type Product = { name: string; store: string; quantity: number; total_cents: num
 type Payment = { method: string; source: string; orders: number; sold_cents: number };
 type Reports = {
   totals: { orders: number; sold_cents: number; commission_cents: number; delivery_fee_cents: number; discount_cents: number; lost: number; lost_cents: number; avg_prep_min: number | null; avg_route_min: number | null; avg_total_min: number | null };
-  days: Day[]; stores: Store[]; cancellations: Cancel[]; partners: Partner[]; coupons: Coupon[]; products: Product[]; payments: Payment[];
+  days: Day[]; stores: Store[]; missed: Missed[]; cancellations: Cancel[]; partners: Partner[]; coupons: Coupon[]; products: Product[]; payments: Payment[];
 };
 
-const TABS = [["days", "Vendas por dia"], ["stores", "Lojas"], ["cancellations", "Cancelamentos"], ["partners", "Entregadores"], ["coupons", "Cupons"], ["products", "Produtos"], ["payments", "Pagamentos"]] as const;
+const TABS = [["days", "Vendas por dia"], ["stores", "Lojas"], ["missed", "Pedidos perdidos"], ["cancellations", "Cancelamentos"], ["partners", "Entregadores"], ["coupons", "Cupons"], ["products", "Produtos"], ["payments", "Pagamentos"]] as const;
 type Tab = (typeof TABS)[number][0];
 type Col<T> = CsvColumn<T> & { show?: (row: T) => string | number };
 
-const FILE: Record<Tab, string> = { days: "vendas-por-dia", stores: "lojas", cancellations: "cancelamentos", partners: "entregadores", coupons: "cupons", products: "produtos", payments: "pagamentos" };
+const FILE: Record<Tab, string> = { days: "vendas-por-dia", stores: "lojas", missed: "pedidos-perdidos-sem-aceite", cancellations: "cancelamentos", partners: "entregadores", coupons: "cupons", products: "produtos", payments: "pagamentos" };
 const dayBr = (d: string) => d.split("-").reverse().join("/");
 const min = (v: number | null) => (v === null ? "" : `${String(v).replace(".", ",")} min`);
 const money = <T,>(header: string, get: (r: T) => number): Col<T> => ({ header: `${header} (R$)`, value: (r) => centsToCsv(get(r)), show: (r) => formatBRL(get(r)) });
@@ -43,6 +44,11 @@ const COLS: { [K in Tab]: Col<Reports[K][number]>[] } = {
     money("Cupom pago pela loja", (r) => r.discount_store_cents),
     { header: "Cancelados ou recusados pela loja", value: (r) => r.lost_by_store }, { header: "Outros cancelamentos", value: (r) => r.lost_other },
     { header: "Tempo médio de preparo (min)", value: (r) => r.avg_prep_min, show: (r) => min(r.avg_prep_min) },
+  ],
+  missed: [
+    { header: "Loja", value: (r) => r.name }, { header: "Perdidos por falta de aceite", value: (r) => r.missed },
+    money("Valor perdido", (r) => r.missed_cents), { header: "Pedidos recebidos", value: (r) => r.received },
+    { header: "Perdidos a cada 100 recebidos", value: (r) => (r.received ? Math.round((r.missed * 100) / r.received) : 0) },
   ],
   cancellations: [
     { header: "Quem cancelou", value: (r) => statusInfo(r.status).label }, { header: "Motivo", value: (r) => r.reason },
