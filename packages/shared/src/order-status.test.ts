@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, timelineSteps } from "./order-status";
+import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, orderStepNotice, timelineSteps } from "./order-status";
 
 describe("ciclo do pedido", () => {
   it("segue o caminho normal de entrega", () => {
@@ -40,5 +40,21 @@ describe("cliente e linha do tempo", () => {
     expect(timelineSteps("entrega", true)[0]).toBe("aguardando_pagamento");
     expect(isActive("pronto")).toBe(true);
     expect(isActive("cancelado_loja")).toBe(false);
+  });
+});
+
+describe("orderStepNotice", () => {
+  it("tem aviso para toda etapa", () => {
+    for (const st of ORDER_STATUSES) {
+      expect(orderStepNotice(st, "entrega", "Burger")).toBeTruthy();
+      expect(orderStepNotice(st, "retirada", "Burger")).toBeTruthy();
+    }
+  });
+  it("retirada pronta manda retirar na loja; entrega pronta espera entregador", () => {
+    expect(orderStepNotice("pronto", "retirada", "Burger")).toContain("retirar na Burger");
+    expect(orderStepNotice("pronto", "entrega", "Burger")).toContain("entregador");
+  });
+  it("aceito traz o nome da loja", () => {
+    expect(orderStepNotice("aceito", "entrega", "Rústica")).toBe("Rústica aceitou seu pedido.");
   });
 });

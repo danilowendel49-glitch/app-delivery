@@ -6,6 +6,7 @@ import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Vi
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { PrizesCallout } from "../../components/prizes-callout";
+import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
 import { PagedRow } from "../../components/paged-row";
@@ -215,6 +216,7 @@ export default function Inicio() {
         ) : <StoreListSkeleton />}
       />
       <FloatingSearch scrollY={scrollY} showAt={170} />
+      <ActiveOrderBar />
       <CartBar />
     </SafeAreaView>
   );

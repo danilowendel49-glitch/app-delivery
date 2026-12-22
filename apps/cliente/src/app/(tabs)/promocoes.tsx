@@ -7,6 +7,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
 import { Icon, T } from "../../components/ui";
 import { useSession } from "../../lib/session";
@@ -120,6 +121,7 @@ export default function Promocoes() {
           </View>
         ))}
       </ScrollView>
+      <ActiveOrderBar />
       <CartBar />
     </SafeAreaView>
   );

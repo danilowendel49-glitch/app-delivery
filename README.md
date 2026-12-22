@@ -141,8 +141,16 @@ sem SMS. Senha de todas as contas de teste: `demo1234`. Pagamentos e mensagens f
 Use um projeto Supabase só de **teste** (ex.: `app-delivery-teste`). O botão abaixo APAGA os dados dele.
 
 1. **Segredos no GitHub** (Settings > Secrets and variables > Actions > New repository secret):
-   `SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens), `SUPABASE_PROJECT_ID`
-   (Project Settings > General > Reference ID) e `SUPABASE_DB_PASSWORD` (a senha do banco).
+   `DEMO_SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens), `DEMO_SUPABASE_PROJECT_ID`
+   (Project Settings > General > Reference ID) e `DEMO_SUPABASE_DB_PASSWORD` (a senha do banco),
+   todos do projeto **de teste**. Enquanto eles não existirem, a Demonstração usa os segredos
+   `SUPABASE_*` do "Banco na nuvem" e avisa no Actions.
+
+   **Trava**: cada banco tem uma marca (`app.environment`): `demonstracao` ou `producao`. Um banco
+   novo de verdade nasce `producao`, e a Demonstração para antes de apagar qualquer coisa nele
+   (`supabase/demo-trava.sql`). O banco de demonstração ganha a marca `demonstracao` ao ser recarregado.
+   Quando for criar o banco de verdade: crie outro projeto Supabase, coloque os dados dele nos
+   segredos `SUPABASE_*` e passe os de teste para `DEMO_SUPABASE_*`.
 2. **Carregar o banco**: aba Actions > "Demonstração" > Run workflow > digite `APAGAR` > Run.
    Leva uns 5 minutos. Rode de novo sempre que quiser voltar os dados ao começo.
 3. **Vercel** (vercel.com, entrar com o GitHub): Add New > Project > importar `app-delivery`.
