@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { cityPathAllowed } from "@app/shared";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
@@ -31,11 +32,13 @@ const NAV = [
   { href: "/cidade/pico", label: "Horários de pico", group: "Configurações" },
   { href: "/cidade/taxas", label: "Taxas e regras", group: "Configurações" },
   { href: "/cidade/seguranca", label: "Segurança", group: "Configurações" },
+  { href: "/cidade/equipe", label: "Equipe", group: "Configurações" },
 ];
 
 export default function CityLayout({ children }: { children: ReactNode }) {
   const access = useAccess();
   const router = useRouter();
+  const pathname = usePathname();
   const [cities, setCities] = useState<CityInfo[] | null>(null);
   const [cityId, setCityId] = useState<string | null>(null);
 
@@ -72,6 +75,10 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   }
 
   const isAdmin = network || access.roles.some((r) => r.role === "cidade_admin" && r.city_id === city.id);
+  // Subgerente: só as telas que o franqueado liberou (o banco confere de novo nas telas de dinheiro e números)
+  const myScreens = isAdmin ? [] : (access.roles.find((r) => r.role === "cidade_operador" && r.city_id === city.id)?.permissions ?? []);
+  const nav = NAV.filter((n) => (n.href === "/cidade/equipe" ? isAdmin : cityPathAllowed(myScreens, n.href)));
+  const blocked = !cityPathAllowed(myScreens, pathname) || (pathname.startsWith("/cidade/equipe") && !isAdmin);
   const choose = (id: string) => { localStorage.setItem("cidade-atual", id); setCityId(id); };
   const other = cities.find((c) => c.id !== city.id);
 
@@ -80,8 +87,8 @@ export default function CityLayout({ children }: { children: ReactNode }) {
     <CityContext.Provider value={{ city, cities, isAdmin, setCityId: choose }}>
       <PanelShell
         area="Painel da cidade"
-        nav={NAV}
-        userName={access.name ? `${access.name}${isAdmin ? "" : " · operador"}` : null}
+        nav={nav}
+        userName={access.name ? `${access.name}${isAdmin ? "" : myScreens.length ? " · subgerente" : " · operador"}` : null}
         onSignOut={() => getSupabase().auth.signOut()}
         context={
           <div className="context-chip">
@@ -90,7 +97,12 @@ export default function CityLayout({ children }: { children: ReactNode }) {
           </div>
         }
       >
-        {children}
+        {blocked ? (
+          <>
+            <h1 className="h1">Tela não liberada</h1>
+            <p className="muted">Esta tela não está liberada para você. Fale com o franqueado da cidade.</p>
+          </>
+        ) : children}
       </PanelShell>
     </CityContext.Provider>
     </TwoFactorGate>
