@@ -367,3 +367,12 @@ Ficaram de fora, esperando regra: propor novo horário ao cliente, bloqueio de e
 - **Modo cozinha** (menu da loja): tela cheia e escura, com letras grandes, só com os pedidos para aceitar e preparar. Feita para tablet ou TV na cozinha. Aceitar por ali não imprime a comanda.
 
 Teste: `supabase/tests/database/65_vender_mais.test.sql`.
+
+## Endereço no mapa e localização ao vivo
+
+- **Novo endereço** (app do cliente): começa por "Onde é a entrega?". O cliente usa a localização do celular ou arrasta o mapa até o pino ficar na porta; o app sugere a rua, o número e o bairro a partir do ponto. Quem não consegue usar o mapa pode preencher só o endereço (com o ponto de referência, que continua obrigatório).
+- **O ponto precisa ser da cidade**: dentro da área da cidade, se ela foi desenhada; senão até 40 km do centro (lojas e bairros). O banco recusa ponto de outra cidade.
+- **No pagamento**: o cartão "Entregar em" mostra o ponto no mapa e avisa quando o cliente está a mais de 500 m do endereço (só se ele já deu permissão de localização). Ao tocar em Fazer pedido, aparece "A entrega é aqui mesmo?" com o mapa, antes de enviar.
+- **Localização ao vivo**: com o pedido a caminho, o cliente pode tocar em "Compartilhar onde estou". Só o entregador daquele pedido vê (loja e central não). Funciona com o app aberto, atualiza a cada 15 s, some sozinha na entrega ou no cancelamento e deixa de valer depois de 10 minutos sem atualizar.
+- **Entregador**: vê se o endereço tem ponto no mapa e, quando o cliente compartilha, um cartão verde com a distância até o endereço e os botões para ir até o cliente.
+- **Chaves**: na web o mapa usa `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (a mesma dos painéis na demonstração). No app Android instalado, `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` no cofre do EAS. No iPhone o mapa é o da Apple, sem chave. Sem chave o cadastro continua funcionando, sem o mapa.
