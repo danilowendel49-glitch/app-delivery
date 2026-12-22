@@ -3,13 +3,14 @@
 // Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push, WhatsApp e e-mail),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
 import { useEffect, useState } from "react";
-import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, unknownVariables } from "@app/shared";
+import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, unknownVariables, cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules } from "@app/shared";
+import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
 type Coupon = {
   id: string; code: string; title: string | null; type: "valor" | "percentual" | "frete_gratis"; value: number;
-  rules: { min_order_cents?: number; max_discount_cents?: number; first_order_only?: boolean; per_customer_limit?: number; show_in_app?: boolean };
+  rules: { min_order_cents?: number; max_discount_cents?: number; first_order_only?: boolean; per_customer_limit?: number; show_in_app?: boolean } & CouponExtraRules;
   valid_from: string | null; valid_to: string | null; usage_limit: number | null; active: boolean; store_id: string | null; store_name: string | null;
   uses: number; discount_cents: number; discount_store_cents: number; sales_cents: number; store_share_bp: number;
 };
@@ -156,7 +157,8 @@ function CouponsTab({ coupons, admin, onEdit }: { coupons: Coupon[]; admin: bool
             c.rules.first_order_only ? "só 1º pedido" : null,
             c.store_name ? `só ${c.store_name}` : null,
             c.store_share_bp === 10000 ? "loja paga o desconto" : c.store_share_bp > 0 ? `loja paga ${c.store_share_bp / 100}% do desconto` : "app paga o desconto",
-            c.rules.show_in_app ? "aparece no app" : null,
+            c.rules.show_in_app ? "aparece no app" : "exclusivo (só quem recebe o código)",
+            ...couponExtraRulesText(c.rules),
           ].filter(Boolean).join(" · ");
           return (
             <tr key={c.id} className={!c.active || expired ? "faded" : ""}>
@@ -364,6 +366,18 @@ function CouponForm({ item, stores, onDone, onClose }: {
   const [active, setActive] = useState(item.active ?? true);
   const [storeShare, setStoreShare] = useState(String((item.store_share_bp ?? 0) / 100).replace(".", ","));
   const [example, setExample] = useState("50,00");
+  const [extra, setExtra] = useState<CouponExtraRules>({
+    payment_methods: item.rules?.payment_methods ?? [], order_types: item.rules?.order_types ?? [], segment_ids: item.rules?.segment_ids ?? [],
+    weekdays: item.rules?.weekdays ?? [], from_time: item.rules?.from_time ?? null, to_time: item.rules?.to_time ?? null,
+  });
+  const { city } = useCity();
+  const [segments, setSegments] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getSupabase().from("segments").select("id, name").eq("city_id", city.id).order("position").order("name")
+      .then(({ data }) => { if (alive) setSegments(data ?? []); });
+    return () => { alive = false; };
+  }, [city.id]);
 
   const valueNow = type === "percentual" ? Math.round(Number(value.replace(",", ".")) * 100) || 0 : type === "valor" ? toCents(value) ?? 0 : 0;
   const shareBp = Math.min(10000, Math.max(0, Math.round(Number(storeShare.replace(",", ".")) * 100) || 0));
@@ -382,6 +396,8 @@ function CouponForm({ item, stores, onDone, onClose }: {
       ...(firstOnly ? { first_order_only: true } : {}),
       per_customer_limit: Math.max(1, Number(perCustomer) || 1),
       show_in_app: show,
+      // cupom de uma loja só não usa segmento
+      ...cleanCouponExtraRules(store ? { ...extra, segment_ids: [] } : extra),
     },
   });
 
@@ -436,6 +452,7 @@ function CouponForm({ item, stores, onDone, onClose }: {
             : " Sem limite total de usos, o custo não tem teto."}
         </span>
       </div>
+      <CouponExtraFields value={extra} onChange={setExtra} segments={store ? undefined : segments} />
       <label className="check"><input type="checkbox" checked={firstOnly} onChange={(e) => setFirstOnly(e.target.checked)} /> Só no primeiro pedido do cliente</label>
       <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Mostrar em &quot;Meus cupons&quot; no app</label>
       <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Cupom ativo</label>

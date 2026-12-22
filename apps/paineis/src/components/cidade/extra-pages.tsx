@@ -10,6 +10,7 @@ import { statusInfo } from "@/components/pedidos/status";
 import { DailySummaryCard } from "@/components/cidade/daily-summary";
 import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
+import { Surcharges } from "./surcharges";
 import { brl, useCity } from "./city-context";
 import { ChangePhone } from "./security-page";
 
@@ -171,7 +172,7 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
 
 export function FeesPage() {
   const { city, isAdmin } = useCity();
-  const [tab, setTab] = useState<"bairros" | "comissoes" | "regras" | "feriados">("bairros");
+  const [tab, setTab] = useState<"bairros" | "horario" | "comissoes" | "regras" | "feriados">("bairros");
   const [hoods, setHoods] = useState<Hood[] | null>(null);
   const [stores, setStores] = useState<StoreFee[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
@@ -231,7 +232,7 @@ export function FeesPage() {
       <div className="row">
         <div><p className="muted">{city.name} · valores de entrega, comissões e regras da operação</p><h1 className="h1">Taxas e regras</h1></div>
         <div className="seg">
-          {([["bairros", "Bairros"], ["comissoes", "Comissões"], ["regras", "Regras"], ["feriados", "Feriados"]] as const).map(([k, label]) => (
+          {([["bairros", "Bairros"], ["horario", "Bandeira 2"], ["comissoes", "Comissões"], ["regras", "Regras"], ["feriados", "Feriados"]] as const).map(([k, label]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setMsg(null); }}>{label}</button>
           ))}
         </div>
@@ -260,6 +261,8 @@ export function FeesPage() {
           </tbody>
         </table>
       ) : null}
+
+      {tab === "horario" ? <Surcharges cityId={city.id} isAdmin={isAdmin} /> : null}
 
       {tab === "comissoes" ? (
         <>
