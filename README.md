@@ -205,6 +205,36 @@ passar por uma função do servidor, o que depende de publicar as funções sem 
 Se a única conta da rede perder o celular com a exigência ligada, rode no SQL Editor do Supabase:
 `update network_settings set require_two_factor = false; delete from auth.mfa_factors where user_id = '<id da conta>';`
 
+## App instalado no celular e avisos de pedido
+
+O que já está pronto no código:
+- Os dois apps têm nome de pacote (`com.appdelivery.cliente` e `com.appdelivery.empresarial`) e o arquivo `eas.json`
+  com três montagens: `development`, `preview` (um APK para instalar direto no Android) e `production` (lojas).
+  **Troque o nome do pacote quando a marca for escolhida, antes de publicar na loja**: depois de publicado ele não muda.
+- **Loja:** pedido novo chega como aviso do celular, com som, mesmo com a tela bloqueada ou o app fechado.
+  Vai para o dono e para o funcionário que tem a tela Pedidos. Sem aceite, sai um lembrete com 1 minuto e outro com 2.
+- **Entregador:** oferta de entrega chega como aviso, com a mesma validade da oferta (aviso vencido não aparece).
+  Enquanto ele está online, a posição continua sendo enviada com a tela bloqueada ou com outro app aberto.
+  No Android aparece o aviso fixo "Você está online"; no iPhone o app pede a permissão "Sempre".
+  Ficou offline ou saiu da conta: o envio para.
+- **Cliente:** avisos de cada etapa do pedido (já existiam, mas o registro do celular dava erro e nunca gravava).
+- Os avisos de pedido e de oferta saem na hora, sem esperar o minuto da fila das campanhas (`push_outbox`).
+
+O que falta do seu lado (uma vez só):
+1. Criar a conta em expo.dev e, dentro dela, um projeto para cada app. O **id do projeto** não é segredo:
+   coloque em `EAS_PROJECT_ID` no ambiente do EAS de cada app.
+2. Criar um projeto no Firebase (grátis), baixar o `google-services.json` de cada app Android e guardar no EAS
+   como arquivo secreto `GOOGLE_SERVICES_JSON`. Enviar ao EAS a chave de serviço do Firebase (FCM V1) para o
+   Expo conseguir mandar os avisos. Para iPhone, a conta de desenvolvedor da Apple.
+3. No EAS, repetir as variáveis `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+4. Montar: `cd apps/parceiro && npx eas-cli build --profile preview --platform android` (igual em `apps/cliente`).
+5. No cofre das funções do Supabase, `EXPO_ACCESS_TOKEN` (só se a segurança extra de push estiver ligada no Expo).
+6. No cofre do **banco** (Vault), os segredos `project_url` e `cron_secret`: sem eles as tarefas automáticas
+   (avisos, mensagens, estornos, Pix vencido) rodam e não fazem nada. O "Pronto para ligar" do painel da rede
+   agora mostra isso, além de quantos celulares estão registrados e se algum aviso falhou nas últimas 24 horas.
+
+Sem a conta Expo nada quebra: os apps continuam funcionando no navegador, só não há aviso com a tela bloqueada.
+
 ## Registro de erros (Sentry)
 
 Já está ligado nos painéis e nos dois apps, mas só funciona quando a chave (DSN) existe:

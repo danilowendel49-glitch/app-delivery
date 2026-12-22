@@ -12,3 +12,4 @@ supabase/.temp/
 dist-demo/
 apps/paineis/public/app/
 apps/paineis/public/parceiro/
+google-services.json

@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { OfferSheet } from "../components/offer-sheet";
 import { PartnerProvider } from "../lib/partner";
+import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
 import { StoreProvider } from "../lib/store";
 import { APP_MAX_WIDTH, theme } from "../theme";
@@ -20,6 +21,7 @@ function RootLayout() {
       <StoreProvider>
       <PartnerProvider>
         <StatusBar style="light" />
+        <PushRegistrar />
         {/* No celular ocupa a tela toda; no computador fica do tamanho de um celular, no meio */}
         <View style={{ flex: 1, backgroundColor: theme.page, alignItems: "center" }}>
           <View style={{ flex: 1, width: "100%", maxWidth: APP_MAX_WIDTH, backgroundColor: theme.background, overflow: "hidden" }}>

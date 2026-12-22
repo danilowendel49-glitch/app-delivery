@@ -7,9 +7,17 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.appdelivery.empresarial",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location",
+          "remote-notification"
+        ]
+      }
     },
     "android": {
+      "package": "com.appdelivery.empresarial",
       "adaptiveIcon": {
         "backgroundColor": "#16171B",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -29,7 +37,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Usamos sua localização para enviar pedidos perto de você enquanto estiver online."
+          "locationWhenInUsePermission": "Usamos sua localização para enviar pedidos perto de você enquanto estiver online.",
+          "locationAlwaysAndWhenInUsePermission": "Com você online, usamos sua localização mesmo com o app fechado ou a tela bloqueada, para enviar pedidos perto de você. Ao ficar offline, paramos.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -45,6 +57,15 @@
           "isBackgroundEnabled": false,
           "neverForLocation": true,
           "bluetoothAlwaysPermission": "Usamos o Bluetooth para imprimir as comandas dos pedidos na impressora térmica da loja."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E8461A",
+          "sounds": [
+            "./assets/sounds/novo_pedido.wav"
+          ]
         }
       ],
       "@sentry/react-native/expo"

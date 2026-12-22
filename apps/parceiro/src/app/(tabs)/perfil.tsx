@@ -8,6 +8,7 @@ import { ChangePhone } from "../../components/change-phone";
 import { TipKey } from "../../components/tip-key";
 import { Button, Card, Chip, ErrorText, Header, Icon, T } from "../../components/ui";
 import { firstName, usePartner } from "../../lib/partner";
+import { forgetPushToken } from "../../lib/push";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -47,6 +48,7 @@ export default function Perfil() {
 
   async function signOut() {
     if (home?.online) await setOnline(false);
+    await forgetPushToken();
     await supabase.auth.signOut();
   }
 

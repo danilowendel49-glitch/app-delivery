@@ -13,6 +13,10 @@ Deno.serve(async (req) => {
   const roles = await db.select<{ role: string }>("user_roles", `profile_id=eq.${user.id}&role=eq.rede_admin&select=role&limit=1`);
   if (roles.length === 0) return json({ error: "Só a conta da rede acessa" }, 403);
 
+  // O que só o banco sabe: senhas das tarefas automáticas no cofre dele e tarefas falhando
+  type Server = { vault_project_url: boolean; vault_cron_secret: boolean; jobs_failing: string[]; phones_cliente: number; phones_parceiro: number; push_failed_24h: number };
+  const server = await db.rpc<Server>("server_ready", {}).catch(() => null);
+
   const asaasUrl = Deno.env.get("ASAAS_API_URL") ?? "";
   return json({
     asaas_key: has("ASAAS_API_KEY"),
@@ -21,11 +25,14 @@ Deno.serve(async (req) => {
     asaas_production: asaasUrl.length > 0 && !asaasUrl.includes("sandbox"),
     mercadopago_key: has("MERCADOPAGO_ACCESS_TOKEN"),
     mercadopago_webhook: has("MERCADOPAGO_WEBHOOK_SECRET"),
-    whatsapp: has("WHATSAPP_TOKEN") && has("WHATSAPP_PHONE_NUMBER_ID"),
+    // O envio precisa dos três: sem o modelo aprovado pela Meta, toda mensagem vira "simulada" em silêncio
+    whatsapp: has("WHATSAPP_TOKEN") && has("WHATSAPP_PHONE_NUMBER_ID") && has("WHATSAPP_TEMPLATE"),
+    whatsapp_template: has("WHATSAPP_TEMPLATE"),
     push: has("EXPO_ACCESS_TOKEN"),
     email: has("RESEND_API_KEY") && has("EMAIL_FROM") && has("PUBLIC_SITE_URL"),
     menu_ai: has("ANTHROPIC_API_KEY"),
     cron_secret: has("CRON_SECRET"),
+    server,
     simulated_payment: on("PAGAMENTO_SIMULADO"),
     simulated_messages: on("MENSAGENS_SIMULADAS"),
     simulated_ai: on("IA_SIMULADA"),

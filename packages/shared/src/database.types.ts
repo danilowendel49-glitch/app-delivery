@@ -1419,16 +1419,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"push_tokens": {
+                },"push_outbox": {
                   Row: {
-                    "platform": string,"profile_id": string,"token": string,"updated_at": string
+                    "body": string,"city_id": string,"created_at": string,"data": NonNullable<Json>,"error": string | null,"expires_at": string,"id": string,"kind": string,"profile_id": string,"ref": string,"sent_at": string | null,"status": string,"target": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "platform"?: string,"profile_id": string,"token": string,"updated_at"?: string
+                    "body": string,"city_id": string,"created_at"?: string,"data"?: NonNullable<Json>,"error"?: string | null,"expires_at": string,"id"?: string,"kind": string,"profile_id": string,"ref": string,"sent_at"?: string | null,"status"?: string,"target": string,"title": string
                   }
                   Update: {
-                    "platform"?: string,"profile_id"?: string,"token"?: string,"updated_at"?: string
+                    "body"?: string,"city_id"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"error"?: string | null,"expires_at"?: string,"id"?: string,"kind"?: string,"profile_id"?: string,"ref"?: string,"sent_at"?: string | null,"status"?: string,"target"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_outbox_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "push_outbox_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_tokens": {
+                  Row: {
+                    "platform": string,"profile_id": string,"target": string,"token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "platform"?: string,"profile_id": string,"target"?: string,"token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "platform"?: string,"profile_id"?: string,"target"?: string,"token"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2411,6 +2437,11 @@ isOneToOne: false
 "city_team":
 { Args: { "city": string }; Returns: Json
                            },
+"claim_pushes":
+{ Args: { "max"?: number }; Returns: {
+              "body": string,"data": Json,"id": string,"kind": string,"title": string,"tokens": (string)[],"ttl": number
+            }[]
+                           },
 "complete_order":
 { Args: { "code": string,"order_id": string }; Returns: boolean
                            },
@@ -2430,6 +2461,9 @@ isOneToOne: false
 { Args: { "lat": number,"lng": number }; Returns: {
               "id": string,"name": string,"state": string
             }[]
+                           },
+"drop_push_tokens":
+{ Args: { "dead": (string)[] }; Returns: undefined
                            },
 "email_unsubscribe":
 { Args: { "token": string }; Returns: boolean
@@ -2646,7 +2680,7 @@ isOneToOne: false
 { Args: { "draw_id": string }; Returns: undefined
                            },
 "register_push_token":
-{ Args: { "platform"?: string,"token": string }; Returns: undefined
+{ Args: { "platform"?: string,"target"?: string,"token": string }; Returns: undefined
                            },
 "reorder_items":
 { Args: { "order_id": string }; Returns: Json
@@ -2659,6 +2693,9 @@ isOneToOne: false
                            },
 "send_order_message":
 { Args: { "body": string,"channel": string,"order_id": string }; Returns: Json
+                           },
+"server_ready":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined
@@ -2745,6 +2782,9 @@ isOneToOne: false
                            },
 "two_factor_prepare":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"unregister_push_token":
+{ Args: { "token": string }; Returns: undefined
                            },
 "wheel_spin":
 { Args: Record<PropertyKey, never>; Returns: Json

@@ -2,6 +2,7 @@
 // Recebe as ofertas ao vivo (Realtime) e também confere a cada 10 s, para internet fraca.
 import type { Database } from "@app/shared";
 import * as Location from "expo-location";
+import { startBackgroundPings, stopBackgroundPings } from "./background-location";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, Vibration } from "react-native";
 import { DEMO } from "./demo";
@@ -114,13 +115,16 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
     return () => { clearInterval(timer); void supabase.removeChannel(channel); };
   }, [uid, loadOffers, refresh]);
 
-  // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 15 min)
+  // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 15 min).
+  // No app instalado, quem manda é o serviço em segundo plano: continua com a tela bloqueada ou com
+  // outro app aberto. Se o celular não deixar (ou no navegador), vale o envio só com a tela aberta.
   const online = home?.online ?? false;
   const homeRef = useRef(home);
   useEffect(() => { homeRef.current = home; }, [home]);
   useEffect(() => {
     if (!uid || !online) return;
     let stop = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
     const ping = async () => {
       try {
         const pos = DEMO && homeRef.current?.city_center ? homeRef.current.city_center : await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
@@ -128,8 +132,12 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
         if (!stop) await supabase.rpc("partner_ping", pos);
       } catch { /* sem sinal: tenta na próxima */ }
     };
-    const timer = setInterval(ping, 20000);
-    return () => { stop = true; clearInterval(timer); };
+    void (async () => {
+      const background = !DEMO && await startBackgroundPings();
+      if (stop) return;
+      if (!background) timer = setInterval(ping, 20000);
+    })();
+    return () => { stop = true; if (timer) clearInterval(timer); void stopBackgroundPings(); };
   }, [uid, online]);
 
   const setOnline = useCallback(async (next: boolean) => {

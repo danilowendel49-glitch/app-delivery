@@ -11,8 +11,10 @@ type City = {
 };
 type Keys = {
   asaas_key: boolean; asaas_webhook: boolean; asaas_production: boolean; mercadopago_key: boolean; mercadopago_webhook: boolean;
-  whatsapp: boolean; push: boolean; email?: boolean; menu_ai: boolean; cron_secret: boolean;
+  whatsapp: boolean; whatsapp_template?: boolean; push: boolean; email?: boolean; menu_ai: boolean; cron_secret: boolean;
   simulated_payment: boolean; simulated_messages: boolean; simulated_ai: boolean;
+  /** O que só o banco sabe. Vem vazio se a conferência do banco ainda não foi publicada. */
+  server?: { vault_project_url: boolean; vault_cron_secret: boolean; jobs_failing: string[]; phones_cliente: number; phones_parceiro: number; push_failed_24h: number } | null;
 };
 type Line = { ok: boolean; text: string; must?: boolean };
 
@@ -25,11 +27,29 @@ function keyLines(k: Keys, gateways: Set<string>): Line[] {
     { ok: !k.simulated_messages, must: true, text: k.simulated_messages ? "As mensagens estão simuladas: WhatsApp e avisos não saem de verdade" : "Mensagens simuladas desligadas" },
     { ok: !k.simulated_ai, text: k.simulated_ai ? "A leitura de cardápio por IA está simulada" : "IA simulada desligada" },
     { ok: k.cron_secret, must: true, text: k.cron_secret ? "Senha das rotinas automáticas no cofre" : "Falta a senha das rotinas automáticas (CRON_SECRET) no cofre" },
-    { ok: k.whatsapp, must: true, text: k.whatsapp ? "Chave do WhatsApp no cofre" : "Falta a chave do WhatsApp no cofre (código de login e avisos)" },
+    { ok: k.whatsapp, must: true, text: k.whatsapp ? "Chave do WhatsApp e modelo de mensagem no cofre"
+      : k.whatsapp_template === false ? "Falta o WhatsApp no cofre: a chave, o número ou o modelo de mensagem aprovado pela Meta (sem o modelo, nada é enviado)"
+      : "Falta a chave do WhatsApp no cofre (código de login e avisos)" },
     { ok: k.push, text: k.push ? "Chave das notificações do celular no cofre" : "Falta a chave das notificações do celular (Expo)" },
     { ok: Boolean(k.email), text: k.email ? "Chave do envio de e-mail no cofre" : "Falta a chave do envio de e-mail (campanhas por e-mail ficam simuladas)" },
     { ok: k.menu_ai, text: k.menu_ai ? "Chave da IA do cardápio no cofre" : "Falta a chave da IA do cardápio (Cadastrar com IA)" },
   ];
+  const sv = k.server;
+  if (sv) {
+    const vault = sv.vault_project_url && sv.vault_cron_secret;
+    lines.push({ ok: vault, must: true, text: vault ? "Tarefas automáticas ligadas no banco (mensagens, estornos e Pix vencido)"
+      : "As tarefas automáticas estão paradas: faltam o endereço do projeto e a senha no cofre do banco. Mensagens, estornos e Pix vencido não rodam" });
+    lines.push({ ok: sv.jobs_failing.length === 0, must: true, text: sv.jobs_failing.length === 0 ? "Nenhuma tarefa automática com erro"
+      : `Tarefa automática com erro na última vez que rodou: ${sv.jobs_failing.join(", ")}` });
+    lines.push({ ok: sv.phones_parceiro > 0, text: sv.phones_parceiro > 0 ? `${plural(sv.phones_parceiro, "celular de loja ou entregador recebe", "celulares de lojas e entregadores recebem")} aviso de pedido`
+      : "Nenhum celular de loja ou entregador registrado para aviso de pedido (o app instalado ainda não foi aberto por ninguém)" });
+    lines.push({ ok: sv.phones_cliente > 0, text: sv.phones_cliente > 0 ? `${plural(sv.phones_cliente, "celular de cliente recebe", "celulares de clientes recebem")} aviso do pedido`
+      : "Nenhum celular de cliente registrado para aviso do pedido" });
+    lines.push({ ok: sv.push_failed_24h === 0, text: sv.push_failed_24h === 0 ? "Nenhum aviso de pedido falhou nas últimas 24 horas"
+      : `${plural(sv.push_failed_24h, "aviso de pedido falhou", "avisos de pedido falharam")} nas últimas 24 horas` });
+  } else {
+    lines.push({ ok: false, must: true, text: "Não deu para conferir as tarefas automáticas do banco. Publique as funções do servidor e abra esta tela de novo" });
+  }
   if (gateways.has("asaas")) {
     lines.push({ ok: k.asaas_key && k.asaas_webhook, must: true, text: k.asaas_key && k.asaas_webhook ? "Chave e aviso do Asaas no cofre" : "Falta a chave ou o aviso (webhook) do Asaas no cofre" });
     lines.push({ ok: k.asaas_production, must: true, text: k.asaas_production ? "Asaas apontando para a conta de verdade" : "O Asaas ainda aponta para o ambiente de testes (sandbox)" });
