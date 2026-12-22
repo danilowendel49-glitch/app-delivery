@@ -159,6 +159,13 @@ Use um projeto Supabase só de **teste** (ex.: `app-delivery-teste`). O botão a
    a URL e a chave pública "anon"/"publishable"; nunca a "service_role"/"secret"). Deploy.
    O comando de build já está em `apps/paineis/vercel.json` (`scripts/demo-build.sh`).
 
+**Publicar só as funções (sem apagar nada):** quando uma função do servidor (`supabase/functions`) muda
+na main, o Actions "Funções do servidor" publica sozinho o código novo no projeto do Banco na nuvem e,
+se existir, no projeto de teste. Também dá para rodar à mão: Actions > "Funções do servidor" > Run workflow.
+Ele não apaga dados, não recarrega a demonstração e não troca nenhum segredo das funções (chaves,
+modos simulados, `CRON_SECRET`). Num projeto novo, os segredos das funções continuam sendo colocados
+à mão no cofre (`npx supabase secrets set ...`), como explicado em cada seção abaixo.
+
 No seu computador: `pnpm db:demo` carrega o mesmo movimento no banco local, e
 `pnpm demo:build` monta o endereço único (precisa do `.env` dos painéis).
 
