@@ -627,14 +627,14 @@ isOneToOne: false
                   ]
                 },"network_settings": {
                   Row: {
-                    "default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"require_two_factor": boolean,"updated_at": string,"updated_by": string | null
+                    "coupon_default_min_order_cents": number,"coupon_default_store_share_bp": number,"coupon_default_usage_limit": number | null,"coupon_default_valid_days": number | null,"default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"require_two_factor": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "coupon_default_min_order_cents"?: number,"coupon_default_store_share_bp"?: number,"coupon_default_usage_limit"?: number | null,"coupon_default_valid_days"?: number | null,"default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "coupon_default_min_order_cents"?: number,"coupon_default_store_share_bp"?: number,"coupon_default_usage_limit"?: number | null,"coupon_default_valid_days"?: number | null,"default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1619,14 +1619,14 @@ isOneToOne: false
                   ]
                 },"role_invites": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"person_name": string | null,"phone_key": string,"role": Database["public"]['Enums']["app_role"],"store_id": string | null
+                    "accepted_at": string | null,"accepted_by": string | null,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"permissions": (string)[],"person_name": string | null,"phone_key": string,"role": Database["public"]['Enums']["app_role"],"store_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"person_name"?: string | null,"phone_key": string,"role": Database["public"]['Enums']["app_role"],"store_id"?: string | null
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"permissions"?: (string)[],"person_name"?: string | null,"phone_key": string,"role": Database["public"]['Enums']["app_role"],"store_id"?: string | null
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"person_name"?: string | null,"phone_key"?: string,"role"?: Database["public"]['Enums']["app_role"],"store_id"?: string | null
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"permissions"?: (string)[],"person_name"?: string | null,"phone_key"?: string,"role"?: Database["public"]['Enums']["app_role"],"store_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -2093,6 +2093,9 @@ isOneToOne: false
 "city_add_adjustment":
 { Args: { "city": string,"first_week"?: string,"installments"?: number,"kind": string,"note"?: string,"partner": string,"total_cents": number }; Returns: string
                            },
+"city_add_operator":
+{ Args: { "city": string,"person_name"?: string,"phone": string,"screens"?: (string)[] }; Returns: string
+                           },
 "city_add_store_owner":
 { Args: { "person_name"?: string,"phone": string,"store": string }; Returns: string
                            },
@@ -2116,6 +2119,9 @@ isOneToOne: false
                            },
 "city_cancel_adjustment":
 { Args: { "adjustment": string }; Returns: number
+                           },
+"city_cancel_operator_invite":
+{ Args: { "invite": string }; Returns: undefined
                            },
 "city_cancel_order":
 { Args: { "by_store"?: boolean,"order_id": string,"reason": string }; Returns: undefined
@@ -2213,6 +2219,9 @@ isOneToOne: false
 "city_raffle_action":
 { Args: { "action": string,"raffle": string }; Returns: undefined
                            },
+"city_remove_operator":
+{ Args: { "role_id": string }; Returns: undefined
+                           },
 "city_remove_wheel_prize":
 { Args: { "prize": string }; Returns: undefined
                            },
@@ -2264,6 +2273,9 @@ isOneToOne: false
 "city_set_cash_pix":
 { Args: { "city": string,"pix_holder"?: string,"pix_key": string }; Returns: undefined
                            },
+"city_set_operator_screens":
+{ Args: { "role_id": string,"screens": (string)[] }; Returns: undefined
+                           },
 "city_set_partner_status":
 { Args: { "note"?: string,"partner_id": string,"status": Database["public"]['Enums']["partner_status"] }; Returns: undefined
                            },
@@ -2288,11 +2300,17 @@ isOneToOne: false
 "city_summary_preview":
 { Args: { "city": string }; Returns: Json
                            },
+"city_team":
+{ Args: { "city": string }; Returns: Json
+                           },
 "complete_order":
 { Args: { "code": string,"order_id": string }; Returns: boolean
                            },
 "complete_signup":
 { Args: { "accept_terms": boolean,"full_name": string }; Returns: undefined
+                           },
+"coupon_defaults":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "delete_my_account":
 { Args: { "confirm": string }; Returns: undefined
@@ -2346,6 +2364,9 @@ isOneToOne: false
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_add_admin":
+{ Args: { "phone": string }; Returns: string
+                           },
 "network_add_city_admin":
 { Args: { "city": string,"person_name"?: string,"phone": string }; Returns: string
                            },
@@ -2370,6 +2391,12 @@ isOneToOne: false
 "network_readiness":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"network_remove_admin":
+{ Args: { "role_id": string }; Returns: undefined
+                           },
+"network_remove_city_member":
+{ Args: { "role_id": string }; Returns: undefined
+                           },
 "network_remove_holiday":
 { Args: { "day": string }; Returns: undefined
                            },
@@ -2378,6 +2405,9 @@ isOneToOne: false
                            },
 "network_royalties":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_save_coupon_defaults":
+{ Args: { "min_order_cents": number,"store_share_bp": number,"usage_limit": number,"valid_days": number }; Returns: undefined
                            },
 "network_save_settings":
 { Args: { "cashback_bp": number,"commission_bp": number,"launched_commission_bp": number,"unattended_fee_cents": number }; Returns: undefined
@@ -2395,6 +2425,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_support":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_team":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_two_factor":

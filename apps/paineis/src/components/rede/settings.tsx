@@ -2,6 +2,7 @@
 
 import { bpToInput, formatBRL, formatBp, parseBRL, parsePercentBp } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
+import { NetworkTeam } from "./network-team";
 import { PlatformCategories } from "./platform-categories";
 import { getSupabase } from "@/lib/supabase";
 
@@ -169,6 +170,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
       </section>
 
       <PlatformCategories />
+      <NetworkTeam />
     </div>
   );
 }

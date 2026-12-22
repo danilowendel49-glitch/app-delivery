@@ -3,7 +3,7 @@
 // Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push, WhatsApp e e-mail),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
 import { useEffect, useState } from "react";
-import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, unknownVariables, cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules } from "@app/shared";
+import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, unknownVariables, cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules, couponDefaultValidTo } from "@app/shared";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
@@ -66,6 +66,11 @@ export function MarketingPage() {
   const [tab, setTab] = useState<Tab>("cupons");
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Padrão de cupom da rede: o cupom novo já abre preenchido assim
+  const [defaults, setDefaults] = useState<{ store_share_bp?: number; valid_days?: number | null; min_order_cents?: number; usage_limit?: number | null }>({});
+  useEffect(() => {
+    getSupabase().rpc("coupon_defaults").then(({ data: d }) => { if (d && typeof d === "object") setDefaults(d as typeof defaults); });
+  }, []);
   const [editing, setEditing] = useState<{ kind: "cupom"; item: Partial<Coupon> } | { kind: "banner"; item: Partial<Banner> } | { kind: "campanha"; item: Partial<Campaign> } | null>(null);
 
   useEffect(() => {
@@ -93,7 +98,10 @@ export function MarketingPage() {
         </div>
         {admin && tab !== "cashback" ? (
           <button className="btn primary" onClick={() => setEditing(
-            tab === "cupons" ? { kind: "cupom", item: { type: "valor", active: true, rules: { per_customer_limit: 1 } } }
+            tab === "cupons" ? { kind: "cupom", item: {
+              type: "valor", active: true, store_share_bp: defaults.store_share_bp ?? 0, usage_limit: defaults.usage_limit ?? null,
+              valid_to: couponDefaultValidTo(defaults.valid_days), rules: { per_customer_limit: 1, ...(defaults.min_order_cents ? { min_order_cents: defaults.min_order_cents } : {}) },
+            } }
               : tab === "banners" ? { kind: "banner", item: { active: true } }
                 : { kind: "campanha", item: { trigger: "carrinho", channel: "push", active: true, schedule: {} } })}>
             {tab === "cupons" ? "Novo cupom" : tab === "banners" ? "Novo banner" : "Nova campanha"}
