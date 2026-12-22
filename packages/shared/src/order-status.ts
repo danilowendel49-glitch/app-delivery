@@ -96,3 +96,25 @@ export const PAYMENT_METHOD_LABEL = {
 } as const;
 export type PaymentMethod = keyof typeof PAYMENT_METHOD_LABEL;
 export const isOnlinePayment = (m: PaymentMethod) => m === "pix_online" || m === "cartao_online";
+
+/**
+ * Aviso de cada etapa para o cliente, na barra "pedido em andamento" do app.
+ * Mesmo sentido do push que o banco põe na fila (app.order_customer_notice).
+ */
+export function orderStepNotice(status: OrderStatus, type: OrderType, storeName: string): string {
+  switch (status) {
+    case "agendado": return "Pedido agendado. A loja recebe na hora marcada.";
+    case "aguardando_pagamento": return "Esperando o pagamento.";
+    case "enviado_loja": return `Esperando ${storeName} aceitar.`;
+    case "aceito": return `${storeName} aceitou seu pedido.`;
+    case "em_preparo": return "Seu pedido está sendo preparado.";
+    case "pronto": return type === "retirada" ? `Pronto! Pode retirar na ${storeName}.` : "Pronto, esperando o entregador.";
+    case "coletado": return "Saiu para entrega. Tenha o código em mãos.";
+    case "entregue": return type === "retirada" ? "Pedido retirado. Bom apetite!" : "Pedido entregue. Bom apetite!";
+    case "recusado":
+    case "cancelado_loja":
+    case "cancelado_sistema": return "Seu pedido foi cancelado. Toque para ver o motivo.";
+    case "cancelado_cliente": return "Você cancelou o pedido.";
+    default: return ORDER_STATUS_LABEL[status];
+  }
+}
