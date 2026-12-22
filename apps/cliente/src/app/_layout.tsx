@@ -11,6 +11,7 @@ import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
 import { APP_MAX_WIDTH, theme } from "../theme";
 import { withMonitoring } from "../lib/monitor";
+import { HelpButton } from "../components/help-button";
 
 installWebFrame();
 
@@ -35,6 +36,8 @@ function RootLayout() {
             <Stack.Screen name="carteira" options={{ presentation: "modal" }} />
             <Stack.Screen name="premios" options={{ presentation: "modal" }} />
           </Stack>
+          {/* "Precisa de ajuda?" em todas as telas */}
+          <HelpButton />
           </View>
           </View>
         </CartProvider>
