@@ -39,9 +39,10 @@ const int = (v: unknown, fallback: number): number =>
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 
-/** Compara nomes sem ligar para maiúsculas, acentos e espaços: "X-Bacon " = "x bacon". */
+/** Compara nomes sem ligar para maiúsculas, acentos e espaços: "X-Bacon " = "x bacon", "300 ml" = "300ml". */
 export function menuNameKey(name: string): string {
-  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/(\d) (ml|l|g|kg|cm|un|pcs?|fatias?)\b/g, "$1$2");
 }
 
 function cleanGroup(raw: unknown, doubts: string[]): ImportedGroup | null {

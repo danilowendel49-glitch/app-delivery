@@ -76,6 +76,8 @@ describe("comparação com o cardápio da loja", () => {
 
   it("compara nomes sem ligar para acento, maiúscula e traço", () => {
     expect(menuNameKey("  Açaí  500ML ")).toBe("acai 500ml");
+    expect(menuNameKey("Açaí 300 ml")).toBe(menuNameKey("Açaí 300ml"));
+    expect(menuNameKey("Pizza 8 fatias")).toBe("pizza 8fatias");
     expect(find("X-Bacon")).toMatchObject({ action: "preco", existingId: "p1", existingPriceCents: 2290 });
   });
 

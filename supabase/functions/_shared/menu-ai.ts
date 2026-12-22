@@ -243,3 +243,70 @@ export async function fetchMenuPage(raw: string): Promise<string> {
   if (text.length < 40) throw new MenuAiError("Não achei texto de cardápio nessa página (ela pode montar o cardápio só no navegador). Envie fotos ou cole o texto.", 422);
   return text;
 }
+
+// ---------------------------------------------------------------------------
+// "Turbinar": descrições curtas para os produtos que estão sem descrição.
+// Só devolve sugestões; quem grava é o painel, depois que a loja confere cada uma.
+// ---------------------------------------------------------------------------
+export const MAX_DESCRIBE = 40;
+const DESCRIBE_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["descricoes"],
+  properties: {
+    descricoes: {
+      type: "array",
+      items: {
+        type: "object", additionalProperties: false, required: ["id", "descricao"],
+        properties: { id: { type: "string" }, descricao: { type: "string" } },
+      },
+    },
+  },
+};
+const DESCRIBE_SYSTEM = [
+  "Você escreve descrições curtas de produtos para o cardápio de um app de delivery no interior de Goiás.",
+  "Português do Brasil, tom simples e apetitoso, no máximo 140 caracteres por descrição.",
+  "Use só o que o nome, a categoria e as escolhas do produto dizem. Não invente ingrediente, tamanho, peso, preço, promoção nem informação de saúde.",
+  "Se o nome não deixa claro o que é, escreva uma descrição genérica e curta, sem inventar.",
+  "Devolva uma descrição para cada id recebido, com o mesmo id.",
+].join(" ");
+
+export type DescribeItem = { id: string; name: string; category: string; choices: string };
+export type DescribeResult = { descriptions: { id: string; description: string }[]; model: string; input_tokens: number; output_tokens: number };
+
+export async function describeProducts(items: DescribeItem[], storeName: string): Promise<DescribeResult> {
+  const list = items.map((i) => `<produto id="${i.id}">${i.name}${i.category ? ` | categoria: ${i.category}` : ""}${i.choices ? ` | escolhas: ${i.choices}` : ""}</produto>`).join("\n");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": KEY, "anthropic-version": "2026-10-21", "Content-Type": "application/json",
+      ...(FALLBACK ? { "anthropic-beta": "server-side-fallback-2026-07-01" } : {}),
+    },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 16000, ...(FALLBACK ? { fallbacks: "default" } : {}), system: DESCRIBE_SYSTEM,
+      output_config: { effort: "low", format: { type: "json_schema", schema: DESCRIBE_SCHEMA } },
+      messages: [{ role: "user", content: `Loja "${storeName}". Escreva a descrição destes produtos:\n${list}` }],
+    }),
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    console.error(`Claude API respondeu ${res.status}: ${detail}`);
+    if (res.status === 429 || res.status === 529) throw new MenuAiError("A inteligência artificial está ocupada. Tente de novo em um minuto.", 503);
+    if (res.status === 401 || res.status === 403) throw new MenuAiError("A chave da inteligência artificial não foi aceita. Avise a central.", 503);
+    throw new MenuAiError("Não foi possível escrever as descrições agora. Tente de novo.");
+  }
+  const msg = await res.json() as { model?: string; stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
+  if (msg.stop_reason === "refusal") throw new MenuAiError("A inteligência artificial não quis escrever estas descrições. Tente com menos produtos.", 422);
+  if (msg.stop_reason === "max_tokens") throw new MenuAiError("Produtos demais de uma vez. Escolha menos e tente de novo.", 413);
+  if (msg.stop_reason === "schema_enforcement_failed") throw new MenuAiError("A resposta veio fora do formato. Tente de novo.");
+  const text = (msg.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+  let parsed: { descricoes?: { id?: unknown; descricao?: unknown }[] };
+  try { parsed = JSON.parse(text); } catch { throw new MenuAiError("A resposta veio incompleta. Tente de novo."); }
+  const ids = new Set(items.map((i) => i.id));
+  const descriptions = (parsed.descricoes ?? [])
+    .filter((d) => typeof d.id === "string" && ids.has(d.id) && typeof d.descricao === "string" && d.descricao.trim())
+    .map((d) => ({ id: d.id as string, description: (d.descricao as string).trim().slice(0, 280) }));
+  return { descriptions, model: msg.model ?? MODEL, input_tokens: msg.usage?.input_tokens ?? 0, output_tokens: msg.usage?.output_tokens ?? 0 };
+}
+
+/** Modo simulado (sem chave): descrição de exemplo, só para ver como funciona. */
+export const sampleDescriptions = (items: DescribeItem[]) =>
+  items.map((i) => ({ id: i.id, description: `${i.name}, feito na hora com o capricho da casa. (descrição de exemplo)` }));
