@@ -99,6 +99,11 @@ export default function Home() {
             </View>
           </View>
 
+          {/* Várias entregas de uma vez: todas as paradas numa tela só */}
+          {home.active_orders.length > 1 ? (
+            <Button label={`Ver as ${home.active_orders.length} entregas juntas`} onPress={() => router.push("/entregas")} />
+          ) : null}
+
           {/* Pedidos em andamento sempre no alto */}
           {home.active_orders.map((o, i) => (
             <FadeIn key={o.id} delay={i * 60}>
