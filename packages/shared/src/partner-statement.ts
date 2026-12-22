@@ -77,3 +77,22 @@ export function payoutKeyLabel(key: string): string {
     || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key);
   return known ? tipKeyLabel(key) : `Chave: ${key}`;
 }
+
+/** Vale, bonificação ou desconto que ainda tem parcelas para entrar no repasse (public.partner_open_adjustments). */
+export type OpenAdjustment = {
+  id: string; kind: string; note: string | null; total_cents: number; installments: number; created_at: string;
+  remaining_cents: number; remaining_installments: number; next_week: string;
+};
+
+/** Nome do vale para o entregador: o motivo escrito pela central ou o tipo. */
+export function adjustmentName(a: Pick<OpenAdjustment, "kind" | "note">): string {
+  return a.note?.trim() || (KIND_LABEL[a.kind] ?? "Ajuste");
+}
+
+/** "Falta R$ 200,00 em 2 semanas" ou, para bonificação, "Ainda vai receber R$ 50,00 em 1 semana". */
+export function adjustmentRemainingText(a: Pick<OpenAdjustment, "kind" | "remaining_cents" | "remaining_installments">, brl: (c: number) => string): string {
+  const weeks = `${a.remaining_installments} ${a.remaining_installments === 1 ? "semana" : "semanas"}`;
+  return a.kind === "bonificacao"
+    ? `Ainda vai receber ${brl(a.remaining_cents)} em ${weeks}`
+    : `Falta descontar ${brl(a.remaining_cents)} em ${weeks}`;
+}

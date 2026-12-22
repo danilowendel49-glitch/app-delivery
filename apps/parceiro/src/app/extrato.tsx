@@ -1,5 +1,7 @@
 // Extrato do entregador: semana a semana, cada lançamento da carteira e se o Pix da semana já saiu.
-import { formatBRL, payoutStatusText, statementGroups, statementLineTitle, type PartnerStatement } from "@app/shared";
+import {
+  adjustmentName, adjustmentRemainingText, formatBRL, payoutStatusText, statementGroups, statementLineTitle, type OpenAdjustment, type PartnerStatement,
+} from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -27,6 +29,11 @@ export default function Extrato() {
   const [week, setWeek] = useState<string | null>(null);
   const [st, setSt] = useState<PartnerStatement | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Vales, bonificações e descontos que ainda têm parcelas pela frente
+  const [open, setOpen] = useState<OpenAdjustment[]>([]);
+  useEffect(() => {
+    void supabase.rpc("partner_open_adjustments").then(({ data }) => setOpen((data ?? []) as unknown as OpenAdjustment[]));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -80,6 +87,21 @@ export default function Extrato() {
           <Sum label="Dinheiro dos clientes (a devolver)" cents={g.cash} />
           <Sum label="Vales, bonificações e descontos" cents={g.adjustments} last />
         </Card>
+
+        {open.length ? (
+          <Card style={{ gap: 0 }}>
+            <T v="title" style={{ marginBottom: 6 }}>Vales e ajustes em andamento</T>
+            {open.map((a) => (
+              <View key={a.id} style={s.item}>
+                <View style={{ flex: 1 }}>
+                  <T v="body" lines={2}>{adjustmentName(a)}</T>
+                  <T v="small">{adjustmentRemainingText(a, formatBRL)} · próxima na semana de {dm(a.next_week)}</T>
+                </View>
+                <T v="small">{a.installments > 1 ? `${a.installments - a.remaining_installments} de ${a.installments} já entraram` : ""}</T>
+              </View>
+            ))}
+          </Card>
+        ) : null}
 
         <Card style={{ gap: 0 }}>
           <T v="title" style={{ marginBottom: 6 }}>Lançamentos</T>

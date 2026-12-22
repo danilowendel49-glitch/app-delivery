@@ -3,6 +3,7 @@
 import { endOfTodayISO, formatGrams, isProductSoldOut, formatBRL, percentPriceCents, saleUnitSuffix, startingPriceCents, stockAlerts, type OptionPricing, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
+import { MenuTurbo } from "@/components/loja/menu-turbo";
 import { Drawer, ProductEditor } from "@/components/loja/product-editor";
 import { SheetImport } from "@/components/loja/sheet-import";
 import { useStore } from "@/components/loja/store-context";
@@ -46,6 +47,7 @@ export function MenuPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [suggested, setSuggested] = useState<PlatformCategory[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [turbo, setTurbo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
@@ -151,7 +153,8 @@ export function MenuPage() {
         <h1 className="h1">Cardápio</h1>
         <div className="row" style={{ gap: 8 }}>
           <button className="btn" onClick={() => setSheet(true)} title="Cadastre ou atualize vários produtos de uma vez com uma planilha do Excel">Importar planilha</button>
-          <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">Cadastrar com IA</button>
+          <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">{products.length ? "Atualizar com IA" : "Cadastrar com IA"}</button>
+          <button className="btn" onClick={() => setTurbo(true)} title="Confere o que falta, reajusta preços em lote e escreve descrições">Turbinar</button>
           <button className="btn primary" onClick={() => setEditing({ id: null })}>+ Novo produto</button>
         </div>
       </div>
@@ -262,12 +265,22 @@ export function MenuPage() {
         <MenuImport
           storeId={store.id}
           categories={categories}
-          products={products.map((p) => ({ id: p.id, name: p.name, priceCents: p.price_cents }))}
+          products={products.map((p) => ({ id: p.id, name: p.name, priceCents: p.price_cents, active: p.active }))}
           onClose={() => setImporting(false)}
           onSaved={() => { setImporting(false); load(); }}
         />
       )}
       {sheet && <SheetImport storeId={store.id} onClose={() => setSheet(false)} onSaved={(msg) => { setSheet(false); setNotice(msg); load(); }} />}
+      {turbo && (
+        <MenuTurbo
+          storeId={store.id}
+          products={products}
+          categories={categories}
+          onOpen={(id) => { setTurbo(false); setEditing({ id }); }}
+          onClose={() => setTurbo(false)}
+          onSaved={load}
+        />
+      )}
       {editingCategory && (
         <CategoryEditor
           storeId={store.id}

@@ -5,7 +5,8 @@
 // no limite diário da loja (MENU_AI_DAILY_LIMIT, padrão 20).
 import { cors, db, getUser, json } from "../_shared/asaas.ts";
 import {
-  fetchMenuPage, hasMenuAi, MAX_TEXT_CHARS, MenuAiError, menuAiSimulated, type MenuSource, readMenu, SAMPLE_MENU,
+  describeProducts, type DescribeItem, fetchMenuPage, hasMenuAi, MAX_DESCRIBE, MAX_TEXT_CHARS, MenuAiError, menuAiSimulated, type MenuSource,
+  readMenu, SAMPLE_MENU, sampleDescriptions,
 } from "../_shared/menu-ai.ts";
 
 const DAILY_LIMIT = Math.max(1, Number(Deno.env.get("MENU_AI_DAILY_LIMIT") ?? 20) || 20);
@@ -25,6 +26,45 @@ const canManage = (roles: Role[], store: Store) =>
     ((r.role === "loja_dono" || r.role === "loja_funcionario") && r.store_id === store.id) ||
     ((r.role === "cidade_admin" || r.role === "cidade_operador") && r.city_id === store.city_id));
 
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** Limite diário por loja (leitura de cardápio e descrições contam juntas). Devolve quantas já foram usadas. */
+async function usedToday(storeId: string): Promise<number> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  return (await db.select<{ id: string }>("menu_imports", `store_id=eq.${storeId}&created_at=gte.${since}&select=id`)).length;
+}
+
+async function describe(body: Record<string, unknown>, store: Store, userId: string) {
+  const raw = Array.isArray(body.products) ? body.products as unknown[] : [];
+  if (!raw.length) return json({ error: "Escolha os produtos" }, 400);
+  if (raw.length > MAX_DESCRIBE) return json({ error: `Escolha no máximo ${MAX_DESCRIBE} produtos por vez` }, 400);
+  const items: DescribeItem[] = [];
+  for (const r of raw) {
+    const o = (r ?? {}) as Record<string, unknown>;
+    if (typeof o.id !== "string" || !UUID.test(o.id)) return json({ error: "Produto inválido" }, 400);
+    const name = str(o.name, 120);
+    if (!name) return json({ error: "Produto sem nome" }, 400);
+    items.push({ id: o.id, name, category: str(o.category, 60), choices: str(o.choices, 200) });
+  }
+  // Só produtos desta loja
+  const own = await db.select<{ id: string }>("products", `store_id=eq.${store.id}&id=in.(${items.map((i) => i.id).join(",")})&select=id`);
+  if (own.length !== items.length) return json({ error: "Algum produto não é desta loja" }, 403);
+
+  const used = await usedToday(store.id);
+  if (used >= DAILY_LIMIT) return json({ error: `Esta loja já usou a inteligência artificial ${DAILY_LIMIT} vezes nas últimas 24 horas. Tente amanhã.` }, 429);
+  const simulated = !hasMenuAi();
+  if (simulated && !menuAiSimulated()) return json({ error: "A inteligência artificial ainda não foi ligada. Fale com a central." }, 503);
+
+  const result = simulated
+    ? { descriptions: sampleDescriptions(items), model: "simulado", input_tokens: 0, output_tokens: 0 }
+    : await describeProducts(items, store.name);
+  await db.insert("menu_imports", {
+    city_id: store.city_id, store_id: store.id, created_by: userId, sources: 0,
+    products_read: result.descriptions.length, model: result.model, input_tokens: result.input_tokens, output_tokens: result.output_tokens, simulated,
+  });
+  return json({ descriptions: result.descriptions, simulated, remaining_today: DAILY_LIMIT - used - 1 });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -38,6 +78,9 @@ Deno.serve(async (req) => {
     const store = await db.one<Store>("stores", `id=eq.${storeId}&select=id,name,city_id`);
     const roles = await db.select<Role>("user_roles", `profile_id=eq.${user.id}&select=role,store_id,city_id`);
     if (!store || !canManage(roles, store)) return json({ error: "Você não cuida do cardápio desta loja" }, 403);
+
+    // ---- "Turbinar": descrições para produtos que já existem nesta loja ----
+    if (body?.mode === "descricoes") return await describe(body, store, user.id);
 
     // ---- O que foi enviado ----
     const sources: MenuSource[] = [];

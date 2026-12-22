@@ -48,3 +48,5 @@ export * from "./sale-rules";
 export * from "./product-extra";
 export * from "./city-screens";
 export * from "./cep";
+export * from "./bills";
+export * from "./menu-turbo";

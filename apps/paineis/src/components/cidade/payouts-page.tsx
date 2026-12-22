@@ -2,13 +2,14 @@
 
 // Repasses de segunda (protótipo 4-painel-cidade/Repasses): o sistema soma tudo; a cidade confere e paga.
 import { payoutPeriodClosed } from "@app/shared";
+import { PayGroups, usePayGroups } from "./pay-groups";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 import { StoreCharges } from "./store-charges";
 
 type Row = {
-  id: string; name: string; pix_key: string | null; amount_cents: number; status: string; paid_at: string | null;
+  id: string; store_id?: string; name: string; pix_key: string | null; amount_cents: number; status: string; paid_at: string | null;
   details: Record<string, number>;
   payout_frequency?: string; period_start?: string; period_end?: string;
 };
@@ -32,6 +33,7 @@ export function PayoutsPage() {
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const groups = usePayGroups(city.id, version);
 
   useEffect(() => {
     let active = true;
@@ -52,7 +54,9 @@ export function PayoutsPage() {
   const toPartners = positive(data.partners);
   // Período que ainda não terminou não pode ser pago nem cobrado: os pedidos dos dias que faltam ficariam de fora
   const closed = (r: Row) => payoutPeriodClosed(r.period_end ?? data.week_end);
-  const pendingPay = [...data.stores, ...data.partners].filter((r) => r.status === "aguardando_conferencia" && r.amount_cents > 0 && closed(r));
+  // Loja de um grupo é paga no acerto do grupo (um Pix só), não sozinha
+  const groupOf = (r: Row) => groups.find((g) => r.store_id && g.store_ids.includes(r.store_id));
+  const pendingPay = [...data.stores.filter((r) => !groupOf(r)), ...data.partners].filter((r) => r.status === "aguardando_conferencia" && r.amount_cents > 0 && closed(r));
   const paidCount = [...data.stores, ...data.partners].filter((r) => r.status !== "aguardando_conferencia").length;
   const thisMonday = addDays(data.week, 7);
 
@@ -129,6 +133,7 @@ export function PayoutsPage() {
         <span className="muted small-up">Saldo negativo = ficou com mais dinheiro do que devia: cobre por Pix ou desconte na semana seguinte.</span>
       </div>
       {error ? <p className="error">{error}</p> : null}
+      {lojas ? <PayGroups cityId={city.id} groups={groups} rows={data.stores} canPay={data.can_pay} closed={(r) => payoutPeriodClosed(r.period_end ?? data.week_end)} onChange={() => setVersion((v) => v + 1)} /> : null}
 
       <table className="table">
         <thead>
@@ -159,6 +164,7 @@ export function PayoutsPage() {
                 <td className={`price ${neg ? "error-text" : ""}`}><strong>{brl(r.amount_cents)}</strong></td>
                 <td>
                   {!open ? <span className="tag pay-paid">{STATUS[r.status]}</span>
+                    : lojas && groupOf(r) ? <span className="muted small-up">no grupo {groupOf(r)!.name}</span>
                     : !data.can_pay ? <span className="muted small-up">só o franqueado</span>
                     : r.amount_cents === 0 ? <span className="muted small-up">nada a pagar</span>
                     : !closed(r) ? <span className="muted small-up">o período ainda não fechou</span>

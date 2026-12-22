@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { occurrenceNeedsNote, payoutKeyLabel, occurrenceStopsDeliveries, payoutStatusText, statementGroups, statementLineTitle } from "./partner-statement";
+import { adjustmentName, adjustmentRemainingText, occurrenceNeedsNote, payoutKeyLabel, occurrenceStopsDeliveries, payoutStatusText, statementGroups, statementLineTitle } from "./partner-statement";
 
 describe("extrato do entregador", () => {
   it("dá nome a cada lançamento", () => {
@@ -36,5 +36,17 @@ describe("chave do repasse", () => {
   it("não chama de aleatória uma chave fora do padrão", () => {
     expect(payoutKeyLabel("pix-08")).toBe("Chave: pix-08");
     expect(payoutKeyLabel("joao@exemplo.com")).toBe("E-mail: joao@exemplo.com");
+  });
+});
+
+describe("vales em andamento", () => {
+  const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
+  it("usa o motivo escrito pela central como nome", () => {
+    expect(adjustmentName({ kind: "vale", note: "Vale do pneu" })).toBe("Vale do pneu");
+    expect(adjustmentName({ kind: "desconto", note: "  " })).toBe("Desconto");
+  });
+  it("diz quanto falta e em quantas semanas", () => {
+    expect(adjustmentRemainingText({ kind: "vale", remaining_cents: 20000, remaining_installments: 2 }, brl)).toBe("Falta descontar R$ 200,00 em 2 semanas");
+    expect(adjustmentRemainingText({ kind: "bonificacao", remaining_cents: 5000, remaining_installments: 1 }, brl)).toBe("Ainda vai receber R$ 50,00 em 1 semana");
   });
 });

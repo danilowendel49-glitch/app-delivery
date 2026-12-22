@@ -150,13 +150,14 @@ export const PATHS: Record<string, string> = {
   alerta: "M12 3l10 18H2zM12 10v5M12 18h.01",
   pronto: "M5 12l5 5L20 7",
   mais: "M5 12h.01M12 12h.01M19 12h.01",
+  agenda: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
   [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
   [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$|gerenciar lojas/i, "loja"],
   [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
   [/saúde/i, "saude"], [/lojas e entregadores|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
-  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/^mais$/i, "mais"],
+  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/contas a pagar/i, "agenda"], [/^mais$/i, "mais"],
 ];
 function NavIcon({ label }: { label: string }) {
   const key = ICON_FOR.find(([re]) => re.test(label))?.[1] ?? "mais";
