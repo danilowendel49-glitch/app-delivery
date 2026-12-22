@@ -5,6 +5,7 @@ import { cityPathAllowed } from "@app/shared";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
+import { BillsAlert } from "@/components/cidade/bills-alert";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
 import { TwoFactorGate } from "@/components/two-factor";
 import { getSupabase, loginPath } from "@/lib/supabase";
@@ -26,6 +27,7 @@ const NAV = [
   { href: "/cidade/caixa", label: "Caixa", group: "Dinheiro" },
   { href: "/cidade/repasses", label: "Repasses", group: "Dinheiro" },
   { href: "/cidade/notas", label: "Notas", group: "Dinheiro" },
+  { href: "/cidade/contas", label: "Contas a pagar", group: "Dinheiro" },
   { href: "/cidade/marketing", label: "Cupons e avisos", group: "Marketing" },
   { href: "/cidade/premios", label: "Roleta e sorteios", group: "Marketing" },
   { href: "/cidade/fidelidade", label: "Extrato da fidelidade", group: "Marketing" },
@@ -77,8 +79,10 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   const isAdmin = network || access.roles.some((r) => r.role === "cidade_admin" && r.city_id === city.id);
   // Subgerente: só as telas que o franqueado liberou (o banco confere de novo nas telas de dinheiro e números)
   const myScreens = isAdmin ? [] : (access.roles.find((r) => r.role === "cidade_operador" && r.city_id === city.id)?.permissions ?? []);
-  const nav = NAV.filter((n) => (n.href === "/cidade/equipe" ? isAdmin : cityPathAllowed(myScreens, n.href)));
-  const blocked = !cityPathAllowed(myScreens, pathname) || (pathname.startsWith("/cidade/equipe") && !isAdmin);
+  // Equipe e Contas a pagar são só do franqueado
+  const adminOnly = (path: string) => path.startsWith("/cidade/equipe") || path.startsWith("/cidade/contas");
+  const nav = NAV.filter((n) => (adminOnly(n.href) ? isAdmin : cityPathAllowed(myScreens, n.href)));
+  const blocked = !cityPathAllowed(myScreens, pathname) || (adminOnly(pathname) && !isAdmin);
   const choose = (id: string) => { localStorage.setItem("cidade-atual", id); setCityId(id); };
   const other = cities.find((c) => c.id !== city.id);
 
@@ -97,6 +101,7 @@ export default function CityLayout({ children }: { children: ReactNode }) {
           </div>
         }
       >
+        {isAdmin ? <BillsAlert cityId={city.id} /> : null}
         {blocked ? (
           <>
             <h1 className="h1">Tela não liberada</h1>
