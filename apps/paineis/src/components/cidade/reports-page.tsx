@@ -3,7 +3,8 @@
 // Relatórios da cidade: vendas, lojas, cancelamentos, entregadores, cupons, produtos e pagamentos,
 // por período, cada um com a sua planilha.
 import { useEffect, useState } from "react";
-import { centsToCsv, formatBRL, toCSV, type CsvColumn } from "@app/shared";
+import { centsToCsv, formatBRL, reportFileName, toCSV, type CsvColumn } from "@app/shared";
+import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
 import { SOURCE_LABEL, payLabel, statusInfo, todaySP } from "@/components/pedidos/status";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
@@ -111,7 +112,9 @@ export function CityReportsPage() {
     <>
       <div className="row">
         <div><p className="muted">{city.name}</p><h1 className="h1">Relatórios</h1></div>
+        <PrintHeader title={`Relatórios · ${city.name}`} subtitle={`De ${dayBr(range.from)} a ${dayBr(range.to)}`} />
         <div className="row-left">
+          <PdfButton fileName={reportFileName(["relatorio", city.name, range.from, "a", range.to])} />
           <button className="btn" onClick={() => pick({ from: today, to: today })}>Hoje</button>
           <button className="btn" onClick={() => pick({ from: shift(today, -6), to: today })}>7 dias</button>
           <button className="btn" onClick={() => pick({ from: shift(today, -29), to: today })}>30 dias</button>
@@ -147,6 +150,8 @@ export function CityReportsPage() {
         </div>
       )}
       {tab === "products" && rows.length === 200 ? <p className="muted">Mostrando os 200 produtos mais vendidos do período.</p> : null}
+      <h2 className="h2" style={{ marginTop: 28 }}>Relatórios detalhados</h2>
+      <ReportsDetail cityId={city.id} from={range.from} to={range.to} fileBase={`relatorio-${city.name}-${range.from}-a-${range.to}`} />
     </>
   );
 }

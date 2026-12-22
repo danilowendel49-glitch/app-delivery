@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
@@ -9,6 +9,10 @@ import { useStore } from "@/components/loja/store-context";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
 import { AreaChart, Stat } from "@/components/viz";
+import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
+import { todaySP } from "@/components/pedidos/status";
+
+const shiftDay = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim();
@@ -51,15 +55,21 @@ export function StoreNumbersPage() {
 
   if (error) return <p className="error">{error}</p>;
   if (!d) return <p className="muted">Somando as vendas…</p>;
+  const today = todaySP();
+  const detailFrom = shiftDay(today, -(Math.min(days, 90) - 1));
   const ticket = d.orders ? Math.round(d.sold_cents / d.orders) : 0;
   return (
     <>
       <div className="row">
         <div><p className="muted">{store.name} · pedidos entregues</p><h1 className="h1">Dashboard da loja</h1></div>
+        <PrintHeader title={`${store.name.replace(/\s*\(teste\)/i, "")} · Dashboard da loja`} subtitle={days === 365 ? "Últimos 12 meses" : `Últimos ${days} dias`} />
+        <div className="row-left">
+        <PdfButton fileName={reportFileName(["dashboard", store.name, today])} />
         <div className="seg">
           {[[7, "7 dias"], [30, "30 dias"], [365, "12 meses"]].map(([n, label]) => (
             <button key={n} className={days === n ? "on" : ""} onClick={() => setDays(n as number)}>{label}</button>
           ))}
+        </div>
         </div>
       </div>
       <div className="stats">
@@ -91,6 +101,8 @@ export function StoreNumbersPage() {
         </section>
       </div>
       <StoreReport days={days} />
+      <h2 className="h2">Relatórios detalhados{days > 90 ? " (últimos 90 dias)" : ""}</h2>
+      <ReportsDetail storeId={store.id} from={detailFrom} to={today} fileBase={`relatorio-${store.name}`} />
     </>
   );
 }
