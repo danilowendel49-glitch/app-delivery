@@ -689,3 +689,12 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 .invites { margin-top: 12px; border-top: 1px solid var(--line, #e4e4e7); padding-top: 12px; }
 .city-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; white-space: nowrap; }
 .city-actions .input { width: auto; min-width: 140px; }
+
+/* Conversas do pedido (central, só leitura) */
+.chat-log .seg { flex-wrap: wrap; }
+.chat-lines { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.chat-line { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--soft, #f6f6f8); max-width: 85%; }
+.chat-line.cliente { align-self: flex-end; background: #fdeee8; }
+.chat-line .who { font-size: 12px; font-weight: 700; color: var(--muted, #6b6b75); }
+.chat-line .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-theme="dark"] .chat-line.cliente { background: rgb(232 70 26 / 18%); }
