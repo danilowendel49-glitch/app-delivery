@@ -1,9 +1,10 @@
+import { formatGrams } from "@app/shared";
 import type { CartItem } from "./cart";
 import { supabase } from "./supabase";
 
 type Reorder = {
   store: { id: string; name: string; city_id: string; open: boolean };
-  items: { product_id: string; name: string; photo_url: string | null; quantity: number; selection: Record<string, string[]>; options_text: string; unit_cents: number; notes: string | null }[];
+  items: { product_id: string; name: string; photo_url: string | null; quantity: number; selection: Record<string, string[]>; options_text: string; unit_cents: number; notes: string | null; grams?: number }[];
   missing: string[];
 };
 
@@ -25,7 +26,8 @@ export async function reorderToCart(orderId: string, cart: { storeId: string; st
   r.items.forEach((i) => {
     add({ id: r.store.id, name: r.store.name, cityId: r.store.city_id }, {
       productId: i.product_id, name: i.name, photoUrl: i.photo_url, quantity: i.quantity,
-      selection: i.selection, optionsText: i.options_text, unitCents: i.unit_cents, notes: i.notes ?? "",
+      selection: i.selection, optionsText: [i.grams ? formatGrams(i.grams) : null, i.options_text].filter(Boolean).join(" · "), unitCents: i.unit_cents, notes: i.notes ?? "",
+      ...(i.grams ? { grams: i.grams } : {}),
     });
   });
   const parts = [

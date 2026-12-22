@@ -3,7 +3,7 @@ import { assertCents, type Cents } from "./money";
 /** Como as opções de um grupo entram no preço (igual ao tipo option_pricing do banco). */
 export type OptionPricing = "soma" | "maior" | "media";
 
-export type MenuOption = { id: string; name: string; priceCents: Cents; active?: boolean };
+export type MenuOption = { id: string; name: string; priceCents: Cents; active?: boolean; photoUrl?: string | null };
 export type MenuOptionGroup = {
   id: string;
   name: string;

@@ -16,6 +16,8 @@ export type CartItem = {
   optionsText: string;
   unitCents: number;
   notes: string;
+  /** Venda por peso: gramas de cada unidade deste item. */
+  grams?: number;
 };
 
 export type Cart = { storeId: string; storeName: string; cityId: string; items: CartItem[] } | null;

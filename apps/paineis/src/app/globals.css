@@ -114,6 +114,14 @@ a.card:hover { outline: 2px solid var(--accent); }
 .group-box { background: #fff; border: 1px solid #ececf0; border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
 .option-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto auto; gap: 8px; align-items: center; }
 .option-row input { font: inherit; padding: 8px 10px; border: 1px solid #dcdce1; border-radius: 8px; }
+.option-row.vars { grid-template-columns: minmax(0, 1fr) 100px 84px auto auto auto; }
+.option-row.fields { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr) auto; }
+.bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff7f3; border: 1px solid #f6c9b8; border-radius: 12px; padding: 10px 12px; }
+.bulk-bar .input { width: 110px; }
+.cat-item.sub { padding-left: 26px; font-size: 13px; }
+.sheet-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sheet-table th, .sheet-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ececf0; }
+@media (max-width: 640px) { .option-row.vars { grid-template-columns: minmax(0, 1fr) 90px 70px; } }
 .photo-box { display: flex; gap: 12px; align-items: center; }
 .photo-box .thumb { width: 96px; height: 96px; }
 .empty { padding: 24px 0; color: #5c5c66; font-size: 14px; }

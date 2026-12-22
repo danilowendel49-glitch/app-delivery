@@ -1,4 +1,4 @@
-import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, startingPriceCents, type StoreHour } from "@app/shared";
+import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, saleUnitSuffix, startingPriceCents, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,14 +15,14 @@ import { theme } from "../../theme";
 import { HScroll } from "../../components/hscroll";
 
 type Product = {
-  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null;
+  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; unit: string; available_from: string | null; available_to: string | null;
   photo_url: string | null; category_id: string | null; sold_out_until: string | null; stock: number | null; position: number;
   option_groups: Parameters<typeof toMenuGroups>[0];
 };
 type Store = {
   id: string; name: string; address: string | null; cover_url: string | null; logo_url: string | null; rating: number | null;
   prep_minutes: number; min_order_cents: number; is_open: boolean; payment_methods: string[]; accepts_delivery: boolean; accepts_pickup: boolean; segments: { name: string } | null; store_hours: StoreHour[];
-  menu_categories: { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null }[];
+  menu_categories: { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null }[];
   products: Product[];
 };
 
@@ -59,8 +59,8 @@ export default function Loja() {
   useEffect(() => {
     supabase.from("stores")
       .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, payment_methods, accepts_delivery, accepts_pickup, segments(name),
-        store_hours(weekday, opens_at, closes_at), menu_categories(id, name, position, active, available_from, available_to),
-        products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, ${GROUPS_SELECT})`)
+        store_hours(weekday, opens_at, closes_at), menu_categories(id, name, position, active, available_from, available_to, parent_id),
+        products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, unit, available_from, available_to, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
       .then(({ data }) => setStore(data as Store | null));
     if (session) supabase.from("favorite_stores").select("store_id").eq("store_id", id).maybeSingle().then(({ data }) => setFavorite(!!data));
@@ -92,10 +92,15 @@ export default function Loja() {
 
   const sections = useMemo(() => {
     if (!store) return [];
-    const cats = store.menu_categories.filter((c) => c.active && isCategoryAvailable(c.available_from, c.available_to))
-      .sort((a, b) => a.position - b.position);
-    const byCat = (cid: string | null) => store.products.filter((p) => p.category_id === cid).sort((a, b) => a.position - b.position);
-    const out = cats.map((c) => ({ key: c.id, title: c.name, data: byCat(c.id) }));
+    type Cat = Store["menu_categories"][number];
+    const shown = (c: Cat) => c.active && isCategoryAvailable(c.available_from, c.available_to);
+    const all = [...store.menu_categories].sort((a, b) => a.position - b.position);
+    // Subcategoria vem logo depois da principal, com o nome das duas. Se a principal está escondida, a subcategoria também some.
+    const tops = all.filter((c) => !all.some((x) => x.id === c.parent_id));
+    const cats = tops.filter(shown).flatMap((t) => [{ ...t, title: t.name }, ...all.filter((c) => c.parent_id === t.id && shown(c)).map((c) => ({ ...c, title: `${t.name} · ${c.name}` }))]);
+    // Produto com horário próprio (ex.: café da manhã) só aparece na hora em que é vendido
+    const byCat = (cid: string | null) => store.products.filter((p) => p.category_id === cid && isCategoryAvailable(p.available_from, p.available_to)).sort((a, b) => a.position - b.position);
+    const out = cats.map((c) => ({ key: c.id, title: c.title, data: byCat(c.id) }));
     const loose = byCat(null);
     if (loose.length) out.push({ key: "outros", title: "Outros", data: loose });
     return out.filter((s) => s.data.length > 0);
@@ -214,7 +219,7 @@ function ProductRow({ p }: { p: Product }) {
           <T v="title" style={{ fontSize: 15 }}>{p.name}</T>
           {p.description ? <T v="small" lines={2} style={{ lineHeight: 17 }}>{p.description}</T> : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-            <T v="price" style={discount > 0 ? { color: theme.success } : undefined}>{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from)}</T>
+            <T v="price" style={discount > 0 ? { color: theme.success } : undefined}>{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : `${formatBRL(from)}${saleUnitSuffix(p.unit)}`}</T>
             {p.original_price_cents && p.original_price_cents > from ? (
               <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
             ) : null}
