@@ -45,7 +45,7 @@ export function Surcharges({ cityId, isAdmin }: { cityId: string; isAdmin: boole
     <section className="card stack">
       <div>
         <h2>Acréscimo por horário (Bandeira 2)</h2>
-        <p className="muted">Nos dias e horários abaixo, a taxa de entrega do bairro fica mais cara pelo valor do acréscimo. Cada dia aceita até 3 faixas. Se a faixa termina depois da meia-noite, coloque a hora de terminar menor que a de começar. O cliente vê a taxa já com o acréscimo antes de pagar.</p>
+        <p className="muted">Nos dias e horários abaixo, a taxa de entrega do bairro fica mais cara pelo valor do acréscimo. Cada dia aceita até 3 faixas. Se a faixa termina depois da meia-noite, coloque a hora de terminar menor que a de começar. O cliente vê a taxa já com o acréscimo antes de pagar. O acréscimo vai inteiro para o entregador que faz a entrega.</p>
       </div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
       {rows.length === 0 ? <p className="muted">Nenhuma faixa cadastrada: a taxa de entrega é a mesma o dia todo.</p> : (
