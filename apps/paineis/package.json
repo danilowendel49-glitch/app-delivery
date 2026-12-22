@@ -12,6 +12,7 @@
   "dependencies": {
     "@app/shared": "workspace:*",
     "@app/ui": "workspace:*",
+    "@sentry/nextjs": "^11.29.0",
     "@supabase/supabase-js": "^2.120.0",
     "motion": "15.0.3",
     "next": "16.5.1",

@@ -8,10 +8,11 @@ import { PartnerProvider } from "../lib/partner";
 import { SessionProvider } from "../lib/session";
 import { StoreProvider } from "../lib/store";
 import { APP_MAX_WIDTH, theme } from "../theme";
+import { withMonitoring } from "../lib/monitor";
 
 installWebFrame();
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   if (!loaded) return null;
   return (
@@ -32,3 +33,5 @@ export default function RootLayout() {
     </SessionProvider>
   );
 }
+
+export default withMonitoring(RootLayout);

@@ -162,6 +162,16 @@ Use um projeto Supabase só de **teste** (ex.: `app-delivery-teste`). O botão a
 No seu computador: `pnpm db:demo` carrega o mesmo movimento no banco local, e
 `pnpm demo:build` monta o endereço único (precisa do `.env` dos painéis).
 
+## Registro de erros (Sentry)
+
+Já está ligado nos painéis e nos dois apps, mas só funciona quando a chave (DSN) existe:
+- Vercel: `NEXT_PUBLIC_SENTRY_DSN` (vale para os painéis e para as versões web dos apps na demonstração).
+- App instalado (EAS): `EXPO_PUBLIC_SENTRY_DSN`.
+Sem a chave, nada é enviado e o pacote do Sentry nem é baixado na web. Nenhum dado pessoal vai junto:
+sem usuário, cabeçalhos, cookies ou corpo de requisição, e telefone, e-mail, CPF/CNPJ e código de entrega
+são tirados do texto do erro (`packages/shared/src/monitoring.ts`). Erros da demonstração chegam
+marcados como `demonstracao`, separados dos de verdade (`producao`).
+
 ## Pagamento (Asaas)
 
 Como o dinheiro anda:
