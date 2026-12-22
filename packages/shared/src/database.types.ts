@@ -1995,6 +1995,9 @@ isOneToOne: false
 "city_reports":
 { Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
                            },
+"city_reports_detail":
+{ Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
+                           },
 "city_review_partner":
 { Args: { "approve": boolean,"note"?: string,"partner_id": string }; Returns: undefined
                            },
@@ -2291,6 +2294,9 @@ isOneToOne: false
                            },
 "store_report":
 { Args: { "days"?: number,"store": string }; Returns: Json
+                           },
+"store_reports_detail":
+{ Args: { "from_day": string,"store": string,"to_day": string }; Returns: Json
                            },
 "store_reviews":
 { Args: { "max_rows"?: number,"store": string }; Returns: {

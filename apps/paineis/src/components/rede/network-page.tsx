@@ -1,6 +1,7 @@
 "use client";
 
-import { plural } from "@app/shared";
+import { plural, reportFileName } from "@app/shared";
+import { PdfButton, PrintHeader } from "@/components/reports-detail";
 
 // Painel da rede (briefing, seção 25): a rede inteira numa tela, com atalho para cada cidade.
 import { Readiness } from "./readiness";
@@ -133,6 +134,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const [error, setError] = useState<string | null>(null);
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [segmentFilter, setSegmentFilter] = useState("");
   const [addingCity, setAddingCity] = useState(false);
   const [cityMsg, setCityMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviteVersion, setInviteVersion] = useState(0);
@@ -165,7 +167,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const alertCount = (data?.alerts.length ?? 0) + charges.filter((c) => c.overdue > 0).length;
   useEffect(() => { onAlerts?.(alertCount); }, [onAlerts, alertCount]);
 
-  const stores = useMemo(() => (data?.stores ?? []).filter((s) => (!cityFilter || s.city_id === cityFilter) && (!statusFilter || s.status === statusFilter)), [data, cityFilter, statusFilter]);
+  const stores = useMemo(() => (data?.stores ?? []).filter((s) => (!cityFilter || s.city_id === cityFilter) && (!statusFilter || s.status === statusFilter)
+    && (!segmentFilter || (s.segment ?? "") === segmentFilter)), [data, cityFilter, statusFilter, segmentFilter]);
+  const segmentNames = useMemo(() => [...new Set((data?.stores ?? []).map((s) => s.segment).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR")), [data]);
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="muted">Carregando a rede…</p>;
@@ -197,7 +201,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           <p className="muted">Todas as cidades · atualiza a cada minuto</p>
           <h1 className="h1">{tab === "geral" ? "A rede hoje" : TABS.find(([k]) => k === tab)?.[1]}</h1>
         </div>
+        <PdfButton fileName={reportFileName(["rede", tab, new Date().toISOString().slice(0, 10)])} />
       </div>
+      <PrintHeader title={`Rede · ${tab === "geral" ? "A rede hoje" : TABS.find(([k]) => k === tab)?.[1] ?? ""}`} subtitle="Todas as cidades" />
 
       {tab === "geral" ? (
         <>
@@ -316,6 +322,10 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               <select className="input" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar por situação">
                 <option value="">Todas as situações</option>
                 {Object.entries(STORE_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              </select>
+              <select className="input" value={segmentFilter} onChange={(e) => setSegmentFilter(e.target.value)} aria-label="Filtrar por segmento">
+                <option value="">Todos os segmentos</option>
+                {segmentNames.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
               <span className="muted">{stores.length} lojas</span>
             </div>

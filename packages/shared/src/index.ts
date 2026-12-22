@@ -41,3 +41,4 @@ export * from "./web-frame";
 export * from "./plural";
 export * from "./monitoring";
 export * from "./city-tools";
+export * from "./reports-detail";

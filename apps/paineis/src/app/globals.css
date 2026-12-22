@@ -698,3 +698,20 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 .chat-line .who { font-size: 12px; font-weight: 700; color: var(--muted, #6b6b75); }
 .chat-line .body { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-theme="dark"] .chat-line.cliente { background: rgb(232 70 26 / 18%); }
+
+/* Relatórios em PDF (lote 8): o botão "Baixar PDF" imprime a página; o cabeçalho só sai no papel */
+.print-only { display: none; }
+/* Durante o "Baixar PDF" a página fica na largura de uma A4 para os gráficos caberem no papel */
+.pdf-mode .side, .pdf-mode .mbar { display: none !important; }
+.pdf-mode .shell { display: block !important; }
+.pdf-mode .content { width: 700px !important; max-width: 700px !important; padding: 0 !important; }
+@media print {
+  .print-only { display: block; margin: 0 0 8px; font-size: 11px; color: #555; }
+  .side, .mbar, .btn, .seg, .field, .no-print { display: none !important; }
+  .card { break-inside: avoid; box-shadow: none !important; }
+  .table { font-size: 10px; width: 100% !important; }
+  .table th, .table td { padding: 4px 5px !important; }
+  .table th { white-space: normal !important; font-size: 9px; }
+  [style*="overflow-x"] { overflow: visible !important; }
+  body { background: #fff !important; }
+}
