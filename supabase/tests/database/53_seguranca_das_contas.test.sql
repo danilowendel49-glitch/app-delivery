@@ -91,7 +91,7 @@ select pg_temp.logout();
 -- ============================================================ 3. dois fatores para cidade e rede
 select pg_temp.login(:franq);
 select lives_ok(format($$ select city_alerts(%L) $$, :orizona), 'sem exigência e sem fator cadastrado, o painel abre como antes');
-select is(my_security(), '{"team": true, "required": false, "has_factor": false, "verified": false}'::jsonb, 'a tela sabe que ainda não precisa pedir');
+select is(my_security() - 'lock', '{"team": true, "required": false, "has_factor": false, "verified": false}'::jsonb, 'a tela sabe que ainda não precisa pedir');
 select pg_temp.logout();
 
 select pg_temp.factor(:franq);

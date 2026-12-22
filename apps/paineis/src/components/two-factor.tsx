@@ -10,7 +10,26 @@ import { getSupabase } from "@/lib/supabase";
  * autenticador (Google Authenticator, Microsoft Authenticator, Authy). O banco só libera os dados da
  * cidade e da rede depois dessa confirmação: estas telas só conduzem a pessoa.
  */
-export type SecurityState = { team: boolean; required: boolean; has_factor: boolean; verified: boolean };
+export type TwoFactorLock = { locked: boolean; seconds_left: number; attempts_left: number };
+export type SecurityState = { team: boolean; required: boolean; has_factor: boolean; verified: boolean; lock?: TwoFactorLock };
+
+async function readSecurity(): Promise<SecurityState | null> {
+  const { data, error } = await getSupabase().rpc("my_security");
+  return error ? null : (data as unknown as SecurityState);
+}
+
+/** Texto do bloqueio de 3 erros (o banco conta os erros e segura o acesso por 15 minutos). */
+export function lockMessage(lock: TwoFactorLock | undefined): string | null {
+  if (!lock) return null;
+  if (lock.locked) {
+    const min = Math.max(1, Math.ceil(lock.seconds_left / 60));
+    return `Muitas tentativas erradas. Espere ${min} ${min === 1 ? "minuto" : "minutos"} e tente de novo.`;
+  }
+  if (lock.attempts_left < 3) {
+    return `Código errado. ${lock.attempts_left === 1 ? "Resta 1 tentativa" : `Restam ${lock.attempts_left} tentativas`} antes de bloquear por 15 minutos.`;
+  }
+  return null;
+}
 
 export function useSecurity() {
   const [state, setState] = useState<SecurityState | null>(null);
@@ -37,20 +56,27 @@ function CodeInput({ value, onChange }: { value: string; onChange: (v: string) =
 }
 
 /** Pede o código do aplicativo autenticador para quem já cadastrou. */
-export function TwoFactorChallenge({ onDone }: { onDone: () => void }) {
+export function TwoFactorChallenge({ onDone, lock }: { onDone: () => void; lock?: TwoFactorLock }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(lock?.locked ? lockMessage(lock) : null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    const before = await readSecurity();
+    if (before?.lock?.locked) { setBusy(false); setCode(""); return setError(lockMessage(before.lock)); }
     const factorId = await verifiedFactorId();
     if (!factorId) { setBusy(false); return setError("Não achamos o seu segundo fator. Saia e entre de novo."); }
     const { error: err } = await getSupabase().auth.mfa.challengeAndVerify({ factorId, code });
+    // Quem decide é o banco: com 3 erros em 15 minutos ele não libera os dados, mesmo com o código certo.
+    const after = await readSecurity();
     setBusy(false);
-    if (err) { setCode(""); return setError(secondFactorErrorMessage(err.message)); }
+    if (err || (after && !after.verified)) {
+      setCode("");
+      return setError(lockMessage(after?.lock) ?? secondFactorErrorMessage(err?.message));
+    }
     onDone();
   };
 
@@ -88,6 +114,8 @@ export function TwoFactorEnroll({ onDone, onCancel }: { onDone: () => void; onCa
       // cadastro que ficou pela metade é apagado para começar um novo
       const { data: list } = await mfa.listFactors();
       for (const f of list?.all ?? []) if (f.status === "unverified") await mfa.unenroll({ factorId: f.id });
+      // O Supabase só monta o QR code para conta com e-mail; quem entra só pelo telefone recebe um endereço interno.
+      await getSupabase().rpc("two_factor_prepare");
       const { data, error: err } = await mfa.enroll({ factorType: "totp", friendlyName: `Painel ${new Date().toISOString().slice(0, 16)}` });
       if (!active) return;
       if (err || !data) return setError("Não deu para começar o cadastro agora. Tente de novo em instantes.");
@@ -102,8 +130,13 @@ export function TwoFactorEnroll({ onDone, onCancel }: { onDone: () => void; onCa
     setBusy(true);
     setError(null);
     const { error: err } = await getSupabase().auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    if (err) {
+      const after = await readSecurity();
+      setBusy(false);
+      setCode("");
+      return setError(lockMessage(after?.lock) ?? secondFactorErrorMessage(err.message));
+    }
     setBusy(false);
-    if (err) { setCode(""); return setError(secondFactorErrorMessage(err.message)); }
     onDone();
   };
 
@@ -143,7 +176,7 @@ export function TwoFactorGate({ area, onSignOut, children }: { area: string; onS
   return (
     <main className="page narrow">
       <h1 className="brand">{area}</h1>
-      {needsCode ? <TwoFactorChallenge onDone={done} /> : (
+      {needsCode ? <TwoFactorChallenge onDone={done} lock={state.lock} /> : (
         <>
           <p>A rede exige o segundo fator para as contas da cidade e da rede. Leva 2 minutos e só precisa ser feito uma vez.</p>
           <TwoFactorEnroll onDone={done} />

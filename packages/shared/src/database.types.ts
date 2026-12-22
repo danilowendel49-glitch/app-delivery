@@ -2743,6 +2743,9 @@ isOneToOne: false
 "track_order":
 { Args: { "token": string }; Returns: Json
                            },
+"two_factor_prepare":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "wheel_spin":
 { Args: Record<PropertyKey, never>; Returns: Json
                            }
