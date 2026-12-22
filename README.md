@@ -186,10 +186,19 @@ O que precisa ser ligado à mão no painel do Supabase (uma vez, no projeto de v
 
 1. **Authentication > Sign In / Providers > Phone**: "SMS OTP Expiry" em **300** segundos (5 minutos) e "Enable phone confirmations" ligado.
 2. **Authentication > Multi-Factor**: TOTP ligado (já vem ligado em projetos novos).
-3. **Authentication > Hooks > MFA Verification Attempt**: tipo Postgres, função `public.hook_mfa_verification_attempt`.
-   É ela que bloqueia o segundo fator por 15 minutos depois de 3 erros.
 
-Limite conhecido: a contagem dos 3 erros do código de login é avisada pelo app. Quem tentar adivinhar o código por fora do app
+O bloqueio do segundo fator (3 códigos errados em 15 minutos = 15 minutos de espera) é feito pelo próprio banco
+(`app.mfa_state_at`, dentro de `app.two_factor_ok`), porque o gancho "MFA Verification Attempt" do Supabase só existe
+no plano Team. O banco lê as tentativas em `auth.mfa_challenges`: mesmo que o Supabase aceite um código certo durante
+o bloqueio, os dados da cidade e da rede continuam fechados para essa sessão. A função `public.hook_mfa_verification_attempt`
+continua no banco; se um dia o plano mudar, dá para ligar em **Authentication > Hooks**.
+
+Conta da equipe que só tem telefone recebe um e-mail interno `<telefone>@painel.invalid` ao cadastrar o segundo fator
+(`two_factor_prepare`), porque o Supabase não monta o QR code sem e-mail. Esse endereço não recebe mensagens.
+
+Limite conhecido: a contagem dos 3 erros do código de login é avisada pelo app.
+No segundo fator, quem chamar o Supabase direto e repetir o mesmo desafio várias vezes só esbarra no limite de tentativas
+por endereço do Supabase (o banco conta um erro por desafio; o app sempre cria um desafio novo). Quem tentar adivinhar o código por fora do app
 esbarra no limite de tentativas por endereço do próprio Supabase, e não nesta contagem. Para fechar isso de vez, o login precisa
 passar por uma função do servidor, o que depende de publicar as funções sem apagar dados (lote 11).
 

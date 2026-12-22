@@ -2780,6 +2780,9 @@ isOneToOne: false
 "track_order":
 { Args: { "token": string }; Returns: Json
                            },
+"two_factor_prepare":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "unregister_push_token":
 { Args: { "token": string }; Returns: undefined
                            },
