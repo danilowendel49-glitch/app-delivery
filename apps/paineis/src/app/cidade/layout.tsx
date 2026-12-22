@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
+import { TwoFactorGate } from "@/components/two-factor";
 import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
@@ -29,6 +30,7 @@ const NAV = [
   { href: "/cidade/fidelidade", label: "Extrato da fidelidade", group: "Marketing" },
   { href: "/cidade/pico", label: "Horários de pico", group: "Configurações" },
   { href: "/cidade/taxas", label: "Taxas e regras", group: "Configurações" },
+  { href: "/cidade/seguranca", label: "Segurança", group: "Configurações" },
 ];
 
 export default function CityLayout({ children }: { children: ReactNode }) {
@@ -74,6 +76,7 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   const other = cities.find((c) => c.id !== city.id);
 
   return (
+    <TwoFactorGate area="Painel da cidade" onSignOut={() => getSupabase().auth.signOut()}>
     <CityContext.Provider value={{ city, cities, isAdmin, setCityId: choose }}>
       <PanelShell
         area="Painel da cidade"
@@ -90,5 +93,6 @@ export default function CityLayout({ children }: { children: ReactNode }) {
         {children}
       </PanelShell>
     </CityContext.Provider>
+    </TwoFactorGate>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, formatPhoneBR, isLowRating, storeScreensText, suggestedReplies, plural, reportFileName } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, reportFileName } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
@@ -788,7 +788,7 @@ export function StoreTeamPage() {
             {rows.map((m) => (
               <tr key={m.role_id}>
                 <td><strong>{cleanName(m.name)}</strong></td>
-                <td>{m.phone ? formatPhoneBR(m.phone.startsWith("+") ? m.phone : `+${m.phone}`) : "—"}</td>
+                <td>{m.phone ?? "—"}</td>
                 <td>{m.role === "loja_dono" ? "Dono · todas as telas" : `Funcionário · ${storeScreensText(m.screens)}`}</td>
                 <td>{dateBR(m.since)}</td>
                 <td className="num">{m.role === "loja_funcionario" ? <button className="btn sm danger" onClick={() => remove(m)}>Remover</button> : null}</td>

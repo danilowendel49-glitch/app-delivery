@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ChangePhone } from "../components/change-phone";
 import { Button, Icon, LoginPrompt, T } from "../components/ui";
 import { currentMode, saveMode, type AppearanceMode } from "../lib/appearance";
 import { useCart } from "../lib/cart";
@@ -48,6 +49,7 @@ export default function Perfil() {
         <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />
         <AppearancePicker />
         <Row icon="document-text-outline" title="Termos e privacidade" text="Como usamos seus dados" onPress={() => router.push("/termos")} />
+        {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         {session ? <Button label="Sair" secondary onPress={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
         {session ? <DeleteAccount onDone={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
         <T v="small" style={{ textAlign: "center" }}>{BRAND_NAME}</T>

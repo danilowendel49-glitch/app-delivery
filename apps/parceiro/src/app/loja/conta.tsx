@@ -4,6 +4,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ChangePhone } from "../../components/change-phone";
 import { Button, Card, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { useSession } from "../../lib/session";
@@ -83,6 +84,7 @@ export default function StoreAccount() {
           <T v="title">Cadastro de produtos, horários e equipe</T>
           <T v="muted">Ficam no painel da loja, no computador (ou pelo navegador do celular). Aqui no app você pausa produtos, vê o dia e os repasses.</T>
         </Card>
+        {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         <Pressable onPress={() => { void supabase.auth.signOut(); }} accessibilityRole="button" style={s.exit}>
           <Icon name="log-out-outline" size={18} color={theme.muted} />
           <T v="muted">Sair da conta</T>

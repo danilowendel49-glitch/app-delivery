@@ -1861,6 +1861,39 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"login_status":
+{ Args: { "phone": string }; Returns: Json
+                           },
+"login_failed":
+{ Args: { "phone": string }; Returns: Json
+                           },
+"login_ok":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"my_security":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_set_two_factor":
+{ Args: { "required": boolean }; Returns: undefined
+                           },
+"network_two_factor":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_reset_two_factor":
+{ Args: { "person": string,"reason": string }; Returns: undefined
+                           },
+"phone_change_start":
+{ Args: { "new_phone": string }; Returns: Json
+                           },
+"staff_change_phone":
+{ Args: { "person": string,"new_phone": string,"reason": string }; Returns: undefined
+                           },
+"reveal_contact":
+{ Args: { "person": string,"field"?: string,"order_id"?: string }; Returns: string
+                           },
+"city_security_log":
+{ Args: { "city": string }; Returns: Json
+                           },
             "active_cities":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string,"state": string

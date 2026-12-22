@@ -1,7 +1,7 @@
 // App da impressora da loja: fica aberto no computador do balcão e imprime cada pedido aceito.
 // Busca a fila "print_jobs" a cada 5 s e também ouve o banco ao vivo; se a internet ou a
 // impressora cair, tenta de novo sozinho na próxima volta (nada se perde).
-import { buildReceipt, itemExtraLines, normalizePhoneBR, type CodePage, type Database, type ItemSnapshotExtras, type ReceiptOrder } from "@app/shared";
+import { buildReceipt, itemExtraLines, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, wrongCodeMessage, type CodePage, type Database, type ItemSnapshotExtras, type ReceiptOrder } from "@app/shared";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -46,12 +46,18 @@ function renderLogin(step: "phone" | "code" = "phone", phone = "", error = "") {
       const raw = app.querySelector<HTMLInputElement>("#phone")!.value;
       const normalized = normalizePhoneBR(raw);
       if (!normalized) return renderLogin("phone", raw, "Telefone inválido");
+      const guard = parseLoginGuard((await sb.rpc("login_status", { phone: normalized })).data);
+      if (guard.locked) return renderLogin("phone", raw, loginBlockedMessage(guard));
       const { error: err } = await sb.auth.signInWithOtp({ phone: normalized });
       return err ? renderLogin("phone", raw, "Não deu para enviar o código. Tente de novo.") : renderLogin("code", normalized);
     }
     const token = app.querySelector<HTMLInputElement>("#code")!.value.trim();
     const { error: err } = await sb.auth.verifyOtp({ phone, token, type: "sms" });
-    if (err) renderLogin("code", phone, "Código errado ou vencido");
+    if (!err) return void sb.rpc("login_ok");
+    // Só código recusado conta como erro. No terceiro, o banco bloqueia por 15 minutos.
+    const refused = typeof err.status === "number" && err.status >= 400 && err.status < 500 && err.status !== 429;
+    const guard = refused ? parseLoginGuard((await sb.rpc("login_failed", { phone })).data) : null;
+    renderLogin(guard?.locked ? "phone" : "code", phone, guard ? wrongCodeMessage(guard) : "Sem conexão. Tente de novo.");
   };
 }
 

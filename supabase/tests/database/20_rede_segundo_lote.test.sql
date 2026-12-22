@@ -49,13 +49,15 @@ select pg_temp.logout();
 -- um pedido que ficou 5 minutos procurando entregador
 update orders set dispatch_started_at = now() - interval '5 minutes', partner_accepted_at = null where id = :'o1';
 
+-- a conta da rede não lê mais a tabela de perfis direto: a conta esperada é feita antes de entrar
+select count(distinct p.id)::int as clientes_orizona from profiles p join user_roles r on r.profile_id = p.id and r.role = 'cliente' where p.city_id = :orizona \gset
 select pg_temp.login(:rede);
 select network_details() as d \gset
 
 select is((pg_temp.pick(:'d', '{partners}', :orizona)->>'approved')::int,
   (select count(*)::int from partners where city_id = :orizona and status = 'aprovado'), 'entregadores aprovados da cidade');
 select is((pg_temp.pick(:'d', '{customers}', :orizona)->>'total')::int,
-  (select count(distinct p.id)::int from profiles p join user_roles r on r.profile_id = p.id and r.role = 'cliente' where p.city_id = :orizona),
+  :clientes_orizona,
   'clientes cadastrados da cidade');
 select is((pg_temp.pick(:'d', '{customers}', :orizona)->>'active_30d')::int, 1, 'um cliente comprou no período (o cancelado não conta)');
 select is((pg_temp.pick(:'d', '{customers}', :orizona)->>'repeat_30d')::int, 1, 'e comprou de novo');

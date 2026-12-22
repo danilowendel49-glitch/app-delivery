@@ -11,6 +11,7 @@ import { Live, Stat } from "@/components/viz";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
+import { PrivatePhone } from "@/components/private-phone";
 import { statusInfo } from "@/components/pedidos/status";
 import { useNewOrderAlarm } from "@/components/loja/orders-data";
 import { brl, useCity } from "./city-context";
@@ -24,7 +25,7 @@ type Order = {
 type Flags = Record<string, { has_drink: boolean; first_order: boolean }>;
 type Alert = {
   kind: "sem_entregador" | "loja_parada" | "reembolso" | "atraso"; order_id: string; refund_id: string | null; number: number;
-  store_name: string; since: string; rounds: number | null; bonus_cents: number | null; phone: string | null; amount_cents: number | null;
+  store_name: string; since: string; rounds: number | null; bonus_cents: number | null; phone: string | null; person_id: string | null; amount_cents: number | null;
 };
 type Partner = { id: string; name: string; online: boolean; busy: boolean; status: string };
 type Dash = { today_sold_cents: number; today_commission_cents: number; today_avg_delivery_min: number | null; partners_online: number; partners_free: number; partners_total: number; stores_open: number };
@@ -49,7 +50,6 @@ function readIgnored(cityId: string): string[] {
   if (typeof window === "undefined") return [];
   try { return JSON.parse(localStorage.getItem(`alertas-ignorados-${cityId}`) ?? "[]"); } catch { return []; }
 }
-const telLink = (phone: string) => `tel:+${phone.replace(/\D/g, "")}`;
 
 export function CentralPage() {
   const { city, isAdmin } = useCity();
@@ -240,7 +240,7 @@ export function CentralPage() {
                 Oferecer + R$ 2,00
               </button>
             ) : null}
-            {a.kind === "loja_parada" && a.phone ? <a className="btn sm primary" href={telLink(a.phone)}>Ligar para a loja</a> : null}
+            {a.kind === "loja_parada" && a.phone ? <PrivatePhone key={a.order_id} masked={a.phone} person={a.person_id} orderId={a.order_id} whatsappLabel="WhatsApp da loja" /> : null}
             {a.kind === "reembolso" && isAdmin && a.refund_id ? (
               <button className="btn sm primary" disabled={busy === a.order_id}
                 onClick={() => act(a.order_id, () => getSupabase().rpc("approve_refund", { refund: a.refund_id! }))}>Aprovar reembolso</button>
