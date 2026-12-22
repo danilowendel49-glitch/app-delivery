@@ -346,3 +346,14 @@ Formato em `packages/shared/src/invoice-export.ts` (o teste usa as mesmas expres
 - **Endereços**: apelido livre ("Casa da vó"), ponto de referência obrigatório, editar e apagar.
 
 Para testar: entre como cliente, abra um pedido já entregue e role até "Para onde vai seu dinheiro". Depois abra Perfil > Meus dados e Perfil > Meus endereços.
+
+## Dia a dia da loja, da central e do entregador (lote D)
+
+- **Limite de dinheiro na mão**: quando o entregador junta R$ 300,00 recebidos em dinheiro na semana, param de chegar pedidos pagos em dinheiro até ele acertar com a central (Pix, cartão e maquininha continuam). O franqueado muda o valor em Taxas e regras > Regras (`cash_limit_cents`; 0 desliga). O app do entregador avisa quando ele chega a 80% e quando trava.
+- **Cozinha cheia**: no painel da loja e no celular, um toque soma 10, 20 ou 30 minutos ao prazo que o cliente vê, sem fechar a loja. Volta sozinho em 2 horas (tarefa `cozinha-cheia-desliga`).
+- **Motoboy não chegou**: pedido pronto há 20 minutos sem entregador na loja (`courier_late_minutes`): a loja toca no botão e a central recebe o alerta com prioridade. Antes da coleta a loja já cancela sem a taxa Não atendido.
+- **Saúde da operação**: três alertas novos (SOS de entregador, loja avisou que o motoboy não chegou, entregador parado).
+- **SOS do entregador**: botão em Ocorrências e na tela da entrega, com dois toques. Leva a última localização e acende o aviso das entregas em andamento.
+- **Respostas prontas** no Suporte da central.
+
+Ficaram de fora, esperando regra: propor novo horário ao cliente, bloqueio de entregador com defesa e foto como prova quando o cliente não atende.

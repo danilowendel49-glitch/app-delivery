@@ -17,6 +17,8 @@ const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const today = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
 
 /** Pedidos da loja (protótipo 3-painel-loja/Main): lista + detalhe ou kanban, ao vivo e com alerta sonoro. */
+const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+
 export function OrdersPage() {
   const { store, refreshStores } = useStore();
   const { orders, scheduled, reload } = useStoreOrders(store.id);
@@ -68,6 +70,13 @@ export function OrdersPage() {
     if (e) setError(e.message); else refreshStores();
   };
 
+  // Cozinha cheia: soma minutos ao prazo que o cliente vê, sem fechar a loja
+  const busyExtra = store.busy_extra_minutes ?? 0;
+  const setBusy = async (extra: number) => {
+    const { error: e } = await getSupabase().rpc("store_set_busy", { store: store.id, extra_minutes: extra });
+    if (e) setError(e.message); else refreshStores();
+  };
+
   return (
     <>
       <div className="row">
@@ -85,6 +94,25 @@ export function OrdersPage() {
             : <button className="btn" onClick={() => setOpen(store.is_open, 30)} disabled={!store.is_open}>⏸ Pausar 30 min</button>}
         </div>
       </div>
+
+      <section className="card" aria-label="Cozinha cheia" style={busyExtra ? { background: "#fff7e6" } : undefined}>
+        <div className="row">
+          <div>
+            <strong>{busyExtra ? `Cozinha cheia: +${busyExtra} min no prazo` : "Cozinha cheia?"}</strong>
+            <div className="muted small-up">
+              {busyExtra
+                ? `O cliente vê ${store.prep_minutes ?? "—"} min de preparo${store.busy_until ? ` até ${hhmm.format(new Date(store.busy_until))}` : ""}. Depois volta sozinho.`
+                : "Some minutos ao prazo dos pedidos novos sem fechar a loja. Vale por 2 horas ou até você desligar."}
+            </div>
+          </div>
+          <div className="row-left">
+            {[10, 20, 30].map((m) => (
+              <button key={m} className={`btn${busyExtra === m ? " primary" : ""}`} onClick={() => void setBusy(m)} aria-pressed={busyExtra === m}>+{m} min</button>
+            ))}
+            {busyExtra ? <button className="btn" onClick={() => void setBusy(0)}>Voltar ao normal</button> : null}
+          </div>
+        </div>
+      </section>
 
       <div className="stats">
         <Stat icon="dinheiro" tone="accent" label="Vendas hoje" value={sales} format={formatBRL} sub={<Live />} />

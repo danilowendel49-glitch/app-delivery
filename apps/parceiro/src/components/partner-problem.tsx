@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
+import { SosButton } from "./partner-safety";
 import { Button, Card, ErrorText, T } from "./ui";
 
 export function PartnerProblem({ orderId }: { orderId: string }) {
@@ -56,7 +57,12 @@ export function PartnerProblem({ orderId }: { orderId: string }) {
           <Button label="Avisar a central" busy={busy} disabled={!kind || (kind === "outro" && !note.trim())} onPress={() => void send()} />
           <Button label="Voltar" kind="secondary" onPress={() => setOpen(false)} />
         </>
-      ) : <Button label="Tive um problema" kind="secondary" onPress={() => setOpen(true)} />}
+      ) : (
+        <>
+          <Button label="Tive um problema" kind="secondary" onPress={() => setOpen(true)} />
+          <SosButton />
+        </>
+      )}
     </Card>
   );
 }
