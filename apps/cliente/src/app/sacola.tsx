@@ -1,4 +1,4 @@
-import { formatBRL, priceItem } from "@app/shared";
+import { formatBRL, priceItem, formatGrams, isValidWeight, weightPriceCents } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -27,7 +27,7 @@ export default function Sacola() {
     (async () => {
       const ids = [...new Set(cart.items.map((i) => i.productId))];
       const [{ data: products }, { data: store }] = await Promise.all([
-        supabase.from("products").select(`id, price_cents, active, sold_out_until, stock, ${GROUPS_SELECT}`).in("id", ids),
+        supabase.from("products").select(`id, price_cents, active, sold_out_until, stock, weight_step_grams, weight_min_grams, ${GROUPS_SELECT}`).in("id", ids),
         supabase.from("stores").select("min_order_cents").eq("id", cart.storeId).maybeSingle(),
       ]);
       if (!active) return;
@@ -37,7 +37,15 @@ export default function Sacola() {
         const p = products?.find((x) => x.id === item.productId);
         if (!p || !p.active) { found[item.key] = "Não está mais no cardápio"; continue; }
         if ((p.sold_out_until && new Date(p.sold_out_until) > new Date()) || p.stock === 0) { found[item.key] = "Esgotado hoje"; continue; }
-        const r = priceItem({ priceCents: p.price_cents, groups: toMenuGroups(p.option_groups) }, item.selection, item.quantity);
+        // Produto por peso: o preço base é o do peso escolhido
+        const byWeight = p.weight_step_grams != null;
+        if (byWeight !== Boolean(item.grams) || (byWeight && !isValidWeight(item.grams!, p.weight_step_grams!, p.weight_min_grams))) {
+          found[item.key] = "A forma de venda mudou: remova e adicione de novo";
+          continue;
+        }
+        if (p.stock != null && p.stock < item.quantity * (item.grams ?? 1)) { found[item.key] = byWeight ? `Só restam ${formatGrams(p.stock)}` : `Só restam ${p.stock}`; continue; }
+        const base = byWeight ? weightPriceCents(p.price_cents, item.grams!) : p.price_cents;
+        const r = priceItem({ priceCents: base, groups: toMenuGroups(p.option_groups) }, item.selection, item.quantity);
         if (r.errors.length) found[item.key] = "Opções mudaram: remova e adicione de novo";
         else if (r.unitCents !== item.unitCents) found[item.key] = `Preço mudou para ${formatBRL(r.unitCents)}: remova e adicione de novo`;
       }

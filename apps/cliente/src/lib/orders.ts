@@ -26,7 +26,7 @@ export type Quote = {
 
 /** O que vai para o servidor: só ids e quantidades. O preço é sempre calculado lá. */
 export const cartToItems = (cart: NonNullable<Cart>) =>
-  cart.items.map((i) => ({ product_id: i.productId, quantity: i.quantity, selection: i.selection, notes: i.notes || null }));
+  cart.items.map((i) => ({ product_id: i.productId, quantity: i.quantity, selection: i.selection, notes: i.notes || null, ...(i.grams ? { grams: i.grams } : {}) }));
 
 // address pode ser null (retirada); o tipo gerado não sabe disso.
 export async function fetchQuote(cart: NonNullable<Cart>, type: "entrega" | "retirada", address: string | null, coupon: string | null,

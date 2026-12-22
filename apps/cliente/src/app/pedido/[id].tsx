@@ -1,6 +1,6 @@
 import {
   ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
-  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey,
+  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
@@ -28,7 +28,7 @@ type OrderRow = {
   cashback_used_cents: number; cashback_earn_cents: number;
   payments: { refunds: { id: string; amount_cents: number; status: "aguardando_aprovacao" | "pendente" | "feito" | "falhou"; updated_at: string }[] }[];
   stores: { name: string; prep_minutes: number } | null;
-  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string }; options_snapshot: { name: string }[] }[];
+  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; grams?: number | null }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   order_issues: OrderIssue[];
 };
@@ -193,7 +193,7 @@ function PedidoScreen() {
           {order.order_items.map((i) => (
             <View key={i.id} style={s.lineRow}>
               <View style={{ flex: 1 }}>
-                <T v="body">{i.quantity}× {i.product_snapshot?.name}</T>
+                <T v="body">{i.quantity}× {i.product_snapshot?.name}{i.product_snapshot?.grams ? ` (${formatGrams(i.product_snapshot.grams)})` : ""}</T>
                 {i.options_snapshot?.length ? <T v="small">{i.options_snapshot.map((o) => o.name).join(" · ")}</T> : null}
               </View>
               <T v="body">{formatBRL(i.total_cents)}</T>

@@ -1,18 +1,22 @@
 "use client";
 
-import { endOfTodayISO, isProductSoldOut, formatBRL, startingPriceCents, type OptionPricing, plural } from "@app/shared";
+import { endOfTodayISO, formatGrams, isProductSoldOut, formatBRL, percentPriceCents, saleUnitSuffix, startingPriceCents, stockAlerts, type OptionPricing, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
 import { Drawer, ProductEditor } from "@/components/loja/product-editor";
+import { SheetImport } from "@/components/loja/sheet-import";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
 
-type Category = { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null };
+type Category = { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null; platform_category_id: string | null };
+type PlatformCategory = { id: string; name: string };
+type BulkChanges = { price_percent?: number; stock?: number; active?: boolean; category_id?: string };
 type Product = {
   id: string; name: string; description: string | null; price_cents: number; photo_url: string | null; active: boolean;
   category_id: string | null; sold_out_until: string | null; stock: number | null; position: number;
   barcode: string | null; adults_only: boolean; product_components: { component_id: string }[];
-  option_groups: { id: string; required: boolean; min_choices: number; max_choices: number; pricing: OptionPricing; options: { id: string; price_cents: number; active: boolean }[] }[];
+  stock_min: number | null; expires_on: string | null; weight_step_grams: number | null; unit: string;
+  option_groups: { id: string; required: boolean; min_choices: number; max_choices: number; pricing: OptionPricing; options: { id: string; name: string; price_cents: number; active: boolean; stock: number | null }[] }[];
 };
 
 function priceLabel(p: Product) {
@@ -24,7 +28,7 @@ function priceLabel(p: Product) {
     })),
   });
   const hasExtras = p.option_groups.some((g) => g.options.some((o) => o.price_cents > 0));
-  return hasExtras && from !== p.price_cents ? `a partir de ${formatBRL(from)}` : formatBRL(from);
+  return hasExtras && from !== p.price_cents ? `a partir de ${formatBRL(from)}` : `${formatBRL(from)}${saleUnitSuffix(p.unit)}`;
 }
 
 const isSoldOut = (p: Product) => isProductSoldOut(p);
@@ -38,6 +42,10 @@ export function MenuPage() {
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | "new" | null>(null);
   const [importing, setImporting] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [suggested, setSuggested] = useState<PlatformCategory[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
@@ -48,8 +56,8 @@ export function MenuPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      db.from("menu_categories").select("id, name, position, active, available_from, available_to").eq("store_id", store.id).order("position"),
-      db.from("products").select("id, name, description, price_cents, photo_url, active, category_id, sold_out_until, stock, position, barcode, adults_only, product_components!product_components_product_id_fkey(component_id), option_groups(id, required, min_choices, max_choices, pricing, options(id, price_cents, active))")
+      db.from("menu_categories").select("id, name, position, active, available_from, available_to, parent_id, platform_category_id").eq("store_id", store.id).order("position"),
+      db.from("products").select("id, name, description, price_cents, photo_url, active, category_id, sold_out_until, stock, position, barcode, adults_only, stock_min, expires_on, weight_step_grams, unit, product_components!product_components_product_id_fkey(component_id), option_groups(id, required, min_choices, max_choices, pricing, options(id, name, price_cents, active, stock))")
         .eq("store_id", store.id).order("position").order("name"),
     ]).then(([c, p]) => {
       if (!active) return;
@@ -62,7 +70,33 @@ export function MenuPage() {
     };
   }, [db, store.id, version]);
 
+  // Categorias da plataforma para os segmentos desta loja: viram sugestão na hora de criar categoria
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data: st } = await db.from("stores").select("segment_id, extra_segment_ids").eq("id", store.id).single();
+      const ids = [st?.segment_id, ...(st?.extra_segment_ids ?? [])].filter((x): x is string => Boolean(x));
+      if (ids.length === 0) return;
+      const { data: segs } = await db.from("segments").select("name").in("id", ids);
+      const names = (segs ?? []).map((x) => x.name);
+      if (names.length === 0) return;
+      const { data } = await db.from("platform_categories").select("id, name").in("segment", names).eq("active", true).order("position");
+      if (active) setSuggested(data ?? []);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [db, store.id]);
+
   if (!categories) return <p className="muted">Carregando cardápio…</p>;
+
+  // Ordem do menu: cada categoria principal seguida das subcategorias dela
+  const tops = categories.filter((c) => !c.parent_id || !categories.some((x) => x.id === c.parent_id));
+  const ordered = tops.flatMap((c) => [c, ...categories.filter((x) => x.parent_id === c.id)]);
+  const alerts = stockAlerts(products.map((p) => ({
+    name: p.name, stock: p.stock, stock_min: p.stock_min, expires_on: p.expires_on, weight_step_grams: p.weight_step_grams,
+    options: p.option_groups.flatMap((g) => g.options.filter((o) => o.active).map((o) => ({ name: o.name, stock: o.stock }))),
+  })));
 
   // Busca por nome ou código de barras olha o cardápio inteiro, não só a categoria aberta
   const q = query.trim().toLowerCase();
@@ -84,13 +118,31 @@ export function MenuPage() {
     }
   }
 
-  async function moveCategory(index: number, dir: -1 | 1) {
-    const list = [...categories!];
+  // Sobe ou desce entre as categorias do mesmo nível (principais entre si, subcategorias dentro da mesma principal)
+  async function moveCategory(c: Category, dir: -1 | 1) {
+    const siblings = c.parent_id && categories!.some((x) => x.id === c.parent_id) ? categories!.filter((x) => x.parent_id === c.parent_id) : tops;
+    const index = siblings.findIndex((x) => x.id === c.id);
     const other = index + dir;
-    if (other < 0 || other >= list.length) return;
-    [list[index], list[other]] = [list[other]!, list[index]!];
-    setCategories(list);
-    await Promise.all(list.map((c, i) => db.from("menu_categories").update({ position: i }).eq("id", c.id)));
+    if (other < 0 || other >= siblings.length) return;
+    const moved = [...siblings];
+    [moved[index], moved[other]] = [moved[other]!, moved[index]!];
+    const isTop = siblings === tops;
+    const list = isTop
+      ? moved.flatMap((t) => [t, ...categories!.filter((x) => x.parent_id === t.id)])
+      : tops.flatMap((t) => [t, ...(t.id === c.parent_id ? moved : categories!.filter((x) => x.parent_id === t.id))]);
+    const next = list.map((x, i) => ({ ...x, position: i }));
+    setCategories(next);
+    await Promise.all(next.map((x) => db.from("menu_categories").update({ position: x.position }).eq("id", x.id)));
+  }
+
+  async function bulk(changes: BulkChanges, done: string) {
+    setError(null);
+    setNotice(null);
+    const { data, error: e } = await db.rpc("store_bulk_edit_products", { store_id: store.id, product_ids: picked, changes });
+    if (e) return setError(/[çãéí]| /.test(e.message) && e.message.length < 140 ? e.message : "Não foi possível mudar. Confira a internet.");
+    setNotice(`${plural(Number(data ?? 0), "produto", "produtos")}: ${done}`);
+    setPicked([]);
+    load();
   }
 
   return (
@@ -98,6 +150,7 @@ export function MenuPage() {
       <div className="row">
         <h1 className="h1">Cardápio</h1>
         <div className="row" style={{ gap: 8 }}>
+          <button className="btn" onClick={() => setSheet(true)} title="Cadastre ou atualize vários produtos de uma vez com uma planilha do Excel">Importar planilha</button>
           <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">Cadastrar com IA</button>
           <button className="btn primary" onClick={() => setEditing({ id: null })}>+ Novo produto</button>
         </div>
@@ -109,25 +162,37 @@ export function MenuPage() {
           <span>Abra o produto e toque em &quot;Adicionar foto&quot;. A foto é diminuída sozinha para carregar rápido no celular.</span>
         </div>
       )}
+      {alerts.length > 0 && (
+        <div className="tip" data-testid="stock-alerts">
+          <strong>{alerts.some((a) => a.kind === "estoque") ? "Estoque acabando" : "Validade para conferir"}</strong>
+          <span>{alerts.slice(0, 6).map((a) => a.text).join(" · ")}{alerts.length > 6 ? ` · e mais ${alerts.length - 6}` : ""}</span>
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
+      {notice && <p className="muted" role="status">{notice}</p>}
 
       <div className="menu-cols">
         <nav className="cat-nav" aria-label="Categorias">
-          {categories.map((c, i) => (
+          {ordered.map((c) => {
+            const isSub = !tops.includes(c);
+            const siblings = isSub ? categories.filter((x) => x.parent_id === c.parent_id) : tops;
+            const i = siblings.findIndex((x) => x.id === c.id);
+            return (
             <div key={c.id} style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
-              <button className={`cat-item${selected === c.id ? " active" : ""}`} style={{ flex: 1, opacity: c.active ? 1 : 0.5 }}
+              <button className={`cat-item${isSub ? " sub" : ""}${selected === c.id ? " active" : ""}`} style={{ flex: 1, opacity: c.active ? 1 : 0.5 }}
                       onClick={() => setSelected(c.id)} onDoubleClick={() => setEditingCategory(c)}>
                 {c.name}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
               </button>
               {selected === c.id && (
                 <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
-                  <button className="btn sm" aria-label="Subir categoria" title="Subir na ordem do cardápio" disabled={i === 0} onClick={() => moveCategory(i, -1)}>↑</button>
-                  <button className="btn sm" aria-label="Descer categoria" title="Descer na ordem do cardápio" disabled={i === categories.length - 1} onClick={() => moveCategory(i, 1)}>↓</button>
+                  <button className="btn sm" aria-label="Subir categoria" title="Subir na ordem do cardápio" disabled={i === 0} onClick={() => moveCategory(c, -1)}>↑</button>
+                  <button className="btn sm" aria-label="Descer categoria" title="Descer na ordem do cardápio" disabled={i === siblings.length - 1} onClick={() => moveCategory(c, 1)}>↓</button>
                   <button className="btn sm" aria-label="Editar categoria" title="Renomear ou esconder" onClick={() => setEditingCategory(c)}>Editar</button>
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
           {uncategorized > 0 && (
             <button className={`cat-item${selected === "none" ? " active" : ""}`} onClick={() => setSelected("none")}>
               Sem categoria<span className="count">{uncategorized}</span>
@@ -139,11 +204,23 @@ export function MenuPage() {
         <section className="products">
           <input className="input" style={{ width: "100%" }} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
                  placeholder="Buscar por nome ou código de barras" aria-label="Buscar produto por nome ou código de barras" />
+          {inCategory.length > 0 && (
+            <BulkBar
+              count={picked.length}
+              allPicked={inCategory.every((p) => picked.includes(p.id))}
+              onAll={(on) => setPicked(on ? [...new Set([...picked, ...inCategory.map((p) => p.id)])] : picked.filter((id) => !inCategory.some((p) => p.id === id)))}
+              categories={ordered}
+              sample={products.find((p) => picked.includes(p.id))?.price_cents ?? null}
+              onApply={bulk}
+            />
+          )}
           {inCategory.length === 0 && <p className="empty">{q ? "Nenhum produto com esse nome ou código." : <>Nenhum produto aqui ainda. Toque em &quot;+ Novo produto&quot;.</>}</p>}
           {inCategory.map((p) => {
             const off = isSoldOut(p);
             return (
               <div key={p.id} className={`product-row${off || !p.active ? " off" : ""}`}>
+                <input type="checkbox" checked={picked.includes(p.id)} aria-label={`Selecionar ${p.name}`}
+                       onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((id) => id !== p.id))} />
                 <div className="thumb">{p.photo_url ? <img src={p.photo_url} alt="" /> : "Sem foto"}</div>
                 <div className="product-main" onClick={() => setEditing({ id: p.id })} role="button" tabIndex={0}
                      onKeyDown={(e) => e.key === "Enter" && setEditing({ id: p.id })}>
@@ -152,7 +229,7 @@ export function MenuPage() {
                     {[p.description, p.option_groups.length ? `${plural(p.option_groups.length, "grupo", "grupos")} de complementos` : null,
                       p.product_components.length ? `combo com ${plural(p.product_components.length, "produto", "produtos")}` : null, p.adults_only ? "só para maiores de 18" : null,
                       p.barcode ? `cód. ${p.barcode}` : null,
-                      p.stock != null ? `estoque ${p.stock}` : null, !p.active ? "escondido do app" : null]
+                      p.stock != null ? `estoque ${p.weight_step_grams ? formatGrams(p.stock) : p.stock}` : null, !p.active ? "escondido do app" : null]
                       .filter(Boolean).join(" · ")}
                   </div>
                 </div>
@@ -190,9 +267,13 @@ export function MenuPage() {
           onSaved={() => { setImporting(false); load(); }}
         />
       )}
+      {sheet && <SheetImport storeId={store.id} onClose={() => setSheet(false)} onSaved={(msg) => { setSheet(false); setNotice(msg); load(); }} />}
       {editingCategory && (
         <CategoryEditor
           storeId={store.id}
+          suggested={suggested}
+          parents={tops.filter((c) => editingCategory === "new" || (c.id !== editingCategory.id))}
+          hasChildren={editingCategory !== "new" && categories.some((c) => c.parent_id === editingCategory.id)}
           category={editingCategory === "new" ? null : editingCategory}
           nextPosition={categories.length}
           productCount={editingCategory === "new" ? 0 : products.filter((p) => p.category_id === editingCategory.id).length}
@@ -204,13 +285,50 @@ export function MenuPage() {
   );
 }
 
-function CategoryEditor({ storeId, category, nextPosition, productCount, onClose, onSaved }: {
+/** Barra de edição em massa: aparece em cima da lista e age sobre os produtos marcados. */
+function BulkBar({ count, allPicked, onAll, categories, sample, onApply }: {
+  count: number; allPicked: boolean; onAll: (on: boolean) => void; categories: Category[]; sample: number | null;
+  onApply: (changes: BulkChanges, done: string) => void;
+}) {
+  const [percent, setPercent] = useState("");
+  const [stock, setStock] = useState("");
+  const pct = /^-?\d{1,3}$/.test(percent) ? Number(percent) : null;
+  return (
+    <div className="bulk-bar" data-testid="bulk-bar">
+      <label className="check" style={{ margin: 0 }}>
+        <input type="checkbox" checked={allPicked} onChange={(e) => onAll(e.target.checked)} aria-label="Selecionar todos da lista" />
+        {count === 0 ? "Marque produtos para mudar vários de uma vez" : `${plural(count, "marcado", "marcados")}`}
+      </label>
+      {count > 0 && (
+        <>
+          <input className="input" value={percent} onChange={(e) => setPercent(e.target.value.replace(/[^\d-]/g, "").slice(0, 4))} placeholder="Preço: +10 ou -5" aria-label="Mudar o preço em %" />
+          <button className="btn sm" disabled={pct == null || pct === 0 || pct < -90 || pct > 300}
+                  title={pct != null && sample != null ? `Ex.: ${formatBRL(sample)} vira ${formatBRL(percentPriceCents(sample, pct))}` : "Digite a porcentagem. Ex.: 10 sobe 10%, -5 baixa 5%"}
+                  onClick={() => { onApply({ price_percent: pct! }, `preço ${pct! > 0 ? "subiu" : "baixou"} ${Math.abs(pct!)}%.`); setPercent(""); }}>Aplicar % no preço</button>
+          <input className="input" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Estoque" aria-label="Novo estoque" />
+          <button className="btn sm" disabled={stock === ""} onClick={() => { onApply({ stock: Number(stock) }, `estoque ficou em ${stock}.`); setStock(""); }}>Definir estoque</button>
+          <button className="btn sm" onClick={() => onApply({ active: true }, "aparecendo no app.")}>Mostrar no app</button>
+          <button className="btn sm" onClick={() => onApply({ active: false }, "escondidos do app.")}>Esconder</button>
+          <select className="input" value="" aria-label="Mover para a categoria" style={{ width: 170 }}
+                  onChange={(e) => e.target.value && onApply({ category_id: e.target.value }, "mudaram de categoria.")}>
+            <option value="">Mover para…</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.parent_id ? "— " : ""}{c.name}</option>)}
+          </select>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CategoryEditor({ storeId, category, nextPosition, productCount, suggested, parents, hasChildren, onClose, onSaved }: {
   storeId: string; category: Category | null; nextPosition: number; productCount: number;
+  suggested: PlatformCategory[]; parents: Category[]; hasChildren: boolean;
   onClose: () => void; onSaved: (selectId: string | null) => void;
 }) {
   const db = getSupabase();
   const [name, setName] = useState(category?.name ?? "");
   const [active, setActive] = useState(category?.active ?? true);
+  const [parentId, setParentId] = useState(category?.parent_id ?? "");
   const [limited, setLimited] = useState(Boolean(category?.available_from));
   const [from, setFrom] = useState(category?.available_from?.slice(0, 5) ?? "06:00");
   const [to, setTo] = useState(category?.available_to?.slice(0, 5) ?? "11:00");
@@ -220,7 +338,11 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, onClose
   async function save() {
     if (!name.trim()) return setError("Dê um nome à categoria.");
     setBusy(true);
-    const row = { name: name.trim(), active, available_from: limited ? from : null, available_to: limited ? to : null };
+    const fromList = suggested.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+    const row = {
+      name: name.trim(), active, available_from: limited ? from : null, available_to: limited ? to : null,
+      parent_id: parentId || null, platform_category_id: fromList?.id ?? null,
+    };
     const res = category
       ? await db.from("menu_categories").update(row).eq("id", category.id).select("id").single()
       : await db.from("menu_categories").insert({ ...row, store_id: storeId, position: nextPosition }).select("id").single();
@@ -249,8 +371,23 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, onClose
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
       <label className="field">Nome
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Hambúrgueres" autoFocus />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Hambúrgueres" autoFocus list="categorias-da-plataforma" />
+        <datalist id="categorias-da-plataforma">{suggested.map((x) => <option key={x.id} value={x.name} />)}</datalist>
       </label>
+      {suggested.length > 0 && !category ? (
+        <div className="row-left" style={{ flexWrap: "wrap" }} data-testid="category-suggestions">
+          <span className="muted small-up">Sugestões do seu segmento:</span>
+          {suggested.slice(0, 12).map((x) => <button key={x.id} className="btn sm" onClick={() => setName(x.name)}>{x.name}</button>)}
+        </div>
+      ) : null}
+      {!hasChildren && parents.length > 0 ? (
+        <label className="field">Fica dentro de (subcategoria)
+          <select value={parentId} onChange={(e) => setParentId(e.target.value)} aria-label="Categoria principal">
+            <option value="">Nenhuma: é uma categoria principal</option>
+            {parents.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      ) : null}
       <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />Mostrar no app</label>
       <label className="check"><input type="checkbox" checked={limited} onChange={(e) => setLimited(e.target.checked)} />Só em alguns horários (ex.: café da manhã)</label>
       {limited && (

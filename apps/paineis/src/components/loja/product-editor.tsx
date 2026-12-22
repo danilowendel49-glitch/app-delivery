@@ -1,8 +1,9 @@
 "use client";
 
 import {
-  PRODUCT_SEGMENTS, PRODUCT_TEMPLATES, SALE_UNITS, SALE_UNIT_LABEL, describeGroupRule, formatBRL, productMissingFields, saleUnitSuffix,
-  type OptionPricing, type SaleUnit,
+  CUSTOM_FIELDS_MAX, CUSTOM_FIELD_TYPES, CUSTOM_FIELD_TYPE_LABEL, PRODUCT_SEGMENTS, PRODUCT_TEMPLATES, SALE_UNITS, SALE_UNIT_LABEL, WEIGHT_STEPS,
+  cleanCustomFields, comboPriceCents, customFieldLines, describeGroupRule, formatBRL, formatGrams, gramsToKgText, kgTextToGrams, productMissingFields,
+  saleUnitSuffix, weightPriceCents, type CustomField, type CustomFieldType, type OptionPricing, type SaleUnit,
 } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -11,7 +12,7 @@ import { uploadMenuPhoto } from "./photo";
 
 export type Category = { id: string; name: string };
 
-type Option = { id: string; name: string; price_cents: number; active: boolean; isNew?: boolean };
+type Option = { id: string; name: string; price_cents: number; active: boolean; stock: number | null; photo_url: string | null; isNew?: boolean };
 type Group = {
   id: string; name: string; min_choices: number; max_choices: number; required: boolean; pricing: OptionPricing;
   options: Option[]; isNew?: boolean;
@@ -20,7 +21,15 @@ type Product = {
   id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null;
   category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean; unit: string;
   barcode: string | null; adults_only: boolean;
+  stock_min: number | null; weight_step_grams: number | null; weight_min_grams: number | null; expires_on: string | null; batch: string | null;
+  available_from: string | null; available_to: string | null; custom_fields: CustomField[]; combo_discount_bp: number | null; print_description: boolean;
 };
+const EXTRA_DEFAULTS = {
+  stock_min: null, weight_step_grams: null, weight_min_grams: null, expires_on: null, batch: null,
+  available_from: null, available_to: null, custom_fields: [] as CustomField[], combo_discount_bp: null, print_description: false,
+};
+const onlyDigits = (v: string) => v.replace(/\D/g, "");
+const intOrNull = (v: string) => (onlyDigits(v) === "" ? null : Number(onlyDigits(v)));
 type Component = { component_id: string; quantity: number };
 type Pick = { id: string; name: string; price_cents: number };
 
@@ -36,9 +45,9 @@ const newGroup = (): Group => ({
 /** Atalho: tamanhos P, M e G, cada um com o seu preço (o cliente escolhe um). */
 const sizeGroup = (): Group => ({
   id: crypto.randomUUID(), name: "Tamanho", min_choices: 1, max_choices: 1, required: true, pricing: "soma", isNew: true,
-  options: ["P", "M", "G"].map((name) => ({ id: crypto.randomUUID(), name, price_cents: 0, active: true, isNew: true })),
+  options: ["P", "M", "G"].map((name) => ({ id: crypto.randomUUID(), name, price_cents: 0, active: true, stock: null, photo_url: null, isNew: true })),
 });
-const newOption = (): Option => ({ id: crypto.randomUUID(), name: "", price_cents: 0, active: true, isNew: true });
+const newOption = (): Option => ({ id: crypto.randomUUID(), name: "", price_cents: 0, active: true, stock: null, photo_url: null, isNew: true });
 
 /** Painel lateral para criar ou editar um produto com fotos e complementos. */
 export function ProductEditor({ storeId, productId, categories, defaultCategoryId, onClose, onSaved }: {
@@ -50,7 +59,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     productId ? null : {
       id: crypto.randomUUID(), name: "", description: "", price_cents: null, original_price_cents: null,
       category_id: defaultCategoryId, photo_url: null, active: true, stock: null, is_drink: false, unit: "unidade",
-      barcode: null, adults_only: false,
+      barcode: null, adults_only: false, ...EXTRA_DEFAULTS,
     });
   const [components, setComponents] = useState<Component[]>([]);
   const [others, setOthers] = useState<Pick[]>([]);
@@ -59,6 +68,9 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const [removedOptions, setRemovedOptions] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // Estoque de produto por peso é digitado em quilos; o banco guarda em gramas
+  const [stockKg, setStockKg] = useState("");
+  const [stockMinKg, setStockMinKg] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   // Produtos da loja que podem entrar num combo (quem já é combo não entra em outro)
@@ -70,12 +82,14 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   useEffect(() => {
     if (!productId) return;
     db.from("products")
-      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position))")
+      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, stock_min, weight_step_grams, weight_min_grams, expires_on, batch, available_from, available_to, custom_fields, combo_discount_bp, print_description, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position, stock, photo_url))")
       .eq("id", productId).single()
       .then(({ data }) => {
         if (!data) return setError("Produto não encontrado.");
         const { option_groups, product_components, ...p } = data;
-        setProduct({ ...p, description: p.description ?? "" });
+        setProduct({ ...p, description: p.description ?? "", custom_fields: cleanCustomFields(p.custom_fields) });
+        setStockKg(gramsToKgText(p.stock));
+        setStockMinKg(gramsToKgText(p.stock_min));
         setComponents([...product_components].sort((a, b) => a.position - b.position).map(({ component_id, quantity }) => ({ component_id, quantity })));
         setGroups(
           [...option_groups].sort((a, b) => a.position - b.position).map(({ options, ...g }) => ({
@@ -94,9 +108,15 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
 
   const pickOf = (id: string) => others.find((x) => x.id === id);
   const comboSum = components.reduce((n, c) => n + (pickOf(c.component_id)?.price_cents ?? 0) * c.quantity, 0);
+  const byWeight = product.unit === "kg" && product.weight_step_grams != null;
+  // Combo com desconto sobre a soma: o preço é calculado, a loja não digita
+  const comboAuto = components.length > 0 && product.combo_discount_bp != null;
+  const shownPrice = comboAuto ? comboPriceCents(comboSum, product.combo_discount_bp!) : product.price_cents;
+  const setField = (i: number, patch: Partial<CustomField>) =>
+    set({ custom_fields: product.custom_fields.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
 
   const missing = productMissingFields({
-    name: product.name, priceCents: product.price_cents,
+    name: product.name, priceCents: shownPrice,
     groups: groups.map((g) => ({ name: g.name, min: g.min_choices, max: g.max_choices, required: g.required, options: g.options })),
   });
 
@@ -109,13 +129,16 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     set({ unit: t.unit, is_drink: !!t.isDrink });
     setGroups(t.groups.map((g) => ({
       id: crypto.randomUUID(), name: g.name, min_choices: g.min, max_choices: g.max, required: g.required, pricing: g.pricing, isNew: true,
-      options: g.options.map((name) => ({ id: crypto.randomUUID(), name, price_cents: 0, active: true, isNew: true })),
+      options: g.options.map((name) => ({ id: crypto.randomUUID(), name, price_cents: 0, active: true, stock: null, photo_url: null, isNew: true })),
     })));
   }
 
   function validate(): string | null {
     if (!product!.name.trim()) return "Dê um nome ao produto.";
-    if (product!.price_cents == null) return "Informe o preço.";
+    if (shownPrice == null) return "Informe o preço.";
+    if (Boolean(product!.available_from) !== Boolean(product!.available_to)) return "No horário de venda, preencha o começo e o fim.";
+    if (byWeight && product!.weight_min_grams != null && product!.weight_min_grams % product!.weight_step_grams! !== 0) return "O peso mínimo precisa seguir o passo escolhido (ex.: de 100 em 100 g, mínimo 200 g).";
+    if (product!.custom_fields.some((f) => !f.label.trim())) return "Todo campo próprio precisa de um nome.";
     if (product!.barcode && !/^\d{8,14}$/.test(product!.barcode)) return "O código de barras tem de 8 a 14 números.";
     for (const g of groups) {
       if (!g.name.trim()) return "Todo grupo de complementos precisa de um nome.";
@@ -136,9 +159,16 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       const p = product!;
       const { error: e1 } = await db.from("products").upsert({
         id: p.id, store_id: storeId, name: p.name.trim(), description: p.description.trim() || null,
-        price_cents: p.price_cents!, original_price_cents: p.original_price_cents, category_id: p.category_id,
-        photo_url: p.photo_url, active: p.active, stock: p.stock, is_drink: p.is_drink, unit: p.unit,
+        price_cents: shownPrice!, original_price_cents: p.original_price_cents, category_id: p.category_id,
+        photo_url: p.photo_url, active: p.active, is_drink: p.is_drink, unit: p.unit,
+        stock: byWeight ? kgTextToGrams(stockKg) : p.stock, stock_min: byWeight ? kgTextToGrams(stockMinKg) : p.stock_min,
         barcode: p.barcode || null, adults_only: p.adults_only,
+        weight_step_grams: byWeight ? p.weight_step_grams : null, weight_min_grams: byWeight ? p.weight_min_grams : null,
+        expires_on: p.expires_on || null, batch: p.batch?.trim() || null,
+        available_from: p.available_from || null, available_to: p.available_to || null,
+        custom_fields: cleanCustomFields(p.custom_fields), print_description: p.print_description,
+        // O desconto entra depois que a lista do combo está gravada, para o banco já calcular o preço certo
+        combo_discount_bp: null,
       });
       if (e1) throw e1;
       // Combo: grava a lista do jeito que está na tela
@@ -149,6 +179,10 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       if (components.length) {
         const { error: ec2 } = await db.from("product_components").upsert(components.map((c, i) => ({ product_id: p.id, component_id: c.component_id, quantity: c.quantity, position: i })));
         if (ec2) throw new Error(ec2.message);
+      }
+      if (comboAuto) {
+        const { error: ec3 } = await db.from("products").update({ combo_discount_bp: p.combo_discount_bp }).eq("id", p.id);
+        if (ec3) throw ec3;
       }
       if (removedOptions.length) {
         const { error } = await db.from("options").delete().in("id", removedOptions);
@@ -166,6 +200,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         if (e2) throw e2;
         const options = groups.flatMap((g) => g.options.map((o, i) => ({
           id: o.id, group_id: g.id, name: o.name.trim(), price_cents: o.price_cents, active: o.active, position: i,
+          stock: o.stock, photo_url: o.photo_url,
         })));
         if (options.length) {
           const { error: e3 } = await db.from("options").upsert(options);
@@ -190,6 +225,28 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     onSaved();
   }
 
+  async function duplicate() {
+    if (!productId) return;
+    setBusy(true);
+    const { error: e } = await db.rpc("store_duplicate_product", { product_id: productId });
+    setBusy(false);
+    if (e) return setError("Não foi possível duplicar. Tente de novo.");
+    onSaved();
+  }
+
+  async function pickOptionPhoto(gi: number, oi: number, file: File | undefined) {
+    if (!file) return;
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      setOption(gi, oi, { photo_url: await uploadMenuPhoto(storeId, file) });
+    } catch {
+      setError("Não foi possível enviar a foto. Use JPG ou PNG de até 2 MB.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     setPhotoBusy(true);
@@ -207,7 +264,10 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     <Drawer onClose={onClose}>
       <div className="row">
         <h2 className="h1" style={{ fontSize: 22 }}>{productId ? "Editar produto" : "Novo produto"}</h2>
-        <button className="btn sm" onClick={onClose}>Fechar</button>
+        <div className="row-left">
+          {productId ? <button className="btn sm" onClick={duplicate} disabled={busy} title="Cria uma cópia escondida do app, para você ajustar">Duplicar</button> : null}
+          <button className="btn sm" onClick={onClose}>Fechar</button>
+        </div>
       </div>
 
       {!productId ? (
@@ -240,8 +300,10 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
                   placeholder="Ex.: Smash de 90 g, batata média e refrigerante lata" />
       </label>
       <div className="fields-2">
-        <label className="field">Preço (R$)
-          <MoneyInput value={product.price_cents} onChange={(v) => set({ price_cents: v })} />
+        <label className="field">{byWeight ? "Preço do quilo (R$)" : "Preço (R$)"}
+          {comboAuto
+            ? <input value={formatBRL(shownPrice ?? 0)} disabled aria-label="Preço calculado do combo" />
+            : <MoneyInput value={product.price_cents} onChange={(v) => set({ price_cents: v })} />}
         </label>
         <label className="field">Preço antigo, riscado (opcional)
           <MoneyInput value={product.original_price_cents} onChange={(v) => set({ original_price_cents: v })} placeholder="" />
@@ -254,16 +316,82 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="field">Estoque (vazio = sem controle)
-          <input inputMode="numeric" value={product.stock ?? ""}
-                 onChange={(e) => set({ stock: e.target.value === "" ? null : Math.max(0, Number(e.target.value.replace(/\D/g, ""))) })} />
+        <label className="field">Unidade de venda
+          <select value={product.unit} onChange={(e) => set({ unit: e.target.value, ...(e.target.value === "kg" ? {} : { weight_step_grams: null, weight_min_grams: null }) })} aria-label="Unidade de venda">
+            {SALE_UNITS.map((u: SaleUnit) => <option key={u} value={u}>{SALE_UNIT_LABEL[u]}</option>)}
+          </select>
         </label>
       </div>
-      <label className="field">Unidade de venda
-        <select value={product.unit} onChange={(e) => set({ unit: e.target.value })} aria-label="Unidade de venda">
-          {SALE_UNITS.map((u: SaleUnit) => <option key={u} value={u}>{SALE_UNIT_LABEL[u]}</option>)}
-        </select>
+      {product.unit === "kg" ? (
+        <div className="group-box">
+          <label className="check">
+            <input type="checkbox" checked={byWeight} onChange={(e) => set(e.target.checked ? { weight_step_grams: 100, weight_min_grams: 100 } : { weight_step_grams: null, weight_min_grams: null })} />
+            O cliente escolhe o peso (ex.: 350 g) e paga pelo peso
+          </label>
+          {byWeight ? (
+            <>
+              <div className="fields-2">
+                <label className="field">O peso anda de
+                  <select value={product.weight_step_grams ?? 100} aria-label="Passo do peso"
+                          onChange={(e) => set({ weight_step_grams: Number(e.target.value), weight_min_grams: Math.max(Number(e.target.value), product.weight_min_grams ?? 0) })}>
+                    {WEIGHT_STEPS.map((g) => <option key={g} value={g}>{formatGrams(g)} em {formatGrams(g)}</option>)}
+                  </select>
+                </label>
+                <label className="field">Peso mínimo (gramas)
+                  <input inputMode="numeric" value={product.weight_min_grams ?? ""} aria-label="Peso mínimo em gramas"
+                         onChange={(e) => set({ weight_min_grams: intOrNull(e.target.value) })} />
+                </label>
+              </div>
+              {product.price_cents != null ? (
+                <p className="muted small-up" style={{ margin: 0 }}>
+                  Exemplo: {formatGrams(product.weight_min_grams ?? product.weight_step_grams!)} sai por {formatBRL(weightPriceCents(product.price_cents, product.weight_min_grams ?? product.weight_step_grams!))}.
+                </p>
+              ) : null}
+            </>
+          ) : <p className="muted small-up" style={{ margin: 0 }}>Desmarcado, o cliente compra de quilo em quilo.</p>}
+        </div>
+      ) : null}
+      <div className="fields-2">
+        {byWeight ? (
+          <>
+            <label className="field">Estoque em quilos (vazio = sem controle)
+              <input inputMode="decimal" value={stockKg} onChange={(e) => setStockKg(e.target.value.replace(/[^\d.,]/g, ""))} aria-label="Estoque em quilos" />
+            </label>
+            <label className="field">Avisar quando chegar a (quilos)
+              <input inputMode="decimal" value={stockMinKg} onChange={(e) => setStockMinKg(e.target.value.replace(/[^\d.,]/g, ""))} aria-label="Estoque mínimo em quilos" />
+            </label>
+          </>
+        ) : (
+          <>
+            <label className="field">Estoque (vazio = sem controle)
+              <input inputMode="numeric" value={product.stock ?? ""} aria-label="Estoque" onChange={(e) => set({ stock: intOrNull(e.target.value) })} />
+            </label>
+            <label className="field">Avisar quando chegar a
+              <input inputMode="numeric" value={product.stock_min ?? ""} aria-label="Estoque mínimo" placeholder="Ex.: 5" onChange={(e) => set({ stock_min: intOrNull(e.target.value) })} />
+            </label>
+          </>
+        )}
+      </div>
+      <p className="muted small-up" style={{ margin: 0 }}>Com estoque preenchido, cada pedido baixa a quantidade sozinho, e pedido cancelado antes da coleta devolve.</p>
+      <div className="fields-2">
+        <label className="field">Validade (opcional)
+          <input type="date" value={product.expires_on ?? ""} onChange={(e) => set({ expires_on: e.target.value || null })} aria-label="Validade" />
+        </label>
+        <label className="field">Lote (opcional)
+          <input value={product.batch ?? ""} maxLength={40} onChange={(e) => set({ batch: e.target.value })} aria-label="Lote" />
+        </label>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={Boolean(product.available_from)} aria-label="Vender só em alguns horários"
+               onChange={(e) => set(e.target.checked ? { available_from: "06:00", available_to: "11:00" } : { available_from: null, available_to: null })} />
+        Vender só em alguns horários (ex.: café da manhã)
       </label>
+      {product.available_from ? (
+        <div className="fields-2">
+          <label className="field">Das<input type="time" value={product.available_from.slice(0, 5)} onChange={(e) => set({ available_from: e.target.value })} /></label>
+          <label className="field">Até<input type="time" value={(product.available_to ?? "").slice(0, 5)} onChange={(e) => set({ available_to: e.target.value })} /></label>
+        </div>
+      ) : null}
       <label className="check">
         <input type="checkbox" checked={product.active} onChange={(e) => set({ active: e.target.checked })} />
         Mostrar no app
@@ -277,10 +405,40 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         <input type="checkbox" checked={product.adults_only} onChange={(e) => set({ adults_only: e.target.checked })} />
         Só para maiores de 18 (bebida alcoólica): o cliente confirma a idade antes de adicionar
       </label>
+      <label className="check" title="A cozinha lê a descrição junto do item, na tela do pedido e no papel">
+        <input type="checkbox" checked={product.print_description} onChange={(e) => set({ print_description: e.target.checked })} />
+        Mostrar a descrição no pedido e na comanda impressa
+      </label>
       <label className="field">Código de barras (opcional)
         <input inputMode="numeric" value={product.barcode ?? ""} placeholder="Ex.: 7891234567895"
                onChange={(e) => set({ barcode: e.target.value.replace(/\D/g, "").slice(0, 14) || null })} />
       </label>
+
+      <div className="row">
+        <h3 style={{ margin: 0 }}>Campos próprios</h3>
+        <button className="btn sm" disabled={product.custom_fields.length >= CUSTOM_FIELDS_MAX}
+                onClick={() => set({ custom_fields: [...product.custom_fields, { label: "", type: "text", value: "" }] })}>+ Campo</button>
+      </div>
+      {product.custom_fields.length === 0 ? <p className="muted" style={{ margin: 0 }}>Ex.: voltagem, cor, tecido, peso da embalagem. O cliente vê na página do produto.</p> : null}
+      {product.custom_fields.map((f, i) => (
+        <div key={i} className="option-row fields">
+          <input value={f.label} placeholder="Nome do campo" aria-label="Nome do campo" maxLength={40} onChange={(e) => setField(i, { label: e.target.value })} />
+          <select className="input" value={f.type} aria-label="Tipo do campo"
+                  onChange={(e) => setField(i, { type: e.target.value as CustomFieldType, value: e.target.value === "bool" ? "true" : "" })}>
+            {CUSTOM_FIELD_TYPES.map((t) => <option key={t} value={t}>{CUSTOM_FIELD_TYPE_LABEL[t]}</option>)}
+          </select>
+          {f.type === "bool" ? (
+            <select className="input" value={f.value === "true" ? "true" : "false"} aria-label="Valor do campo" onChange={(e) => setField(i, { value: e.target.value })}>
+              <option value="true">Sim</option><option value="false">Não</option>
+            </select>
+          ) : (
+            <input value={f.value} aria-label="Valor do campo" maxLength={120} inputMode={f.type === "number" ? "decimal" : undefined}
+                   placeholder={f.type === "list" ? "Separe com ; (110 V; 220 V)" : "Valor"}
+                   onChange={(e) => setField(i, { value: f.type === "number" ? e.target.value.replace(/[^\d.,-]/g, "") : e.target.value })} />
+          )}
+          <button className="btn sm danger" aria-label="Remover campo" onClick={() => set({ custom_fields: product.custom_fields.filter((_, j) => j !== i) })}>×</button>
+        </div>
+      ))}
 
       <div className="row">
         <h3 style={{ margin: 0 }}>Combo</h3>
@@ -303,11 +461,30 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           <option key={x.id} value={x.id}>{x.name} · {formatBRL(x.price_cents)}</option>
         ))}
       </select>
-      {components.length > 0 && product.price_cents != null ? (
-        <p className="muted small-up" style={{ margin: 0 }}>
-          Separados, esses produtos somam {formatBRL(comboSum)}.{" "}
-          {comboSum > product.price_cents ? `No combo o cliente economiza ${formatBRL(comboSum - product.price_cents)}.` : "O combo não está mais barato que comprar separado."}
-        </p>
+      {components.length > 0 ? (
+        <div className="group-box">
+          <label className="check">
+            <input type="radio" name="combo-preco" checked={!comboAuto} onChange={() => set({ combo_discount_bp: null })} />
+            Preço próprio (o que está no campo Preço)
+          </label>
+          <label className="check">
+            <input type="radio" name="combo-preco" checked={comboAuto} onChange={() => set({ combo_discount_bp: product.combo_discount_bp ?? 1000 })} />
+            Desconto sobre a soma dos produtos
+          </label>
+          {comboAuto ? (
+            <label className="field">Desconto (%)
+              <input inputMode="numeric" aria-label="Desconto do combo em %" value={Math.round(product.combo_discount_bp! / 100)}
+                     onChange={(e) => set({ combo_discount_bp: Math.min(90, Math.max(1, Number(onlyDigits(e.target.value)) || 1)) * 100 })} />
+            </label>
+          ) : null}
+          {shownPrice != null ? (
+            <p className="muted small-up" style={{ margin: 0 }}>
+              Separados, esses produtos somam {formatBRL(comboSum)}.{" "}
+              {comboSum > shownPrice ? `No combo o cliente paga ${formatBRL(shownPrice)} e economiza ${formatBRL(comboSum - shownPrice)}.` : "O combo não está mais barato que comprar separado."}
+              {comboAuto ? " Se o preço de um produto mudar, o combo acompanha sozinho." : ""}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="row">
@@ -353,9 +530,15 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
             O cliente vê: {describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}
           </p>
           {g.options.map((o, oi) => (
-            <div key={o.id} className="option-row">
+            <div key={o.id} className="option-row vars">
               <input value={o.name} placeholder="Opção" onChange={(e) => setOption(gi, oi, { name: e.target.value })} />
               <MoneyInput value={o.price_cents} onChange={(v) => setOption(gi, oi, { price_cents: v ?? 0 })} />
+              <input inputMode="numeric" value={o.stock ?? ""} placeholder="Estoque" aria-label={`Estoque de ${o.name || "opção"}`} title="Estoque desta opção (vazio = sem controle)"
+                     style={{ width: 84 }} onChange={(e) => setOption(gi, oi, { stock: intOrNull(e.target.value) })} />
+              <label className="btn sm" title={o.photo_url ? "Trocar a foto desta opção" : "Foto desta opção (ex.: a cor)"} style={{ display: "inline-flex", alignItems: "center", padding: o.photo_url ? 2 : undefined }}>
+                {o.photo_url ? <img src={o.photo_url} alt="" style={{ width: 28, height: 28, borderRadius: 6, objectFit: "cover" }} /> : "Foto"}
+                <input type="file" accept="image/*" hidden aria-label={`Foto de ${o.name || "opção"}`} onChange={(e) => pickOptionPhoto(gi, oi, e.target.files?.[0])} />
+              </label>
               <label className="check" title="Disponível">
                 <input type="checkbox" checked={o.active} onChange={(e) => setOption(gi, oi, { active: e.target.checked })} />
               </label>
@@ -381,7 +564,9 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           <div>
             <strong>{product.name.trim() || "Nome do produto"}</strong>
             {product.description.trim() ? <div className="muted small-up">{product.description.trim()}</div> : null}
-            <div><strong>{product.price_cents != null ? `${formatBRL(product.price_cents)}${saleUnitSuffix(product.unit)}` : "Sem preço"}</strong></div>
+            <div><strong>{shownPrice != null ? `${formatBRL(shownPrice)}${saleUnitSuffix(product.unit)}` : "Sem preço"}</strong></div>
+            {customFieldLines(product.custom_fields).map((l) => <div key={l} className="muted small-up">{l}</div>)}
+            {product.available_from && product.available_to ? <div className="muted small-up">Vendido das {product.available_from.slice(0, 5)} às {product.available_to.slice(0, 5)}</div> : null}
           </div>
         </div>
         {!product.photo_url ? <p className="muted" style={{ margin: 0, fontSize: 12 }}>Produto com foto vende mais. Envie uma foto quando puder.</p> : null}

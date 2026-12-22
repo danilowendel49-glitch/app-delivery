@@ -55,12 +55,20 @@ export const issueTextForCustomer = (i: OrderIssue): string => {
     : `Faltou ${names(i)}. A loja vai devolver ${formatBRL(i.amount_cents)} direto para você.`;
 };
 
-/** O que o item do pedido guarda além do nome: itens do combo e venda só para maiores de 18. */
-export type ItemSnapshotExtras = { components?: { name: string; quantity: number }[] | null; adults_only?: boolean | null };
+/** O que o item do pedido guarda além do nome: peso, descrição para a comanda, itens do combo e venda só para maiores de 18. */
+export type ItemSnapshotExtras = {
+  components?: { name: string; quantity: number }[] | null; adults_only?: boolean | null;
+  /** Venda por peso: gramas de cada unidade do item. */
+  grams?: number | null;
+  /** Descrição do produto, quando a loja pediu para imprimir na comanda. */
+  description?: string | null;
+};
 
 /** Linhas extras do item para a loja e para a comanda: o que o combo inclui e o aviso de maiores de 18. */
 export const itemExtraLines = (snap: ItemSnapshotExtras | null | undefined): string[] => {
   const lines: string[] = [];
+  if (snap?.grams) lines.push(`Peso: ${snap.grams < 1000 ? `${snap.grams} g` : `${(snap.grams / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} kg`}`);
+  if (snap?.description) lines.push(snap.description);
   if (snap?.components?.length) lines.push(`Inclui: ${snap.components.map((c) => `${c.quantity}× ${c.name}`).join(", ")}`);
   if (snap?.adults_only) lines.push("Só para maiores de 18");
   return lines;

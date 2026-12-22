@@ -1,4 +1,4 @@
-import { describeGroupRule, formatBRL, isStoreOpenNow, priceItem, saleUnitSuffix, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
+import { customFieldLines, describeGroupRule, formatBRL, formatGrams, isCategoryAvailable, isStoreOpenNow, priceItem, saleUnitSuffix, weightPriceCents, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -13,6 +13,7 @@ import { theme } from "../../theme";
 type Data = {
   id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null; unit: string;
   sold_out_until: string | null; stock: number | null; adults_only: boolean;
+  weight_step_grams: number | null; weight_min_grams: number | null; available_from: string | null; available_to: string | null; custom_fields: unknown;
   product_components: { quantity: number; position: number; products: { name: string } | null }[];
   stores: { id: string; name: string; city_id: string; is_open: boolean; store_hours: StoreHour[] };
   groups: MenuOptionGroup[];
@@ -29,21 +30,26 @@ export default function Produto() {
   const [tried, setTried] = useState(false);
   const [askReplace, setAskReplace] = useState(false);
   const [adult, setAdult] = useState(false);
+  // Venda por peso: gramas escolhidos (começa no mínimo da loja)
+  const [grams, setGrams] = useState(0);
 
   useEffect(() => {
     supabase.from("products")
       .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit, adults_only,
+        weight_step_grams, weight_min_grams, available_from, available_to, custom_fields,
         product_components!product_components_product_id_fkey(quantity, position, products!product_components_component_id_fkey(name)),
         stores(id, name, city_id, is_open, store_hours(weekday, opens_at, closes_at)), ${GROUPS_SELECT}`)
       .eq("id", id).maybeSingle()
       .then(({ data: d }) => {
         if (!d || !d.stores) return setData(null);
         const { option_groups, ...rest } = d;
+        if (d.weight_step_grams) setGrams(d.weight_min_grams ?? d.weight_step_grams);
         setData({ ...rest, stores: d.stores, groups: toMenuGroups(option_groups).map((g) => ({ ...g, options: g.options.filter((o) => o.active !== false) })) });
       });
   }, [id]);
 
-  const result = useMemo(() => (data ? priceItem({ priceCents: data.price_cents, groups: data.groups }, selection, qty) : null), [data, selection, qty]);
+  const byWeight = Boolean(data?.weight_step_grams);
+  const result = useMemo(() => (data ? priceItem({ priceCents: data.weight_step_grams ? weightPriceCents(data.price_cents, grams) : data.price_cents, groups: data.groups }, selection, qty) : null), [data, selection, qty, grams]);
 
   if (data === undefined) return <Loading />;
   if (data === null) {
@@ -56,7 +62,13 @@ export default function Produto() {
   }
 
   const open = isStoreOpenNow(data.stores.store_hours, data.stores.is_open);
-  const soldOut = (data.sold_out_until != null && new Date(data.sold_out_until) > new Date()) || data.stock === 0;
+  const step = data.weight_step_grams ?? 0;
+  const minGrams = data.weight_min_grams ?? step;
+  const maxGrams = Math.min(50_000, data.stock ?? 50_000);
+  const soldOut = (data.sold_out_until != null && new Date(data.sold_out_until) > new Date()) || data.stock === 0 || (byWeight && maxGrams < minGrams);
+  const offHours = !isCategoryAvailable(data.available_from, data.available_to);
+  const maxQty = byWeight ? 1 : Math.min(50, data.stock ?? 50);
+  const details = customFieldLines(data.custom_fields);
 
   function toggle(g: MenuOptionGroup, optionId: string) {
     setSelection((cur) => {
@@ -73,12 +85,12 @@ export default function Produto() {
     if (!result || result.errors.length || !data) return;
     // Bebida alcoólica: só entra na sacola depois de confirmar a idade
     if (data.adults_only && !adult) return;
-    const optionsText = data.groups
-      .flatMap((g) => (selection[g.id] ?? []).map((oid) => g.options.find((o) => o.id === oid)?.name))
+    const optionsText = [byWeight ? formatGrams(grams) : null, ...data.groups
+      .flatMap((g) => (selection[g.id] ?? []).map((oid) => g.options.find((o) => o.id === oid)?.name))]
       .filter(Boolean).join(" · ");
     const r = add(
       { id: data.stores.id, name: data.stores.name, cityId: data.stores.city_id },
-      { productId: data.id, name: data.name, photoUrl: data.photo_url, quantity: qty, selection, optionsText, unitCents: result.unitCents, notes: notes.trim() },
+      { productId: data.id, name: data.name, photoUrl: data.photo_url, quantity: qty, selection, optionsText, unitCents: result.unitCents, notes: notes.trim(), ...(byWeight ? { grams } : {}) },
       replace,
     );
     if (r === "other_store") return setAskReplace(true);
@@ -113,7 +125,23 @@ export default function Produto() {
               </>
             ) : null}
           </View>
+          {data.available_from && data.available_to ? <T v="small">Vendido das {data.available_from.slice(0, 5)} às {data.available_to.slice(0, 5)}</T> : null}
+          {details.map((l) => <T key={l} v="small">{l}</T>)}
         </View>
+
+        {byWeight ? (
+          <View style={s.block}>
+            <T v="title">Quanto você quer?</T>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={s.qty}>
+                <Pressable onPress={() => setGrams((g) => Math.max(minGrams, g - step))} style={s.qtyBtn} accessibilityLabel="Diminuir o peso"><Icon name="remove" size={20} color={grams > minGrams ? theme.accent : theme.control} /></Pressable>
+                <T v="title" style={{ fontSize: 17, minWidth: 76, textAlign: "center" }}>{formatGrams(grams)}</T>
+                <Pressable onPress={() => setGrams((g) => Math.max(minGrams, Math.min(maxGrams - (maxGrams % step), g + step)))} style={s.qtyBtn} accessibilityLabel="Aumentar o peso"><Icon name="add" size={20} color={theme.accent} /></Pressable>
+              </View>
+              <T v="muted" style={{ flex: 1 }}>{formatGrams(grams)} por {formatBRL(weightPriceCents(data.price_cents, grams))}</T>
+            </View>
+          </View>
+        ) : null}
 
         {data.groups.map((g) => {
           const chosen = selection[g.id] ?? [];
@@ -139,6 +167,7 @@ export default function Produto() {
                 return (
                   <Pressable key={o.id} style={s.option} onPress={() => toggle(g, o.id)}
                              accessibilityRole={radio ? "radio" : "checkbox"} accessibilityState={{ checked: on }}>
+                    {o.photoUrl ? <Image source={o.photoUrl} style={s.optionPhoto} contentFit="cover" /> : null}
                     <T v="body" style={{ flex: 1 }}>{o.name}</T>
                     {o.priceCents > 0 && <T v="muted">{g.pricing === "soma" ? "+ " : ""}{formatBRL(o.priceCents)}</T>}
                     <View style={[radio ? s.radio : s.check, on && (radio ? s.radioOn : s.checkOn)]}>
@@ -183,15 +212,15 @@ export default function Produto() {
         ) : null}
         {data.adults_only && tried && !adult && !soldOut ? <T v="accent">Confirme que você tem 18 anos ou mais para adicionar.</T> : null}
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-          <View style={s.qty}>
+          {byWeight ? null : <View style={s.qty}>
             <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><Icon name="remove" size={20} color={qty > 1 ? theme.accent : theme.control} /></Pressable>
             <T v="title" style={{ fontSize: 17, minWidth: 20, textAlign: "center" }}>{qty}</T>
-            <Pressable onPress={() => setQty((q) => Math.min(50, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><Icon name="add" size={20} color={theme.accent} /></Pressable>
-          </View>
+            <Pressable onPress={() => setQty((q) => Math.min(maxQty, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><Icon name="add" size={20} color={qty < maxQty ? theme.accent : theme.control} /></Pressable>
+          </View>}
           <Button
             style={{ flex: 1 }}
-            label={soldOut ? "Esgotado" : `${open ? "Adicionar" : "Adicionar para agendar"}  ${formatBRL(result?.totalCents ?? 0)}`}
-            disabled={soldOut}
+            label={soldOut ? "Esgotado" : offHours ? `Vendido das ${data.available_from!.slice(0, 5)} às ${data.available_to!.slice(0, 5)}` : `${open ? "Adicionar" : "Adicionar para agendar"}  ${formatBRL(result?.totalCents ?? 0)}`}
+            disabled={soldOut || offHours}
             onPress={() => addToCart()}
           />
         </View>
@@ -211,6 +240,7 @@ const s = StyleSheet.create({
   groupHead: { flexDirection: "row", alignItems: "center", backgroundColor: theme.soft, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   option: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.line },
+  optionPhoto: { width: 40, height: 40, borderRadius: 10, backgroundColor: theme.soft },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
