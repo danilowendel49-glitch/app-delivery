@@ -4,7 +4,7 @@ import { plural } from "@app/shared";
 
 // Lojas e entregadores (protótipo 4-painel-cidade/Lojas): aprovações, lojas parceiras e ranking de entregadores.
 import { useEffect, useState } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, startStoreVisit } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 import { InvitesList, NewStoreForm } from "./new-store";
 
@@ -162,6 +162,7 @@ export function PeoplePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [entering, setEntering] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -171,6 +172,14 @@ export function PeoplePage() {
 
   if (!data) return <p className="muted">Carregando…</p>;
   const reload = () => setVersion((v) => v + 1);
+  // A central abre o painel de uma loja da cidade (visita de 2 horas, registrada)
+  const enterStore = async (storeId: string) => {
+    setEntering(storeId);
+    const { error: err } = await getSupabase().rpc("city_enter_store", { store_id: storeId });
+    if (err) { setEntering(null); return setError(err.message); }
+    startStoreVisit();
+    window.location.assign("/loja");
+  };
   const setStatus = async (id: string, status: "aprovado" | "suspenso") => {
     setError(null);
     const { error: err } = await getSupabase().rpc("city_set_partner_status", { partner_id: id, status });
@@ -207,7 +216,8 @@ export function PeoplePage() {
                   <span className="avatar">{clean(s.name).split(" ").filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join("")}</span>
                   <div className="grow"><strong>{clean(s.name)}</strong><div className="muted small-up">{s.segment ?? "—"}{warn ? <> · <span className="warn-text">{warn}</span></> : null}</div></div>
                   <div className="right"><strong>{brl(s.sales_cents)}</strong>
-                    <div className={`small-up ${s.status !== "ativa" ? "error-text" : s.open_now ? "ok-text" : "muted"}`}>{s.status !== "ativa" ? STORE_STATUS[s.status] : s.open_now ? "Aberta" : "Fechada"}</div></div>
+                    <div className={`small-up ${s.status !== "ativa" ? "error-text" : s.open_now ? "ok-text" : "muted"}`}>{s.status !== "ativa" ? STORE_STATUS[s.status] : s.open_now ? "Aberta" : "Fechada"}</div>
+                    <button className="linkbtn small-up" disabled={entering === s.id} onClick={() => enterStore(s.id)}>{entering === s.id ? "abrindo…" : "abrir o painel"}</button></div>
                 </li>
               );
             })}

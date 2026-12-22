@@ -20,7 +20,7 @@ Dados de clientes reais não foram copiados para cá.
 | Lançar pedido | Loja, telefone, nome, entrega/retirada, bairro, endereço, valor, taxa, já pago?, forma, situação, bebida, observação | **Novo:** igual, na central e no painel da loja. Taxa vem do bairro. Telefone novo vira conta (o cliente vê o pedido quando entrar no app). Nova forma "Pix pago direto à loja" |
 | Título da aba "NOVO PEDIDO (1)" | Avisa pedido novo | **Novo:** aba mostra "(1) Novo pedido" e som de alerta na central |
 | Pedidos no mapa | Mapa com pedidos, lojas, entregadores e "pontos de atenção" | **Falta:** precisa da chave do Google Maps. Os "pontos de atenção" já existem no "Precisa de você agora" |
-| Alterar subtotal | Botão no detalhe | **Falta (decisão):** mexe em dinheiro e repasse; melhor cancelar e lançar de novo, ou criar com aprovação |
+| Alterar subtotal | Botão no detalhe | **Feito (22/12):** a central altera o valor dos produtos de pedido em andamento pago na entrega ou direto à loja, com motivo e histórico. Pedido pago pelo app não muda |
 | Chat do pedido | Aba de chat | **Falta:** fase 2 (chat dentro do app) |
 
 ## Regras de dinheiro novas

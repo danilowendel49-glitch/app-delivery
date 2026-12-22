@@ -698,3 +698,7 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 .chat-line .who { font-size: 12px; font-weight: 700; color: var(--muted, #6b6b75); }
 .chat-line .body { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-theme="dark"] .chat-line.cliente { background: rgb(232 70 26 / 18%); }
+
+/* Central dentro do painel de uma loja */
+.visit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #FFF4E5; border: 1px solid #F5C77E; color: #1B1B1F; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+[data-theme="dark"] .visit-bar { background: #3a2c12; border-color: #7a5a1c; color: #f6f6f8; }
