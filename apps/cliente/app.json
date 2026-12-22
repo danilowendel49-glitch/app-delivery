@@ -7,9 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.appdelivery.cliente"
     },
     "android": {
+      "package": "com.appdelivery.cliente",
       "adaptiveIcon": {
         "backgroundColor": "#E8461A",
         "foregroundImage": "./assets/android-icon-foreground.png",

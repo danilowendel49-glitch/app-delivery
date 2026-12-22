@@ -8,6 +8,20 @@ import { Platform } from "react-native";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
 
+let registered: string | null = null;
+
+/** Chame antes de sair da conta: o celular para de receber os avisos dela. */
+export async function forgetPushToken() {
+  const token = registered;
+  registered = null;
+  if (!token) return;
+  try {
+    await supabase.rpc("unregister_push_token", { token });
+  } catch {
+    // Sem internet: o próximo login neste celular passa o aviso para a conta nova
+  }
+}
+
 export function PushRegistrar() {
   const { session } = useSession();
   const uid = session?.user.id ?? null;
@@ -24,7 +38,8 @@ export function PushRegistrar() {
         if (status !== "granted") ({ status } = await Notifications.requestPermissionsAsync());
         if (status !== "granted") return;
         const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-        await supabase.rpc("register_push_token", { token, platform: Platform.OS });
+        await supabase.rpc("register_push_token", { token, platform: Platform.OS, target: "cliente" });
+        registered = token;
       } catch {
         // Sem internet ou sem permissão: tenta de novo na próxima vez que abrir
       }

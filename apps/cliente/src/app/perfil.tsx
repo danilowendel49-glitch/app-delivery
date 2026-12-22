@@ -9,6 +9,7 @@ import { currentMode, saveMode, type AppearanceMode } from "../lib/appearance";
 import { useCart } from "../lib/cart";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
+import { forgetPushToken } from "../lib/push";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
@@ -50,7 +51,7 @@ export default function Perfil() {
         <AppearancePicker />
         <Row icon="document-text-outline" title="Termos e privacidade" text="Como usamos seus dados" onPress={() => router.push("/termos")} />
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
-        {session ? <Button label="Sair" secondary onPress={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
+        {session ? <Button label="Sair" secondary onPress={() => { clear(); void forgetPushToken().then(() => supabase.auth.signOut()); router.replace("/"); }} /> : null}
         {session ? <DeleteAccount onDone={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
         <T v="small" style={{ textAlign: "center" }}>{BRAND_NAME}</T>
       </ScrollView>
