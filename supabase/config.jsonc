@@ -366,11 +366,12 @@
     //   }
     // },
 
-    // Segurança das contas: a cada tentativa do segundo fator o banco conta os erros (3 erros = 15 minutos de bloqueio).
-    // Na nuvem, ligar em Authentication > Hooks > "MFA Verification Attempt" apontando para a mesma função.
+    // O gancho "MFA Verification Attempt" só existe no plano Team do Supabase. Fica desligado aqui para o teste
+    // local se comportar como a nuvem (plano grátis); o bloqueio do segundo fator é feito pelo banco
+    // (app.mfa_locked, dentro de app.two_factor_ok). Se um dia o plano mudar, pode ligar de novo.
     "hook": {
       "mfa_verification_attempt": {
-        "enabled": true,
+        "enabled": false,
         "uri": "pg-functions://postgres/public/hook_mfa_verification_attempt"
       }
     },
