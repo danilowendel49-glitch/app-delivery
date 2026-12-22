@@ -5,6 +5,7 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
+import { HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
@@ -27,6 +28,7 @@ type Filter = "abertas" | "desconto" | "frete" | "cashback";
 /** Início (protótipo 1-app-cliente/Main): segmentos, banners e lojas da cidade. */
 export default function Inicio() {
   const { city } = useCity();
+  const cityInfo = useCityInfo(city?.id);
   const { session } = useSession();
   const { cart, add } = useCart();
   const [recent, setRecent] = useState<Recent[]>([]);
@@ -154,7 +156,9 @@ export default function Inicio() {
               </View>
             {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
+            <HolidayCallout info={cityInfo} />
             <PrizesCallout />
+            <WhatsappGroupCallout info={cityInfo} />
             {browsing && deals.length > 0 && (
               <View style={{ gap: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>

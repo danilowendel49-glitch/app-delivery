@@ -3,8 +3,9 @@
 // Detalhe completo do pedido (central e loja), inspirado na tela "Visualizar" do painel antigo:
 // itens com adicionais, conta (subtotal, entrega, descontos, total), pagamento, cliente,
 // loja e entregador com WhatsApp, impressão completa ou só da cozinha e o histórico com quem fez.
-import { formatBRL, formatPhoneBR, whatsappLink, plural } from "@app/shared";
+import { formatBRL, plural } from "@app/shared";
 import { useEffect, useState } from "react";
+import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { OrderBadges } from "./badges";
 import { SOURCE_LABEL, dayHm, hm, minutesBetween, payLabel, statusInfo } from "./status";
@@ -16,8 +17,9 @@ export type OrderFull = {
   cashback_used_cents: number; total_cents: number; commission_cents: number | null; payment_method: string;
   change_for_cents: number | null; notes: string | null; cancel_reason: string | null; has_drink: boolean; first_order: boolean;
   coupon_code: string | null; launched_by: string | null;
-  store: { id: string; name: string; address: string | null; phone: string | null };
-  customer: { name: string; phone: string | null; orders_in_city: number } | null;
+  // Os telefones chegam escondidos ("(62) 9••••-1234"). O número inteiro sai pelo botão Ver número, com registro.
+  store: { id: string; name: string; address: string | null; phone: string | null; owner_id: string | null };
+  customer: { id: string | null; name: string; phone: string | null; orders_in_city: number } | null;
   partner: { id: string; name: string | null; phone: string | null } | null;
   items: { name: string; notes: string | null; quantity: number; unit_price_cents: number; total_cents: number; options: { name: string; price_cents?: number }[]; is_drink: boolean }[];
   payment: { method: string; status: string; gateway: string; gateway_id: string | null; amount_cents: number; invoice_url: string | null;
@@ -66,7 +68,7 @@ function printOrder(o: OrderFull, kitchen: boolean) {
     ${o.discount_cents + o.cashback_used_cents > 0 ? `<div class="it"><span>Descontos</span><span>- ${formatBRL(o.discount_cents + o.cashback_used_cents)}</span></div>` : ""}
     <div class="it big"><span>TOTAL</span><span>${formatBRL(o.total_cents)}</span></div>
     <div>${esc(payLabel(o.payment_method))}${o.change_for_cents ? ` · troco para ${formatBRL(o.change_for_cents)}` : ""}</div>
-    <hr><div><b>${esc(o.customer?.name ?? "Cliente")}</b>${o.customer?.phone ? ` · ${formatPhoneBR(o.customer.phone)}` : ""}</div>
+    <hr><div><b>${esc(o.customer?.name ?? "Cliente")}</b>${o.customer?.phone ? ` · ${esc(o.customer.phone)}` : ""}</div>
     <div>${esc(addressLine(o.address))}</div>`;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Pedido #${o.number}</title><style>
     body{font:13px/1.35 monospace;width:72mm;margin:0 auto;padding:8px}h1{font-size:18px;margin:0 0 4px;text-align:center}
@@ -88,9 +90,7 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
   const lastAt = o.events.length ? o.events[o.events.length - 1]!.at : o.created_at;
   const totalMin = minutesBetween(o.created_at, closed ? lastAt : now);
   const firstName = (o.customer?.name ?? "").split(" ")[0] || "";
-  const waCustomer = whatsappLink(o.customer?.phone, `Olá ${firstName}, aqui é da central de entregas sobre o seu pedido #${o.number}.`);
-  const waStore = whatsappLink(o.store.phone, `Olá, chegou o pedido #${o.number}. Precisa de ajuda para aceitar pelo painel?`);
-  const waPartner = whatsappLink(o.partner?.phone, `Olá, sobre o pedido #${o.number} (${o.store.name}).`);
+  const city = mode === "cidade";
   const discounts = o.discount_cents + o.cashback_used_cents;
 
   return (
@@ -111,26 +111,26 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
         <div>
           <div className="muted small-up">Cliente</div>
           <strong>{o.customer?.name ?? "Cliente"}</strong>
-          {o.customer?.phone ? <div className="small-up">{formatPhoneBR(o.customer.phone)}</div> : null}
+          <PrivatePhone key={`c-${o.id}`} masked={o.customer?.phone} person={city ? o.customer?.id : null} orderId={o.id} whatsappLabel="WhatsApp do cliente"
+            text={`Olá ${firstName}, aqui é da central de entregas sobre o seu pedido #${o.number}.`} />
           <div className="muted small-up">{o.customer?.orders_in_city ? `${plural(o.customer.orders_in_city, "pedido entregue", "pedidos entregues")} na cidade` : "Ainda sem pedido entregue"}</div>
           <div className="small-up">{addressLine(o.address)}</div>
-          {waCustomer ? <a className="btn sm" href={waCustomer} target="_blank" rel="noreferrer">WhatsApp do cliente</a> : null}
         </div>
         {mode === "cidade" ? (
           <div>
             <div className="muted small-up">Loja</div>
             <strong>{o.store.name}</strong>
             {o.store.address ? <div className="muted small-up">{o.store.address}</div> : null}
-            {o.store.phone ? <div className="small-up">{formatPhoneBR(o.store.phone)}</div> : null}
-            {waStore ? <a className="btn sm" href={waStore} target="_blank" rel="noreferrer">Avisar a loja</a> : null}
+            <PrivatePhone key={`s-${o.id}`} masked={o.store.phone} person={o.store.owner_id} orderId={o.id} whatsappLabel="Avisar a loja"
+              text={`Olá, chegou o pedido #${o.number}. Precisa de ajuda para aceitar pelo painel?`} />
           </div>
         ) : null}
         {o.type === "entrega" ? (
           <div>
             <div className="muted small-up">Entregador</div>
             <strong>{o.partner?.name ?? "Sem entregador ainda"}</strong>
-            {o.partner?.phone ? <div className="small-up">{formatPhoneBR(o.partner.phone)}</div> : null}
-            {waPartner ? <a className="btn sm" href={waPartner} target="_blank" rel="noreferrer">WhatsApp do entregador</a> : null}
+            <PrivatePhone key={`p-${o.id}-${o.partner?.id}`} masked={o.partner?.phone} person={city ? o.partner?.id : null} orderId={o.id} whatsappLabel="WhatsApp do entregador"
+              text={`Olá, sobre o pedido #${o.number} (${o.store.name}).`} />
           </div>
         ) : null}
       </div>

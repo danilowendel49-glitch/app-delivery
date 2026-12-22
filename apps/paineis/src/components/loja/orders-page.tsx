@@ -1,6 +1,6 @@
 "use client";
 
-import { formatBRL, scheduleText, storeAlertLevel, storeAlertText, elapsedText } from "@app/shared";
+import { formatBRL, scheduleText, storeAlertLevel, storeAlertText, elapsedText, visibleColumns } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderDetail, primaryAction, runAction } from "@/components/loja/order-detail";
 import {
@@ -173,7 +173,7 @@ export function OrdersPage() {
         </>
       ) : (
         <div className="kanban">
-          {COLUMNS.map((c) => {
+          {visibleColumns(COLUMNS, store.kanban_hidden).map((c) => {
             const col = list.filter((o) => columnOf(o.status) === c.key);
             return (
               <div key={c.key} className="kcol">

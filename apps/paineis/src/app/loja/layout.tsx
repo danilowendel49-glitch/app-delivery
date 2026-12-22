@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
+import { StoreNotices } from "@/components/loja/store-notices";
 import { endStoreVisit, getSupabase, inStoreVisit, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
@@ -60,7 +61,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const key = storeIds.join();
   useEffect(() => {
     if (access.loading || !access.session || visit !== null || storeIds.length === 0) return;
-    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id").in("id", storeIds).order("name")
+    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id, kanban_hidden").in("id", storeIds).order("name")
       .then(({ data }) => {
         setStores(data ?? []);
         const saved = typeof window !== "undefined" ? localStorage.getItem("loja-atual") : null;
@@ -145,6 +146,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
             {nav[0] ? <Link className="btn primary sm" href={nav[0].href}>Ir para {nav[0].label}</Link> : null}
           </section>
         ) : children}
+        <StoreNotices storeId={store.id} />
       </PanelShell>
     </StoreContext.Provider>
   );

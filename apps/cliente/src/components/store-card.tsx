@@ -10,6 +10,8 @@ export type StoreSummary = {
   segmentName: string | null; open: boolean; openingText: string | null; minFeeCents: number | null; cashbackBp?: number; favorite?: boolean;
   /** frete grátis acima deste valor (null = sem frete grátis) */
   freeAboveCents?: number | null;
+  /** ordem definida pela cidade (null = depois, por nome) */
+  position?: number | null;
 };
 
 /** Cartão de loja da vitrine (protótipo 1-app-cliente/Main). */

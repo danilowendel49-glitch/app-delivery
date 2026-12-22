@@ -1,15 +1,17 @@
 "use client";
 
 // Telas da cidade trazidas do inventário: clientes, taxas e regras, e moderação das avaliações.
-import { formatPhoneBR, whatsappLink } from "@app/shared";
+import { HOLIDAY_BLOCKS, whatsappGroupLink, type HolidayBlock } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
 import { Stars } from "@/components/loja/extra-pages";
 import { statusInfo } from "@/components/pedidos/status";
 import { DailySummaryCard } from "@/components/cidade/daily-summary";
+import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { ChangePhone } from "./security-page";
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim() || "Cliente";
@@ -91,7 +93,7 @@ export function CustomersPage() {
               {data.rows.map((c) => (
                 <tr key={c.id} className="clickable" onClick={() => setOpen(c)}>
                   <td><strong>{cleanName(c.full_name)}</strong></td>
-                  <td>{c.phone ? formatPhoneBR(c.phone.startsWith("+") ? c.phone : `+${c.phone}`) : "—"}</td>
+                  <td>{c.phone ?? "—"}</td>
                   <td className="num">{c.orders}</td>
                   <td className="num">{brl(c.spent_cents)}</td>
                   <td>{c.last_order_at ? dateBR(c.last_order_at) : <span className="muted">nunca</span>}</td>
@@ -115,13 +117,12 @@ export function CustomersPage() {
 }
 
 function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
-  const { city } = useCity();
+  const { city, isAdmin } = useCity();
   const [orders, setOrders] = useState<{ id: string; number: number; status: string; total_cents: number; created_at: string; stores: { name: string } | null }[] | null>(null);
   useEffect(() => {
     getSupabase().from("orders").select("id, number, status, total_cents, created_at, stores(name)").eq("customer_id", c.id).eq("city_id", city.id)
       .order("created_at", { ascending: false }).limit(30).then(({ data }) => setOrders((data ?? []) as never));
   }, [c.id, city.id]);
-  const wa = whatsappLink(c.phone);
   return (
     <>
       <div className="row"><h2 className="h1">{cleanName(c.full_name)}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
@@ -129,7 +130,8 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
         <div className="card kpi"><p>Total gasto</p><strong>{brl(c.spent_cents)}</strong><p>{c.orders} pedidos entregues</p></div>
         <div className="card kpi"><p>Cancelados</p><strong>{c.cancelled}</strong><p><span className="muted">cliente desde {dateBR(c.created_at)}</span></p></div>
       </div>
-      {wa ? <a className="btn" href={wa} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", alignSelf: "flex-start" }}>Chamar no WhatsApp</a> : null}
+      <PrivatePhone key={c.id} masked={c.phone} person={c.id} whatsappLabel="Chamar no WhatsApp" />
+      {isAdmin ? <ChangePhone person={c.id} name={cleanName(c.full_name)} /> : null}
       <section className="card stack">
         <h2>Últimos pedidos</h2>
         {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
@@ -154,7 +156,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
 type Hood = { id: string; name: string; delivery_fee_cents: number; free_delivery_eligible: boolean };
 type StoreFee = { id: string; name: string; commission_bp: number; launched_commission_bp: number | null; unattended_fee_cents: number; payout_frequency: string; status: string; free_delivery_paid_by: string; free_delivery_above_cents: number | null };
 const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal" };
-type Holiday = { id: string; day: string; name: string };
+type Holiday = { id: string; day: string; name: string; block: HolidayBlock };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
   { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },
@@ -177,7 +179,8 @@ export function FeesPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [version, setVersion] = useState(0);
   const [newHood, setNewHood] = useState<{ name: string; fee: number | null }>({ name: "", fee: null });
-  const [newHoliday, setNewHoliday] = useState({ day: "", name: "" });
+  const [newHoliday, setNewHoliday] = useState<{ day: string; name: string; block: HolidayBlock }>({ day: "", name: "", block: "liberado" });
+  const [groupLink, setGroupLink] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -185,7 +188,7 @@ export function FeesPage() {
     Promise.all([
       db.from("neighborhoods").select("id, name, delivery_fee_cents, free_delivery_eligible").eq("city_id", city.id).order("name"),
       db.rpc("city_store_fees", { city: city.id }),
-      db.from("holidays").select("id, day, name").eq("city_id", city.id).order("day"),
+      db.from("holidays").select("id, day, name, block").eq("city_id", city.id).order("day"),
       db.from("cities").select("rules").eq("id", city.id).single(),
     ]).then(([h, s, f, c]) => {
       if (!active) return;
@@ -217,8 +220,8 @@ export function FeesPage() {
   };
   const addHoliday = async () => {
     if (!newHoliday.day || !newHoliday.name.trim()) return;
-    const { error } = await db.from("holidays").insert({ city_id: city.id, day: newHoliday.day, name: newHoliday.name.trim() });
-    if (!error) setNewHoliday({ day: "", name: "" });
+    const { error } = await db.from("holidays").insert({ city_id: city.id, day: newHoliday.day, name: newHoliday.name.trim(), block: newHoliday.block });
+    if (!error) setNewHoliday({ day: "", name: "", block: "liberado" });
     done(error?.code === "23505" ? { message: "Já existe um feriado nesse dia." } : error, "Feriado adicionado.");
   };
 
@@ -317,29 +320,58 @@ export function FeesPage() {
               </div>
             );
           })}
+          <div className="row">
+            <div><strong>Grupo de WhatsApp da cidade</strong><div className="muted small-up">Link do grupo de promoções (chat.whatsapp.com). Aparece no app do cliente, no menu, com o botão &quot;Entrar no grupo&quot;. Vazio, o botão some.</div></div>
+            <span className="input-wrap row-left">
+              <input className="input" disabled={!isAdmin} aria-label="Link do grupo de WhatsApp" placeholder="https://chat.whatsapp.com/…"
+                value={groupLink ?? String(rules.whatsapp_group_url ?? "")} onChange={(e) => setGroupLink(e.target.value)} />
+              {isAdmin && groupLink !== null ? (
+                <button className="btn sm primary" onClick={() => {
+                  const v = groupLink.trim() ? whatsappGroupLink(groupLink) : null;
+                  if (groupLink.trim() && !v) return setMsg({ ok: false, text: "Cole o link de convite do grupo, que começa com https://chat.whatsapp.com/." });
+                  setGroupLink(null);
+                  void saveRule("whatsapp_group_url", v);
+                }}>Salvar</button>
+              ) : null}
+            </span>
+          </div>
           <DailySummaryCard cityId={city.id} enabled={Number(rules.daily_summary_enabled ?? 0) === 1} canEdit={isAdmin}
             onToggle={(on) => void saveRule("daily_summary_enabled", on ? 1 : null)} />
         </section>
       ) : null}
 
       {tab === "feriados" ? (
+        <>
+        <p className="muted small-up">O tipo de bloqueio vale no dia todo, no horário da cidade. {HOLIDAY_BLOCKS.map((b) => `${b.label}: ${b.hint}`).join(" ")}</p>
         <table className="table">
-          <thead><tr><th>Dia</th><th>Feriado</th><th /></tr></thead>
+          <thead><tr><th>Dia</th><th>Feriado</th><th>O que bloqueia</th><th /></tr></thead>
           <tbody>
-            {holidays.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum feriado cadastrado.</td></tr> : null}
+            {holidays.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum feriado cadastrado.</td></tr> : null}
             {holidays.map((h) => (
               <tr key={h.id}><td>{dateBR(`${h.day}T12:00:00Z`)}</td><td>{h.name}</td>
+                <td>
+                  <select className="input" value={h.block} disabled={!isAdmin} aria-label={`O que o feriado ${h.name} bloqueia`}
+                    onChange={async (e) => done((await db.from("holidays").update({ block: e.target.value }).eq("id", h.id)).error, `${h.name} atualizado.`)}>
+                    {HOLIDAY_BLOCKS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                  </select>
+                </td>
                 <td className="num">{isAdmin ? <button className="btn sm danger" onClick={async () => done((await db.from("holidays").delete().eq("id", h.id)).error, "Feriado removido.")}>Remover</button> : null}</td></tr>
             ))}
             {isAdmin ? (
               <tr>
                 <td><input className="input" type="date" value={newHoliday.day} onChange={(e) => setNewHoliday({ ...newHoliday, day: e.target.value })} aria-label="Dia do feriado" /></td>
                 <td><input className="input" placeholder="Nome do feriado" value={newHoliday.name} onChange={(e) => setNewHoliday({ ...newHoliday, name: e.target.value })} aria-label="Nome do feriado" /></td>
+                <td>
+                  <select className="input" value={newHoliday.block} aria-label="O que o feriado novo bloqueia" onChange={(e) => setNewHoliday({ ...newHoliday, block: e.target.value as HolidayBlock })}>
+                    {HOLIDAY_BLOCKS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                  </select>
+                </td>
                 <td className="num"><button className="btn sm primary" disabled={!newHoliday.day || !newHoliday.name.trim()} onClick={addHoliday}>Adicionar</button></td>
               </tr>
             ) : null}
           </tbody>
         </table>
+        </>
       ) : null}
     </>
   );

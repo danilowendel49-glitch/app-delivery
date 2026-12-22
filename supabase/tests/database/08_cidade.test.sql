@@ -84,8 +84,8 @@ update order_events set at = now() - interval '10 minutes' where order_id = :'pa
 select pg_temp.login(:operador);
 select ok(exists (select 1 from jsonb_array_elements(city_alerts(:orizona)) a where a ->> 'kind' = 'loja_parada' and (a ->> 'order_id')::uuid = :'pa'),
   'loja que não aceitou aparece em "precisa de você"');
-select ok((select a ->> 'phone' from jsonb_array_elements(city_alerts(:orizona)) a where a ->> 'kind' = 'loja_parada') = '5562900000004',
-  'com o telefone do dono para ligar');
+select is((select a ->> 'phone' from jsonb_array_elements(city_alerts(:orizona)) a where a ->> 'kind' = 'loja_parada'), '(62) 9••••-0004',
+  'com o telefone do dono mascarado (o número inteiro sai por "Ver número", com registro)');
 select pg_temp.login(:franq_leo);
 select throws_ok(format($$select city_alerts('%s')$$, :orizona), 'Sem acesso a esta cidade', 'franqueado de Leopoldo não vê Orizona');
 select throws_ok(format($$select city_dashboard('%s')$$, :orizona), 'Sem acesso a esta cidade', 'nem o dashboard');

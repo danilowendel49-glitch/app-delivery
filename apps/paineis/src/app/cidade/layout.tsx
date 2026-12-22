@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
+import { TwoFactorGate } from "@/components/two-factor";
 import { getSupabase, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
@@ -16,6 +17,8 @@ const NAV = [
   { href: "/cidade/dashboard", label: "Dashboard", group: "Números" },
   { href: "/cidade/relatorios", label: "Relatórios", group: "Números" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores", group: "Pessoas" },
+  { href: "/cidade/lojas", label: "Gerenciar lojas", group: "Pessoas" },
+  { href: "/cidade/avisos", label: "Avisos às lojas", group: "Pessoas" },
   { href: "/cidade/clientes", label: "Clientes", group: "Pessoas" },
   { href: "/cidade/avaliacoes", label: "Avaliações", group: "Pessoas" },
   { href: "/cidade/suporte", label: "Suporte", group: "Pessoas" },
@@ -24,8 +27,10 @@ const NAV = [
   { href: "/cidade/notas", label: "Notas", group: "Dinheiro" },
   { href: "/cidade/marketing", label: "Cupons e avisos", group: "Marketing" },
   { href: "/cidade/premios", label: "Roleta e sorteios", group: "Marketing" },
+  { href: "/cidade/fidelidade", label: "Extrato da fidelidade", group: "Marketing" },
   { href: "/cidade/pico", label: "Horários de pico", group: "Configurações" },
   { href: "/cidade/taxas", label: "Taxas e regras", group: "Configurações" },
+  { href: "/cidade/seguranca", label: "Segurança", group: "Configurações" },
 ];
 
 export default function CityLayout({ children }: { children: ReactNode }) {
@@ -71,6 +76,7 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   const other = cities.find((c) => c.id !== city.id);
 
   return (
+    <TwoFactorGate area="Painel da cidade" onSignOut={() => getSupabase().auth.signOut()}>
     <CityContext.Provider value={{ city, cities, isAdmin, setCityId: choose }}>
       <PanelShell
         area="Painel da cidade"
@@ -87,5 +93,6 @@ export default function CityLayout({ children }: { children: ReactNode }) {
         {children}
       </PanelShell>
     </CityContext.Provider>
+    </TwoFactorGate>
   );
 }

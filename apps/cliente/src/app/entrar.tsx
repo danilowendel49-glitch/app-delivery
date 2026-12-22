@@ -1,4 +1,4 @@
-import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, normalizePhoneBR, type DemoAccount } from "@app/shared";
+import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, wrongCodeMessage, type DemoAccount } from "@app/shared";
 import { Redirect, router, useLocalSearchParams, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -39,6 +39,8 @@ export default function Entrar() {
     const normalized = step === "code" && phone ? phone : normalizePhoneBR(phoneInput);
     if (!normalized) return setError("Confira o número com DDD. Ex.: (62) 99999-1234");
     setBusy(true);
+    const guard = parseLoginGuard((await supabase.rpc("login_status", { phone: normalized })).data);
+    if (guard.locked) { setBusy(false); return setError(loginBlockedMessage(guard)); }
     const { error: err } = await supabase.auth.signInWithOtp({ phone: normalized });
     setBusy(false);
     if (err) return setError("Não conseguimos enviar o código agora. Tente de novo em instantes.");
@@ -52,8 +54,16 @@ export default function Entrar() {
     setError(null);
     setBusy(true);
     const { error: err } = await supabase.auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
+    if (err) {
+      // Só código recusado conta como erro (queda de internet não). No terceiro, o banco bloqueia por 15 minutos.
+      const refused = typeof err.status === "number" && err.status >= 400 && err.status < 500 && err.status !== 429;
+      const guard = refused ? parseLoginGuard((await supabase.rpc("login_failed", { phone })).data) : null;
+      setBusy(false);
+      if (guard?.locked) setCode("");
+      return setError(guard ? wrongCodeMessage(guard) : "Sem conexão. Confira a internet e tente de novo.");
+    }
+    void supabase.rpc("login_ok");
     setBusy(false);
-    if (err) setError("Código errado ou vencido. Confira e tente de novo.");
   }
 
   async function demoLogin(account: DemoAccount) {
