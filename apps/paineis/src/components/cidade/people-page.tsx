@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { getSupabase, startStoreVisit } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 import { InvitesList, NewStoreForm } from "./new-store";
+import { PartnerSheet } from "./partner-sheet";
 
 type Pending = { kind: "loja" | "entregador"; id: string; name: string; since: string; detail: string; documents: { label: string; path: string }[] };
 type Store = { id: string; name: string; status: string; segment: string | null; open_now: boolean; sales_cents: number; cancels_30d: number; no_photo: number };
@@ -163,6 +164,7 @@ export function PeoplePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [entering, setEntering] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -242,6 +244,7 @@ export function PeoplePage() {
                   <div className={`small-up ${p.status === "suspenso" ? "error-text" : p.online ? "ok-text" : "muted"}`}>
                     {p.status === "suspenso" ? "Suspenso" : p.online ? (p.busy ? "Em entrega" : "Online") : "Offline"}
                   </div>
+                  <button className="linkbtn small-up" onClick={() => setSheet(p.id)}>ficha e restrições</button>
                   {isAdmin ? (
                     <button className="linkbtn small-up" onClick={() => setStatus(p.id, p.status === "suspenso" ? "aprovado" : "suspenso")}>
                       {p.status === "suspenso" ? "reativar" : "suspender"}
@@ -254,6 +257,7 @@ export function PeoplePage() {
           <p className="muted small-up">Quem fica no nível Ouro (nota acima de 4,8 e menos de 5% de recusas) recebe os pedidos primeiro.</p>
         </section>
       </div>
+      {sheet ? <PartnerSheet partnerId={sheet} isAdmin={isAdmin} onClose={() => setSheet(null)} /> : null}
     </>
   );
 }
