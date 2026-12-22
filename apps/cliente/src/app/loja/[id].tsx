@@ -21,7 +21,7 @@ type Product = {
 };
 type Store = {
   id: string; name: string; address: string | null; cover_url: string | null; logo_url: string | null; rating: number | null;
-  prep_minutes: number; min_order_cents: number; is_open: boolean; payment_methods: string[]; accepts_delivery: boolean; accepts_pickup: boolean; segments: { name: string } | null; store_hours: StoreHour[];
+  prep_minutes: number; min_order_cents: number; is_open: boolean; payment_methods: string[]; accepts_delivery: boolean; accepts_pickup: boolean; accepts_scheduled: boolean; segments: { name: string } | null; store_hours: StoreHour[];
   menu_categories: { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null }[];
   products: Product[];
 };
@@ -58,7 +58,7 @@ export default function Loja() {
 
   useEffect(() => {
     supabase.from("stores")
-      .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, payment_methods, accepts_delivery, accepts_pickup, segments(name),
+      .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, payment_methods, accepts_delivery, accepts_pickup, accepts_scheduled, segments(name),
         store_hours(weekday, opens_at, closes_at), menu_categories(id, name, position, active, available_from, available_to, parent_id),
         products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, unit, available_from, available_to, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
@@ -163,7 +163,7 @@ export default function Loja() {
                 {fee != null && <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : `Entrega ${formatBRL(fee)}`} />}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
-              {!open && <View style={s.notice}><Icon name="calendar-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>A loja está fechada agora. Você pode agendar o pedido para quando ela abrir.</T></View>}
+              {!open && <View style={s.notice}><Icon name="calendar-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{store.accepts_scheduled ? "A loja está fechada agora. Você pode agendar o pedido para quando ela abrir." : "A loja está fechada agora e não aceita pedido agendado."}</T></View>}
             </View>
             <View style={s.storeTabs} accessibilityRole="tablist" onLayout={(e) => setTabsW(e.nativeEvent.layout.width)}>
               {([["produtos", "Produtos"], ["avaliacoes", "Avaliações"], ["info", "Informações"]] as const).map(([k, label]) => (

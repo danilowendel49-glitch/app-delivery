@@ -1,4 +1,4 @@
-// Loja: abrir, fechar ou pausar, e sair.
+// Loja: abrir, fechar ou pausar, aceitar ou não pedido agendado, e sair.
 import { formatPhoneBR } from "@app/shared";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -33,6 +33,13 @@ export default function StoreAccount() {
     setBusy(false);
     if (e) setError(friendly(e)); else refresh();
   };
+  const setScheduled = async (on: boolean) => {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.from("stores").update({ accepts_scheduled: on }).eq("id", store.id);
+    setBusy(false);
+    if (e) setError(friendly(e)); else refresh();
+  };
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
@@ -63,6 +70,22 @@ export default function StoreAccount() {
           {paused ? <Button label="Voltar a receber agora" kind="green" disabled={busy} onPress={() => setOpen(true)} /> : null}
           <ErrorText>{error}</ErrorText>
         </View>
+        {store.screens.includes("dados") ? (
+          <Pressable onPress={() => setScheduled(!store.accepts_scheduled)} disabled={busy} accessibilityRole="switch"
+            accessibilityState={{ checked: store.accepts_scheduled, disabled: busy }} accessibilityLabel="Aceitar pedido agendado"
+            style={({ pressed }) => [s.option, pressed && { opacity: 0.85 }]}>
+            <Icon name="calendar-outline" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="title">Aceitar pedido agendado</T>
+              <T v="muted">{store.accepts_scheduled
+                ? "O cliente pode marcar dia e hora. O pedido chega perto da hora marcada."
+                : "Desligado: o cliente só pede para agora. Os já agendados continuam valendo."}</T>
+            </View>
+            <View style={[s.switch, { backgroundColor: store.accepts_scheduled ? theme.green : theme.surface2 }, busy && { opacity: 0.6 }]}>
+              <View style={[s.knob, { left: store.accepts_scheduled ? 31 : 3 }]} />
+            </View>
+          </Pressable>
+        ) : null}
         {store.screens.includes("cupons") ? (
           <Card onPress={() => router.push("/loja-promocoes")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Icon name="pricetag-outline" />
@@ -103,5 +126,6 @@ const s = StyleSheet.create({
   switch: { width: 62, height: 34, borderRadius: 17 },
   knob: { position: "absolute", top: 3, width: 28, height: 28, borderRadius: 14, backgroundColor: "#fff" },
   pause: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 14, paddingHorizontal: 14, minHeight: 48 },
+  option: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 16, minHeight: 56 },
   exit: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 },
 });
