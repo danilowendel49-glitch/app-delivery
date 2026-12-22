@@ -16,8 +16,8 @@ export async function shrink(file: File, maxSide = 1200): Promise<Blob> {
 }
 
 /** Envia a foto para a pasta da loja e devolve o endereço público. */
-export async function uploadMenuPhoto(storeId: string, file: File): Promise<string> {
-  const blob = await shrink(file);
+export async function uploadMenuPhoto(storeId: string, file: File, maxSide = 1200): Promise<string> {
+  const blob = await shrink(file, maxSide);
   const path = `${storeId}/${crypto.randomUUID()}.jpg`;
   const storage = getSupabase().storage.from("menu-photos");
   const { error } = await storage.upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });

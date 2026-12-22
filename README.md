@@ -235,6 +235,21 @@ O que falta do seu lado (uma vez só):
 
 Sem a conta Expo nada quebra: os apps continuam funcionando no navegador, só não há aviso com a tela bloqueada.
 
+## Chuva, metas e avisos aos entregadores (painel da cidade)
+
+- **Chuva** (Taxas e regras > Chuva): o franqueado define o bônus do entregador por entrega e o acréscimo na taxa do
+  cliente. A central liga por 1 a 12 horas e desliga quando quiser; no fim do tempo desliga sozinha (tarefa `chuva-desliga`).
+  A campanha automática "Chuva" do marketing passa a disparar quando a chuva é ligada.
+- **Metas** (Horários de pico > Metas dos entregadores): "10 entregas no dia = + R$ 20". Só o franqueado cria.
+  É só prêmio: o bônus cai na carteira de quem bate a meta, e quem não bate não perde nada.
+- **Regras do despacho e do indique e ganhe** (Taxas e regras > Regras): tempo da oferta, crescimento do raio, bônus
+  quando ninguém aceita, distância para juntar 2 pedidos e os valores da indicação.
+- **Avisos** (Avisos > Entregadores): a central escreve, o entregador vê uma janela ao abrir o app (e recebe no celular,
+  com o app instalado) e toca em "Entendi". O aviso só informa: não impede ninguém de receber pedidos.
+- **Logo e foto de capa da loja**: Painel da loja > Horários e loja.
+- Taxa de entrega **por km** segue sem tela de propósito: ela precisa do ponto do endereço no mapa, que o app do
+  cliente ainda não marca. Entra junto com o mapa no celular.
+
 ## Registro de erros (Sentry)
 
 Já está ligado nos painéis e nos dois apps, mas só funciona quando a chave (DSN) existe:

@@ -6,6 +6,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { PartnerNotices } from "../../components/partner-notices";
 import { Breathe, OnlineClock, Ring, WeekBars, buzz } from "../../components/motion";
 import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, Ripple, T } from "../../components/ui";
 import { firstName, isFarFromStores, usePartner } from "../../lib/partner";
@@ -80,6 +81,7 @@ export default function Home() {
 
   return (
     <View style={s.screen}>
+      {approved ? <PartnerNotices /> : null}
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={s.content}>
           {/* Topo: quem é, nível e se está online */}
