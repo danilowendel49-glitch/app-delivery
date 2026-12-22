@@ -4,6 +4,7 @@ import type { StoreScreen } from "@app/shared";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { View } from "react-native";
+import { StoreNotices } from "../../components/store-notices";
 import { Loading } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { useStore } from "../../lib/store";
@@ -42,6 +43,7 @@ export default function StoreLayout() {
         <Tabs.Screen name="repasses" options={{ title: "Repasses", tabBarIcon: icon("wallet-outline"), href: can("repasses") ? undefined : null }} />
         <Tabs.Screen name="conta" options={{ title: "Loja", tabBarIcon: icon("storefront-outline") }} />
       </Tabs>
+      <StoreNotices storeId={store.id} />
     </View>
   );
 }

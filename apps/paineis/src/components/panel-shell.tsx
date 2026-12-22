@@ -153,7 +153,7 @@ export const PATHS: Record<string, string> = {
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
   [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
-  [/cupo|marketing/i, "cupom"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$/i, "loja"],
+  [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$|gerenciar lojas/i, "loja"],
   [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
   [/saúde/i, "saude"], [/lojas e entregadores|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
   [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/^mais$/i, "mais"],

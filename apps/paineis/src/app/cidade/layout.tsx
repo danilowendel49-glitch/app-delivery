@@ -16,6 +16,8 @@ const NAV = [
   { href: "/cidade/dashboard", label: "Dashboard", group: "Números" },
   { href: "/cidade/relatorios", label: "Relatórios", group: "Números" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores", group: "Pessoas" },
+  { href: "/cidade/lojas", label: "Gerenciar lojas", group: "Pessoas" },
+  { href: "/cidade/avisos", label: "Avisos às lojas", group: "Pessoas" },
   { href: "/cidade/clientes", label: "Clientes", group: "Pessoas" },
   { href: "/cidade/avaliacoes", label: "Avaliações", group: "Pessoas" },
   { href: "/cidade/suporte", label: "Suporte", group: "Pessoas" },
@@ -24,6 +26,7 @@ const NAV = [
   { href: "/cidade/notas", label: "Notas", group: "Dinheiro" },
   { href: "/cidade/marketing", label: "Cupons e avisos", group: "Marketing" },
   { href: "/cidade/premios", label: "Roleta e sorteios", group: "Marketing" },
+  { href: "/cidade/fidelidade", label: "Extrato da fidelidade", group: "Marketing" },
   { href: "/cidade/pico", label: "Horários de pico", group: "Configurações" },
   { href: "/cidade/taxas", label: "Taxas e regras", group: "Configurações" },
 ];
