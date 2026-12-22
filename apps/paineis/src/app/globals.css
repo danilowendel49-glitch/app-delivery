@@ -774,3 +774,4 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 .kitchen-btn { font: inherit; font-size: 22px; font-weight: 800; border: 0; border-radius: 14px; padding: 16px; min-height: 60px; background: #e8461a; color: #fff; cursor: pointer; }
 .kitchen-btn:disabled { opacity: .6; cursor: default; }
 .kitchen .btn { color: #1b1b1f; text-decoration: none; }
+.kitchen-actions .btn { display: inline-flex; align-items: center; }
