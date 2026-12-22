@@ -38,7 +38,8 @@
         {
           "color": "#E8461A"
         }
-      ]
+      ],
+      "@sentry/react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true

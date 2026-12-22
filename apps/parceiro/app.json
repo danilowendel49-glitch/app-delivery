@@ -46,7 +46,8 @@
           "neverForLocation": true,
           "bluetoothAlwaysPermission": "Usamos o Bluetooth para imprimir as comandas dos pedidos na impressora térmica da loja."
         }
-      ]
+      ],
+      "@sentry/react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true

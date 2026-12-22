@@ -10,10 +10,11 @@ import { CityProvider } from "../lib/city";
 import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
 import { APP_MAX_WIDTH, theme } from "../theme";
+import { withMonitoring } from "../lib/monitor";
 
 installWebFrame();
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_700Bold });
   useEffect(() => { startAnalytics(); }, []);
   if (!loaded) return null;
@@ -41,3 +42,5 @@ export default function RootLayout() {
     </SessionProvider>
   );
 }
+
+export default withMonitoring(RootLayout);
