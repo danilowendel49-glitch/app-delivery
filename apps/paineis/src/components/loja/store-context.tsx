@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-export type StoreInfo = { id: string; name: string; is_open: boolean; paused_until: string | null; logo_url: string | null; city_id: string };
+export type StoreInfo = { id: string; name: string; is_open: boolean; paused_until: string | null; logo_url: string | null; city_id: string; kanban_hidden?: string[] };
 
 export const StoreContext = createContext<{ store: StoreInfo; stores: StoreInfo[]; setStoreId: (id: string) => void; refreshStores: () => void } | null>(null);
 
