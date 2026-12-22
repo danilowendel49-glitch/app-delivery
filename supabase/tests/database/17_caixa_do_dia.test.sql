@@ -10,6 +10,8 @@ create or replace function pg_temp.code(o uuid) returns text language sql securi
   select delivery_code::text from public.orders where id = o;
 $$;
 
+-- a equipe não lê mais a tabela de perfis direto: o teste busca o nome por uma função própria
+create or replace function pg_temp.nome(p uuid) returns text language sql security definer as $$ select full_name from public.profiles where id = p $$;
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -132,7 +134,7 @@ select throws_ok($$update cash_checks set returned_cents = 0$$, '42501', null, '
 -- Repasse: o entregador deve só o que não devolveu, e a loja já ficou com o que ele devolveu
 -- ---------------------------------------------------------------------------
 select city_payouts(:orizona, :'wk') as pay \gset
-select is((select (p ->> 'amount_cents')::int from jsonb_array_elements(:'pay'::jsonb -> 'partners') p where p ->> 'name' = (select full_name from profiles where id = :gabriel)),
+select is((select (p ->> 'amount_cents')::int from jsonb_array_elements(:'pay'::jsonb -> 'partners') p where p ->> 'name' = pg_temp.nome(:gabriel)),
   pg_temp.saldo(:gabriel), 'repasse do entregador é o saldo da carteira');
 select is((select (p #>> '{details,cash_returned_cents}')::int from jsonb_array_elements(:'pay'::jsonb -> 'partners') p where (p #>> '{details,cash_cents}')::int = 3 * :total),
   2 * :total, 'repasse mostra quanto ele devolveu');
