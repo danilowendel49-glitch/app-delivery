@@ -67,6 +67,14 @@ export function TwoFactorChallenge({ onDone }: { onDone: () => void }) {
 }
 
 /** Cadastro do segundo fator: mostra o QR code, a pessoa lê com o aplicativo e confirma o primeiro código. */
+/** O Supabase devolve o desenho do QR como texto solto; sem codificar, o "#" das cores quebra a imagem. */
+export function qrImageSrc(qr: string): string {
+  const prefix = "data:image/svg+xml;utf-8,";
+  const svg = qr.startsWith(prefix) ? qr.slice(prefix.length) : qr;
+  if (!svg.trimStart().startsWith("<")) return qr;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 export function TwoFactorEnroll({ onDone, onCancel }: { onDone: () => void; onCancel?: () => void }) {
   const [factor, setFactor] = useState<{ id: string; qr: string; secret: string } | null>(null);
   const [code, setCode] = useState("");
@@ -83,7 +91,7 @@ export function TwoFactorEnroll({ onDone, onCancel }: { onDone: () => void; onCa
       const { data, error: err } = await mfa.enroll({ factorType: "totp", friendlyName: `Painel ${new Date().toISOString().slice(0, 16)}` });
       if (!active) return;
       if (err || !data) return setError("Não deu para começar o cadastro agora. Tente de novo em instantes.");
-      setFactor({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+      setFactor({ id: data.id, qr: qrImageSrc(data.totp.qr_code), secret: data.totp.secret });
     })();
     return () => { active = false; };
   }, []);
