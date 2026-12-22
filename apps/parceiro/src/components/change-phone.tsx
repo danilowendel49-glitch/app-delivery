@@ -2,7 +2,7 @@
 // O banco só aceita a troca com os dois passos; quem perdeu o número antigo resolve com a central.
 import { formatPhoneBR, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, wrongCodeMessage } from "@app/shared";
 import { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput } from "react-native";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { Button, Card, ErrorText, T } from "./ui";

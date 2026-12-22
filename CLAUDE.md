@@ -37,4 +37,6 @@ Leia antes de qualquer tarefa:
 - App leve: precisa funcionar em Android simples com 4G fraco.
 - Escreva testes para regras de dinheiro, despacho e permissões. Rode os testes antes de dizer que terminou.
 - Colunas reservadas: `orders.delivery_code` e os dados de comissão, Pix e documento de `stores` não são lidos direto pelo app. Ao criar coluna nova em `orders` ou `stores`, chame `app.hide_columns` de novo na mesma migração (o teste 28 avisa se faltar). Valores de dinheiro do pedido só mudam por função do banco, nunca por alteração direta do app.
+- Dados pessoais: telefone, CPF e e-mail de outra pessoa saem das funções do banco mascarados (`app.mask_phone`, `app.mask_cpf`, `app.mask_email`). O dado inteiro só sai por `reveal_contact`, que registra quem viu. A equipe não lê `profiles` de outra pessoa direto da tabela.
+- Acesso da cidade e da rede sempre por `app.is_city_staff`, `app.is_city_admin` e `app.is_network_admin` (elas cobram o segundo fator). Não confira o papel direto em `user_roles`.
 - Trabalhe por etapas do roteiro. Ao fim de cada etapa, resuma o que foi feito e o que o Reinaldo precisa testar.

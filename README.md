@@ -162,6 +162,33 @@ Use um projeto Supabase só de **teste** (ex.: `app-delivery-teste`). O botão a
 No seu computador: `pnpm db:demo` carrega o mesmo movimento no banco local, e
 `pnpm demo:build` monta o endereço único (precisa do `.env` dos painéis).
 
+## Segurança das contas
+
+O que o app faz sozinho depois de publicado:
+
+- **Código de login**: depois de 3 códigos errados, o telefone fica 15 minutos sem poder entrar, e a tela avisa quantas tentativas restam.
+- **Segundo fator** para as contas da rede e da cidade: além do código por SMS, a pessoa confirma um código de 6 números de um
+  aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou Authy). Cada um ativa em **Segurança** no painel.
+  A conta da rede pode exigir de todos em **Configurações**. Quem perdeu o celular pede para a rede zerar o fator.
+- **Trocar de telefone**: no Perfil dos apps, com um código no número antigo e outro no novo. Quem perdeu o número antigo
+  procura a central: o franqueado troca em **Clientes**, com motivo, e a troca fica registrada.
+- **Telefone escondido** nos painéis (aparece como `(62) 9••••-1234`). O botão **Ver número** mostra o telefone inteiro e deixa
+  registrado quem viu. O franqueado acompanha em **Segurança**, junto com as mudanças em cupons e as trocas de telefone.
+
+O que precisa ser ligado à mão no painel do Supabase (uma vez, no projeto de verdade):
+
+1. **Authentication > Sign In / Providers > Phone**: "SMS OTP Expiry" em **300** segundos (5 minutos) e "Enable phone confirmations" ligado.
+2. **Authentication > Multi-Factor**: TOTP ligado (já vem ligado em projetos novos).
+3. **Authentication > Hooks > MFA Verification Attempt**: tipo Postgres, função `public.hook_mfa_verification_attempt`.
+   É ela que bloqueia o segundo fator por 15 minutos depois de 3 erros.
+
+Limite conhecido: a contagem dos 3 erros do código de login é avisada pelo app. Quem tentar adivinhar o código por fora do app
+esbarra no limite de tentativas por endereço do próprio Supabase, e não nesta contagem. Para fechar isso de vez, o login precisa
+passar por uma função do servidor, o que depende de publicar as funções sem apagar dados (lote 11).
+
+Se a única conta da rede perder o celular com a exigência ligada, rode no SQL Editor do Supabase:
+`update network_settings set require_two_factor = false; delete from auth.mfa_factors where user_id = '<id da conta>';`
+
 ## Registro de erros (Sentry)
 
 Já está ligado nos painéis e nos dois apps, mas só funciona quando a chave (DSN) existe:

@@ -69,6 +69,8 @@ begin
 end $$;
 
 -- A tela de login avisa cada código errado. No terceiro, o código que estava valendo é apagado.
+-- Só conta quando um código foi pedido para o número nos últimos 10 minutos: sem isso, qualquer um
+-- trancaria o telefone de outra pessoa só chamando esta função.
 create function public.login_failed(phone text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -76,6 +78,14 @@ declare
   st jsonb;
 begin
   if k is null then return jsonb_build_object('locked', false, 'seconds_left', 0, 'attempts_left', 3); end if;
+  if not exists (
+    select 1 from auth.users u
+    where u.phone in ('55' || k, k, '+55' || k)
+      and greatest(u.confirmation_sent_at, u.recovery_sent_at, u.phone_change_sent_at, u.reauthentication_sent_at, u.updated_at, u.created_at)
+          > now() - interval '10 minutes'
+  ) then
+    return app.attempt_state('otp', k);
+  end if;
   st := app.attempt_fail('otp', k);
   if (st ->> 'locked')::boolean then
     update auth.users u set confirmation_token = '', recovery_token = ''
@@ -351,6 +361,12 @@ begin
     end if;
     if not exists (select 1 from app.person_cities(person) c where app.is_city_admin(c)) then
       raise exception 'Só o franqueado da cidade pode fazer isso';
+    end if;
+    -- quem trabalha em loja ou entrega de outra cidade não pode ter a conta tomada por um pedido feito aqui
+    if exists (select 1 from public.user_roles r left join public.stores s on s.id = r.store_id
+               where r.profile_id = person and r.role in ('loja_dono', 'loja_funcionario', 'parceiro')
+                 and not app.is_city_admin(coalesce(r.city_id, s.city_id))) then
+      raise exception 'Esta conta também trabalha em outra cidade. Só a rede troca o telefone.';
     end if;
   end if;
   if why is null or length(why) < 5 then raise exception 'Escreva o motivo da troca'; end if;

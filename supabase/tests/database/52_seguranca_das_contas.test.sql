@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(98);
+select plan(100);
 
 -- login(conta, nível, minutos desde o código de login). nível 'aal2' = passou pelo segundo fator.
 create or replace function pg_temp.login(uid uuid, aal text default 'aal1', otp_minutes int default 600) returns void language plpgsql as $$
@@ -33,6 +33,7 @@ $$;
 \set dono '''a0000000-0000-0000-0000-000000000004'''
 \set cli '''a0000000-0000-0000-0000-000000000006'''
 \set cli_leo '''a0000000-0000-0000-0000-000000000007'''
+\set dono_leo '''a0000000-0000-0000-0000-000000000005'''
 \set gabriel '''a0000000-0000-0000-0000-000000000008'''
 \set operador '''a0000000-0000-0000-0000-000000000010'''
 \set burger '''5a000000-0000-0000-0000-000000000001'''
@@ -40,7 +41,11 @@ $$;
 \set leopoldo '''c0000000-0000-0000-0000-00000000000b'''
 
 -- ============================================================ 1. código de login: 3 erros, 15 minutos
-update auth.users set confirmation_token = 'codigo-valendo' where id = :cli;
+update auth.users set updated_at = now() - interval '1 hour', created_at = now() - interval '1 day';
+select pg_temp.anon();
+select is((login_failed('62 90000-0006') ->> 'attempts_left')::int, 3, 'sem código pedido, ninguém consegue trancar o telefone de outra pessoa');
+select pg_temp.logout();
+update auth.users set confirmation_token = 'codigo-valendo', confirmation_sent_at = now() where id in (:cli, :cli_leo);
 select pg_temp.anon();
 select is(login_status('(62) 90000-0006'), '{"locked": false, "seconds_left": 0, "attempts_left": 3}'::jsonb, 'sem erros: 3 tentativas');
 select is((login_failed('+55 62 90000-0006') ->> 'attempts_left')::int, 2, '1º código errado: restam 2');
@@ -60,6 +65,7 @@ select ok((select locked_until - now() <= interval '15 minutes' from app.auth_at
 
 -- o bloqueio vence e a contagem recomeça
 update app.auth_attempts set locked_until = now() - interval '1 second' where kind = 'otp' and subject = '62900000006';
+update auth.users set confirmation_token = 'codigo-novo', confirmation_sent_at = now() where id = :cli;
 select pg_temp.anon();
 select is((login_status('5562900000006') ->> 'attempts_left')::int, 3, 'depois dos 15 minutos volta a ter 3 tentativas');
 select is((login_failed('5562900000006') ->> 'attempts_left')::int, 2, 'e um erro novo conta do começo');
@@ -165,6 +171,9 @@ select throws_ok(format($$ update auth.users set phone = '5562988880003' where i
 -- pela central
 select pg_temp.logout();
 insert into auth.sessions (user_id) values (:gabriel);
+-- o dono de uma loja de Leopoldo já pediu em Orizona
+select pg_temp.login(:franq);
+select launch_order(:burger, '62 90000-0005', 'Dono Leopoldo', 'retirada', subtotal_cents => 5000, confirmed => true);
 select pg_temp.login(:operador);
 select throws_ok(format($$ select staff_change_phone(%L, '62 97777-0001', 'perdeu o chip') $$, :gabriel), 'Só o franqueado da cidade pode fazer isso', 'operador não troca telefone de ninguém');
 select pg_temp.login(:franq_leo);
@@ -174,6 +183,8 @@ select throws_ok(format($$ select staff_change_phone(%L, '62 97777-0001', '') $$
 select throws_ok(format($$ select staff_change_phone(%L, '62 97777-0001', 'perdeu o chip') $$, :operador), 'Só a rede troca o telefone de contas da cidade e da rede',
   'franqueado não troca o telefone de conta da cidade');
 select throws_ok(format($$ select staff_change_phone(%L, '62 90000-0007', 'perdeu o chip') $$, :gabriel), 'Este número já tem outra conta', 'a central não usa número de outra conta');
+select throws_ok(format($$ select staff_change_phone(%L, '62 97777-0002', 'perdeu o chip') $$, :dono_leo), 'Esta conta também trabalha em outra cidade. Só a rede troca o telefone.',
+  'dono de loja de outra cidade que pediu aqui não tem a conta trocada pelo franqueado daqui');
 select lives_ok(format($$ select staff_change_phone(%L, '62 97777-0001', 'perdeu o chip') $$, :gabriel), 'o franqueado troca o telefone do entregador da cidade');
 select pg_temp.logout();
 select is((select phone from auth.users where id = :gabriel)::text || '/' || (select phone from profiles where id = :gabriel), '5562977770001/5562977770001', 'login e perfil ficam com o número novo');
