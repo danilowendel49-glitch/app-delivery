@@ -10,6 +10,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CardOnDeliveryAlert } from "../../components/card-on-delivery";
 import { MoneySplit } from "../../components/money-split";
+import { ShareLocation } from "../../components/share-location";
 import { RequireLogin } from "../../components/require-login";
 import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
@@ -192,6 +193,8 @@ function PedidoScreen() {
             <T v="h1" style={{ letterSpacing: 4 }}>{deliveryCode ?? "····"}</T>
           </View>
         )}
+
+        {order.type === "entrega" && !order.own_delivery ? <ShareLocation orderId={order.id} enRoute={order.status === "coletado"} /> : null}
 
         {order.payment_method === "cartao_entrega" && order.type === "entrega" && isActive(order.status) ? (
           <CardOnDeliveryAlert totalCents={order.total_cents} ownDelivery={order.own_delivery} />

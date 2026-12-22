@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { LatLng } from "./geo";
 
 export type Address = {
   id: string;
@@ -9,9 +10,13 @@ export type Address = {
   label: string | null;
   neighborhood_id: string | null;
   neighborhoods: { name: string } | null;
+  /** Ponto marcado no mapa (vai no pedido para o entregador) */
+  lat: number | null;
+  lng: number | null;
+  pin_source: "gps" | "mapa" | null;
 };
 
-export const ADDRESS_SELECT = "id, street, number, complement, reference, label, neighborhood_id, neighborhoods(name)";
+export const ADDRESS_SELECT = "id, street, number, complement, reference, label, neighborhood_id, neighborhoods(name), lat, lng, pin_source";
 
 /** "Rua 1, 10 · Centro" */
 export function addressLine(a: Pick<Address, "street" | "number" | "neighborhoods">): string {
@@ -23,3 +28,6 @@ const key = (cityId: string) => `endereco:${cityId}`;
 export const getChosenAddress = (cityId: string) => AsyncStorage.getItem(key(cityId));
 export const setChosenAddress = (cityId: string, id: string) => AsyncStorage.setItem(key(cityId), id);
 export const clearChosenAddress = (cityId: string) => AsyncStorage.removeItem(key(cityId));
+
+/** Ponto do endereço, quando o cliente marcou no mapa */
+export const addressPoint = (a: Pick<Address, "lat" | "lng">): LatLng | null => (a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng } : null);
