@@ -1,4 +1,4 @@
-import { formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, startingPriceCents, type StoreHour } from "@app/shared";
+import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, startingPriceCents, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +21,7 @@ type Product = {
 };
 type Store = {
   id: string; name: string; address: string | null; cover_url: string | null; logo_url: string | null; rating: number | null;
-  prep_minutes: number; min_order_cents: number; is_open: boolean; segments: { name: string } | null; store_hours: StoreHour[];
+  prep_minutes: number; min_order_cents: number; is_open: boolean; payment_methods: string[]; accepts_delivery: boolean; accepts_pickup: boolean; segments: { name: string } | null; store_hours: StoreHour[];
   menu_categories: { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null }[];
   products: Product[];
 };
@@ -58,7 +58,7 @@ export default function Loja() {
 
   useEffect(() => {
     supabase.from("stores")
-      .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, segments(name),
+      .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, payment_methods, accepts_delivery, accepts_pickup, segments(name),
         store_hours(weekday, opens_at, closes_at), menu_categories(id, name, position, active, available_from, available_to),
         products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
@@ -275,7 +275,10 @@ function Info({ store, hoods }: { store: Store; hoods: { name: string; delivery_
       ) : null}
       <View style={s.box}>
         <T v="h2">Formas de pagamento</T>
-        <T v="body" style={{ fontSize: 15 }}>Pix e cartão pelo app. Na entrega: dinheiro ou maquininha.</T>
+        {APP_PAYMENT_METHODS.filter(([k]) => store.payment_methods.includes(k)).map(([k, label]) => (
+          <T key={k} v="body" style={{ fontSize: 15 }}>{label}</T>
+        ))}
+        <T v="muted">{store.accepts_delivery && store.accepts_pickup ? "Entrega e retirada no balcão" : store.accepts_delivery ? "Só entrega" : "Só retirada no balcão"}</T>
         {store.min_order_cents > 0 ? <T v="muted">Pedido mínimo: {formatBRL(store.min_order_cents)}</T> : null}
       </View>
       {hoods.length ? (

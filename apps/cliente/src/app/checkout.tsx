@@ -40,10 +40,10 @@ function CheckoutScreen() {
   const { cart, clear } = useCart();
   const { city } = useCity();
   const { session } = useSession();
-  const [type, setType] = useState<"entrega" | "retirada">("entrega");
+  const [typeChoice, setType] = useState<"entrega" | "retirada">("entrega");
   const [address, setAddress] = useState<Address | null>(null);
-  const [pay, setPay] = useState<Pay>("pix_online");
-  const [onDelivery, setOnDelivery] = useState<"dinheiro_entrega" | "cartao_entrega">("dinheiro_entrega");
+  const [payChoice, setPay] = useState<Pay>("pix_online");
+  const [onDeliveryChoice, setOnDelivery] = useState<"dinheiro_entrega" | "cartao_entrega">("dinheiro_entrega");
   const [changeFor, setChangeFor] = useState("");
   const [couponText, setCouponText] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
@@ -59,7 +59,18 @@ function CheckoutScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [clientKey] = useState(newClientKey);
-  const [storeInfo, setStoreInfo] = useState<{ prep_minutes: number; store_hours: StoreHourRow[] } | null>(null);
+  const [storeInfo, setStoreInfo] = useState<{
+    prep_minutes: number; store_hours: StoreHourRow[]; payment_methods: PaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; require_cpf: boolean;
+  } | null>(null);
+  const [surcharge, setSurcharge] = useState(0);
+  // A loja escolhe o que aceita: tipo de pedido e formas de pagamento (enquanto carrega, mostra tudo)
+  const types = (["entrega", "retirada"] as const).filter((t) => !storeInfo || (t === "entrega" ? storeInfo.accepts_delivery : storeInfo.accepts_pickup));
+  const type = types.includes(typeChoice) ? typeChoice : types[0] ?? "entrega";
+  const accepted = storeInfo?.payment_methods ?? null;
+  const deliveryMethods = (["dinheiro_entrega", "cartao_entrega"] as const).filter((m) => !accepted || accepted.includes(m));
+  const payOptions = PAY_OPTIONS.filter((o) => !accepted || (o.id === "na_entrega" ? deliveryMethods.length > 0 : accepted.includes(o.id)));
+  const pay = payOptions.some((o) => o.id === payChoice) ? payChoice : payOptions[0]?.id ?? "pix_online";
+  const onDelivery = deliveryMethods.includes(onDeliveryChoice) ? onDeliveryChoice : deliveryMethods[0] ?? "dinheiro_entrega";
   const [scheduling, setScheduling] = useState(false);
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
@@ -91,9 +102,15 @@ function CheckoutScreen() {
   const storeId = cart?.storeId;
   useEffect(() => {
     if (!storeId) return;
-    supabase.from("stores").select("prep_minutes, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
+    supabase.from("stores").select("prep_minutes, payment_methods, accepts_delivery, accepts_pickup, require_cpf, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
       .then(({ data }) => setStoreInfo(data ?? null));
   }, [storeId]);
+  // Bandeira 2: avisa quando a taxa de entrega está com acréscimo de horário
+  const cityId = city?.id;
+  useEffect(() => {
+    if (!cityId) return;
+    supabase.rpc("delivery_surcharge_now", { city: cityId }).then(({ data }) => setSurcharge(typeof data === "number" ? data : 0));
+  }, [cityId]);
   const days = useMemo(
     () => (storeInfo && scheduling ? scheduleDays(storeInfo.store_hours, storeInfo.prep_minutes, type) : []),
     [storeInfo, scheduling, type],
@@ -131,7 +148,7 @@ function CheckoutScreen() {
   const method: PaymentMethod = pay === "na_entrega" ? onDelivery : pay;
   const online = pay !== "na_entrega";
   const needName = online && !profile?.full_name;
-  const needCpf = online && !profile?.cpf;
+  const needCpf = (online || Boolean(storeInfo?.require_cpf)) && !profile?.cpf;
   const needEmail = online && !profile?.email;
   const total = quote?.total_cents ?? 0;
   const missingTime = scheduling && !when;
@@ -177,7 +194,7 @@ function CheckoutScreen() {
       <Header storeName={cart.storeName} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 200 }} keyboardShouldPersistTaps="handled">
         <View style={s.segment}>
-          {(["entrega", "retirada"] as const).map((t) => (
+          {types.map((t) => (
             <Pressable key={t} onPress={() => setType(t)} style={[s.segBtn, type === t && s.segOn]} accessibilityRole="radio"
               accessibilityState={{ selected: type === t }}>
               <T v="title" style={type === t ? { color: "#fff" } : undefined}>{t === "entrega" ? "Entrega" : "Retirar na loja"}</T>
@@ -248,7 +265,7 @@ function CheckoutScreen() {
 
         <View style={s.card}>
           <Section icon="wallet-outline" title="Como pagar" />
-          {PAY_OPTIONS.map((o) => (
+          {payOptions.map((o) => (
             <Pressable key={o.id} onPress={() => setPay(o.id)} style={[s.payOpt, pay === o.id && s.payOn]} accessibilityRole="radio"
               accessibilityState={{ selected: pay === o.id }} accessibilityLabel={o.name}>
               <View style={[s.payIcon, pay === o.id && { backgroundColor: theme.accent }]}><Icon name={o.icon} size={20} color={pay === o.id ? "#fff" : theme.text} /></View>
@@ -262,7 +279,7 @@ function CheckoutScreen() {
           {pay === "na_entrega" && (
             <View style={{ gap: 8 }}>
               <View style={s.segment}>
-                {(["dinheiro_entrega", "cartao_entrega"] as const).map((m) => (
+                {deliveryMethods.map((m) => (
                   <Pressable key={m} onPress={() => setOnDelivery(m)} style={[s.segBtn, onDelivery === m && s.segOn]}>
                     <T v="body" style={onDelivery === m ? { color: "#fff" } : undefined}>{m === "dinheiro_entrega" ? "Dinheiro" : "Maquininha"}</T>
                   </Pressable>
@@ -276,7 +293,9 @@ function CheckoutScreen() {
           )}
           {(needName || needCpf || needEmail) && (
             <View style={{ gap: 8 }}>
-              <T v="small">Para pagar online, precisamos do seu nome, CPF e e-mail (só na primeira vez).</T>
+              <T v="small">{online
+                ? "Para pagar online, precisamos do seu nome, CPF e e-mail (só na primeira vez)."
+                : "Esta loja pede o CPF para fechar o pedido (só na primeira vez)."}</T>
               {needName && <Field label="Nome completo" value={name} onChange={setName} />}
               {needCpf && <Field label="CPF" value={cpf} onChange={(v) => setCpf(maskCPF(v))} keyboard="numeric" placeholder="000.000.000-00" />}
               {needEmail && <Field label="E-mail" value={email} onChange={setEmail} keyboard="email-address" placeholder="voce@exemplo.com" />}
@@ -343,6 +362,9 @@ function CheckoutScreen() {
             <Line label={`Entrega${quote?.neighborhood ? ` (${quote.neighborhood})` : ""}`}
               value={quote?.free_by_store ? "Grátis" : formatBRL(quote?.delivery_fee_cents ?? 0)} />
           )}
+          {type === "entrega" && surcharge > 0 && !quote?.free_by_store ? (
+            <T v="small">A entrega inclui {formatBRL(surcharge)} de acréscimo deste horário.</T>
+          ) : null}
           {quote && quote.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(quote.discount_cents)}`} green />}
           {quote && quote.cashback_used_cents > 0 && <Line label="Saldo da carteira" value={`− ${formatBRL(quote.cashback_used_cents)}`} green />}
           <View style={[s.lineRow, s.totalRow]}><T v="h2">Total</T><T v="h2" style={{ fontSize: 22 }}>{formatBRL(total)}</T></View>

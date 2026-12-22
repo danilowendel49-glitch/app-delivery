@@ -1,11 +1,12 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, reportFileName } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
+import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
 import { AreaChart, Stat } from "@/components/viz";
 import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
@@ -242,7 +243,8 @@ export function StoreCouponsPage() {
                   {[c.rules.min_order_cents ? `mínimo ${formatBRL(Number(c.rules.min_order_cents))}` : null,
                     c.rules.first_order_only ? "só primeiro pedido" : null,
                     c.rules.per_customer_limit ? `${c.rules.per_customer_limit}x por cliente` : null,
-                    c.usage_limit ? `${c.usage_limit} usos no total` : null].filter(Boolean).join(" · ") || "sem regras"}
+                    c.usage_limit ? `${c.usage_limit} usos no total` : null,
+                    ...couponExtraRulesText(c.rules as CouponExtraRules)].filter(Boolean).join(" · ") || "sem regras"}
                 </td>
                 <td>{c.valid_to ? `até ${dateBR(c.valid_to)}` : "sem prazo"}</td>
                 <td><span className={`sla ${c.active ? "ok" : "late"}`}>{c.active ? "ativo" : "desligado"}</span></td>
@@ -277,11 +279,17 @@ function CouponForm({ item, onDone, onClose }: { item: Partial<Coupon>; onDone: 
     if (!/^[A-Z0-9]{3,20}$/.test(code)) return setError("O código precisa ter de 3 a 20 letras ou números, sem espaço.");
     if (c.type !== "frete_gratis" && !(c.value && c.value > 0)) return setError("Informe o valor do desconto.");
     if (c.type === "percentual" && (c.value ?? 0) > 10000) return setError("O desconto não pode passar de 100%.");
+    const extra = rules as CouponExtraRules;
+    if (Boolean(extra.from_time) !== Boolean(extra.to_time)) return setError("Informe o início e o fim do horário do cupom, ou deixe os dois em branco.");
+    // as regras extras são gravadas só quando restringem alguma coisa
+    const { payment_methods: _p, order_types: _o, segment_ids: _s, weekdays: _w, from_time: _f, to_time: _t, ...base } = rules;
+    void [_p, _o, _s, _w, _f, _t];
+    const withExtra = { ...base, ...cleanCouponExtraRules({ ...extra, segment_ids: [] }) };
     setBusy(true);
     setError(null);
     const row = {
       city_id: store.city_id, store_id: store.id, code, title: c.title?.trim() || null, type: c.type!, value: c.type === "frete_gratis" ? 0 : c.value!,
-      rules: rules as never, valid_to: c.valid_to || null, usage_limit: c.usage_limit || null, active: c.active ?? true,
+      rules: withExtra as never, valid_to: c.valid_to || null, usage_limit: c.usage_limit || null, active: c.active ?? true,
     };
     const db = getSupabase();
     const { error: err } = c.id ? await db.from("coupons").update(row).eq("id", c.id) : await db.from("coupons").insert(row);
@@ -316,6 +324,7 @@ function CouponForm({ item, onDone, onClose }: { item: Partial<Coupon>; onDone: 
         <label className="field">Usos por cliente<input inputMode="numeric" value={(rules.per_customer_limit as number) ?? ""} placeholder="sem limite" onChange={(e) => setRule("per_customer_limit", Number(e.target.value) || null)} /></label>
         <label className="field">Vale até<input type="date" value={c.valid_to ? c.valid_to.slice(0, 10) : ""} onChange={(e) => setC({ ...c, valid_to: e.target.value ? `${e.target.value}T23:59:59-03:00` : null })} /></label>
       </div>
+      <CouponExtraFields value={rules as CouponExtraRules} onChange={(next) => setC((x) => ({ ...x, rules: { ...(x.rules ?? {}), ...next } as never }))} />
       <label className="check"><input type="checkbox" checked={Boolean(rules.first_order_only)} onChange={(e) => setRule("first_order_only", e.target.checked)} />Só no primeiro pedido do cliente</label>
       <label className="check"><input type="checkbox" checked={Boolean(rules.show_in_app)} onChange={(e) => setRule("show_in_app", e.target.checked)} />Mostrar em “Meus cupons” no app</label>
       <label className="check"><input type="checkbox" checked={c.active ?? true} onChange={(e) => setC({ ...c, active: e.target.checked })} />Cupom ativo</label>
@@ -583,7 +592,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string };
+type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string; payment_methods: AppPaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; require_cpf: boolean };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -602,7 +611,7 @@ export function StoreDataPage() {
     db.from("segments").select("id, name").eq("city_id", store.city_id).order("position").order("name")
       .then(({ data: segs }) => { if (active) setSegments(segs ?? []); });
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery").eq("id", store.id).single(),
+      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery, payment_methods, accepts_delivery, accepts_pickup, require_cpf").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
       // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
       db.rpc("store_private", { store: store.id }),
@@ -686,6 +695,31 @@ export function StoreDataPage() {
             <span className="muted small-up">{data.own_delivery
               ? "Os pedidos de entrega não vão para os entregadores do app. A loja marca “saiu” e confirma com o código do cliente. A taxa de entrega fica com a loja, e o acerto com o motoboy é com vocês."
               : "Desligado: os entregadores do app levam os pedidos de entrega."} Vale para os pedidos novos.</span>
+          </div>
+          <div className="field">O que a loja aceita nos pedidos do app
+            <div className="quick" role="group" aria-label="Tipo de pedido">
+              <label className="check"><input type="checkbox" checked={data.accepts_delivery} disabled={data.accepts_delivery && !data.accepts_pickup}
+                onChange={(e) => setData({ ...data, accepts_delivery: e.target.checked })} />Entrega</label>
+              <label className="check"><input type="checkbox" checked={data.accepts_pickup} disabled={data.accepts_pickup && !data.accepts_delivery}
+                onChange={(e) => setData({ ...data, accepts_pickup: e.target.checked })} />Retirada no balcão</label>
+            </div>
+          </div>
+          <div className="field">Formas de pagamento
+            <div className="stack-sm" role="group" aria-label="Formas de pagamento">
+              {APP_PAYMENT_METHODS.map(([k, label]) => {
+                const on = data.payment_methods.includes(k);
+                return (
+                  <label key={k} className="check"><input type="checkbox" checked={on} disabled={on && data.payment_methods.length === 1}
+                    onChange={(e) => setData({ ...data, payment_methods: e.target.checked ? [...data.payment_methods, k] : data.payment_methods.filter((x) => x !== k) })} />{label}</label>
+                );
+              })}
+            </div>
+            <span className="muted small-up">O cliente só vê as formas marcadas. Pedido lançado por telefone não muda.</span>
+          </div>
+          <div className="field">CPF do cliente
+            <label className="check"><input type="checkbox" checked={data.require_cpf} onChange={(e) => setData({ ...data, require_cpf: e.target.checked })} />
+              Pedir o CPF para fechar o pedido</label>
+            <span className="muted small-up">Ligue só se a loja precisa do CPF (ex.: nota fiscal). O app pede na hora de pagar, nunca no cadastro, e a loja não vê o número.</span>
           </div>
           <label className="field">Quero receber o repasse
             <select value={data.payout_frequency} onChange={(e) => setData({ ...data, payout_frequency: e.target.value })}>
