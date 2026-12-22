@@ -357,3 +357,13 @@ Para testar: entre como cliente, abra um pedido já entregue e role até "Para o
 - **Respostas prontas** no Suporte da central.
 
 Ficaram de fora, esperando regra: propor novo horário ao cliente, bloqueio de entregador com defesa e foto como prova quando o cliente não atende.
+
+## Vender mais: ferramentas da loja (lote E)
+
+- **Saúde da loja** (Painel da loja > Dashboard): nota de 0 a 100 dos últimos 30 dias, feita de cancelamentos pela loja, atrasos no preparo, itens faltando e nota dos clientes. Cada número vem com uma dica do que fazer. Só aparece nota com 5 pedidos ou mais.
+- **De onde vêm os clientes** (Dashboard): bairros que mais compram e quantos clientes são novos ou voltaram.
+- **Clientes sumidos** (Cupons): quem não pede há 30, 60 ou 90 dias. A loja manda um cupom de volta (5% a 50%, 7 dias, um uso, pago pela loja). Só recebe quem aceitou promoções; a loja vê apenas o primeiro nome.
+- **Primeiros passos** (Pedidos): lista do que falta para a loja nova ficar pronta. Some quando tudo está feito.
+- **Modo cozinha** (menu da loja): tela cheia e escura, com letras grandes, só com os pedidos para aceitar e preparar. Feita para tablet ou TV na cozinha. Aceitar por ali não imprime a comanda.
+
+Teste: `supabase/tests/database/65_vender_mais.test.sql`.

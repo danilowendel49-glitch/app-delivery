@@ -19,6 +19,7 @@ export * from "./menu-import";
 export * from "./cash";
 export * from "./invoice-export";
 export * from "./email";
+export * from "./store-health";
 export * from "./cancel-reasons";
 export * from "./delivery-code";
 export * from "./payout-period";

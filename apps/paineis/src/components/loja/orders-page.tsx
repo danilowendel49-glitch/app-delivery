@@ -1,5 +1,6 @@
 "use client";
 
+import { FirstStepsCard } from "@/components/loja/growth";
 import { formatBRL, scheduleText, storeAlertLevel, storeAlertText, elapsedText, visibleColumns } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderDetail, primaryAction, runAction } from "@/components/loja/order-detail";
@@ -95,6 +96,7 @@ export function OrdersPage() {
         </div>
       </div>
 
+      <FirstStepsCard />
       <section className="card" aria-label="Cozinha cheia" style={busyExtra ? { background: "#fff7e6" } : undefined}>
         <div className="row">
           <div>

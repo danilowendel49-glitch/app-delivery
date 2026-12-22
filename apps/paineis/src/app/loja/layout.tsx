@@ -14,6 +14,7 @@ import { useAccess } from "@/lib/use-access";
 const NAV: { href: string; label: string; group: string; screen?: StoreScreen; owner?: boolean }[] = [
   { href: "/loja", label: "Pedidos", group: "Operação", screen: "pedidos" },
   { href: "/loja/cardapio", label: "Cardápio", group: "Operação", screen: "cardapio" },
+  { href: "/loja/cozinha", label: "Modo cozinha", group: "Operação", screen: "pedidos" },
   { href: "/loja/numeros", label: "Dashboard", group: "Vendas", screen: "numeros" },
   { href: "/loja/avaliacoes", label: "Avaliações", group: "Vendas", screen: "avaliacoes" },
   { href: "/loja/cupons", label: "Cupons", group: "Vendas", screen: "cupons" },

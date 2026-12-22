@@ -3,6 +3,7 @@
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
 import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
+import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
 import { MoneyInput } from "@/components/loja/money-input";
 import { uploadMenuPhoto } from "@/components/loja/photo";
 import { Drawer } from "@/components/loja/product-editor";
@@ -100,6 +101,10 @@ export function StoreNumbersPage() {
             {d.top_customers.map((c, i) => <li key={i} className="bar-li" style={{ ["--w" as string]: `${(c.cents / Math.max(1, d.top_customers[0]!.cents)) * 100}%` }}><span className="grow">{cleanName(c.name)}</span><strong>{plural(c.orders, "pedido", "pedidos")}</strong><span className="muted">{formatBRL(c.cents)}</span></li>)}
           </ol>
         </section>
+      </div>
+      <div className="two-col">
+        <StoreHealthCard />
+        <CustomerOrigin days={days} />
       </div>
       <StoreReport days={days} />
       <h2 className="h2">Relatórios detalhados{days > 90 ? " (últimos 90 dias)" : ""}</h2>
@@ -213,7 +218,7 @@ export function StoreCouponsPage() {
   useEffect(() => {
     let active = true;
     getSupabase().from("coupons").select("id, code, title, type, value, rules, valid_from, valid_to, usage_limit, active")
-      .eq("store_id", store.id).order("created_at", { ascending: false })
+      .eq("store_id", store.id).is("profile_id", null).order("created_at", { ascending: false })
       .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as unknown as Coupon[]); } });
     return () => { active = false; };
   }, [store.id, version]);
@@ -258,6 +263,7 @@ export function StoreCouponsPage() {
           </tbody>
         </table>
       )}
+      <LostCustomers onCreated={() => setVersion((v) => v + 1)} />
       {editing ? <Drawer onClose={() => setEditing(null)}><CouponForm item={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); setVersion((v) => v + 1); }} /></Drawer> : null}
     </>
   );
