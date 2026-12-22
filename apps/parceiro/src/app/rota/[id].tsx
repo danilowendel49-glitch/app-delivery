@@ -23,6 +23,11 @@ type Order = {
   order_items: { quantity: number; product_snapshot: { name?: string } }[];
 };
 type Customer = { name: string; phone: string | null };
+type Live = { sharing: boolean; lat?: number; lng?: number; updated_at?: string; meters_from_address?: number | null; age_s?: number };
+
+function distanceText(m: number) {
+  return m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+}
 
 function mapsLinks(query: string, lat?: number | null, lng?: number | null) {
   const dest = lat != null && lng != null ? `${lat},${lng}` : encodeURIComponent(query);
@@ -64,6 +69,22 @@ export default function Rota() {
     return () => { active = false; };
   }, [id, hasOrder]);
 
+  // localização ao vivo do cliente (só quando ele liga, com o pedido a caminho)
+  const [live, setLive] = useState<Live | null>(null);
+  const enRoute = order?.status === "coletado";
+  useEffect(() => {
+    if (!enRoute) return;
+    let active = true;
+    const read = () => supabase.rpc("order_live_location", { order_id: id }).then(({ data }) => {
+      if (!active) return;
+      const l = (data as Live | null) ?? null;
+      setLive(l?.updated_at ? { ...l, age_s: Math.max(0, Math.round((Date.now() - new Date(l.updated_at).getTime()) / 1000)) } : l);
+    });
+    void read();
+    const t = setInterval(read, 15000);
+    return () => { active = false; clearInterval(t); };
+  }, [id, enRoute]);
+
   useEffect(() => {
     const channel = supabase.channel(`rota-${id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, load)
@@ -89,6 +110,9 @@ export default function Rota() {
   const customerAddress = [a.street, a.number].filter(Boolean).join(", ");
   const storeMaps = mapsLinks(`${order.stores?.address ?? ""}, ${city}`);
   const customerMaps = mapsLinks(`${customerAddress}, ${a.neighborhood ?? ""}, ${city}`, a.lat, a.lng);
+  const liveOn = enRoute && live?.sharing && live.lat != null && live.lng != null;
+  const liveMaps = liveOn ? mapsLinks("", live!.lat, live!.lng) : null;
+  const liveAgo = liveOn ? live!.age_s ?? null : null;
   const maps = step < 2 ? storeMaps : customerMaps;
   const next = home?.active_orders.find((o) => o.id !== order.id);
 
@@ -198,6 +222,10 @@ export default function Rota() {
               ) : null}
               {step >= 2 ? (
                 <>
+                  <View style={s.pinTag}>
+                    <Icon name={a.lat != null ? "location" : "alert-circle-outline"} size={16} color={a.lat != null ? theme.greenSoft : theme.gold} />
+                    <T v="small" style={{ flex: 1 }}>{a.lat != null ? "Ponto marcado no mapa pelo cliente: o Google Maps e o Waze levam até ele." : "Sem ponto no mapa: vá pela rua e pela referência."}</T>
+                  </View>
                   {a.complement ? <T v="small">Complemento: {a.complement}</T> : null}
                   {a.reference ? <T v="small">Referência: {a.reference}</T> : null}
                   {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}
@@ -209,6 +237,30 @@ export default function Rota() {
               </View>
             </View>
           </FadeIn>
+        ) : null}
+
+        {/* Cliente compartilhando onde está agora */}
+        {liveOn && liveMaps && step >= 2 && !cancelled ? (
+          <View style={s.live}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Breathe><View style={s.liveDot} /></Breathe>
+              <View style={{ flex: 1 }}>
+                <T v="title">O cliente está compartilhando onde está</T>
+                <T v="small">
+                  {live!.meters_from_address != null && live!.meters_from_address > 50 ? `A ${distanceText(live!.meters_from_address)} do endereço do pedido. ` : "Perto do endereço do pedido. "}
+                  {liveAgo != null ? (liveAgo < 60 ? "Atualizado agora." : `Atualizado há ${Math.round(liveAgo / 60)} min.`) : ""}
+                </T>
+              </View>
+            </View>
+            <View style={s.nav}>
+              <Pressable style={s.navBtn} onPress={() => Linking.openURL(liveMaps.google)} accessibilityRole="link">
+                <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Ir até o cliente</T>
+              </Pressable>
+              <Pressable style={s.navBtn} onPress={() => Linking.openURL(liveMaps.waze)} accessibilityRole="link">
+                <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Waze</T>
+              </Pressable>
+            </View>
+          </View>
         ) : null}
 
         {/* Código do cliente em 4 quadradinhos */}
@@ -274,6 +326,9 @@ const s = StyleSheet.create({
   items: { gap: 8 },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   qty: { minWidth: 36, height: 30, borderRadius: 8, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  pinTag: { flexDirection: "row", alignItems: "center", gap: 8 },
+  live: { backgroundColor: theme.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1.5, borderColor: theme.greenText },
+  liveDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: theme.greenText },
   pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, padding: 12 },
   codeRow: { flexDirection: "row", gap: 10, justifyContent: "center" },
   codeBox: { width: 62, height: 72, borderRadius: 16, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },

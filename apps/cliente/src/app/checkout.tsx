@@ -18,6 +18,7 @@ import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { HScroll } from "../components/hscroll";
 import { CardOnDeliveryAlert } from "../components/card-on-delivery";
+import { AddressMapPreview, ConfirmPlace, useMyPosition } from "../components/address-confirm";
 
 type Pay = "pix_online" | "cartao_online" | "na_entrega";
 const PAY_OPTIONS: { id: Pay; name: string; info: string; icon: "qr-code-outline" | "card-outline" | "cash-outline" }[] = [
@@ -43,6 +44,9 @@ function CheckoutScreen() {
   const { session } = useSession();
   const [typeChoice, setType] = useState<"entrega" | "retirada">("entrega");
   const [address, setAddress] = useState<Address | null>(null);
+  // antes de enviar um pedido de entrega, o cliente confirma no mapa que é aquele o lugar
+  const { me, ask: askMe } = useMyPosition();
+  const [confirming, setConfirming] = useState(false);
   const [payChoice, setPay] = useState<Pay>("pix_online");
   const [onDeliveryChoice, setOnDelivery] = useState<"dinheiro_entrega" | "cartao_entrega">("dinheiro_entrega");
   const [changeFor, setChangeFor] = useState("");
@@ -159,7 +163,15 @@ function CheckoutScreen() {
   const problems = missingTime ? [] : [...(quote?.errors ?? []), ...(quoteError ? [quoteError] : [])];
   const buttonLabel = `${pay === "pix_online" ? "Pagar com Pix" : pay === "cartao_online" ? "Pagar" : when ? "Agendar pedido" : "Fazer pedido"} · ${formatBRL(total)}`;
 
+  const askPlace = () => {
+    setError(null);
+    if (type === "entrega" && !address) { setError("Escolha o endereço de entrega"); return; }
+    if (type === "entrega") setConfirming(true);
+    else void submit();
+  };
+
   const submit = async () => {
+    setConfirming(false);
     setError(null);
     if (type === "entrega" && !address) { setError("Escolha o endereço de entrega"); return; }
     if (missingTime) { setError("Escolha o dia e a hora do pedido"); return; }
@@ -221,6 +233,7 @@ function CheckoutScreen() {
               </View>
               <T v="accent">{address ? "Trocar" : "Adicionar"}</T>
             </Pressable>
+            {address ? <AddressMapPreview address={address} me={me} scheduled={Boolean(when)} /> : null}
             <T v="small">Só aparecem endereços de {city?.name}.</T>
           </View>
         ) : (
@@ -386,9 +399,13 @@ function CheckoutScreen() {
         {quote && quote.cashback_earn_cents > 0 ? (
           <T v="small" style={{ textAlign: "center", color: theme.success }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
         ) : null}
-        <Button label={buttonLabel} onPress={submit} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
+        <Button label={buttonLabel} onPress={askPlace} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
         <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
       </SafeAreaView>
+      {address && type === "entrega" ? (
+        <ConfirmPlace address={address} visible={confirming} scheduled={Boolean(when)} me={me} onAskMe={() => void askMe()}
+          onConfirm={() => void submit()} onClose={() => setConfirming(false)} />
+      ) : null}
     </SafeAreaView>
   );
 }
