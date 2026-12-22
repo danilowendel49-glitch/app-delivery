@@ -20,7 +20,6 @@ export function changeText(prev: number, current: number): string {
   return p > 0 ? `+${p}%` : `−${Math.abs(p)}%`;
 }
 
-export const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 /** Matriz 7 × 24 (dia da semana × hora) com o número de pedidos, e o maior valor (para a cor). */
 export function hourMatrix(rows: readonly { weekday: number; hour: number; orders: number }[]): { grid: number[][]; max: number } {
