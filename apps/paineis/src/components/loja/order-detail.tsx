@@ -71,6 +71,15 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
     setRushed(err ? null : RUSH_DONE_TEXT[String(data)] ?? "Pressa pedida.");
   };
 
+  // Motoboy não chegou: o servidor confere os minutos combinados e avisa a central com prioridade
+  const courierLate = async () => {
+    setBusy(true);
+    const { error: err } = await getSupabase().rpc("store_courier_late", { order_id: order.id });
+    setBusy(false);
+    setError(err ? err.message : null);
+    setRushed(err ? null : "Central avisada com prioridade. Se preferir não esperar, toque em Problema para cancelar sem taxa.");
+  };
+
   const st = styleOf(order.status);
   const pay = paymentText(order);
   const action = primaryAction(order);
@@ -215,6 +224,9 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
           {canReportMissingItem(order) && <button className="btn" onClick={() => setMode("missing")}>Faltou item</button>}
           {order.status === "enviado_loja" && <button className="btn" onClick={() => setMode("reject")}>Recusar</button>}
           {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Problema</button>}
+          {order.status === "pronto" && order.type === "entrega" && !order.own_delivery && (
+            <button className="btn" onClick={() => void courierLate()} disabled={busy || !!rushed}>Motoboy não chegou</button>
+          )}
           {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}
           {col && col !== "novos" && (
             <button className="btn" disabled={printed} title="Imprimir de novo"

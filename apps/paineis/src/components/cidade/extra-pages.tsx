@@ -161,6 +161,8 @@ const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quin
 type Holiday = { id: string; day: string; name: string; block: HolidayBlock };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
+  { key: "cash_limit_cents", label: "Entregador: limite de dinheiro na mão (R$)", hint: "Passou disso, ele deixa de receber pedidos em dinheiro até acertar. 0 desliga", fallback: 30000, money: true },
+  { key: "courier_late_minutes", label: "Motoboy não chegou: minutos de espera", hint: "Pedido pronto há esse tempo sem entregador: a loja pode avisar a central", fallback: 20 },
   { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },
   { key: "partner_base_km", label: "Entregador: distância base (km)", hint: "Até aqui vale só o valor base", fallback: 3 },
   { key: "partner_per_km_cents", label: "Entregador: por km a mais (R$)", hint: "Somado a cada km além da base", fallback: 100, money: true },

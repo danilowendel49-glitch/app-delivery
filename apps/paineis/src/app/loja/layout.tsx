@@ -61,7 +61,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const key = storeIds.join();
   useEffect(() => {
     if (access.loading || !access.session || visit !== null || storeIds.length === 0) return;
-    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id, kanban_hidden").in("id", storeIds).order("name")
+    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id, kanban_hidden, prep_minutes, busy_extra_minutes, busy_until").in("id", storeIds).order("name")
       .then(({ data }) => {
         setStores(data ?? []);
         const saved = typeof window !== "undefined" ? localStorage.getItem("loja-atual") : null;

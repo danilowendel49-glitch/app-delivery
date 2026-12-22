@@ -12,6 +12,9 @@ type Health = {
   refunds: { id: string; order_id: string; number: number; store: string; amount_cents: number; status: string; reason: string; since: string }[];
   payments: { order_id: string; number: number; store: string; amount_cents: number; since: string }[];
   dispatch: { order_id: string; number: number; store: string; since: string }[];
+  courier_late: { order_id: string; number: number; store: string; since: string }[];
+  stalled: { order_id: string; number: number; store: string; partner: string; stage: "coleta" | "entrega"; since: string }[];
+  sos: { ticket_id: string; partner: string; body: string; since: string }[];
   messages: number;
   online_partners: number;
 };
@@ -45,6 +48,17 @@ export function HealthPage() {
   if (!data) return <p className="muted">Conferindo a operação…</p>;
 
   const groups: { title: string; ok: string; fix: string; lines: string[] }[] = [
+    { title: "SOS de entregador", ok: "Nenhum pedido de socorro aberto.",
+      fix: "Ligue para o entregador agora. A localização está no chamado, em Suporte. Responda o chamado quando resolver.",
+      lines: (data.sos ?? []).map((x) => `${x.partner} pediu ajuda ${ago(x.since, now)}`) },
+    { title: "Loja avisou: motoboy não chegou", ok: "Nenhuma loja esperando entregador além do combinado.",
+      fix: "Passe o pedido na mão para um entregador na Central. A loja já pode cancelar sem taxa.",
+      lines: (data.courier_late ?? []).map((d) => `Pedido #${d.number} · ${d.store}: loja avisou ${ago(d.since, now)}`) },
+    { title: "Entregador parado", ok: "Nenhuma entrega parada.",
+      fix: "Fale com o entregador pela conversa do pedido ou passe a entrega para outro na Central.",
+      lines: (data.stalled ?? []).map((d) => d.stage === "coleta"
+        ? `Pedido #${d.number} · ${d.store}: ${d.partner} aceitou ${ago(d.since, now)} e não chegou na loja`
+        : `Pedido #${d.number} · ${d.store}: ${d.partner} coletou ${ago(d.since, now)} e não entregou`) },
     { title: "Impressoras das lojas", ok: "Nenhuma comanda parada na fila de impressão.",
       fix: "Peça para a loja ligar a impressora e abrir o programa de impressão.",
       lines: data.printers.map((p) => `${p.store}: ${plural(p.jobs, "comanda", "comandas")} sem imprimir, a mais antiga ${ago(p.since, now)}`) },

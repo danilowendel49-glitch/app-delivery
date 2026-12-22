@@ -5,6 +5,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BusyKitchen } from "../../components/busy-kitchen";
 import { Breathe } from "../../components/motion";
 import { NewOrderAlert } from "../../components/new-order-alert";
 import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Icon, Loading, Progress, T } from "../../components/ui";
@@ -189,6 +190,8 @@ export default function StoreOrders() {
             })}
           </View>
         </View>
+
+        <View style={{ paddingHorizontal: 16 }}><BusyKitchen /></View>
 
         <View style={s.tabsWrap}>
           <View style={s.tabs} accessibilityRole="tablist">

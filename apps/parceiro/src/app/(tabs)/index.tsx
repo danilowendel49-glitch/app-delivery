@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerNotices } from "../../components/partner-notices";
+import { CashBanner } from "../../components/partner-safety";
 import { Breathe, OnlineClock, Ring, WeekBars, buzz } from "../../components/motion";
 import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, Ripple, T } from "../../components/ui";
 import { firstName, isFarFromStores, usePartner } from "../../lib/partner";
@@ -84,6 +85,7 @@ export default function Home() {
       {approved ? <PartnerNotices /> : null}
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={s.content}>
+          {approved ? <CashBanner /> : null}
           {/* Topo: quem é, nível e se está online */}
           <View style={s.top}>
             <View style={[s.avatar, { borderColor: LEVELS[Math.max(0, lvl)]!.color }]}><T v="h2">{firstName(name).slice(0, 1) || "?"}</T></View>

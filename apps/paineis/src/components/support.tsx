@@ -9,6 +9,15 @@ type Ticket = {
   id: string; category: string; subject: string; body: string; status: string; reply: string | null;
   created_at: string; replied_at: string | null; stores: { name: string } | null;
 };
+// Respostas prontas da central: um toque preenche o campo, e dá para ajustar antes de enviar
+const QUICK_REPLIES: [string, string][] = [
+  ["Estamos vendo", "Recebemos seu chamado e já estamos vendo. Voltamos a falar aqui em poucos minutos."],
+  ["Resolvido", "Resolvemos o que você avisou. Se acontecer de novo, é só chamar por aqui."],
+  ["Entregador a caminho", "Já passamos o pedido para um entregador. Ele está a caminho."],
+  ["Devolução pedida", "Pedimos a devolução do valor. Ela volta pela mesma forma de pagamento, no prazo do banco."],
+  ["Falamos com a loja", "Já falamos com a loja e ela está cuidando do seu pedido."],
+  ["Preciso de mais dados", "Para ajudar, precisamos de mais detalhes. Pode contar o que aconteceu e, se for de um pedido, o número dele?"],
+];
 const SELECT = "id, category, subject, body, status, reply, created_at, replied_at, stores(name)";
 export const SUPPORT_CATEGORY: Record<string, string> = { duvida: "Dúvida", sugestao: "Sugestão", problema: "Problema" };
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -23,7 +32,7 @@ function TicketCard({ t, showStore, children }: { t: Ticket; showStore?: boolean
     <div className="review">
       <div className="row-left">
         <strong>{t.subject}</strong>
-        <span className="muted">{SUPPORT_CATEGORY[t.category] ?? t.category}{showStore && t.stores ? ` · ${t.stores.name}` : ""} · {when(t.created_at)}</span>
+        <span className="muted">{t.category === "sos" ? "SOS" : SUPPORT_CATEGORY[t.category] ?? t.category}{showStore && t.stores ? ` · ${t.stores.name}` : ""} · {when(t.created_at)}</span>
         <span className={STATUS[t.status]?.cls ?? "sla"}>{STATUS[t.status]?.label ?? t.status}</span>
       </div>
       {t.body ? <div style={{ whiteSpace: "pre-wrap" }}>{t.body}</div> : null}
@@ -132,6 +141,14 @@ export function CitySupportPage() {
           {shown.length === 0 ? <p>{filter === "aberto" ? "Nenhum chamado esperando resposta." : "Nenhum chamado aqui."}</p> : null}
           {shown.map((t) => (
             <TicketCard key={t.id} t={t} showStore>
+              {t.status !== "fechado" ? (
+                <div className="row-left" style={{ flexWrap: "wrap" }} aria-label="Respostas prontas">
+                  {QUICK_REPLIES.map(([label, text]) => (
+                    <button key={label} className="tag" style={{ cursor: "pointer", border: 0 }} title={text}
+                      onClick={() => setDraft((d) => ({ ...d, [t.id]: text }))}>{label}</button>
+                  ))}
+                </div>
+              ) : null}
               {t.status !== "fechado" ? (
                 <div className="row-left">
                   <input className="input" style={{ flex: 1 }} aria-label={`Resposta para ${t.subject}`} placeholder={t.reply ? "Escrever outra resposta" : "Responder"} maxLength={2000}

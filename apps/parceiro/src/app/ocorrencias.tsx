@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, T } from "../components/ui";
+import { SosButton } from "../components/partner-safety";
 import { friendly } from "../lib/errors";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
@@ -53,6 +54,7 @@ export default function Ocorrencias() {
         <T v="h2" style={{ flex: 1 }}>Ocorrências</T>
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+        <SosButton />
         <Card style={{ gap: 10 }}>
           <T v="title">O que aconteceu?</T>
           <T v="small">Problema com um pedido? Use “Tive um problema” na tela da entrega. Em emergência, ligue 192 (SAMU) ou 190 (Polícia).</T>

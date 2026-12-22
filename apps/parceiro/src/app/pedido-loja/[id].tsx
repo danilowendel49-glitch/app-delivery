@@ -93,6 +93,15 @@ export default function StoreOrderDetail() {
       setRushed(err ? null : RUSH_DONE_TEXT[String(data)] ?? "Pressa pedida.");
     });
   };
+  // Motoboy não chegou: o servidor confere os minutos combinados e avisa a central com prioridade
+  const courierLate = () => {
+    setBusy(true);
+    void supabase.rpc("store_courier_late", { order_id: order.id }).then(({ error: err }) => {
+      setBusy(false);
+      setError(err ? err.message : null);
+      setRushed(err ? null : "Central avisada com prioridade. Se preferir não esperar, você pode cancelar sem taxa.");
+    });
+  };
   const openItems = openMissingItems(order);
   const missingAmount = openItems.filter((i) => picked.includes(i.id)).reduce((n, i) => n + i.total_cents, 0);
   const sendMissing = () => {
@@ -252,6 +261,9 @@ export default function StoreOrderDetail() {
             {action ? <Button label={action.label} kind={isNew ? "green" : "primary"} busy={busy} onPress={primary} /> : null}
             {isNew ? <Button label="Recusar" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
             {canRushOrder(order) ? <Button label={rushed ? "Pressa pedida" : "Pedir pressa ao entregador"} kind="secondary" disabled={busy || !!rushed} onPress={rush} /> : null}
+            {order.status === "pronto" && order.type === "entrega" && !order.own_delivery ? (
+              <Button label="Motoboy não chegou" kind="secondary" disabled={busy || !!rushed} onPress={courierLate} />
+            ) : null}
             {canReportMissingItem(order) ? <Button label="Faltou item" kind="secondary" disabled={busy}
               onPress={() => { setPicked(openItems.length === 1 ? [openItems[0]!.id] : []); setResolution("estorno"); setMode("missing"); }} /> : null}
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
