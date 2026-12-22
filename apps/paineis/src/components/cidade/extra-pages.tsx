@@ -1,15 +1,16 @@
 "use client";
 
 // Telas da cidade trazidas do inventário: clientes, taxas e regras, e moderação das avaliações.
-import { formatPhoneBR, whatsappLink } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
 import { Drawer } from "@/components/loja/product-editor";
 import { Stars } from "@/components/loja/extra-pages";
 import { statusInfo } from "@/components/pedidos/status";
 import { DailySummaryCard } from "@/components/cidade/daily-summary";
+import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { ChangePhone } from "./security-page";
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim() || "Cliente";
@@ -91,7 +92,7 @@ export function CustomersPage() {
               {data.rows.map((c) => (
                 <tr key={c.id} className="clickable" onClick={() => setOpen(c)}>
                   <td><strong>{cleanName(c.full_name)}</strong></td>
-                  <td>{c.phone ? formatPhoneBR(c.phone.startsWith("+") ? c.phone : `+${c.phone}`) : "—"}</td>
+                  <td>{c.phone ?? "—"}</td>
                   <td className="num">{c.orders}</td>
                   <td className="num">{brl(c.spent_cents)}</td>
                   <td>{c.last_order_at ? dateBR(c.last_order_at) : <span className="muted">nunca</span>}</td>
@@ -115,13 +116,12 @@ export function CustomersPage() {
 }
 
 function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
-  const { city } = useCity();
+  const { city, isAdmin } = useCity();
   const [orders, setOrders] = useState<{ id: string; number: number; status: string; total_cents: number; created_at: string; stores: { name: string } | null }[] | null>(null);
   useEffect(() => {
     getSupabase().from("orders").select("id, number, status, total_cents, created_at, stores(name)").eq("customer_id", c.id).eq("city_id", city.id)
       .order("created_at", { ascending: false }).limit(30).then(({ data }) => setOrders((data ?? []) as never));
   }, [c.id, city.id]);
-  const wa = whatsappLink(c.phone);
   return (
     <>
       <div className="row"><h2 className="h1">{cleanName(c.full_name)}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
@@ -129,7 +129,8 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
         <div className="card kpi"><p>Total gasto</p><strong>{brl(c.spent_cents)}</strong><p>{c.orders} pedidos entregues</p></div>
         <div className="card kpi"><p>Cancelados</p><strong>{c.cancelled}</strong><p><span className="muted">cliente desde {dateBR(c.created_at)}</span></p></div>
       </div>
-      {wa ? <a className="btn" href={wa} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", alignSelf: "flex-start" }}>Chamar no WhatsApp</a> : null}
+      <PrivatePhone key={c.id} masked={c.phone} person={c.id} whatsappLabel="Chamar no WhatsApp" />
+      {isAdmin ? <ChangePhone person={c.id} name={cleanName(c.full_name)} /> : null}
       <section className="card stack">
         <h2>Últimos pedidos</h2>
         {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (

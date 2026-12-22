@@ -4,6 +4,7 @@ import { plural } from "@app/shared";
 
 // Painel da rede (briefing, seção 25): a rede inteira numa tela, com atalho para cada cidade.
 import { Readiness } from "./readiness";
+import { NetworkSecurity } from "./security";
 import { NetworkSettings } from "./settings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { InvitesList } from "../cidade/new-store";
@@ -568,7 +569,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
       ) : null}
 
       {tab === "pronto" ? <Readiness /> : null}
-      {tab === "config" ? <NetworkSettings cities={data.cities.map((c) => ({ id: c.id, name: c.name }))} /> : null}
+      {tab === "config" ? <><NetworkSecurity /><NetworkSettings cities={data.cities.map((c) => ({ id: c.id, name: c.name }))} /></> : null}
 
       {tab === "suporte" ? (
         <>

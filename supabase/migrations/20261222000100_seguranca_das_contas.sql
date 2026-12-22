@@ -473,6 +473,7 @@ begin
     'coupons', (select coalesce(jsonb_agg(x order by x.at desc, x.id desc), '[]') from (
       select a.id, a.at, a.action, coalesce(p.full_name, 'Sistema') as actor,
              coalesce(a.after ->> 'code', a.before ->> 'code') as code,
+             coalesce(a.after ->> 'type', a.before ->> 'type') as type,
              case when a.action = 'update' then (
                select coalesce(jsonb_object_agg(e.key, jsonb_build_object('from', a.before -> e.key, 'to', e.value)), '{}')
                from jsonb_each(a.after) e where a.before -> e.key is distinct from e.value) end as changes,
