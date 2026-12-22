@@ -1,0 +1,71 @@
+# Publica as funções do servidor (supabase/functions) na nuvem SEM mexer nos dados.
+# Roda sozinho quando uma função muda na branch main, e também à mão (Actions > "Funções do servidor").
+#
+# Diferente da "Demonstração": não apaga o banco, não recarrega dados e não troca nenhum segredo
+# das funções (chaves, CRON_SECRET, modos simulados). Só envia o código novo das funções.
+#
+# Destinos:
+#   1. o projeto do "Banco na nuvem" (segredos SUPABASE_ACCESS_TOKEN e SUPABASE_PROJECT_ID);
+#   2. o projeto de teste da Demonstração, se ele existir separado (DEMO_SUPABASE_ACCESS_TOKEN e
+#      DEMO_SUPABASE_PROJECT_ID).
+# Sem segredos configurados, avisa e não faz nada.
+name: Funções do servidor
+
+on:
+  push:
+    branches: [main]
+    paths: [supabase/functions/**, supabase/config.jsonc, .github/workflows/funcoes.yml]
+  workflow_dispatch:
+
+# Mesmo grupo do "Banco na nuvem" e da "Demonstração": um de cada vez, nunca ao mesmo tempo.
+concurrency:
+  group: banco-nuvem
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MAIN_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      MAIN_PROJECT: ${{ secrets.SUPABASE_PROJECT_ID }}
+      DEMO_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN }}
+      DEMO_PROJECT: ${{ secrets.DEMO_SUPABASE_PROJECT_ID }}
+    steps:
+      - name: Confere os segredos
+        id: segredos
+        run: |
+          main=false; demo=false
+          if [ -n "$MAIN_TOKEN" ] && [ -n "$MAIN_PROJECT" ]; then main=true; fi
+          if [ -n "$DEMO_TOKEN" ] && [ -n "$DEMO_PROJECT" ] && [ "$DEMO_PROJECT" != "$MAIN_PROJECT" ]; then demo=true; fi
+          if [ "$main" = false ] && [ "$demo" = false ]; then
+            echo "::warning::Segredos do Supabase ainda não configurados. Nenhuma função foi publicada."
+          fi
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "demo=$demo" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.segredos.outputs.main == 'true' || steps.segredos.outputs.demo == 'true'
+      - uses: pnpm/action-setup@v6
+        if: steps.segredos.outputs.main == 'true' || steps.segredos.outputs.demo == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.segredos.outputs.main == 'true' || steps.segredos.outputs.demo == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.segredos.outputs.main == 'true' || steps.segredos.outputs.demo == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Publica no projeto do Banco na nuvem
+        if: steps.segredos.outputs.main == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: pnpm exec supabase functions deploy --remote="$MAIN_PROJECT" --use-api --yes
+      - name: Publica no projeto de teste da Demonstração
+        if: steps.segredos.outputs.demo == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN }}
+        run: pnpm exec supabase functions deploy --remote="$DEMO_PROJECT" --use-api --yes
+      - name: Pronto
+        if: steps.segredos.outputs.main == 'true' || steps.segredos.outputs.demo == 'true'
+        run: |
+          echo "Funções publicadas. Os dados e os segredos das funções ficaram como estavam."
+          ls -d supabase/functions/*/ | grep -v _shared | xargs -n1 basename

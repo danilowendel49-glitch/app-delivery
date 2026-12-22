@@ -3,7 +3,7 @@
 // Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push, WhatsApp e e-mail),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
 import { useEffect, useState } from "react";
-import { couponCostPreview } from "@app/shared";
+import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, unknownVariables } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
@@ -545,6 +545,12 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
           <label className="field">A partir de que hora<input inputMode="numeric" value={String(sch.hour ?? 18)} onChange={(e) => setSch("hour", Math.min(23, Number(e.target.value.replace(/\D/g, "")) || 0))} /></label>
         </div>
       ) : null}
+      <label className="field">Textos prontos
+        <select value="" onChange={(e) => { if (e.target.value) set("message", e.target.value); }} aria-label="Textos prontos">
+          <option value="">Escolha um texto pronto para começar ({MESSAGE_TEMPLATES[trigger].length} para {TRIGGERS[trigger].label.toLowerCase()})</option>
+          {MESSAGE_TEMPLATES[trigger].map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </label>
       <label className="field">Mensagem
         <textarea rows={4} maxLength={500} value={c.message ?? ""} onChange={(e) => set("message", e.target.value)}
           placeholder="{nome}, sua sacola da {loja} está te esperando! Use o cupom {cupom} e ganhe desconto." />
@@ -556,6 +562,8 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
           {coupons.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.code} · {couponValue(x)}</option>)}
         </select>
       </label>
+      {unknownVariables(c.message ?? "").length ? <p className="error">Estas palavras entre chaves não são trocadas no envio: {unknownVariables(c.message ?? "").join(", ")}</p> : null}
+      {needsCoupon(c.message ?? "") && !c.coupon_id ? <p className="warn-text small-up">O texto fala de {"{cupom}"}: escolha o cupom acima, senão a palavra sai vazia.</p> : null}
       {preview.trim() ? <div className="msg-bubble"><span className="muted small-up">Como chega:</span>{preview}</div> : null}
       <label className="check"><input type="checkbox" checked={c.active ?? true} onChange={(e) => set("active", e.target.checked)} /> Ligada</label>
       {error ? <p className="error">{error}</p> : null}
