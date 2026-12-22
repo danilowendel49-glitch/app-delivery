@@ -6,6 +6,7 @@ import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { OrderChatLog } from "./order-chat-log";
 import { Live, Stat } from "@/components/viz";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
@@ -373,6 +374,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         {error ? <p className="error">{error}</p> : null}
         {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
+        <OrderChatLog orderId={order.id} />
         {(order.type === "entrega" && order.status === "coletado") || (order.type === "retirada" && order.status === "pronto") ? (
           confirmOpen ? (
             <div className="card form">

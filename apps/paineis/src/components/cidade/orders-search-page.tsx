@@ -8,6 +8,7 @@ import { OrderBadges } from "@/components/pedidos/badges";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
 import { STATUS_FILTERS, SOURCE_LABEL, dayHm, payLabel, statusInfo, todaySP } from "@/components/pedidos/status";
 import { getSupabase } from "@/lib/supabase";
+import { OrderChatLog } from "./order-chat-log";
 import { brl, useCity } from "./city-context";
 
 type Row = {
@@ -181,6 +182,7 @@ function OrderDrawerReadOnly({ orderId, onClose }: { orderId: string; onClose: (
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label="Detalhe do pedido">
         <div className="row"><h2 className="h1">Pedido {full?.order ? `#${full.order.number}` : ""}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         {!full ? <p className="muted">Carregando…</p> : full.error ? <p className="error">{full.error}</p> : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
+        <OrderChatLog orderId={orderId} />
       </aside>
     </div>
   );
