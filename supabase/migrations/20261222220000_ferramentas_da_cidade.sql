@@ -242,7 +242,7 @@ end $$;
 create function public.city_pay_groups(city uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform app.require_city_staff(city);
+  perform app.require_city_screen(city, 'repasses');
   return (select coalesce(jsonb_agg(jsonb_build_object(
       'id', g.id, 'name', g.name,
       'pix_key', case when app.is_city_admin(city) then g.pix_key end,
@@ -261,7 +261,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   wk date := coalesce(app.week_of(week::timestamp at time zone 'America/Sao_Paulo'), app.week_of(now()) - 7);
 begin
-  perform app.require_city_staff(city);
+  perform app.require_city_screen(city, 'repasses');
   perform app.close_week(city, wk);
   return jsonb_build_object(
     'week', wk,
@@ -313,3 +313,12 @@ begin
 end $$;
 revoke all on function public.city_settle_pay_group(uuid, uuid[]) from public, anon;
 grant execute on function public.city_settle_pay_group(uuid, uuid[]) to authenticated;
+
+-- Relatórios detalhados (lote 8) passam a respeitar a tela "Relatórios" liberada para o subgerente,
+-- igual ao relatório da cidade (equipe da cidade com permissão por tela).
+create or replace function public.city_reports_detail(city uuid, from_day date, to_day date)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not app.city_can(city, 'relatorios') then raise exception 'Sem permissão nesta cidade'; end if;
+  return app.reports_detail(city, null, from_day, to_day);
+end $$;

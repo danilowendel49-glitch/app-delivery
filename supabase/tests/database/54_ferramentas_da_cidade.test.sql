@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(34);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -101,6 +101,14 @@ select is((select string_agg(status, ',' order by amount_cents) from payouts whe
 select pg_temp.login(:operador);
 select throws_ok(format($$ select city_settle_pay_group(%L, array[%L]::uuid[]) $$, :'grupo', :'bella_payout'),
   'P0001', 'Só o franqueado da cidade pode fazer isso', 'operador não acerta o grupo');
+
+-- Subgerente sem a tela Repasses (nem Relatórios) não abre grupos, repasses nem relatórios detalhados
+select set_config('role', 'postgres', true), set_config('request.jwt.claims', '', true);
+update user_roles set permissions = array['central', 'mapa'] where profile_id = :operador and role = 'cidade_operador' and city_id = :orizona;
+select pg_temp.login(:operador);
+select throws_ok(format($$ select city_pay_groups(%L) $$, :orizona), 'P0001', null, 'subgerente sem Repasses não vê os grupos');
+select throws_ok(format($$ select city_payouts(%L) $$, :orizona), 'P0001', null, 'nem os repasses');
+select throws_ok(format($$ select city_reports_detail(%L, current_date - 7, current_date) $$, :orizona), 'P0001', null, 'sem Relatórios não abre o relatório detalhado');
 
 select * from finish();
 rollback;
