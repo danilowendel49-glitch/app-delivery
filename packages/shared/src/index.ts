@@ -47,3 +47,4 @@ export * from "./reports-detail";
 export * from "./sale-rules";
 export * from "./product-extra";
 export * from "./city-screens";
+export * from "./cep";

@@ -1,3 +1,4 @@
+import { formatCep, lookupCep, matchNeighborhood, sameCity } from "@app/shared";
 import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -88,6 +89,30 @@ function NewAddress({ hoods, onSaved }: { hoods: Neighborhood[]; onSaved: (id: s
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cep, setCep] = useState("");
+  const [cepMsg, setCepMsg] = useState<string | null>(null);
+
+  // CEP: com 8 números, busca e preenche rua e bairro
+  const onCep = async (v: string) => {
+    const f = formatCep(v);
+    setCep(f);
+    setCepMsg(null);
+    if (f.length !== 9 || !city) return;
+    setCepMsg("Procurando o CEP…");
+    try {
+      const a = await lookupCep(f);
+      if (!a) return setCepMsg("CEP não encontrado. Preencha o endereço abaixo.");
+      if (!sameCity(a.city, city.name)) return setCepMsg(`Este CEP é de ${a.city}-${a.state}. O app está em ${city.name}: confira o CEP ou troque a cidade.`);
+      if (a.street) setStreet(a.street);
+      const h = a.neighborhood ? matchNeighborhood(a.neighborhood, hoods) : null;
+      if (h) setHood(h.id);
+      setCepMsg(!a.street && !a.neighborhood ? `Este CEP vale para ${a.city} toda. Escolha o bairro e digite a rua.`
+        : h ? "Endereço preenchido. Confira o número e o complemento."
+          : `Rua preenchida. Bairro "${a.neighborhood}" não está na lista de entrega: escolha o mais perto.`);
+    } catch {
+      setCepMsg("Não deu para consultar o CEP agora. Preencha o endereço abaixo.");
+    }
+  };
 
   const useGps = async () => {
     setGpsMsg("Buscando sua localização…");
@@ -127,6 +152,8 @@ function NewAddress({ hoods, onSaved }: { hoods: Neighborhood[]; onSaved: (id: s
         <T v="accent">Usar minha localização atual</T>
       </Pressable>
       {gpsMsg ? <T v="small">{gpsMsg}</T> : null}
+      <Field label="CEP (opcional)" value={cep} onChange={(v) => void onCep(v)} placeholder="75280-000" keyboard="numeric" maxLength={9} />
+      {cepMsg ? <T v="small">{cepMsg}</T> : null}
 
       <T v="muted">Bairro</T>
       <View style={s.chips}>
