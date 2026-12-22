@@ -2815,14 +2815,26 @@ isOneToOne: false
 "store_courier_late_minutes":
 { Args: { "store": string }; Returns: number
                            },
+"store_customer_origin":
+{ Args: { "days"?: number,"store": string }; Returns: Json
+                           },
 "store_dashboard":
 { Args: { "days"?: number,"store": string }; Returns: Json
                            },
 "store_duplicate_product":
 { Args: { "product_id": string }; Returns: string
                            },
+"store_first_steps":
+{ Args: { "store": string }; Returns: Json
+                           },
+"store_health":
+{ Args: { "store": string }; Returns: Json
+                           },
 "store_import_sheet":
 { Args: { "rows": Json,"store_id": string }; Returns: Json
+                           },
+"store_lost_customers":
+{ Args: { "store": string }; Returns: Json
                            },
 "store_missing_item":
 { Args: { "item_ids": (string)[],"order_id": string,"resolution": string }; Returns: Json
@@ -2867,6 +2879,9 @@ isOneToOne: false
                            },
 "store_today":
 { Args: { "store": string }; Returns: Json
+                           },
+"store_winback_coupon":
+{ Args: { "bucket": number,"percent": number,"store": string,"valid_days"?: number }; Returns: Json
                            },
 "toggle_favorite_store":
 { Args: { "store": string }; Returns: boolean
