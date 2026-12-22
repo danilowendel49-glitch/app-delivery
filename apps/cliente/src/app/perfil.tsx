@@ -49,6 +49,9 @@ export default function Perfil() {
         ) : null}
         <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />
         <AppearancePicker />
+        {session ? (
+          <Row icon="shield-checkmark-outline" title="Meus dados" text="Ver, corrigir, baixar e escolher o que você aceita" onPress={() => router.push("/meus-dados")} />
+        ) : null}
         <Row icon="document-text-outline" title="Termos e privacidade" text="Como usamos seus dados" onPress={() => router.push("/termos")} />
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         {session ? <Button label="Sair" secondary onPress={() => { clear(); void forgetPushToken().then(() => supabase.auth.signOut()); router.replace("/"); }} /> : null}

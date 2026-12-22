@@ -8,6 +8,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CardOnDeliveryAlert } from "../../components/card-on-delivery";
+import { MoneySplit } from "../../components/money-split";
 import { RequireLogin } from "../../components/require-login";
 import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
@@ -18,6 +20,7 @@ import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
+type Payment = { refunds: { id: string; amount_cents: number; status: "aguardando_aprovacao" | "pendente" | "feito" | "falhou"; updated_at: string }[] };
 type OrderRow = {
   id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
@@ -26,7 +29,7 @@ type OrderRow = {
   partner_at_customer_at: string | null;
   own_delivery: boolean;
   cashback_used_cents: number; cashback_earn_cents: number;
-  payments: { refunds: { id: string; amount_cents: number; status: "aguardando_aprovacao" | "pendente" | "feito" | "falhou"; updated_at: string }[] }[];
+  payments: Payment | Payment[] | null;
   stores: { name: string; prep_minutes: number } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; grams?: number | null }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
@@ -102,7 +105,9 @@ function PedidoScreen() {
     : `${hm.format(etaBase + (prep + extra[0]) * 60_000)} – ${hm.format(etaBase + (prep + extra[1]) * 60_000)}`;
   const held = order.status === "aguardando_pagamento" || order.status === "agendado";
   const lastNote = [...events].reverse().find((e) => e.note)?.note;
-  const refunds = (order.payments ?? []).flatMap((p) => p.refunds ?? []);
+  // Cada pedido tem um pagamento só, então o banco devolve um objeto (não uma lista)
+  const payments = Array.isArray(order.payments) ? order.payments : order.payments ? [order.payments] : [];
+  const refunds = payments.flatMap((p) => p.refunds ?? []);
 
   return (
     <SafeAreaView style={s.screen}>
@@ -188,6 +193,10 @@ function PedidoScreen() {
           </View>
         )}
 
+        {order.payment_method === "cartao_entrega" && order.type === "entrega" && isActive(order.status) ? (
+          <CardOnDeliveryAlert totalCents={order.total_cents} ownDelivery={order.own_delivery} />
+        ) : null}
+
         <View style={s.card}>
           <T v="title">Detalhes do pedido</T>
           {order.order_items.map((i) => (
@@ -218,6 +227,10 @@ function PedidoScreen() {
             <T v="small" style={{ color: theme.success }}>{order.status === "entregue" ? "Você ganhou" : "Você ganha"} {formatBRL(order.cashback_earn_cents)} de cashback{order.status === "entregue" ? "" : " quando o pedido for entregue"}</T>
           ) : null}
         </View>
+
+        {!cancelled && order.status !== "aguardando_pagamento" ? (
+          <MoneySplit orderId={order.id} version={version} storeName={order.stores?.name ?? "Loja"} />
+        ) : null}
 
         {refunds.length ? (
           <View style={s.card}>

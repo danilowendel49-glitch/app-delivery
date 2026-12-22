@@ -17,6 +17,7 @@ import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { HScroll } from "../components/hscroll";
+import { CardOnDeliveryAlert } from "../components/card-on-delivery";
 
 type Pay = "pix_online" | "cartao_online" | "na_entrega";
 const PAY_OPTIONS: { id: Pay; name: string; info: string; icon: "qr-code-outline" | "card-outline" | "cash-outline" }[] = [
@@ -289,6 +290,7 @@ function CheckoutScreen() {
                 <Field label="Troco para quanto? (deixe vazio se não precisar)" value={changeFor} onChange={setChangeFor}
                   placeholder="Ex.: 50,00" keyboard="numeric" />
               )}
+              {onDelivery === "cartao_entrega" && type === "entrega" && total > 0 ? <CardOnDeliveryAlert totalCents={total} /> : null}
             </View>
           )}
           {(needName || needCpf || needEmail) && (

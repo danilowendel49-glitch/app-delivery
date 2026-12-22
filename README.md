@@ -337,3 +337,12 @@ Em `/cidade/notas` aparece a comissão do mês de cada loja (pedidos entregues n
 gera um `.txt` no mesmo formato do relatório de repasse que o Emissor de NFS-e já lê; a emissão, o certificado e os dados
 fiscais das lojas continuam no computador da operação. O franqueado marca a loja como "já emitida" para ela não entrar de novo.
 Formato em `packages/shared/src/invoice-export.ts` (o teste usa as mesmas expressões de leitura do emissor).
+
+## Lei e confiança do cliente (lote C)
+
+- **Para onde vai seu dinheiro**: na tela de cada pedido o cliente vê quanto fica com a loja, com o entregador e com a plataforma (Portaria Senacon 61/2026). Sai pela função `my_order_split`, que só o dono do pedido chama. A parte do entregador aparece como "A definir" até um entregador aceitar. Gorjeta não entra na conta.
+- **Maquininha na entrega**: ao escolher maquininha no pagamento e enquanto o pedido está a caminho, o app mostra o valor exato que o entregador vai cobrar e orienta a conferir na tela da maquininha.
+- **Meus dados** (Perfil > Meus dados): corrigir nome e e-mail, apagar o CPF, ligar e desligar cada aceite de propaganda e baixar uma cópia de tudo (`my_data_export`, que registra o pedido de cópia no histórico).
+- **Endereços**: apelido livre ("Casa da vó"), ponto de referência obrigatório, editar e apagar.
+
+Para testar: entre como cliente, abra um pedido já entregue e role até "Para onde vai seu dinheiro". Depois abra Perfil > Meus dados e Perfil > Meus endereços.

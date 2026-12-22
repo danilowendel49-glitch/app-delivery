@@ -12,8 +12,10 @@ const SECTIONS: [string, string][] = [
   ["O que o app faz", `O ${BRAND_NAME} liga você às lojas da sua cidade. O pedido é preparado pela loja e entregue por um entregador parceiro ou pelo motoboy da loja.`],
   ["Seus dados", "Pedimos só o necessário: celular para entrar, nome para a loja e o entregador, endereço para a entrega. CPF e e-mail só quando a forma de pagamento exige."],
   ["Quem vê o quê", "A loja vê seu nome, os itens e o endereço do pedido, mas não vê seu telefone. O entregador vê seu nome e o endereço só durante a entrega. Ninguém vê seu CPF."],
-  ["Propaganda", "Promoções por e-mail ou notificação só se você ligar. Dá para desligar quando quiser, na aba Fidelidade."],
+  ["Propaganda", "Promoções por e-mail ou notificação só se você ligar. Dá para desligar quando quiser, em Perfil > Meus dados."],
   ["Pagamento", "Pix e cartão pelo app são feitos pelo banco parceiro. Os dados do cartão ficam com ele, não com o app."],
+  ["Ver e baixar seus dados", "Em Perfil > Meus dados você vê e corrige o cadastro, baixa uma cópia de tudo e apaga o CPF."],
+  ["Para onde vai seu dinheiro", "Em cada pedido o app mostra quanto fica com a loja, com o entregador e com a plataforma."],
   ["Excluir a conta", "No Perfil você pode excluir a conta. Os dados dos pedidos ficam guardados pelo prazo que a lei pede. O resto é apagado."],
 ];
 
