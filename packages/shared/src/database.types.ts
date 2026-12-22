@@ -595,14 +595,14 @@ isOneToOne: false
                   ]
                 },"network_settings": {
                   Row: {
-                    "default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"require_two_factor": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -650,6 +650,44 @@ isOneToOne: false
       columns: ["group_id"]
 isOneToOne: false
       referencedRelation: "option_groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_adjustments": {
+                  Row: {
+                    "city_id": string,"created_at": string,"created_by": string | null,"id": string,"new_commission_cents": number,"new_subtotal_cents": number,"new_total_cents": number,"old_commission_cents": number,"old_subtotal_cents": number,"old_total_cents": number,"order_id": string,"reason": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"new_commission_cents": number,"new_subtotal_cents": number,"new_total_cents": number,"old_commission_cents": number,"old_subtotal_cents": number,"old_total_cents": number,"order_id": string,"reason": string,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"new_commission_cents"?: number,"new_subtotal_cents"?: number,"new_total_cents"?: number,"old_commission_cents"?: number,"old_subtotal_cents"?: number,"old_total_cents"?: number,"order_id"?: string,"reason"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_adjustments_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_adjustments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_adjustments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_adjustments_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
       referencedColumns: ["id"]
     }
                   ]
@@ -1094,6 +1132,70 @@ isOneToOne: false
       columns: ["city_id"]
 isOneToOne: false
       referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"personal_data_access": {
+                  Row: {
+                    "actor_id": string,"at": string,"city_id": string,"field": string,"id": number,"order_id": string | null,"subject_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"at"?: string,"city_id": string,"field": string,"id"?: never,"order_id"?: string | null,"subject_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"at"?: string,"city_id"?: string,"field"?: string,"id"?: never,"order_id"?: string | null,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "personal_data_access_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personal_data_access_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personal_data_access_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personal_data_access_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"phone_changes": {
+                  Row: {
+                    "approved_by": string | null,"done_at": string | null,"id": string,"method": string,"new_phone": string,"old_phone": string | null,"profile_id": string,"reason": string | null,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_by"?: string | null,"done_at"?: string | null,"id"?: string,"method": string,"new_phone": string,"old_phone"?: string | null,"profile_id": string,"reason"?: string | null,"requested_at"?: string
+                  }
+                  Update: {
+                    "approved_by"?: string | null,"done_at"?: string | null,"id"?: string,"method"?: string,"new_phone"?: string,"old_phone"?: string | null,"profile_id"?: string,"reason"?: string | null,"requested_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "phone_changes_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "phone_changes_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1663,6 +1765,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_visits": {
+                  Row: {
+                    "city_id": string,"ended_at": string | null,"expires_at": string,"id": string,"profile_id": string,"started_at": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"ended_at"?: string | null,"expires_at": string,"id"?: string,"profile_id": string,"started_at"?: string,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"ended_at"?: string | null,"expires_at"?: string,"id"?: string,"profile_id"?: string,"started_at"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_visits_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_visits_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_visits_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stores": {
                   Row: {
                     "address": string | null,"app_position": number | null,"billing_block_prev": Database["public"]['Enums']["store_status"] | null,"billing_blocked_at": string | null,"cashback_bp": number,"city_id": string,"commission_bp": number,"cover_url": string | null,"created_at": string,"delivery_area": unknown,"document": string | null,"extra_segment_ids": (string)[],"free_delivery_above_cents": number | null,"free_delivery_paid_by": string,"gateway_account_id": string | null,"id": string,"is_open": boolean,"kanban_hidden": (string)[],"launched_commission_bp": number | null,"location": unknown,"logo_url": string | null,"min_order_cents": number,"name": string,"own_delivery": boolean,"paused_until": string | null,"payout_frequency": string,"pix_key": string | null,"prep_minutes": number,"rating": number | null,"review_note": string | null,"segment_id": string | null,"status": Database["public"]['Enums']["store_status"],"unattended_fee_cents": number
@@ -1861,39 +1995,6 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-"login_status":
-{ Args: { "phone": string }; Returns: Json
-                           },
-"login_failed":
-{ Args: { "phone": string }; Returns: Json
-                           },
-"login_ok":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
-"my_security":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"network_set_two_factor":
-{ Args: { "required": boolean }; Returns: undefined
-                           },
-"network_two_factor":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"network_reset_two_factor":
-{ Args: { "person": string,"reason": string }; Returns: undefined
-                           },
-"phone_change_start":
-{ Args: { "new_phone": string }; Returns: Json
-                           },
-"staff_change_phone":
-{ Args: { "person": string,"new_phone": string,"reason": string }; Returns: undefined
-                           },
-"reveal_contact":
-{ Args: { "person": string,"field"?: string,"order_id"?: string }; Returns: string
-                           },
-"city_security_log":
-{ Args: { "city": string }; Returns: Json
-                           },
             "active_cities":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"name": string,"state": string
@@ -1947,6 +2048,9 @@ isOneToOne: false
 "city_cash_messaged":
 { Args: { "city": string,"day": string,"partner": string }; Returns: number
                            },
+"city_change_subtotal":
+{ Args: { "new_subtotal_cents": number,"order_id": string,"reason": string }; Returns: Json
+                           },
 "city_check_cash":
 { Args: { "note"?: string,"order_id": string,"returned_cents"?: number,"status": string }; Returns: Json
                            },
@@ -1971,11 +2075,17 @@ isOneToOne: false
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
                            },
+"city_enter_store":
+{ Args: { "store_id": string }; Returns: Json
+                           },
 "city_health":
 { Args: { "city": string }; Returns: Json
                            },
 "city_invoices_month":
 { Args: { "city": string,"month"?: string }; Returns: Json
+                           },
+"city_leave_store":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "city_loyalty_ledger":
 { Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
@@ -2058,6 +2168,9 @@ isOneToOne: false
 "city_save_wheel_prize":
 { Args: { "city": string,"data": Json }; Returns: string
                            },
+"city_security_log":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_send_campaign":
 { Args: { "campaign": string }; Returns: number
                            },
@@ -2108,6 +2221,9 @@ isOneToOne: false
 "email_unsubscribe":
 { Args: { "token": string }; Returns: boolean
                            },
+"hook_mfa_verification_attempt":
+{ Args: { "event": Json }; Returns: Json
+                           },
 "launch_order":
 { Args: { "change_for_cents"?: number,"complement"?: string,"confirmed"?: boolean,"delivery_fee_cents"?: number,"full_name": string,"has_drink"?: boolean,"neighborhood"?: string,"notes"?: string,"number"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"phone": string,"reference"?: string,"store": string,"street"?: string,"subtotal_cents"?: number,"type": Database["public"]['Enums']["order_type"] }; Returns: Json
                            },
@@ -2116,13 +2232,28 @@ isOneToOne: false
               "id": string,"name": string,"state": string
             }[]
                            },
+"login_failed":
+{ Args: { "phone": string }; Returns: Json
+                           },
+"login_ok":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"login_status":
+{ Args: { "phone": string }; Returns: Json
+                           },
 "my_order_code":
 { Args: { "order_id": string }; Returns: string
                            },
 "my_prizes":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_security":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_signup_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_store_visit":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_wallet":
@@ -2155,6 +2286,9 @@ isOneToOne: false
 "network_remove_holiday":
 { Args: { "day": string }; Returns: undefined
                            },
+"network_reset_two_factor":
+{ Args: { "person": string,"reason": string }; Returns: undefined
+                           },
 "network_royalties":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2167,10 +2301,16 @@ isOneToOne: false
 "network_set_holiday":
 { Args: { "day": string,"name": string }; Returns: undefined
                            },
+"network_set_two_factor":
+{ Args: { "required": boolean }; Returns: undefined
+                           },
 "network_settings_get":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_support":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_two_factor":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "order_customer":
@@ -2259,6 +2399,9 @@ isOneToOne: false
               "channel": Database["public"]['Enums']["campaign_channel"],"email": string,"id": string,"message": string,"phone": string,"subject": string,"tokens": (string)[],"unsubscribe": string
             }[]
                            },
+"phone_change_start":
+{ Args: { "new_phone": string }; Returns: Json
+                           },
 "place_order":
 { Args: { "address": string,"change_for_cents"?: number,"client_key"?: string,"coupon"?: string,"cpf"?: string,"full_name"?: string,"items": Json,"notes"?: string,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string,"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
                            },
@@ -2277,6 +2420,9 @@ isOneToOne: false
 "reorder_items":
 { Args: { "order_id": string }; Returns: Json
                            },
+"reveal_contact":
+{ Args: { "field"?: string,"order_id"?: string,"person": string }; Returns: string
+                           },
 "review_order":
 { Args: { "comment"?: string,"order_id": string,"partner_rating"?: number,"store_rating": number }; Returns: string
                            },
@@ -2288,6 +2434,9 @@ isOneToOne: false
                            },
 "set_store_open":
 { Args: { "open": boolean,"pause_minutes"?: number,"store": string }; Returns: undefined
+                           },
+"staff_change_phone":
+{ Args: { "new_phone": string,"person": string,"reason": string }; Returns: undefined
                            },
 "store_accept_notice":
 { Args: { "notice_id": string,"store": string }; Returns: undefined

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { isStoreOwner, storeScreensFor, type StoreScreen } from "@app/shared";
+import { STORE_SCREENS, isStoreOwner, storeScreensFor, type StoreScreen } from "@app/shared";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
 import { StoreNotices } from "@/components/loja/store-notices";
-import { getSupabase, loginPath } from "@/lib/supabase";
+import { endStoreVisit, getSupabase, inStoreVisit, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 // "screen" é a tela que o dono libera para o funcionário; Equipe é só do dono e Suporte é de todos.
@@ -37,10 +37,30 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     if (!access.loading && !access.session) router.replace(loginPath());
   }, [access.loading, access.session, router]);
 
+  // Visita da central: quem é da cidade abriu o painel desta loja em "Lojas e entregadores"
+  const [visit, setVisit] = useState<{ store: StoreInfo; expires_at: string } | null | undefined>(undefined);
+  useEffect(() => {
+    if (access.loading || !access.session) return;
+    let active = true;
+    getSupabase().rpc("my_store_visit").then(({ data }) => {
+      if (!active) return;
+      const v = (data as unknown as { store: StoreInfo; expires_at: string } | null) ?? null;
+      // A visita acabou (2 horas) ou foi encerrada: esta aba volta ao login da própria loja
+      if (!v && inStoreVisit()) { endStoreVisit(); window.location.reload(); return; }
+      setVisit(v);
+    });
+    return () => { active = false; };
+  }, [access.loading, access.session]);
+  const leaveVisit = async () => {
+    await getSupabase().rpc("city_leave_store");
+    endStoreVisit();
+    window.location.assign("/cidade/pessoas");
+  };
+
   const storeIds = access.roles.filter((r) => r.role === "loja_dono" || r.role === "loja_funcionario").map((r) => r.store_id!);
   const key = storeIds.join();
   useEffect(() => {
-    if (access.loading || !access.session || storeIds.length === 0) return;
+    if (access.loading || !access.session || visit !== null || storeIds.length === 0) return;
     getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id, kanban_hidden").in("id", storeIds).order("name")
       .then(({ data }) => {
         setStores(data ?? []);
@@ -48,21 +68,25 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
         setStoreId((current) => current ?? (data ?? []).find((s) => s.id === saved)?.id ?? data?.[0]?.id ?? null);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [access.loading, access.session, key, version]);
+  }, [access.loading, access.session, key, version, visit]);
 
+  const reviewStoreId = visit ? visit.store.id : storeId;
   useEffect(() => {
-    if (!storeId) return;
+    if (!reviewStoreId) return;
     let active = true;
     getSupabase().from("reviews").select("id", { count: "exact", head: true })
-      .eq("store_id", storeId).lte("store_rating", 2).is("store_reply", null)
+      .eq("store_id", reviewStoreId).lte("store_rating", 2).is("store_reply", null)
       .then(({ count }) => { if (active) setLowReviews(count ?? 0); });
     return () => { active = false; };
-  }, [storeId, pathname]);
+  }, [reviewStoreId, pathname]);
 
-  const noStores = !access.loading && access.session && storeIds.length === 0;
-  if (!noStores && (access.loading || !access.session || !stores)) return <main className="page"><p className="muted">Carregando…</p></main>;
-  const store = stores?.find((s) => s.id === storeId);
-  if (!store || !stores) {
+  const noStores = !access.loading && access.session && visit === null && storeIds.length === 0;
+  // Em visita, a única loja do painel é a visitada
+  const shown = visit ? [visit.store] : stores;
+  const shownId = visit ? visit.store.id : storeId;
+  if (!noStores && (access.loading || !access.session || !shown)) return <main className="page"><p className="muted">Carregando…</p></main>;
+  const store = shown?.find((s) => s.id === shownId);
+  if (!store || !shown) {
     return (
       <main className="page">
         <Link href="/" className="muted">← Áreas</Link>
@@ -72,8 +96,9 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const owner = isStoreOwner(access.roles, store.id);
-  const screens = storeScreensFor(access.roles, store.id);
+  const visiting = visit?.store.id === store.id;
+  const owner = !visiting && isStoreOwner(access.roles, store.id);
+  const screens: StoreScreen[] = visiting ? STORE_SCREENS.map(([k]) => k) : storeScreensFor(access.roles, store.id);
   const nav = NAV.filter((n) => (n.owner ? owner : !n.screen || screens.includes(n.screen)));
   const here = [...NAV].sort((x, y) => y.href.length - x.href.length).find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`));
   const blocked = here ? !nav.includes(here) : false;
@@ -86,7 +111,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <StoreContext.Provider value={{ store, stores, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
+    <StoreContext.Provider value={{ store, stores: shown, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
       <PanelShell
         area="Painel da loja"
         nav={nav.map(({ href, label, group }) => ({ href, label, group, badge: href === "/loja/avaliacoes" ? lowReviews : undefined }))}
@@ -97,9 +122,9 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           <div className="context-chip">
             <div className="store-logo">{store.logo_url ? <img src={store.logo_url} alt="" /> : "Logo"}</div>
             <div>
-              {stores.length > 1 ? (
+              {shown.length > 1 ? (
                 <select value={store.id} onChange={(e) => choose(e.target.value)} aria-label="Loja">
-                  {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  {shown.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               ) : <strong>{store.name}</strong>}
               <div className={store.is_open && !paused ? "ok-text" : "muted small-up"}>● {store.is_open ? (paused ? "Pausada" : "Aberta") : "Fechada"}</div>
@@ -108,6 +133,12 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           </>
         }
       >
+        {visiting ? (
+          <div className="visit-bar" role="status">
+            <span>Você está no painel da loja <strong>{store.name}</strong> como central. O que fizer aqui fica registrado com o seu nome.</span>
+            <button className="btn sm" onClick={leaveVisit}>Sair da loja</button>
+          </div>
+        ) : null}
         {blocked ? (
           <section className="card stack">
             <h1 className="h1">Tela não liberada</h1>

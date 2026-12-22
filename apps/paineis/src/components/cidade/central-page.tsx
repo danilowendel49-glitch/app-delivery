@@ -6,6 +6,7 @@ import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
 import { Live, Stat } from "@/components/viz";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -375,6 +376,9 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
         <OrderChatLog orderId={order.id} />
+        {open && full?.order && !["pix_online", "cartao_online"].includes(order.payment_method) && full.order.source !== "reenvio" ? (
+          <ChangeSubtotal orderId={order.id} subtotalCents={full.order.subtotal_cents} totalCents={full.order.total_cents} onDone={onChanged} />
+        ) : null}
         {(order.type === "entrega" && order.status === "coletado") || (order.type === "retirada" && order.status === "pronto") ? (
           confirmOpen ? (
             <div className="card form">

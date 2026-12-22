@@ -16,10 +16,29 @@ export function isPanelArea(value: unknown): value is PanelArea {
   return typeof value === "string" && (PANEL_AREAS as readonly string[]).includes(value);
 }
 
+const STORE_VISIT_KEY = "visita-central";
+
+/** A central vai abrir o painel de uma loja nesta aba (guarda de qual painel ela veio). */
+export function startStoreVisit() {
+  window.sessionStorage.setItem(STORE_VISIT_KEY, currentArea() ?? "cidade");
+}
+
+/** Acabou a visita: nesta aba o painel da loja volta a usar o login da própria loja. */
+export function endStoreVisit() {
+  window.sessionStorage.removeItem(STORE_VISIT_KEY);
+}
+
+export const inStoreVisit = () => typeof window !== "undefined" && window.sessionStorage.getItem(STORE_VISIT_KEY) !== null;
+
 /** De qual painel é este endereço: /loja…, /cidade…, /rede… ou /entrar?area=… */
 export function currentArea(): PanelArea | null {
   if (typeof window === "undefined") return null;
   const first = window.location.pathname.split("/")[1];
+  // Central visitando uma loja: nesta aba, o painel da loja usa o login do painel de onde a pessoa veio
+  if (first === "loja") {
+    const from = window.sessionStorage.getItem(STORE_VISIT_KEY);
+    if (isPanelArea(from) && from !== "loja") return from;
+  }
   if (isPanelArea(first)) return first;
   const asked = new URLSearchParams(window.location.search).get("area");
   return isPanelArea(asked) ? asked : null;
