@@ -22,3 +22,4 @@ export function addressLine(a: Pick<Address, "street" | "number" | "neighborhood
 const key = (cityId: string) => `endereco:${cityId}`;
 export const getChosenAddress = (cityId: string) => AsyncStorage.getItem(key(cityId));
 export const setChosenAddress = (cityId: string, id: string) => AsyncStorage.setItem(key(cityId), id);
+export const clearChosenAddress = (cityId: string) => AsyncStorage.removeItem(key(cityId));

@@ -2558,8 +2558,14 @@ isOneToOne: false
 "login_status":
 { Args: { "phone": string }; Returns: Json
                            },
+"my_data_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_order_code":
 { Args: { "order_id": string }; Returns: string
+                           },
+"my_order_split":
+{ Args: { "order_id": string }; Returns: Json
                            },
 "my_prizes":
 { Args: Record<PropertyKey, never>; Returns: Json
