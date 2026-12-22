@@ -305,7 +305,8 @@
       // To block new signups only, set enable_signup = false under [auth] instead.
       "enabled": true,
       // If enabled, users need to confirm their phone number before signing in.
-      "enable_confirmations": false,
+      // Ligado: trocar de telefone só vale depois do código que chega no número NOVO (migração seguranca_das_contas).
+      "enable_confirmations": true,
       // Template for sending OTP to users
       "template": "Seu código é {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
@@ -365,6 +366,15 @@
     //   }
     // },
 
+    // Segurança das contas: a cada tentativa do segundo fator o banco conta os erros (3 erros = 15 minutos de bloqueio).
+    // Na nuvem, ligar em Authentication > Hooks > "MFA Verification Attempt" apontando para a mesma função.
+    "hook": {
+      "mfa_verification_attempt": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/hook_mfa_verification_attempt"
+      }
+    },
+
     // Multi-factor-authentication is available to Supabase Pro plan.
     "mfa": {
       // Control how many MFA factors can be enrolled at once per user.
@@ -372,8 +382,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

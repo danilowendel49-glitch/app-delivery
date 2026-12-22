@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PayoutPix } from "../../components/payout-pix";
+import { ChangePhone } from "../../components/change-phone";
 import { TipKey } from "../../components/tip-key";
 import { Button, Card, Chip, ErrorText, Header, Icon, T } from "../../components/ui";
 import { firstName, usePartner } from "../../lib/partner";
@@ -109,6 +110,7 @@ export default function Perfil() {
 
         {session && p ? <PayoutPix partnerId={session.user.id} current={p.pix_key} onChanged={load} /> : null}
         {session && p ? <TipKey partnerId={session.user.id} /> : null}
+        {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
 
         <Button label="Sair" kind="secondary" onPress={signOut} />
       </ScrollView>

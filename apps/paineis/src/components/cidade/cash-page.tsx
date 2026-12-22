@@ -4,8 +4,9 @@
 // entregador recebeu do cliente e devolveu à loja. Na outra aba, vales, bonificações e descontos.
 import { useEffect, useState } from "react";
 import {
-  CASH_STATUS_LABEL, cashChangeCents, cashMessage, cashOpenCents, cashTotals, formatPhoneBR, parseBRL, splitInstallments,
+  CASH_STATUS_LABEL, cashChangeCents, cashMessage, cashOpenCents, cashTotals, parseBRL, splitInstallments,
   validPartial, whatsappLink, type CashOrder, plural } from "@app/shared";
+import { revealPhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
@@ -116,10 +117,16 @@ function MoneyTab() {
 
   const message = (p: Partner) => {
     const text = cashMessage({ partnerName: p.name, day: data.day, orders: p.orders, pixKey: data.pix_key, pixHolder: data.pix_holder });
-    const link = text ? whatsappLink(p.phone, text) : null;
-    if (!link) return;
-    window.open(link, "_blank", "noopener");
-    void run(() => getSupabase().rpc("city_cash_messaged", { city: city.id, partner: p.id, day: data.day }));
+    if (!text || !p.phone) return;
+    // O telefone chega escondido: o número inteiro é buscado na hora (e a consulta fica registrada).
+    // A aba é aberta antes da busca para o navegador não bloquear.
+    const tab = window.open("", "_blank");
+    void revealPhone(p.id).then((r) => {
+      const link = whatsappLink(r.phone, text);
+      if (!link) { tab?.close(); setError(r.error ?? "Este entregador não tem WhatsApp cadastrado."); return; }
+      if (tab) { tab.opener = null; tab.location.href = link; } else window.location.href = link;
+      void run(() => getSupabase().rpc("city_cash_messaged", { city: city.id, partner: p.id, day: data.day }));
+    });
   };
 
   return (
@@ -161,14 +168,14 @@ function MoneyTab() {
       {partners.map((p) => {
         const t = cashTotals(p.orders);
         const text = cashMessage({ partnerName: p.name, day: data.day, orders: p.orders, pixKey: data.pix_key, pixHolder: data.pix_holder });
-        const hasWhats = !!whatsappLink(p.phone);
+        const hasWhats = !!p.phone;
         return (
           <section className="card cash-partner" key={p.id}>
             <div className="row">
               <div>
                 <h2>{p.name}</h2>
                 <p className={hasWhats ? "" : "error-text"}>
-                  {hasWhats && p.phone ? formatPhoneBR(p.phone) : "sem WhatsApp cadastrado"}
+                  {p.phone ?? "sem WhatsApp cadastrado"}
                   {p.messaged_at ? ` · mensagem enviada às ${hhmm(p.messaged_at)}` : ""}
                   {p.locked ? " · semana já paga" : ""}
                 </p>

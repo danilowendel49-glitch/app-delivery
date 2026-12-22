@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { PanelShell, type NavItem } from "@/components/panel-shell";
 import { NetworkPage, TABS, type Tab } from "@/components/rede/network-page";
 import { getSupabase, loginPath } from "@/lib/supabase";
+import { TwoFactorGate } from "@/components/two-factor";
 import { useAccess } from "@/lib/use-access";
 
 // Grupos do menu da rede (mesma moldura dos painéis da loja e da cidade)
@@ -43,9 +44,11 @@ export default function Page() {
   }));
 
   return (
+    <TwoFactorGate area="Painel da rede" onSignOut={() => getSupabase().auth.signOut()}>
     <PanelShell area="Painel da rede" nav={nav} userName={access.name} onSignOut={() => getSupabase().auth.signOut()}
       context={<div className="context-chip"><strong>Todas as cidades</strong></div>}>
       <NetworkPage tab={tab} onAlerts={setAlerts} />
     </PanelShell>
+    </TwoFactorGate>
   );
 }

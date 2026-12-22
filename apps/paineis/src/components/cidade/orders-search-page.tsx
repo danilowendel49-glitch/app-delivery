@@ -2,7 +2,7 @@
 
 // Todos os pedidos da cidade, inspirado na tela "Pedidos" (lista) do painel antigo:
 // período, situação, loja e busca livre; faixa colorida por situação; selos; exportar planilha e imprimir.
-import { centsToCsv, formatPhoneBR, toCSV } from "@app/shared";
+import { centsToCsv, toCSV } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
@@ -72,7 +72,7 @@ export function OrdersSearchPage() {
       { header: "Situação", value: (r) => statusInfo(r.status).label },
       { header: "Loja", value: (r) => clean(r.store_name) },
       { header: "Cliente", value: (r) => clean(r.customer_name) },
-      { header: "Telefone", value: (r) => (r.customer_phone ? formatPhoneBR(r.customer_phone) : "") },
+      { header: "Telefone", value: (r) => r.customer_phone ?? "" },
       { header: "Entregador", value: (r) => clean(r.partner_name) },
       { header: "Bairro", value: (r) => (r.type === "entrega" ? r.neighborhood ?? "" : "Retirada") },
       { header: "Pagamento", value: (r) => payLabel(r.payment_method) },
