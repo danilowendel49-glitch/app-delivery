@@ -24,7 +24,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 create or replace function pg_temp.factor(uid uuid) returns void language sql as $$
-  insert into auth.mfa_factors (user_id, friendly_name, factor_type, status, secret) values (uid, 'teste', 'totp', 'verified', 'x');
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at) values (gen_random_uuid(), uid, 'teste', 'totp', 'verified', 'x', now(), now());
 $$;
 
 \set rede '''a0000000-0000-0000-0000-000000000001'''
@@ -45,7 +45,8 @@ update auth.users set updated_at = now() - interval '1 hour', created_at = now()
 select pg_temp.anon();
 select is((login_failed('62 90000-0006') ->> 'attempts_left')::int, 3, 'sem código pedido, ninguém consegue trancar o telefone de outra pessoa');
 select pg_temp.logout();
-update auth.users set confirmation_token = 'codigo-valendo', confirmation_sent_at = now() where id in (:cli, :cli_leo);
+update auth.users set confirmation_sent_at = now() where id in (:cli, :cli_leo);
+update auth.users set confirmation_token = 'codigo-valendo' where id = :cli;
 select pg_temp.anon();
 select is(login_status('(62) 90000-0006'), '{"locked": false, "seconds_left": 0, "attempts_left": 3}'::jsonb, 'sem erros: 3 tentativas');
 select is((login_failed('+55 62 90000-0006') ->> 'attempts_left')::int, 2, '1º código errado: restam 2');
@@ -129,7 +130,7 @@ select is((select count(*) from profiles)::int, 1, 'o cliente segue vendo só o 
 
 -- perdeu o celular do segundo fator
 select pg_temp.logout();
-insert into auth.sessions (user_id) values (:franq);
+insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), :franq, now(), now());
 select pg_temp.login(:franq, 'aal2');
 select throws_ok(format($$ select network_reset_two_factor(%L, 'perdeu o celular') $$, :operador), 'Só a conta da rede zera o segundo fator', 'franqueado não zera o fator de ninguém');
 select pg_temp.login(:rede, 'aal2');
@@ -170,7 +171,7 @@ select throws_ok(format($$ update auth.users set phone = '5562988880003' where i
 
 -- pela central
 select pg_temp.logout();
-insert into auth.sessions (user_id) values (:gabriel);
+insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), :gabriel, now(), now());
 -- o dono de uma loja de Leopoldo já pediu em Orizona
 select pg_temp.login(:franq);
 select launch_order(:burger, '62 90000-0005', 'Dono Leopoldo', 'retirada', subtotal_cents => 5000, confirmed => true);
