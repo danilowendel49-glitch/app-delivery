@@ -1049,6 +1049,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_notice_reads": {
+                  Row: {
+                    "notice_id": string,"partner_id": string,"read_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "notice_id": string,"partner_id": string,"read_at"?: string
+                  }
+                  Update: {
+                    "notice_id"?: string,"partner_id"?: string,"read_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_notice_reads_notice_id_fkey"
+      columns: ["notice_id"]
+isOneToOne: false
+      referencedRelation: "partner_notices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_notice_reads_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"partner_notices": {
+                  Row: {
+                    "archived_at": string | null,"body": string,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"body": string,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"title": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"body"?: string,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_notices_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_notices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_pix_requests": {
                   Row: {
                     "city_id": string,"created_at": string,"id": string,"new_key": string,"old_key": string | null,"partner_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string
@@ -2221,6 +2273,9 @@ isOneToOne: false
 "city_archive_notice":
 { Args: { "notice_id": string }; Returns: undefined
                            },
+"city_archive_partner_notice":
+{ Args: { "notice_id": string }; Returns: undefined
+                           },
 "city_assign_partner":
 { Args: { "order_id": string,"partner_id": string }; Returns: undefined
                            },
@@ -2317,6 +2372,9 @@ isOneToOne: false
 "city_partner_details":
 { Args: { "partner_id": string }; Returns: Json
                            },
+"city_partner_notices":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_pay_bill":
 { Args: { "bill_id": string,"paid"?: boolean,"source"?: string }; Returns: undefined
                            },
@@ -2340,6 +2398,9 @@ isOneToOne: false
                            },
 "city_raffle_action":
 { Args: { "action": string,"raffle": string }; Returns: undefined
+                           },
+"city_rain":
+{ Args: { "city": string }; Returns: Json
                            },
 "city_remove_operator":
 { Args: { "role_id": string }; Returns: undefined
@@ -2380,6 +2441,9 @@ isOneToOne: false
 "city_save_partner":
 { Args: { "data": Json,"partner_id": string }; Returns: undefined
                            },
+"city_save_partner_notice":
+{ Args: { "body": string,"city": string,"title": string }; Returns: string
+                           },
 "city_save_pay_group":
 { Args: { "city": string,"group_id": string,"name": string,"pix_holder": string,"pix_key": string,"store_ids": (string)[] }; Returns: string
                            },
@@ -2409,6 +2473,12 @@ isOneToOne: false
                            },
 "city_set_partner_status":
 { Args: { "note"?: string,"partner_id": string,"status": Database["public"]['Enums']["partner_status"] }; Returns: undefined
+                           },
+"city_set_rain":
+{ Args: { "city": string,"hours"?: number,"turn_on": boolean }; Returns: Json
+                           },
+"city_set_rain_values":
+{ Args: { "bonus_cents": number,"city": string,"extra_cents": number }; Returns: undefined
                            },
 "city_set_referral":
 { Args: { "city": string,"friend_cents": number,"reward_cents": number }; Returns: undefined
@@ -2620,11 +2690,17 @@ isOneToOne: false
 "partner_peak":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"partner_pending_notices":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "partner_pickup_order":
 { Args: { "order_id": string }; Returns: undefined
                            },
 "partner_ping":
 { Args: { "lat": number,"lng": number }; Returns: undefined
+                           },
+"partner_read_notice":
+{ Args: { "notice_id": string }; Returns: undefined
                            },
 "partner_request_pix":
 { Args: { "new_key": string }; Returns: string

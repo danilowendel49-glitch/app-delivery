@@ -10,6 +10,7 @@ import { statusInfo } from "@/components/pedidos/status";
 import { DailySummaryCard } from "@/components/cidade/daily-summary";
 import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
+import { RainCard } from "./rain";
 import { Surcharges } from "./surcharges";
 import { brl, useCity } from "./city-context";
 import { ChangePhone } from "./security-page";
@@ -166,13 +167,22 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
   { key: "partner_max_orders", label: "Entregas ao mesmo tempo", hint: "Com esse número, a oferta passa ao próximo", fallback: 2 },
   { key: "dispatch_start_radius_km", label: "Raio inicial da oferta (km)", hint: "Começa pelos entregadores mais perto", fallback: 2 },
   { key: "dispatch_radius_km", label: "Raio máximo da oferta (km)", hint: "Até onde a busca cresce", fallback: 5 },
+  { key: "offer_seconds", label: "Segundos para o entregador aceitar", hint: "Tempo que a oferta fica na tela dele antes de passar ao próximo", fallback: 30 },
+  { key: "dispatch_step_seconds", label: "Segundos para aumentar o raio", hint: "De quanto em quanto tempo a busca cresce quando ninguém aceita", fallback: 30 },
+  { key: "dispatch_radius_step_km", label: "Quanto o raio aumenta (km)", hint: "Somado ao raio a cada passo, até o raio máximo", fallback: 1 },
+  { key: "dispatch_bonus_cents", label: "Bônus quando ninguém aceita (R$)", hint: "Somado à oferta a cada rodada sem aceite, pago pela operação", fallback: 200, money: true },
+  { key: "dispatch_bonus_rounds", label: "Rodadas com bônus", hint: "Quantas vezes o bônus pode ser somado ao mesmo pedido", fallback: 3 },
+  { key: "group_store_m", label: "Juntar 2 pedidos: distância entre as lojas (m)", hint: "Lojas até essa distância uma da outra podem ir na mesma viagem", fallback: 300 },
+  { key: "group_dest_m", label: "Juntar 2 pedidos: distância entre as entregas (m)", hint: "Entregas até essa distância uma da outra (ou no mesmo bairro) podem ir juntas", fallback: 1500 },
+  { key: "referral_reward_cents", label: "Indique e ganhe: quem indicou ganha (R$)", hint: "Crédito na carteira depois do primeiro pedido entregue do amigo", fallback: 1000, money: true },
+  { key: "referral_friend_cents", label: "Indique e ganhe: o amigo ganha (R$)", hint: "Crédito de boas-vindas para quem entra com o código", fallback: 1000, money: true },
   { key: "launch_daily_limit", label: "Pedido lançado pela loja: limite por dia", hint: "Quantos pedidos de telefone ou WhatsApp cada loja pode lançar por dia. 0 é sem limite. A central lança sem limite", fallback: 0 },
   { key: "launch_max_cents", label: "Pedido lançado pela loja: valor máximo (R$)", hint: "Maior valor de um pedido lançado pela loja. 0 é sem limite da cidade", fallback: 0, money: true },
 ];
 
 export function FeesPage() {
   const { city, isAdmin } = useCity();
-  const [tab, setTab] = useState<"bairros" | "horario" | "comissoes" | "regras" | "feriados">("bairros");
+  const [tab, setTab] = useState<"bairros" | "horario" | "chuva" | "comissoes" | "regras" | "feriados">("bairros");
   const [hoods, setHoods] = useState<Hood[] | null>(null);
   const [stores, setStores] = useState<StoreFee[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
@@ -232,7 +242,7 @@ export function FeesPage() {
       <div className="row">
         <div><p className="muted">{city.name} · valores de entrega, comissões e regras da operação</p><h1 className="h1">Taxas e regras</h1></div>
         <div className="seg">
-          {([["bairros", "Bairros"], ["horario", "Bandeira 2"], ["comissoes", "Comissões"], ["regras", "Regras"], ["feriados", "Feriados"]] as const).map(([k, label]) => (
+          {([["bairros", "Bairros"], ["horario", "Bandeira 2"], ["chuva", "Chuva"], ["comissoes", "Comissões"], ["regras", "Regras"], ["feriados", "Feriados"]] as const).map(([k, label]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setMsg(null); }}>{label}</button>
           ))}
         </div>
@@ -263,6 +273,7 @@ export function FeesPage() {
       ) : null}
 
       {tab === "horario" ? <Surcharges cityId={city.id} isAdmin={isAdmin} /> : null}
+      {tab === "chuva" ? <RainCard cityId={city.id} /> : null}
 
       {tab === "comissoes" ? (
         <>

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { PartnerNotices } from "./partner-notices";
 
 type Notice = {
   id: string; title: string; body: string; must_accept: boolean; created_at: string; archived_at: string | null;
@@ -22,6 +23,7 @@ export function NoticesPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [audience, setAudience] = useState<"lojas" | "entregadores">("lojas");
 
   useEffect(() => {
     let active = true;
@@ -49,7 +51,15 @@ export function NoticesPage() {
 
   return (
     <>
-      <div className="row"><div><p className="muted">{city.name} · mensagens da central para as lojas</p><h1 className="h1">Avisos às lojas</h1></div></div>
+      <div className="row">
+        <div><p className="muted">{city.name} · mensagens da central para as lojas e para os entregadores</p><h1 className="h1">Avisos</h1></div>
+        <div className="seg">
+          <button className={audience === "lojas" ? "on" : ""} onClick={() => setAudience("lojas")}>Lojas</button>
+          <button className={audience === "entregadores" ? "on" : ""} onClick={() => setAudience("entregadores")}>Entregadores</button>
+        </div>
+      </div>
+      {audience === "entregadores" ? <PartnerNotices /> : (
+      <>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
       <section className="card stack">
         <h2>Novo aviso</h2>
@@ -97,6 +107,8 @@ export function NoticesPage() {
           ))}
         </ul>
       </section>
+      </>
+      )}
     </>
   );
 }

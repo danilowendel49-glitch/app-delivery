@@ -4,6 +4,7 @@
 import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
+import { uploadMenuPhoto } from "@/components/loja/photo";
 import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
@@ -592,7 +593,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string; payment_methods: AppPaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; require_cpf: boolean };
+type StoreData = { name: string; logo_url: string | null; cover_url: string | null; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string; payment_methods: AppPaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; require_cpf: boolean };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -611,7 +612,7 @@ export function StoreDataPage() {
     db.from("segments").select("id, name").eq("city_id", store.city_id).order("position").order("name")
       .then(({ data: segs }) => { if (active) setSegments(segs ?? []); });
     Promise.all([
-      db.from("stores").select("name, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery, payment_methods, accepts_delivery, accepts_pickup, require_cpf").eq("id", store.id).single(),
+      db.from("stores").select("name, logo_url, cover_url, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery, payment_methods, accepts_delivery, accepts_pickup, require_cpf").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
       // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
       db.rpc("store_private", { store: store.id }),
@@ -639,12 +640,28 @@ export function StoreDataPage() {
     if (!(data.prep_minutes > 0)) return setMsg({ ok: false, text: "Informe o tempo de preparo em minutos." });
     setBusy(true);
     // Quem paga o frete grátis é escolha da cidade: a loja só lê
-    const { pix_key, free_delivery_paid_by: _paidBy, ...rest } = data;
-    void _paidBy;
+    const { pix_key, free_delivery_paid_by: _paidBy, logo_url: _logo, cover_url: _cover, ...rest } = data;
+    void _paidBy; void _logo; void _cover;
     const { error } = await getSupabase().from("stores").update({ ...rest, name: data.name.trim(), ...(canEditPix ? { pix_key } : {}) }).eq("id", store.id);
     setBusy(false);
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Dados salvos." });
     if (!error) refreshStores();
+  };
+
+  // Logo e capa: a foto é diminuída no navegador e salva na hora (não espera o botão Salvar)
+  const savePhoto = async (field: "logo_url" | "cover_url", file: File | null) => {
+    setBusy(true);
+    try {
+      const url = file ? await uploadMenuPhoto(store.id, file, field === "logo_url" ? 400 : 1200) : null;
+      const { error } = await getSupabase().from("stores").update(field === "logo_url" ? { logo_url: url } : { cover_url: url }).eq("id", store.id);
+      if (error) throw error;
+      setData((d) => (d ? { ...d, [field]: url } : d));
+      setMsg({ ok: true, text: file ? (field === "logo_url" ? "Logo salvo. Já aparece no app." : "Foto de capa salva. Já aparece no app.") : "Foto removida." });
+      refreshStores();
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message || "Não foi possível enviar a foto." });
+    }
+    setBusy(false);
   };
 
   const saveHours = async () => {
@@ -665,6 +682,26 @@ export function StoreDataPage() {
       <div className="two-col">
         <section className="card stack">
           <h2>Dados da loja</h2>
+          <div className="fields-2">
+            <div className="field">Logo da loja
+              <div className="row-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {data.logo_url ? <img src={data.logo_url} alt="Logo atual" style={{ width: 64, height: 64, borderRadius: 16, objectFit: "cover" }} /> : <div className="store-logo" style={{ width: 64, height: 64 }}>Logo</div>}
+                <label className="btn sm">{data.logo_url ? "Trocar" : "Enviar logo"}<input type="file" accept="image/*" hidden disabled={busy} aria-label="Enviar logo da loja" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void savePhoto("logo_url", f); }} /></label>
+                {data.logo_url ? <button type="button" className="btn sm" disabled={busy} onClick={() => void savePhoto("logo_url", null)}>Remover</button> : null}
+              </div>
+              <span className="muted small-up">Imagem quadrada. Aparece ao lado do nome da loja no app.</span>
+            </div>
+            <div className="field">Foto de capa
+              <div className="row-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {data.cover_url ? <img src={data.cover_url} alt="Capa atual" style={{ width: 128, height: 64, borderRadius: 12, objectFit: "cover" }} /> : <div className="store-logo" style={{ width: 128, height: 64 }}>Capa</div>}
+                <label className="btn sm">{data.cover_url ? "Trocar" : "Enviar capa"}<input type="file" accept="image/*" hidden disabled={busy} aria-label="Enviar foto de capa da loja" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void savePhoto("cover_url", f); }} /></label>
+                {data.cover_url ? <button type="button" className="btn sm" disabled={busy} onClick={() => void savePhoto("cover_url", null)}>Remover</button> : null}
+              </div>
+              <span className="muted small-up">Foto deitada da fachada ou do prato principal. Aparece no topo da loja no app.</span>
+            </div>
+          </div>
           <label className="field">Nome<input value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })} /></label>
           <label className="field">Endereço<input value={data.address ?? ""} onChange={(e) => setData({ ...data, address: e.target.value || null })} /></label>
           <div className="fields-2">

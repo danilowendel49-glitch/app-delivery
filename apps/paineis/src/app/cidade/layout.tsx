@@ -20,7 +20,7 @@ const NAV = [
   { href: "/cidade/relatorios", label: "Relatórios", group: "Números" },
   { href: "/cidade/pessoas", label: "Lojas e entregadores", group: "Pessoas" },
   { href: "/cidade/lojas", label: "Gerenciar lojas", group: "Pessoas" },
-  { href: "/cidade/avisos", label: "Avisos às lojas", group: "Pessoas" },
+  { href: "/cidade/avisos", label: "Avisos", group: "Pessoas" },
   { href: "/cidade/clientes", label: "Clientes", group: "Pessoas" },
   { href: "/cidade/avaliacoes", label: "Avaliações", group: "Pessoas" },
   { href: "/cidade/suporte", label: "Suporte", group: "Pessoas" },

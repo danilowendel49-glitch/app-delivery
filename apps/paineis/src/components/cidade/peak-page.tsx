@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { formatBRL } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { Goals } from "./goals";
 
 type Window = { id: string; weekday: number; start_time: string; end_time: string; max_partners: number | null };
 type Online = { id: string; name: string; since: string; active_orders: number; waiting: boolean };
@@ -95,6 +96,7 @@ export function PeakPage() {
                 value={bonus ?? (data.bonus_cents / 100).toFixed(2).replace(".", ",")} onChange={(e) => setBonus(e.target.value)} onBlur={() => { if (bonus !== null) saveBonus(); }} /></label>
             </div>
           </section>
+          <Goals />
           <section className="card stack" style={{ marginTop: 16 }}>
             <strong>Novo horário de pico</strong>
             <div className="row-left">
