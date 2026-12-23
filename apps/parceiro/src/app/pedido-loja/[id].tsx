@@ -121,7 +121,12 @@ export default function StoreOrderDetail() {
   };
   const primary = () => {
     if (!action) return;
-    if (action.kind === "complete") { setMode("code"); return; }
+    // Pedido sem código (regra da cidade): finaliza direto
+    if (action.kind === "complete" && order.delivery_code_required) { setMode("code"); return; }
+    if (action.kind === "complete") {
+      void run(async () => deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order.id, code: "" })));
+      return;
+    }
     const accepting = action.kind === "accept";
     void run(() => accepting
       ? supabase.rpc("store_accept_order", { order_id: order.id })

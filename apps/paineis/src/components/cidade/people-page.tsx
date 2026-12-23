@@ -6,6 +6,7 @@ import { plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase, startStoreVisit } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { NewPartnerForm, PartnerInvitesList } from "./new-partner";
 import { InvitesList, NewStoreForm } from "./new-store";
 import { PartnerSheet } from "./partner-sheet";
 
@@ -163,6 +164,8 @@ export function PeoplePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [addingPartner, setAddingPartner] = useState(false);
+  const [partnerNotice, setPartnerNotice] = useState<string | null>(null);
   const [entering, setEntering] = useState<string | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
 
@@ -198,7 +201,7 @@ export function PeoplePage() {
 
       <section className="card">
         <div className="row"><h2>Esperando sua aprovação</h2><span className="muted">{plural(data.pending.length, "pendente", "pendentes")}</span></div>
-        {data.pending.length === 0 ? <p>Ninguém esperando. Novos entregadores se cadastram pelo app do parceiro.</p> : null}
+        {data.pending.length === 0 ? <p>Ninguém esperando. Novos entregadores se cadastram pelo app empresarial ou pela central, no botão “Cadastrar entregador”.</p> : null}
         {data.pending.map((p) => <PendingCard key={p.id} p={p} isAdmin={isAdmin} onDone={reload} />)}
         {!isAdmin && data.pending.length ? <p className="muted small-up">Só o franqueado aprova ou recusa.</p> : null}
       </section>
@@ -207,7 +210,8 @@ export function PeoplePage() {
 
       <div className="dash-grid">
         <section className="card">
-          <div className="row"><h2>Lojas parceiras</h2>{isAdmin && !adding ? <button className="btn sm primary" onClick={() => { setAdding(true); setNotice(null); }}>Cadastrar loja</button> : <span className="muted">vendas dos últimos 7 dias</span>}</div>
+          <div className="row"><h2>Lojas parceiras</h2>{/* Franqueado e operador com esta tela cadastram; quem aprova a loja é o franqueado */}
+          {!adding ? <button className="btn sm primary" onClick={() => { setAdding(true); setNotice(null); }}>Cadastrar loja</button> : <span className="muted">vendas dos últimos 7 dias</span>}</div>
           {adding ? <NewStoreForm cityId={city.id} onClose={() => setAdding(false)} onDone={(t) => { setAdding(false); setNotice(t); reload(); }} /> : null}
           {notice ? <p className="ok-msg">{notice}</p> : null}
           <ul className="people">
@@ -224,10 +228,14 @@ export function PeoplePage() {
               );
             })}
           </ul>
-          {isAdmin ? <InvitesList cityId={city.id} version={version} onChange={reload} /> : null}
+          <InvitesList cityId={city.id} version={version} onChange={reload} />
         </section>
         <section className="card">
-          <div className="row"><h2>Ranking de entregadores</h2><span className="muted">esta semana</span></div>
+          <div className="row"><h2>Ranking de entregadores</h2>{!addingPartner ? <button className="btn sm primary" onClick={() => { setAddingPartner(true); setNotice(null); }}>Cadastrar entregador</button> : null}</div>
+          {addingPartner ? <NewPartnerForm cityId={city.id} isAdmin={isAdmin} onClose={() => setAddingPartner(false)} onDone={(t) => { setAddingPartner(false); setPartnerNotice(t); reload(); }} /> : null}
+          {partnerNotice ? <p className="ok-msg">{partnerNotice}</p> : null}
+          <PartnerInvitesList cityId={city.id} version={version} onChange={reload} />
+          <p className="muted small-up">Ranking desta semana</p>
           {error ? <p className="error">{error}</p> : null}
           <ul className="people">
             {ranked.map((p, i) => (

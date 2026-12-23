@@ -599,7 +599,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
 // ---------------------------------------------------------------------------
 // Dados e horários da loja
 // ---------------------------------------------------------------------------
-type StoreData = { name: string; logo_url: string | null; cover_url: string | null; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string; payment_methods: AppPaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; require_cpf: boolean };
+type StoreData = { name: string; logo_url: string | null; cover_url: string | null; address: string | null; min_order_cents: number; prep_minutes: number; pix_key: string | null; segment_id: string | null; extra_segment_ids: string[]; own_delivery: boolean; free_delivery_above_cents: number | null; payout_frequency: string; free_delivery_paid_by?: string; payment_methods: AppPaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; accepts_scheduled: boolean; require_cpf: boolean };
 type Period = { opens_at: string; closes_at: string };
 const WEEK = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -618,7 +618,7 @@ export function StoreDataPage() {
     db.from("segments").select("id, name").eq("city_id", store.city_id).order("position").order("name")
       .then(({ data: segs }) => { if (active) setSegments(segs ?? []); });
     Promise.all([
-      db.from("stores").select("name, logo_url, cover_url, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery, payment_methods, accepts_delivery, accepts_pickup, require_cpf").eq("id", store.id).single(),
+      db.from("stores").select("name, logo_url, cover_url, address, min_order_cents, prep_minutes, free_delivery_above_cents, payout_frequency, free_delivery_paid_by, segment_id, extra_segment_ids, own_delivery, payment_methods, accepts_delivery, accepts_pickup, accepts_scheduled, require_cpf").eq("id", store.id).single(),
       db.from("store_hours").select("weekday, opens_at, closes_at").eq("store_id", store.id).order("opens_at"),
       // A chave Pix é reservada: vem por uma função que confere se quem pede é da loja
       db.rpc("store_private", { store: store.id }),
@@ -746,6 +746,13 @@ export function StoreDataPage() {
               <label className="check"><input type="checkbox" checked={data.accepts_pickup} disabled={data.accepts_pickup && !data.accepts_delivery}
                 onChange={(e) => setData({ ...data, accepts_pickup: e.target.checked })} />Retirada no balcão</label>
             </div>
+          </div>
+          <div className="field">Pedido agendado
+            <label className="check"><input type="checkbox" checked={data.accepts_scheduled} onChange={(e) => setData({ ...data, accepts_scheduled: e.target.checked })} />
+              A loja aceita pedido agendado</label>
+            <span className="muted small-up">{data.accepts_scheduled
+              ? "O cliente pode escolher dia e hora (até 7 dias antes). O pedido chega para vocês aceitarem perto da hora marcada."
+              : "Desligado: o cliente só pede para agora. Os agendados que já foram feitos continuam valendo."}</span>
           </div>
           <div className="field">Formas de pagamento
             <div className="stack-sm" role="group" aria-label="Formas de pagamento">
