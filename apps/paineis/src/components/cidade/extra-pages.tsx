@@ -14,6 +14,7 @@ import { RainCard } from "./rain";
 import { Surcharges } from "./surcharges";
 import { brl, useCity } from "./city-context";
 import { ChangePhone } from "./security-page";
+import { CustomerCodeRule } from "./customer-code-rule";
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim() || "Cliente";
@@ -134,6 +135,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
       </div>
       <PrivatePhone key={c.id} masked={c.phone} person={c.id} whatsappLabel="Chamar no WhatsApp" />
       {isAdmin ? <ChangePhone person={c.id} name={cleanName(c.full_name)} /> : null}
+      <CustomerCodeRule cityId={city.id} customerId={c.id} />
       <section className="card stack">
         <h2>Últimos pedidos</h2>
         {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
@@ -161,6 +163,7 @@ const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quin
 type Holiday = { id: string; day: string; name: string; block: HolidayBlock };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
+  { key: "code_free_up_to_cents", label: "Código de entrega: dispensar até (R$)", hint: "Pedidos de até esse valor saem sem código. 0 pede o código em todos. Em Clientes, a central marca quem sempre pede ou quem não precisa", fallback: 0, money: true },
   { key: "cash_limit_cents", label: "Entregador: limite de dinheiro na mão (R$)", hint: "Passou disso, ele deixa de receber pedidos em dinheiro até acertar. 0 desliga", fallback: 30000, money: true },
   { key: "courier_late_minutes", label: "Motoboy não chegou: minutos de espera", hint: "Pedido pronto há esse tempo sem entregador: a loja pode avisar a central", fallback: 20 },
   { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },

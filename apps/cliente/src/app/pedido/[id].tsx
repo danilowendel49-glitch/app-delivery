@@ -29,6 +29,7 @@ type OrderRow = {
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
   partner_at_customer_at: string | null;
   own_delivery: boolean;
+  delivery_code_required: boolean;
   cashback_used_cents: number; cashback_earn_cents: number;
   payments: Payment | Payment[] | null;
   stores: { name: string; prep_minutes: number } | null;
@@ -38,7 +39,7 @@ type OrderRow = {
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, cashback_used_cents, cashback_earn_cents,
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, delivery_code_required, cashback_used_cents, cashback_earn_cents,
   payments(refunds(id, amount_cents, status, updated_at)), stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
@@ -184,7 +185,7 @@ function PedidoScreen() {
 
         {order.status === "aguardando_pagamento" && <PaymentBox orderId={order.id} onChange={reload} />}
 
-        {order.type === "entrega" && !cancelled && order.status !== "entregue" && !held && (
+        {order.type === "entrega" && order.delivery_code_required && !cancelled && order.status !== "entregue" && !held && (
           <View style={[s.card, s.row]}>
             <View style={{ flex: 1 }}>
               <T v="title">Código de entrega</T>

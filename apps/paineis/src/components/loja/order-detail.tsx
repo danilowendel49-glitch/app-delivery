@@ -104,7 +104,12 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
 
   const primary = async () => {
     if (!action) return;
-    if (action.kind === "complete") { setMode("code"); return; }
+    // Pedido sem código (regra da cidade): finaliza direto
+    if (action.kind === "complete" && order.delivery_code_required) { setMode("code"); return; }
+    if (action.kind === "complete") {
+      await run(async () => deliveryCodeResult(await getSupabase().rpc("complete_order", { order_id: order.id, code: "" })));
+      return;
+    }
     setBusy(true);
     setError(null);
     try { await runAction(order, action.kind); onChanged(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }

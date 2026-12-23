@@ -18,7 +18,7 @@ type Address = { street?: string; number?: string | null; complement?: string | 
 type Order = {
   id: string; number: number; status: string; payment_method: PaymentMethod; total_cents: number; change_for_cents: number | null;
   partner_amount_cents: number | null; partner_at_store_at: string | null; partner_at_customer_at: string | null;
-  address_snapshot: Address | null; notes: string | null;
+  address_snapshot: Address | null; notes: string | null; delivery_code_required: boolean;
   stores: { name: string; address: string | null; cities: { name: string; state: string } | null } | null;
   order_items: { quantity: number; product_snapshot: { name?: string } }[];
 };
@@ -55,7 +55,7 @@ export default function Rota() {
   useEffect(() => {
     let active = true;
     supabase.from("orders").select(`id, number, status, payment_method, total_cents, change_for_cents,
-      partner_amount_cents, partner_at_store_at, partner_at_customer_at, address_snapshot, notes,
+      partner_amount_cents, partner_at_store_at, partner_at_customer_at, address_snapshot, notes, delivery_code_required,
       stores(name, address, cities(name, state)), order_items(quantity, product_snapshot)`).eq("id", id).maybeSingle()
       .then(({ data }) => { if (active) setOrder(data as unknown as Order | null); });
     return () => { active = false; };
@@ -124,8 +124,9 @@ export default function Rota() {
     else if (step === 1) res = await supabase.rpc("partner_pickup_order", { order_id: order!.id });
     else if (step === 2) res = await supabase.rpc("partner_arrived", { order_id: order!.id, place: "cliente" });
     else {
-      if (!/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números que aparecem no app do cliente"); }
-      res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order!.id, code }));
+      const needCode = order!.delivery_code_required;
+      if (needCode && !/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números que aparecem no app do cliente"); }
+      res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order!.id, code: needCode ? code : "" }));
       if (!res.error) { setDone(true); buzz("sucesso"); }
     }
     setBusy(false);
@@ -264,7 +265,13 @@ export default function Rota() {
         ) : null}
 
         {/* Código do cliente em 4 quadradinhos */}
-        {step === 3 && !cancelled ? (
+        {step === 3 && !cancelled && !order.delivery_code_required ? (
+          <Card style={{ gap: 6 }}>
+            <T v="title">Este pedido não precisa de código</T>
+            <T v="small">Entregue na mão do cliente e deslize para finalizar.</T>
+          </Card>
+        ) : null}
+        {step === 3 && !cancelled && order.delivery_code_required ? (
           <Card style={{ gap: 10 }}>
             <T v="title">Peça o código ao cliente</T>
             <T v="small">São 4 números que aparecem no app do cliente</T>
@@ -304,8 +311,8 @@ export default function Rota() {
       </ScrollView>
 
       {!cancelled ? (
-        <SwipeButton label={step === 3 ? (code.length === 4 ? "Deslize para finalizar" : "Digite o código acima") : `Deslize: ${ROUTE_STEPS[step].button.toLowerCase()}`}
-          color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && code.length < 4} />
+        <SwipeButton label={step === 3 ? (code.length === 4 || !order.delivery_code_required ? "Deslize para finalizar" : "Digite o código acima") : `Deslize: ${ROUTE_STEPS[step].button.toLowerCase()}`}
+          color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && order.delivery_code_required && code.length < 4} />
       ) : (
         <Button label="Voltar ao início" kind="secondary" onPress={() => router.replace("/")} />
       )}
