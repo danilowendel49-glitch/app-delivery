@@ -52,4 +52,5 @@ export * from "./city-screens";
 export * from "./cep";
 export * from "./bills";
 export * from "./menu-turbo";
+export * from "./menu-kits";
 export * from "./multi-delivery";

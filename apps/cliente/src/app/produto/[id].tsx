@@ -1,4 +1,4 @@
-import { customFieldLines, describeGroupRule, formatBRL, formatGrams, isCategoryAvailable, isStoreOpenNow, priceItem, saleUnitSuffix, weightPriceCents, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
+import { customFieldLines, describeGroupRule, formatBRL, formatGrams, isCategoryAvailable, isProductSoldOut, isStoreOpenNow, pickSuggestions, priceItem, saleUnitSuffix, weightPriceCents, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -15,9 +15,18 @@ type Data = {
   sold_out_until: string | null; stock: number | null; adults_only: boolean;
   weight_step_grams: number | null; weight_min_grams: number | null; available_from: string | null; available_to: string | null; custom_fields: unknown;
   product_components: { quantity: number; position: number; products: { name: string } | null }[];
+  suggested_ids: string[]; category_id: string | null; menu_categories: { suggested_ids: string[] } | null;
   stores: { id: string; name: string; city_id: string; is_open: boolean; store_hours: StoreHour[] };
   groups: MenuOptionGroup[];
 };
+
+type Suggestion = {
+  id: string; name: string; price_cents: number; photo_url: string | null; unit: string; adults_only: boolean;
+  weight_step_grams: number | null; active: boolean; sold_out_until: string | null; stock: number | null;
+  option_groups: { min_choices: number; required: boolean }[];
+};
+/** Sugestão entra direto na sacola quando não tem escolha obrigatória, peso nem confirmação de idade. */
+const quickAdd = (p: Suggestion) => !p.adults_only && !p.weight_step_grams && !p.option_groups.some((g) => g.required || g.min_choices > 0);
 
 /** Produto com complementos e preço ao vivo (protótipo 1-app-cliente/Produto). */
 export default function Produto() {
@@ -32,11 +41,15 @@ export default function Produto() {
   const [adult, setAdult] = useState(false);
   // Venda por peso: gramas escolhidos (começa no mínimo da loja)
   const [grams, setGrams] = useState(0);
+  // Peça também: aparece depois de pôr o produto na sacola
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [showSuggest, setShowSuggest] = useState(false);
+  const [added, setAdded] = useState<string[]>([]);
 
   useEffect(() => {
     supabase.from("products")
       .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit, adults_only,
-        weight_step_grams, weight_min_grams, available_from, available_to, custom_fields,
+        weight_step_grams, weight_min_grams, available_from, available_to, custom_fields, suggested_ids, category_id, menu_categories(suggested_ids),
         product_components!product_components_product_id_fkey(quantity, position, products!product_components_component_id_fkey(name)),
         stores(id, name, city_id, is_open, store_hours(weekday, opens_at, closes_at)), ${GROUPS_SELECT}`)
       .eq("id", id).maybeSingle()
@@ -45,6 +58,17 @@ export default function Produto() {
         const { option_groups, ...rest } = d;
         if (d.weight_step_grams) setGrams(d.weight_min_grams ?? d.weight_step_grams);
         setData({ ...rest, stores: d.stores, groups: toMenuGroups(option_groups).map((g) => ({ ...g, options: g.options.filter((o) => o.active !== false) })) });
+        const ids = [...new Set([...(d.suggested_ids ?? []), ...(d.menu_categories?.suggested_ids ?? [])])];
+        if (ids.length === 0) return;
+        supabase.from("products")
+          .select("id, name, price_cents, photo_url, unit, adults_only, weight_step_grams, active, sold_out_until, stock, option_groups(min_choices, required)")
+          .in("id", ids).eq("store_id", d.stores.id)
+          .then(({ data: list }) => {
+            const all = list ?? [];
+            const pick = pickSuggestions(d.suggested_ids ?? [], d.menu_categories?.suggested_ids ?? [], d.id, [],
+              all.map((p) => ({ id: p.id, available: p.active && !isProductSoldOut(p) })));
+            setSuggestions(pick.map((x) => all.find((p) => p.id === x)!).filter(Boolean));
+          });
       });
   }, [id]);
 
@@ -94,7 +118,17 @@ export default function Produto() {
       replace,
     );
     if (r === "other_store") return setAskReplace(true);
+    const inCart = [...(cart?.items.map((i) => i.productId) ?? []), data.id];
+    if (suggestions.some((p) => !inCart.includes(p.id))) return setShowSuggest(true);
     router.back();
+  }
+
+  function addSuggestion(p: Suggestion) {
+    if (!data) return;
+    if (!quickAdd(p)) return router.replace({ pathname: "/produto/[id]", params: { id: p.id } });
+    add({ id: data.stores.id, name: data.stores.name, cityId: data.stores.city_id },
+      { productId: p.id, name: p.name, photoUrl: p.photo_url, quantity: 1, selection: {}, optionsText: "", unitCents: p.price_cents, notes: "" });
+    setAdded((a) => [...a, p.id]);
   }
 
   return (
@@ -168,7 +202,10 @@ export default function Produto() {
                   <Pressable key={o.id} style={s.option} onPress={() => toggle(g, o.id)}
                              accessibilityRole={radio ? "radio" : "checkbox"} accessibilityState={{ checked: on }}>
                     {o.photoUrl ? <Image source={o.photoUrl} style={s.optionPhoto} contentFit="cover" /> : null}
-                    <T v="body" style={{ flex: 1 }}>{o.name}</T>
+                    <View style={{ flex: 1 }}>
+                      <T v="body">{o.name}</T>
+                      {o.description ? <T v="small">{o.description}</T> : null}
+                    </View>
                     {o.priceCents > 0 && <T v="muted">{g.pricing === "soma" ? "+ " : ""}{formatBRL(o.priceCents)}</T>}
                     <View style={[radio ? s.radio : s.check, on && (radio ? s.radioOn : s.checkOn)]}>
                       {on && !radio && <Icon name="checkmark" size={14} color="#fff" />}
@@ -192,6 +229,31 @@ export default function Produto() {
       </ScrollView>
 
       <SafeAreaView edges={["bottom"]} style={s.footer}>
+        {showSuggest ? (
+          <View style={{ gap: 10 }} accessibilityLabel="Peça também">
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Icon name="checkmark-circle" color={theme.success} />
+              <T v="title" style={{ flex: 1 }}>Na sacola! Combina com o seu pedido:</T>
+            </View>
+            {suggestions.filter((p) => p.id !== data.id).map((p) => {
+              const done = added.includes(p.id) || (cart?.items.some((i) => i.productId === p.id) ?? false);
+              return (
+                <View key={p.id} style={s.suggest}>
+                  {p.photo_url ? <Image source={p.photo_url} style={s.optionPhoto} contentFit="cover" /> : <View style={[s.optionPhoto, { alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={18} color={theme.tintIcon} /></View>}
+                  <View style={{ flex: 1 }}>
+                    <T v="body" lines={1}>{p.name}</T>
+                    <T v="muted">{formatBRL(p.price_cents)}{saleUnitSuffix(p.unit)}</T>
+                  </View>
+                  <Pressable onPress={() => !done && addSuggestion(p)} style={[s.suggestBtn, done && { backgroundColor: theme.success }]}
+                             accessibilityRole="button" accessibilityLabel={done ? `${p.name} adicionado` : `Adicionar ${p.name}`}>
+                    <Icon name={done ? "checkmark" : quickAdd(p) ? "add" : "chevron-forward"} size={20} color="#fff" />
+                  </Pressable>
+                </View>
+              );
+            })}
+            <Button label={added.length ? "Continuar comprando" : "Agora não, obrigado"} secondary onPress={() => router.back()} />
+          </View>
+        ) : <>
         {askReplace && (
           <View style={s.replace}>
             <T v="title">Sua sacola tem itens de {cart?.storeName}.</T>
@@ -224,6 +286,7 @@ export default function Produto() {
             onPress={() => addToCart()}
           />
         </View>
+        </>}
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -241,6 +304,8 @@ const s = StyleSheet.create({
   tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   option: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.line },
   optionPhoto: { width: 40, height: 40, borderRadius: 10, backgroundColor: theme.soft },
+  suggest: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 },
+  suggestBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
