@@ -1,5 +1,5 @@
 import {
-  PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, scheduleDays, scheduleText,
+  CARD_KINDS, PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, scheduleDays, scheduleText,
   type PaymentMethod, type StoreHourRow,
 } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
@@ -49,6 +49,9 @@ function CheckoutScreen() {
   const [confirming, setConfirming] = useState(false);
   const [payChoice, setPay] = useState<Pay>("pix_online");
   const [onDeliveryChoice, setOnDelivery] = useState<"dinheiro_entrega" | "cartao_entrega">("dinheiro_entrega");
+  // Formas da maquininha que a cidade cadastrou (vazio: o cliente não escolhe)
+  const [cardKinds, setCardKinds] = useState<string[]>([]);
+  const [cardKind, setCardKind] = useState<string | null>(null);
   const [changeFor, setChangeFor] = useState("");
   const [couponText, setCouponText] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
@@ -109,6 +112,7 @@ function CheckoutScreen() {
     if (!storeId) return;
     supabase.from("stores").select("prep_minutes, payment_methods, accepts_delivery, accepts_pickup, require_cpf, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
       .then(({ data }) => setStoreInfo(data ?? null));
+    supabase.rpc("card_kinds_for_store", { store: storeId }).then(({ data }) => setCardKinds(Array.isArray(data) ? data : []));
   }, [storeId]);
   // Bandeira 2: avisa quando a taxa de entrega está com acréscimo de horário
   const cityId = city?.id;
@@ -180,6 +184,9 @@ function CheckoutScreen() {
       try { changeForCents = parseBRL(changeFor); } catch { changeForCents = -1; }
       if (changeForCents < total) { setError("O troco precisa ser para um valor maior que o total"); return; }
     }
+    if (method === "cartao_entrega" && cardKinds.length > 0 && !(cardKind && cardKinds.includes(cardKind))) {
+      setError("Escolha crédito, débito ou Pix na maquininha"); return;
+    }
     setBusy(true);
     try {
       if (needEmail && session) {
@@ -190,6 +197,7 @@ function CheckoutScreen() {
         cart, type, address: type === "entrega" ? address!.id : null, method, coupon, changeForCents, notes, clientKey,
         fullName: needName ? name.trim() : undefined, cpf: needCpf ? cpf : undefined,
         useCashback: useCashback && (quote?.cashback_usable_cents ?? 0) > 0, scheduledFor: when,
+        cardKind: method === "cartao_entrega" ? cardKind : null,
       });
       track("purchase", { value: total / 100, currency: "BRL", transaction_id: r.order_id });
       clear();
@@ -302,6 +310,19 @@ function CheckoutScreen() {
               {onDelivery === "dinheiro_entrega" && (
                 <Field label="Troco para quanto? (deixe vazio se não precisar)" value={changeFor} onChange={setChangeFor}
                   placeholder="Ex.: 50,00" keyboard="numeric" />
+              )}
+              {onDelivery === "cartao_entrega" && cardKinds.length > 0 && (
+                <View style={{ gap: 6 }}>
+                  <T v="small">Como vai pagar na maquininha?</T>
+                  <View style={s.segment} accessibilityRole="radiogroup">
+                    {CARD_KINDS.filter(([k]) => cardKinds.includes(k)).map(([k, label]) => (
+                      <Pressable key={k} onPress={() => setCardKind(k)} style={[s.segBtn, cardKind === k && s.segOn]} accessibilityRole="radio"
+                        accessibilityState={{ selected: cardKind === k }} accessibilityLabel={label}>
+                        <T v="body" style={cardKind === k ? { color: "#fff" } : undefined}>{k === "pix" ? "Pix" : label}</T>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
               )}
               {onDelivery === "cartao_entrega" && type === "entrega" && total > 0 ? <CardOnDeliveryAlert totalCents={total} /> : null}
             </View>
