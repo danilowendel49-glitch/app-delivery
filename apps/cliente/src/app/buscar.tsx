@@ -1,21 +1,27 @@
-import { formatBRL } from "@app/shared";
+import { formatBRL, hasPhrase, parsePhrase } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image } from "expo-image";
 import { FlatList, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, T } from "../components/ui";
+import { useCity } from "../lib/city";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
 type Hit = { kind: "loja" | "produto"; id: string; title: string; subtitle: string; storeId: string; photo: string | null };
 
 const SUGGESTIONS = ["Pizza", "Lanche", "Açaí", "Combo", "Batata", "Suco"];
+// Exemplos de frase: o cliente pode escrever do jeito que fala
+const PHRASES = ["Algo doce até 20 reais", "Lanche barato", "Bebida gelada", "Para dividir com a família"];
 
-/** Busca lojas e produtos da cidade atual. */
+/** Busca lojas e produtos da cidade atual. Aceita palavra ("pizza") ou frase ("algo doce até 20 reais"). */
 export default function Buscar() {
+  const { city } = useCity();
+  const cityId = city?.id ?? null;
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
+  const [understood, setUnderstood] = useState<string[]>([]);
 
   useEffect(() => {
     const term = q.trim();
@@ -23,22 +29,27 @@ export default function Buscar() {
     let active = true;
     const timer = setTimeout(async () => {
       const like = `%${term.replace(/[%_]/g, "")}%`;
+      const phrase = parsePhrase(term);
+      let stores = supabase.from("stores").select("id, name, address, logo_url").eq("status", "ativa").ilike("name", like).limit(10);
+      if (cityId) stores = stores.eq("city_id", cityId);
       const [st, pr] = await Promise.all([
-        supabase.from("stores").select("id, name, address, logo_url").eq("status", "ativa").ilike("name", like).limit(10),
-        supabase.from("products").select("id, name, price_cents, photo_url, store_id, stores!inner(name, status)")
-          .eq("stores.status", "ativa").ilike("name", like).limit(30),
+        stores,
+        cityId && hasPhrase(phrase)
+          ? supabase.rpc("search_products", { p_city: cityId, p_all: phrase.all, p_any: phrase.any, p_max_cents: phrase.maxCents ?? undefined, p_cheap_first: phrase.cheapFirst })
+          : Promise.resolve({ data: [] }),
       ]);
       if (!active) return;
+      setUnderstood(phrase.understood);
       setHits([
         ...(st.data ?? []).map((x) => ({ kind: "loja" as const, id: x.id, title: x.name, subtitle: x.address ?? "Loja", storeId: x.id, photo: x.logo_url })),
-        ...(pr.data ?? []).map((x) => ({ kind: "produto" as const, id: x.id, title: x.name, subtitle: `${x.stores.name} · ${formatBRL(x.price_cents)}`, storeId: x.store_id, photo: x.photo_url })),
+        ...(pr.data ?? []).map((x) => ({ kind: "produto" as const, id: x.id, title: x.name, subtitle: `${x.store_name} · ${formatBRL(x.price_cents)}`, storeId: x.store_id, photo: x.photo_url })),
       ]);
     }, 300);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, cityId]);
 
   const visible = q.trim().length >= 2 ? hits : null;
   const [focused, setFocused] = useState(true);
@@ -51,7 +62,7 @@ export default function Buscar() {
       </Pressable>
       <View style={[s.searchBox, focused && s.searchOn]}>
         <Icon name="search-outline" color={focused ? theme.accent : theme.muted} />
-        <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Buscar lojas e produtos" placeholderTextColor={theme.muted} autoFocus returnKeyType="search"
+        <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Pizza, ou “algo doce até 20 reais”" placeholderTextColor={theme.muted} autoFocus returnKeyType="search"
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} accessibilityLabel="Buscar lojas e produtos" />
         {q ? <Pressable onPress={() => setQ("")} hitSlop={10} accessibilityLabel="Limpar busca"><Icon name="close-circle" color={theme.muted} size={20} /></Pressable> : null}
       </View>
@@ -60,11 +71,17 @@ export default function Buscar() {
         data={visible ?? []}
         keyExtractor={(h) => `${h.kind}-${h.id}`}
         contentContainerStyle={{ padding: 16, gap: 8 }}
+        ListHeaderComponent={visible && understood.length ? (
+          <View style={s.understood} accessibilityLabel={`Entendi: ${understood.join(", ")}`}>
+            <Icon name="sparkles" size={14} color={theme.accent} />
+            <T v="small" style={{ flex: 1 }}>Entendi: {understood.join(" · ")}</T>
+          </View>
+        ) : undefined}
         ListEmptyComponent={visible ? (
           <View style={s.empty}>
             <Icon name="sad-outline" size={40} color={theme.muted} />
             <T v="title">{`Nada com “${q.trim()}” na sua cidade`}</T>
-            <T v="muted">Tente outra palavra, como pizza ou lanche.</T>
+            <T v="muted">Tente outra palavra, como pizza ou lanche, ou aumente o valor.</T>
           </View>
         ) : (
           <View style={{ gap: 12 }}>
@@ -74,6 +91,15 @@ export default function Buscar() {
                 <Pressable key={w} onPress={() => setQ(w)} style={s.chip} accessibilityRole="button">
                   <Icon name="trending-up" size={16} color={theme.accent} />
                   <T v="title" style={{ fontSize: 14 }}>{w}</T>
+                </Pressable>
+              ))}
+            </View>
+            <T v="title">Ou escreva do seu jeito</T>
+            <View style={{ gap: 8 }}>
+              {PHRASES.map((w) => (
+                <Pressable key={w} onPress={() => setQ(w)} style={s.phrase} accessibilityRole="button">
+                  <Icon name="sparkles" size={16} color={theme.accent} />
+                  <T v="body" style={{ flex: 1 }}>{w}</T>
                 </Pressable>
               ))}
             </View>
@@ -109,5 +135,7 @@ const s = StyleSheet.create({
   empty: { alignItems: "center", gap: 6, paddingVertical: 40 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: theme.border },
+  phrase: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: theme.border },
+  understood: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.tintStrong, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 10 },
 });

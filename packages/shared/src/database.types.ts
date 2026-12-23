@@ -3567,6 +3567,11 @@ isOneToOne: false
 "review_order":
 { Args: { "comment"?: string,"order_id": string,"partner_rating"?: number,"store_rating": number }; Returns: string
                            },
+"search_products":
+{ Args: { "p_all": (string)[],"p_any": (string)[],"p_cheap_first"?: boolean,"p_city": string,"p_max_cents"?: number }; Returns: {
+              "id": string,"name": string,"photo_url": string,"price_cents": number,"store_id": string,"store_name": string
+            }[]
+                           },
 "send_order_message":
 { Args: { "body": string,"channel": string,"order_id": string }; Returns: Json
                            },

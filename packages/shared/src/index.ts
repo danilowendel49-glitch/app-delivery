@@ -63,3 +63,4 @@ export * from "./card-machines";
 export * from "./order-watch";
 export * from "./store-mobile";
 export * from "./customer-delight";
+export * from "./phrase-search";
