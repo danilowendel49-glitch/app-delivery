@@ -207,7 +207,8 @@ export function PeoplePage() {
 
       <div className="dash-grid">
         <section className="card">
-          <div className="row"><h2>Lojas parceiras</h2>{isAdmin && !adding ? <button className="btn sm primary" onClick={() => { setAdding(true); setNotice(null); }}>Cadastrar loja</button> : <span className="muted">vendas dos últimos 7 dias</span>}</div>
+          <div className="row"><h2>Lojas parceiras</h2>{/* Franqueado e operador com esta tela cadastram; quem aprova a loja é o franqueado */}
+          {!adding ? <button className="btn sm primary" onClick={() => { setAdding(true); setNotice(null); }}>Cadastrar loja</button> : <span className="muted">vendas dos últimos 7 dias</span>}</div>
           {adding ? <NewStoreForm cityId={city.id} onClose={() => setAdding(false)} onDone={(t) => { setAdding(false); setNotice(t); reload(); }} /> : null}
           {notice ? <p className="ok-msg">{notice}</p> : null}
           <ul className="people">

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(26);
+select plan(25);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -30,11 +30,10 @@ select id as seg_leo from segments where city_id = :leopoldo and name = 'Pizza' 
 
 -- ---------------------------------------------------------------- quem pode
 select pg_temp.login(:operador);
-select throws_ok(format($$select city_create_store(%L, 'Loja X', null, null, '62999990001')$$, :orizona),
-  'Só o franqueado da cidade pode fazer isso', 'operador da cidade não cadastra loja');
+-- (desde 22/12 o operador com a tela "Lojas e entregadores" cadastra loja: teste 68)
 select pg_temp.login(:franq_leo);
 select throws_ok(format($$select city_create_store(%L, 'Loja X', null, null, '62999990001')$$, :orizona),
-  'Só o franqueado da cidade pode fazer isso', 'franqueado de outra cidade não cadastra loja aqui');
+  'Sem acesso a esta cidade', 'franqueado de outra cidade não cadastra loja aqui');
 select pg_temp.login(:dono);
 select throws_ok($$select network_create_city('Silvânia', 'GO', '62999990002')$$,
   'Só a rede cadastra cidades', 'dono de loja não cadastra cidade');
@@ -63,7 +62,7 @@ select is(jsonb_array_length(pending_invites(:orizona)), 1, 'franqueado vê o co
 select is(pending_invites(:orizona) -> 0 ->> 'phone_end', '0001', 'convite mostra só o fim do telefone');
 
 select pg_temp.login(:franq_leo);
-select throws_ok(format($$select pending_invites(%L)$$, :orizona), 'Só o franqueado da cidade pode fazer isso',
+select throws_ok(format($$select pending_invites(%L)$$, :orizona), 'Esta tela não está liberada para você. Fale com o franqueado.',
   'franqueado de outra cidade não vê os convites');
 select pg_temp.login(:cli);
 select is((select count(*) from role_invites)::int, 0, 'ninguém lê a tabela de convites direto');
