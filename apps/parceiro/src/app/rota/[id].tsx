@@ -1,6 +1,6 @@
 // Coleta e entrega: cartão grande de "para onde ir agora", as 4 etapas em linha do tempo, código do cliente em quadradinhos,
 // deslizar para confirmar cada etapa e comemoração com confete e o valor ganho no fim.
-import { cashDestination, collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod } from "@app/shared";
+import { cashDestination, collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod, realtimeTopic } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -88,7 +88,7 @@ export default function Rota() {
   }, [id, enRoute]);
 
   useEffect(() => {
-    const channel = supabase.channel(`rota-${id}`)
+    const channel = supabase.channel(realtimeTopic(`rota-${id}`))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, load)
       .subscribe();
     const t = setInterval(load, 20000);

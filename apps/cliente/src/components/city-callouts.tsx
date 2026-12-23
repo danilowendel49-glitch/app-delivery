@@ -5,6 +5,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
+import { theme } from "../theme";
 import { Icon, T } from "./ui";
 
 type Info = { holiday: { name: string; block: string } | null; whatsapp_group_url: string | null; store_order_mode?: string; ai_assistant?: boolean };
@@ -47,6 +48,6 @@ export function WhatsappGroupCallout({ info }: { info: Info | null }) {
 }
 
 const s = StyleSheet.create({
-  holiday: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FEF3C7", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#FDE68A" },
-  group: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#ECFDF3", borderRadius: 16, padding: 14, minHeight: 64, borderWidth: 1, borderColor: "#BBF7D0" },
+  holiday: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.warnSoft, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.dark ? theme.line : "#FDE68A" },
+  group: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.successSoft, borderRadius: 16, padding: 14, minHeight: 64, borderWidth: 1, borderColor: theme.dark ? theme.line : "#BBF7D0" },
 });

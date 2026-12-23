@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, orderStepNotice, timelineSteps } from "./order-status";
+import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, orderStepNotice, timelineSteps, dedupeOrderEvents } from "./order-status";
 
 describe("ciclo do pedido", () => {
   it("segue o caminho normal de entrega", () => {
@@ -56,5 +56,22 @@ describe("orderStepNotice", () => {
   });
   it("aceito traz o nome da loja", () => {
     expect(orderStepNotice("aceito", "entrega", "Rústica")).toBe("Rústica aceitou seu pedido.");
+  });
+});
+
+describe("dedupeOrderEvents", () => {
+  it("junta eventos repetidos do mesmo status, mantendo o primeiro horário", () => {
+    const ev = [
+      { id: 3, status: "em_preparo", at: "14:11" }, { id: 1, status: "criado", at: "14:09" },
+      { id: 4, status: "em_preparo", at: "14:15" }, { id: 2, status: "enviado_loja", at: "14:09" },
+      { id: 5, status: "pronto", at: "14:16" }, { id: 6, status: "pronto", at: "14:16" }, { id: 7, status: "entregue", at: "14:17" },
+    ];
+    expect(dedupeOrderEvents(ev).map((e) => `${e.status} ${e.at}`)).toEqual([
+      "criado 14:09", "enviado_loja 14:09", "em_preparo 14:11", "pronto 14:16", "entregue 14:17",
+    ]);
+  });
+  it("mantém o evento repetido quando ele traz uma observação", () => {
+    const ev = [{ id: 1, status: "em_preparo", note: null }, { id: 2, status: "em_preparo", note: "Atraso na cozinha" }];
+    expect(dedupeOrderEvents(ev)).toHaveLength(2);
   });
 });

@@ -48,7 +48,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
     loop.start();
     return () => loop.stop();
   }, [v]);
-  return <Animated.View style={[{ backgroundColor: "#E7E7EC", borderRadius: 12, opacity: v }, style]} />;
+  return <Animated.View style={[{ backgroundColor: theme.dark ? theme.soft : "#E7E7EC", borderRadius: 12, opacity: v }, style]} />;
 }
 
 export function StoreListSkeleton() {
@@ -381,7 +381,7 @@ export function DealCard({ deal }: { deal: Deal }) {
         <T v="small" lines={1}>{cleanName(deal.storeName)}</T>
         <T v="small" style={{ textDecorationLine: "line-through", marginTop: 4 }}>{formatBRL(deal.original_price_cents)}</T>
         <T v="price" style={{ color: theme.success, fontSize: 18 }}>{formatBRL(deal.price_cents)}</T>
-        <View style={s.save}><T v="title" style={{ color: "#B91C1C", fontSize: 11 }}>Economize {formatBRL(save)}</T></View>
+        <View style={s.save}><T v="title" style={{ color: theme.dark ? "#FCA5A5" : "#B91C1C", fontSize: 11 }}>Economize {formatBRL(save)}</T></View>
       </View>
     </Tap>
   );

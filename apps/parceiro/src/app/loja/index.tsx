@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, formatBRL, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, formatBRL, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -51,7 +51,7 @@ export default function StoreOrders() {
   // Ao vivo, com conferência a cada 15 s para internet fraca
   useEffect(() => {
     if (!storeId) return;
-    const channel = supabase.channel(`loja-app-${storeId}`)
+    const channel = supabase.channel(realtimeTopic(`loja-app-${storeId}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `store_id=eq.${storeId}` }, () => { void load(); })
       .subscribe();
     const timer = setInterval(() => { void load(); }, 15_000);

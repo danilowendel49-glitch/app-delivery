@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -47,7 +47,7 @@ export default function StoreOrderDetail() {
       .then(({ data }) => { if (active) setOrder((data as unknown as StoreOrder | null) ?? null); });
     supabase.rpc("order_waiting_courier", { p_order: id }).then(({ data }) => { if (active) setNoCourier(data === true); });
     supabase.rpc("order_customer", { order_id: id }).then(({ data }) => { if (active && data) setCustomer(data as unknown as Customer); });
-    const channel = supabase.channel(`loja-pedido-${id}`)
+    const channel = supabase.channel(realtimeTopic(`loja-pedido-${id}`))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => { void load(); })
       .subscribe();
     return () => {

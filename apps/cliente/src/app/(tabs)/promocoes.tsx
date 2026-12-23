@@ -136,7 +136,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 function Badge({ text }: { text: string }) {
-  return <View style={s.badge}><T v="small" style={{ color: "#8A5A00", fontFamily: "PlusJakartaSans_700Bold" }}>{text}</T></View>;
+  return <View style={s.badge}><T v="small" style={{ color: theme.dark ? "#FCD34D" : "#8A5A00", fontFamily: "PlusJakartaSans_700Bold" }}>{text}</T></View>;
 }
 
 const s = StyleSheet.create({

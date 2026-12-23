@@ -176,6 +176,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
         <div><span>Subtotal</span><span>{formatBRL(order.subtotal_cents)}</span></div>
         {order.type === "entrega" && <div><span>Entrega</span><span>{order.delivery_fee_cents ? formatBRL(order.delivery_fee_cents) : "Grátis"}</span></div>}
         {order.discount_cents > 0 && <div><span>Cupom {order.coupons?.code ?? ""}</span><span>− {formatBRL(order.discount_cents)}</span></div>}
+        {order.cashback_used_cents > 0 && <div><span>Saldo do cliente no app</span><span>− {formatBRL(order.cashback_used_cents)}</span></div>}
         <div className="total"><span>Total</span><span>{formatBRL(order.total_cents)}</span></div>
         <div className={`pay ${pay.paid ? "paid" : "due"}`}>{pay.long}</div>
       </div>

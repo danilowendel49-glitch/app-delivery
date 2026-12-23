@@ -33,8 +33,10 @@ export function MoneySplit({ orderId, version, storeName }: { orderId: string; v
         <Part icon="bicycle-outline" label="Entregador" hint={split.courier_pending ? "Definido quando um entregador aceitar" : "Ganho por esta entrega"}
           value={split.courier_cents == null ? "A definir" : formatBRL(split.courier_cents)} />
       ) : null}
-      <Part icon="phone-portrait-outline" label="Plataforma" hint={split.courier_pending ? "Inclui a parte do entregador, até ele aceitar" : "Serviço do app e custos de pagamento"}
-        value={formatBRL(split.platform_cents)} />
+      {/* Quando a plataforma pagou descontos do próprio bolso, a parte dela é negativa: assim as três partes somam o total pago */}
+      <Part icon="phone-portrait-outline" label="Plataforma"
+        hint={split.platform_paid_cents > 0 ? "Pagou do próprio bolso (descontos, cashback ou bônus)" : split.courier_pending ? "Inclui a parte do entregador, até ele aceitar" : "Serviço do app e custos de pagamento"}
+        value={split.platform_paid_cents > 0 ? `− ${formatBRL(split.platform_paid_cents)}` : formatBRL(split.platform_cents)} />
       <View style={s.divider} />
       <View style={s.row}>
         <T v="title" style={{ flex: 1 }}>Total que você pagou</T>

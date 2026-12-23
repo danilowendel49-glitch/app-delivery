@@ -260,7 +260,7 @@ export default function Home() {
                     </View>
                   ))}
                 </View>
-                <T v="small">{lvl >= 2 ? "Você está no topo: quem é Ouro tem preferência nas ofertas. Mantenha a nota acima de 4,8 e o aceite em 95%." :
+                <T v="small">{lvl >= 2 ? "Você está no topo: nível Ouro. Mantenha a nota acima de 4,8 e o aceite em 95%." :
                   lvl === 1 ? `Para chegar ao Ouro: nota 4,8 ou mais e aceite de 95%.${home.accept_rate != null ? ` Seu aceite hoje: ${Math.round(Number(home.accept_rate))}%.` : ""}` :
                     "Para subir para Prata: aceite 80% ou mais das ofertas."}</T>
               </Card>

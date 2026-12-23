@@ -1,12 +1,12 @@
 "use client";
 
-import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey } from "@app/shared";
+import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey, realtimeTopic } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
 export type StoreOrder = {
   id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
-  subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
+  subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; cashback_used_cents: number; total_cents: number;
   change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null; customer_id: string; city_id: string; store_id: string;
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
   order_items: { id: string; quantity: number; unit_price_cents: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[]; products?: { is_drink: boolean } | null }[];
@@ -15,7 +15,7 @@ export type StoreOrder = {
   source: string; has_drink: boolean; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
 };
 
-const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
+const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, customer_id, city_id, store_id, address_snapshot, source, has_drink, own_delivery, delivery_code_required,
   order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
   order_events(id, status, at, note), coupons(code), ${ORDER_ISSUES_SELECT}`;
@@ -84,7 +84,7 @@ export function useStoreOrders(storeId: string) {
 
   useEffect(() => {
     const sb = getSupabase();
-    const channel = sb.channel(`loja-${storeId}`)
+    const channel = sb.channel(realtimeTopic(`loja-${storeId}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `store_id=eq.${storeId}` }, reload)
       .subscribe();
     const timer = setInterval(reload, 20_000);

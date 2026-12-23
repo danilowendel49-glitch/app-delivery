@@ -114,7 +114,7 @@ export function ConfirmPlace({ address, visible, scheduled, me, onAskMe, onConfi
 
 const s = StyleSheet.create({
   noPin: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: theme.accent, backgroundColor: theme.tint },
-  far: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: "#FEF0C7" },
+  far: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: theme.warnSoft },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
   sheet: { backgroundColor: theme.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 12, width: "100%", maxWidth: 560, alignSelf: "center" },
   link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },

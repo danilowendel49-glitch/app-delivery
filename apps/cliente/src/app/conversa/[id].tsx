@@ -1,5 +1,5 @@
 // Conversa do cliente com a loja e com o entregador do pedido, pelo app, sem mostrar telefone.
-import { CHAT_QUICK_REPLIES, chatChannelsFor, isChatOpen, type ChatChannel, type ChatMessage, type OrderStatus } from "@app/shared";
+import { CHAT_QUICK_REPLIES, chatChannelsFor, isChatOpen, type ChatChannel, type ChatMessage, type OrderStatus, realtimeTopic } from "@app/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,7 +36,7 @@ function CustomerChatScreen() {
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => { if (active) void load(); });
-    const ch = supabase.channel(`conversa-${id}`)
+    const ch = supabase.channel(realtimeTopic(`conversa-${id}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${id}` }, () => { void load(); })
       .subscribe();
     const t = setInterval(() => { void load(); }, 10_000);

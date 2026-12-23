@@ -24,7 +24,7 @@ export default function Termos() {
       <ScreenHeader title="Termos e privacidade" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <View style={s.draft}>
-          <T v="title" style={{ color: "#8A5A00" }}>Texto provisório</T>
+          <T v="title" style={{ color: theme.dark ? "#FCD34D" : "#8A5A00" }}>Texto provisório</T>
           <T v="body">Este é um resumo para os testes. O texto oficial dos termos e da política de privacidade ainda vai ser escrito pelo advogado.</T>
         </View>
         {SECTIONS.map(([title, text]) => (

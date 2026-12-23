@@ -118,3 +118,14 @@ export function orderStepNotice(status: OrderStatus, type: OrderType, storeName:
     default: return ORDER_STATUS_LABEL[status];
   }
 }
+
+/**
+ * Linha do tempo para mostrar ao cliente: um passo por mudança de status.
+ * O banco grava um evento a cada ação (o entregador aceitar, chegar na loja...), e algumas
+ * ações não mudam o status; sem isso o cliente via "Preparando" três vezes seguidas.
+ * Mantém o primeiro horário de cada passo e os eventos com observação (ex.: motivo).
+ */
+export function dedupeOrderEvents<E extends { id: number; status: string; note?: string | null }>(events: readonly E[]): E[] {
+  const sorted = [...events].sort((a, b) => a.id - b.id);
+  return sorted.filter((e, i) => i === 0 || e.status !== sorted[i - 1]?.status || !!e.note);
+}

@@ -3,7 +3,7 @@
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { TrackLinkButton } from "@/components/pedidos/track-link";
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, realtimeTopic } from "@app/shared";
 import { AttentionView, type CentralAlert, type StoreToday, type WatchItem, type WatchRow } from "./attention-view";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -111,7 +111,7 @@ export function CentralPage() {
   // Ao vivo + conferência a cada 20 s
   useEffect(() => {
     const db = getSupabase();
-    const channel = db.channel(`central-${city.id}`)
+    const channel = db.channel(realtimeTopic(`central-${city.id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `city_id=eq.${city.id}` }, reload)
       .subscribe();
     const t = setInterval(() => { reload(); setNow(Date.now()); }, 20_000);
