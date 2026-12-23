@@ -3,21 +3,22 @@
 import { endOfTodayISO, formatGrams, isProductSoldOut, formatBRL, percentPriceCents, saleUnitSuffix, startingPriceCents, stockAlerts, type OptionPricing, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
+import { KitDrawer, OptionSetsDrawer, PizzaWizard, SuggestionsPicker } from "@/components/loja/menu-easy";
 import { MenuTurbo } from "@/components/loja/menu-turbo";
 import { Drawer, ProductEditor } from "@/components/loja/product-editor";
 import { SheetImport } from "@/components/loja/sheet-import";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
 
-type Category = { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null; platform_category_id: string | null };
+type Category = { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null; platform_category_id: string | null; pizza_config: unknown; suggested_ids: string[] };
 type PlatformCategory = { id: string; name: string };
 type BulkChanges = { price_percent?: number; stock?: number; active?: boolean; category_id?: string };
 type Product = {
   id: string; name: string; description: string | null; price_cents: number; photo_url: string | null; active: boolean;
   category_id: string | null; sold_out_until: string | null; stock: number | null; position: number;
   barcode: string | null; adults_only: boolean; product_components: { component_id: string }[];
-  stock_min: number | null; expires_on: string | null; weight_step_grams: number | null; unit: string;
-  option_groups: { id: string; required: boolean; min_choices: number; max_choices: number; pricing: OptionPricing; options: { id: string; name: string; price_cents: number; active: boolean; stock: number | null }[] }[];
+  stock_min: number | null; expires_on: string | null; weight_step_grams: number | null; unit: string; pizza_size: string | null;
+  option_groups: { id: string; set_id: string | null; required: boolean; min_choices: number; max_choices: number; pricing: OptionPricing; options: { id: string; name: string; price_cents: number; active: boolean; stock: number | null }[] }[];
 };
 
 function priceLabel(p: Product) {
@@ -50,6 +51,10 @@ export function MenuPage() {
   const [turbo, setTurbo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [segmentNames, setSegmentNames] = useState<string[]>([]);
+  const [setsOpen, setSetsOpen] = useState(false);
+  const [kitOpen, setKitOpen] = useState(false);
+  const [pizzaFor, setPizzaFor] = useState<Category | null>(null);
 
   const [version, setVersion] = useState(0);
   /** Recarrega o cardápio do banco. */
@@ -58,8 +63,8 @@ export function MenuPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      db.from("menu_categories").select("id, name, position, active, available_from, available_to, parent_id, platform_category_id").eq("store_id", store.id).order("position"),
-      db.from("products").select("id, name, description, price_cents, photo_url, active, category_id, sold_out_until, stock, position, barcode, adults_only, stock_min, expires_on, weight_step_grams, unit, product_components!product_components_product_id_fkey(component_id), option_groups(id, required, min_choices, max_choices, pricing, options(id, name, price_cents, active, stock))")
+      db.from("menu_categories").select("id, name, position, active, available_from, available_to, parent_id, platform_category_id, pizza_config, suggested_ids").eq("store_id", store.id).order("position"),
+      db.from("products").select("id, name, description, price_cents, photo_url, active, category_id, sold_out_until, stock, position, barcode, adults_only, stock_min, expires_on, weight_step_grams, unit, pizza_size, product_components!product_components_product_id_fkey(component_id), option_groups(id, set_id, required, min_choices, max_choices, pricing, options(id, name, price_cents, active, stock))")
         .eq("store_id", store.id).order("position").order("name"),
     ]).then(([c, p]) => {
       if (!active) return;
@@ -81,6 +86,7 @@ export function MenuPage() {
       if (ids.length === 0) return;
       const { data: segs } = await db.from("segments").select("name").in("id", ids);
       const names = (segs ?? []).map((x) => x.name);
+      if (active) setSegmentNames(names);
       if (names.length === 0) return;
       const { data } = await db.from("platform_categories").select("id, name").in("segment", names).eq("active", true).order("position");
       if (active) setSuggested(data ?? []);
@@ -105,6 +111,8 @@ export function MenuPage() {
   const inCategory = q
     ? products.filter((p) => p.name.toLowerCase().includes(q) || (p.barcode ?? "").includes(q))
     : products.filter((p) => (selected === "none" ? p.category_id == null : p.category_id === selected));
+  const selectedCategory = categories.find((c) => c.id === selected) ?? null;
+  const miniProducts = products.map((p) => ({ id: p.id, name: p.name, price_cents: p.price_cents, category_id: p.category_id, active: p.active, option_groups: p.option_groups }));
   const noPhoto = products.filter((p) => p.active && !p.photo_url).length;
   const uncategorized = products.filter((p) => p.category_id == null).length;
 
@@ -152,6 +160,8 @@ export function MenuPage() {
       <div className="row">
         <h1 className="h1">Cardápio</h1>
         <div className="row" style={{ gap: 8 }}>
+          <button className="btn" onClick={() => setKitOpen(true)} title="Categorias e complementos que lojas do seu ramo usam">Modelo do ramo</button>
+          <button className="btn" onClick={() => setSetsOpen(true)} title="Adicionais, bordas, bebidas: crie uma vez e use em vários produtos">Complementos prontos</button>
           <button className="btn" onClick={() => setSheet(true)} title="Cadastre ou atualize vários produtos de uma vez com uma planilha do Excel">Importar planilha</button>
           <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">{products.length ? "Atualizar com IA" : "Cadastrar com IA"}</button>
           <button className="btn" onClick={() => setTurbo(true)} title="Confere o que falta, reajusta preços em lote e escreve descrições">Turbinar</button>
@@ -159,6 +169,13 @@ export function MenuPage() {
         </div>
       </div>
 
+      {products.length === 0 && (
+        <div className="tip" data-testid="kit-start">
+          <strong>Comece pelo modelo do seu ramo</strong>
+          <span>Em um toque, o cardápio ganha as categorias e os complementos que lojas como a sua usam (ex.: adicionais do lanche, sabores e bordas da pizza). Depois é só colocar os produtos e os preços.</span>
+          <div style={{ marginTop: 8 }}><button className="btn sm primary" onClick={() => setKitOpen(true)}>Ver o modelo do meu ramo</button></div>
+        </div>
+      )}
       {noPhoto > 0 && (
         <div className="tip">
           <strong>{noPhoto === 1 ? "1 produto sem foto vende menos" : `${noPhoto} produtos sem foto vendem menos`}</strong>
@@ -184,7 +201,7 @@ export function MenuPage() {
             <div key={c.id} style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
               <button className={`cat-item${isSub ? " sub" : ""}${selected === c.id ? " active" : ""}`} style={{ flex: 1, opacity: c.active ? 1 : 0.5 }}
                       onClick={() => setSelected(c.id)} onDoubleClick={() => setEditingCategory(c)}>
-                {c.name}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
+                {c.name}{c.pizza_config ? <span className="tag" style={{ marginLeft: 6, background: "#fff1ea", color: "#b4350f" }}>pizzas</span> : null}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
               </button>
               {selected === c.id && (
                 <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
@@ -207,6 +224,15 @@ export function MenuPage() {
         <section className="products">
           <input className="input" style={{ width: "100%" }} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
                  placeholder="Buscar por nome ou código de barras" aria-label="Buscar produto por nome ou código de barras" />
+          {!q && selectedCategory && (selectedCategory.pizza_config || /pizza/i.test(selectedCategory.name)) ? (
+            <div className="tip" data-testid="pizza-banner">
+              <strong>{selectedCategory.pizza_config ? "Pizzas montadas pelo assistente" : "Monte as pizzas com o assistente"}</strong>
+              <span>{selectedCategory.pizza_config
+                ? "Para mudar tamanhos, sabores, preços, massas e bordas, abra o assistente. Ele atualiza todas as pizzas desta categoria."
+                : "Cadastre os tamanhos e uma tabela de sabores com o preço de cada tamanho. O app monta uma pizza por tamanho."}</span>
+              <div style={{ marginTop: 8 }}><button className="btn sm primary" onClick={() => setPizzaFor(selectedCategory)}>{selectedCategory.pizza_config ? "Abrir assistente de pizzas" : "Montar pizzas"}</button></div>
+            </div>
+          ) : null}
           {inCategory.length > 0 && (
             <BulkBar
               count={picked.length}
@@ -256,6 +282,7 @@ export function MenuPage() {
           storeId={store.id}
           productId={editing.id}
           categories={categories}
+          segmentNames={segmentNames}
           defaultCategoryId={selected && selected !== "none" ? selected : null}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }}
@@ -285,14 +312,41 @@ export function MenuPage() {
         <CategoryEditor
           storeId={store.id}
           suggested={suggested}
+          products={products}
           parents={tops.filter((c) => editingCategory === "new" || (c.id !== editingCategory.id))}
           hasChildren={editingCategory !== "new" && categories.some((c) => c.parent_id === editingCategory.id)}
           category={editingCategory === "new" ? null : editingCategory}
           nextPosition={categories.length}
           productCount={editingCategory === "new" ? 0 : products.filter((p) => p.category_id === editingCategory.id).length}
           onClose={() => setEditingCategory(null)}
-          onSaved={(id) => { setEditingCategory(null); if (id) setSelected(id); load(); }}
+          onSaved={(id, openPizza) => {
+            setEditingCategory(null);
+            if (id) setSelected(id);
+            if (id && openPizza) setPizzaFor(categories.find((c) => c.id === id) ?? { id, name: openPizza, position: 0, active: true, available_from: null, available_to: null, parent_id: null, platform_category_id: null, pizza_config: null, suggested_ids: [] });
+            load();
+          }}
         />
+      )}
+      {setsOpen && (
+        <OptionSetsDrawer storeId={store.id} products={miniProducts} categories={ordered} segmentNames={segmentNames}
+          onClose={() => setSetsOpen(false)} onChanged={load} />
+      )}
+      {kitOpen && (
+        <KitDrawer storeId={store.id} segmentNames={segmentNames} categories={categories} nextPosition={categories.length}
+          onClose={() => setKitOpen(false)}
+          onDone={async (msg, pizzaCat) => {
+            setKitOpen(false);
+            setNotice(msg);
+            load();
+            if (pizzaCat) {
+              const { data } = await db.from("menu_categories").select("id, name, position, active, available_from, available_to, parent_id, platform_category_id, pizza_config, suggested_ids").eq("id", pizzaCat).single();
+              if (data) { setSelected(data.id); setPizzaFor(data); }
+            }
+          }} />
+      )}
+      {pizzaFor && (
+        <PizzaWizard category={pizzaFor} onClose={() => setPizzaFor(null)}
+          onSaved={(msg) => { setSelected(pizzaFor.id); setPizzaFor(null); setNotice(msg); load(); }} />
       )}
     </>
   );
@@ -333,10 +387,10 @@ function BulkBar({ count, allPicked, onAll, categories, sample, onApply }: {
   );
 }
 
-function CategoryEditor({ storeId, category, nextPosition, productCount, suggested, parents, hasChildren, onClose, onSaved }: {
+function CategoryEditor({ storeId, category, nextPosition, productCount, suggested, parents, hasChildren, products, onClose, onSaved }: {
   storeId: string; category: Category | null; nextPosition: number; productCount: number;
-  suggested: PlatformCategory[]; parents: Category[]; hasChildren: boolean;
-  onClose: () => void; onSaved: (selectId: string | null) => void;
+  suggested: PlatformCategory[]; parents: Category[]; hasChildren: boolean; products: Product[];
+  onClose: () => void; onSaved: (selectId: string | null, openPizzaName?: string) => void;
 }) {
   const db = getSupabase();
   const [name, setName] = useState(category?.name ?? "");
@@ -345,6 +399,8 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
   const [limited, setLimited] = useState(Boolean(category?.available_from));
   const [from, setFrom] = useState(category?.available_from?.slice(0, 5) ?? "06:00");
   const [to, setTo] = useState(category?.available_to?.slice(0, 5) ?? "11:00");
+  const [suggestedIds, setSuggestedIds] = useState<string[]>(category?.suggested_ids ?? []);
+  const [pizza, setPizza] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -354,14 +410,14 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
     const fromList = suggested.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
     const row = {
       name: name.trim(), active, available_from: limited ? from : null, available_to: limited ? to : null,
-      parent_id: parentId || null, platform_category_id: fromList?.id ?? null,
+      parent_id: parentId || null, platform_category_id: fromList?.id ?? null, suggested_ids: suggestedIds,
     };
     const res = category
       ? await db.from("menu_categories").update(row).eq("id", category.id).select("id").single()
       : await db.from("menu_categories").insert({ ...row, store_id: storeId, position: nextPosition }).select("id").single();
     setBusy(false);
-    if (res.error) return setError("Não foi possível salvar. Tente de novo.");
-    onSaved(res.data.id);
+    if (res.error) return setError(/[çãéí]/.test(res.error.message) && res.error.message.length < 140 ? res.error.message : "Não foi possível salvar. Tente de novo.");
+    onSaved(res.data.id, pizza ? name.trim() : undefined);
   }
 
   async function remove() {
@@ -409,6 +465,14 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
           <label className="field">Até<input type="time" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         </div>
       )}
+      {!category?.pizza_config ? (
+        <label className="check" title="Tamanhos, sabores com preço por tamanho, massas e bordas">
+          <input type="checkbox" checked={pizza} onChange={(e) => setPizza(e.target.checked)} />
+          É uma categoria de pizzas: montar com o assistente depois de salvar
+        </label>
+      ) : <p className="muted small-up" style={{ margin: 0 }}>As pizzas desta categoria são montadas pelo assistente de pizzas.</p>}
+      <SuggestionsPicker products={products} value={suggestedIds} onChange={setSuggestedIds}
+        hint="Vale para os produtos desta categoria que não têm sugestão própria. Ex.: nos lanches, sugerir refrigerante e batata." />
       {error && <p className="error">{error}</p>}
       <div className="row">
         {category ? <button className="btn danger" onClick={remove} disabled={busy}>Apagar categoria</button> : <span />}

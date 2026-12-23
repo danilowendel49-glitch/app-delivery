@@ -2,31 +2,40 @@
 
 import {
   CUSTOM_FIELDS_MAX, CUSTOM_FIELD_TYPES, CUSTOM_FIELD_TYPE_LABEL, PRODUCT_SEGMENTS, PRODUCT_TEMPLATES, SALE_UNITS, SALE_UNIT_LABEL, WEIGHT_STEPS,
-  cleanCustomFields, comboPriceCents, customFieldLines, describeGroupRule, formatBRL, formatGrams, gramsToKgText, kgTextToGrams, productMissingFields,
+  cleanCustomFields, comboPriceCents, kitsForSegments, customFieldLines, describeGroupRule, formatBRL, formatGrams, gramsToKgText, kgTextToGrams, productMissingFields,
   saleUnitSuffix, weightPriceCents, type CustomField, type CustomFieldType, type OptionPricing, type SaleUnit,
 } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { SuggestionsPicker, loadOptionSets } from "./menu-easy";
 import { MoneyInput } from "./money-input";
 import { uploadMenuPhoto } from "./photo";
 
 export type Category = { id: string; name: string };
 
-type Option = { id: string; name: string; price_cents: number; active: boolean; stock: number | null; photo_url: string | null; isNew?: boolean };
+type Option = {
+  id: string; name: string; price_cents: number; active: boolean; stock: number | null; photo_url: string | null; isNew?: boolean;
+  set_item_id?: string | null; description?: string | null;
+};
 type Group = {
   id: string; name: string; min_choices: number; max_choices: number; required: boolean; pricing: OptionPricing;
   options: Option[]; isNew?: boolean;
+  /** Cópia de um complemento pronto (muda junto) ou bloco do assistente de pizzas. */
+  set_id?: string | null; source_key?: string | null;
 };
+type SetChoice = Awaited<ReturnType<typeof loadOptionSets>>[number];
 type Product = {
   id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null;
   category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean; unit: string;
   barcode: string | null; adults_only: boolean;
   stock_min: number | null; weight_step_grams: number | null; weight_min_grams: number | null; expires_on: string | null; batch: string | null;
   available_from: string | null; available_to: string | null; custom_fields: CustomField[]; combo_discount_bp: number | null; print_description: boolean;
+  suggested_ids: string[]; pizza_size: string | null;
 };
 const EXTRA_DEFAULTS = {
   stock_min: null, weight_step_grams: null, weight_min_grams: null, expires_on: null, batch: null,
   available_from: null, available_to: null, custom_fields: [] as CustomField[], combo_discount_bp: null, print_description: false,
+  suggested_ids: [] as string[], pizza_size: null,
 };
 const onlyDigits = (v: string) => v.replace(/\D/g, "");
 const intOrNull = (v: string) => (onlyDigits(v) === "" ? null : Number(onlyDigits(v)));
@@ -50,8 +59,10 @@ const sizeGroup = (): Group => ({
 const newOption = (): Option => ({ id: crypto.randomUUID(), name: "", price_cents: 0, active: true, stock: null, photo_url: null, isNew: true });
 
 /** Painel lateral para criar ou editar um produto com fotos e complementos. */
-export function ProductEditor({ storeId, productId, categories, defaultCategoryId, onClose, onSaved }: {
+export function ProductEditor({ storeId, productId, categories, defaultCategoryId, segmentNames = [], onClose, onSaved }: {
   storeId: string; productId: string | null; categories: Category[]; defaultCategoryId: string | null;
+  /** Segmentos da loja: os modelos de produto do ramo aparecem primeiro. */
+  segmentNames?: string[];
   onClose: () => void; onSaved: () => void;
 }) {
   const db = getSupabase();
@@ -63,6 +74,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     });
   const [components, setComponents] = useState<Component[]>([]);
   const [others, setOthers] = useState<Pick[]>([]);
+  const [allProducts, setAllProducts] = useState<Pick[]>([]);
+  const [optionSets, setOptionSets] = useState<SetChoice[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [removedGroups, setRemovedGroups] = useState<string[]>([]);
   const [removedOptions, setRemovedOptions] = useState<string[]>([]);
@@ -76,13 +89,17 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   // Produtos da loja que podem entrar num combo (quem já é combo não entra em outro)
   useEffect(() => {
     db.from("products").select("id, name, price_cents, product_components!product_components_product_id_fkey(component_id)").eq("store_id", storeId).order("name")
-      .then(({ data }) => setOthers((data ?? []).filter((x) => x.product_components.length === 0).map(({ id, name, price_cents }) => ({ id, name, price_cents }))));
+      .then(({ data }) => {
+        setOthers((data ?? []).filter((x) => x.product_components.length === 0).map(({ id, name, price_cents }) => ({ id, name, price_cents })));
+        setAllProducts((data ?? []).map(({ id, name, price_cents }) => ({ id, name, price_cents })));
+      });
+    loadOptionSets(storeId).then(setOptionSets);
   }, [db, storeId]);
 
   useEffect(() => {
     if (!productId) return;
     db.from("products")
-      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, stock_min, weight_step_grams, weight_min_grams, expires_on, batch, available_from, available_to, custom_fields, combo_discount_bp, print_description, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, options(id, name, price_cents, active, position, stock, photo_url))")
+      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, stock_min, weight_step_grams, weight_min_grams, expires_on, batch, available_from, available_to, custom_fields, combo_discount_bp, print_description, suggested_ids, pizza_size, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, set_id, source_key, options(id, name, price_cents, active, position, stock, photo_url, set_item_id, description))")
       .eq("id", productId).single()
       .then(({ data }) => {
         if (!data) return setError("Produto não encontrado.");
@@ -119,6 +136,22 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
     name: product.name, priceCents: shownPrice,
     groups: groups.map((g) => ({ name: g.name, min: g.min_choices, max: g.max_choices, required: g.required, options: g.options })),
   });
+
+  const preferred = [...new Set(kitsForSegments(segmentNames).map((k) => k.templateSegment))];
+  const segmentOrder = [...preferred, ...PRODUCT_SEGMENTS.filter((x) => !preferred.includes(x))];
+  const isPizza = Boolean(product.pizza_size);
+  const locked = (g: Group) => Boolean(g.set_id) || Boolean(g.source_key?.startsWith("pizza:"));
+
+  // Complemento pronto: entra como cópia ligada (muda junto quando a loja edita o complemento pronto)
+  function addSet(id: string) {
+    const st = optionSets.find((x) => x.id === id);
+    if (!st) return;
+    setGroups([...groups, {
+      id: crypto.randomUUID(), name: st.name, min_choices: st.min_choices, max_choices: st.max_choices, required: st.required, pricing: st.pricing,
+      set_id: st.id, isNew: true,
+      options: st.items.map((i) => ({ id: crypto.randomUUID(), name: i.name, description: i.description, price_cents: i.price_cents, active: i.active, stock: null, photo_url: null, set_item_id: i.id, isNew: true })),
+    }]);
+  }
 
   // Modelo do segmento: preenche a unidade e os blocos de escolha. A loja ajusta tudo antes de publicar.
   function applyTemplate(key: string) {
@@ -169,6 +202,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         custom_fields: cleanCustomFields(p.custom_fields), print_description: p.print_description,
         // O desconto entra depois que a lista do combo está gravada, para o banco já calcular o preço certo
         combo_discount_bp: null,
+        suggested_ids: p.suggested_ids,
       });
       if (e1) throw e1;
       // Combo: grava a lista do jeito que está na tela
@@ -196,11 +230,12 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         const { error: e2 } = await db.from("option_groups").upsert(groups.map((g, i) => ({
           id: g.id, product_id: p.id, name: g.name.trim(), required: g.required, pricing: g.pricing, position: i,
           min_choices: g.required ? Math.max(1, g.min_choices) : g.min_choices, max_choices: g.max_choices,
+          set_id: g.set_id ?? null,
         })));
         if (e2) throw e2;
         const options = groups.flatMap((g) => g.options.map((o, i) => ({
           id: o.id, group_id: g.id, name: o.name.trim(), price_cents: o.price_cents, active: o.active, position: i,
-          stock: o.stock, photo_url: o.photo_url,
+          stock: o.stock, photo_url: o.photo_url, set_item_id: g.set_id ? (o.set_item_id ?? null) : null, description: o.description ?? null,
         })));
         if (options.length) {
           const { error: e3 } = await db.from("options").upsert(options);
@@ -210,7 +245,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       onSaved();
     } catch (e) {
       // As regras do combo vêm do banco já em português
-      setError(e instanceof Error && /combo/i.test(e.message) ? e.message : "Não foi possível salvar. Confira a internet e tente de novo.");
+      const msg = e && typeof e === "object" && "message" in e ? String((e as { message: string }).message) : "";
+      setError(/combo|sugerir|sugest|complemento pronto/i.test(msg) ? msg : "Não foi possível salvar. Confira a internet e tente de novo.");
     } finally {
       setBusy(false);
     }
@@ -274,8 +310,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         <label className="field">Começar por um modelo do segmento
           <select value="" onChange={(e) => applyTemplate(e.target.value)} aria-label="Modelo do segmento">
             <option value="">Do zero (sem modelo)</option>
-            {PRODUCT_SEGMENTS.map((seg) => (
-              <optgroup key={seg} label={seg}>
+            {segmentOrder.map((seg) => (
+              <optgroup key={seg} label={preferred.includes(seg) ? `${seg} (seu ramo)` : seg}>
                 {PRODUCT_TEMPLATES.filter((t) => t.segment === seg).map((t) => <option key={t.key} value={t.key}>{t.name} · {t.hint}</option>)}
               </optgroup>
             ))}
@@ -490,12 +526,37 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       <div className="row">
         <h3 style={{ margin: 0 }}>Blocos de escolha</h3>
         <div className="row-left">
+          {optionSets.length > 0 && !isPizza ? (
+            <select className="input" value="" aria-label="Usar complemento pronto" style={{ width: 230 }} onChange={(e) => e.target.value && addSet(e.target.value)}>
+              <option value="">+ Complemento pronto</option>
+              {optionSets.filter((st) => !groups.some((g) => g.set_id === st.id)).map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+            </select>
+          ) : null}
           <button className="btn sm" title="Tamanhos com preços diferentes, como P, M e G" onClick={() => setGroups([...groups, sizeGroup()])}>+ Tamanhos</button>
           <button className="btn sm" onClick={() => setGroups([...groups, newGroup()])}>+ Bloco de escolha</button>
         </div>
       </div>
-      {groups.length === 0 && <p className="muted" style={{ margin: 0 }}>Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;.</p>}
-      {groups.map((g, gi) => (
+      {groups.length === 0 && <p className="muted" style={{ margin: 0 }}>Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;. Blocos usados em vários produtos ficam melhores em Complementos prontos.</p>}
+      {isPizza && <div className="tip"><strong>Pizza do assistente</strong><span>Sabores, preços, massas e bordas mudam no botão &quot;Abrir assistente de pizzas&quot; da categoria. Aqui você muda foto, nome visível e o resto.</span></div>}
+      {groups.map((g, gi) => locked(g) ? (
+        <div key={g.id} className="group-box" data-testid="locked-group" style={{ background: "#fafafa" }}>
+          <div className="row">
+            <div>
+              <strong>{g.name}</strong>{" "}
+              <span className="tag" style={{ background: "#fff1ea", color: "#b4350f" }}>{g.set_id ? "complemento pronto" : "assistente de pizzas"}</span>
+              <div className="muted small-up">{describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}</div>
+            </div>
+            <div className="row-left">
+              <button className="btn sm" disabled={gi === 0} onClick={() => setGroups(swap(groups, gi, gi - 1))} aria-label="Subir">↑</button>
+              <button className="btn sm" disabled={gi === groups.length - 1} onClick={() => setGroups(swap(groups, gi, gi + 1))} aria-label="Descer">↓</button>
+              {g.set_id ? <button className="btn sm" title="Vira um bloco só deste produto, que não muda mais junto" onClick={() => setGroup(gi, { set_id: null, options: g.options.map((o) => ({ ...o, set_item_id: null })) })}>Editar só aqui</button> : null}
+              {g.set_id ? <button className="btn sm danger" onClick={() => { if (!g.isNew) setRemovedGroups([...removedGroups, g.id]); setGroups(groups.filter((_, j) => j !== gi)); }}>Tirar</button> : null}
+            </div>
+          </div>
+          <div className="muted small-up">{g.options.map((o) => `${o.name}${o.price_cents > 0 ? ` (${g.pricing === "soma" ? "+ " : ""}${formatBRL(o.price_cents)})` : ""}${o.active ? "" : " (esgotado)"}`).join(" · ")}</div>
+          {g.set_id ? <span className="muted" style={{ fontSize: 12 }}>Para mudar nomes e preços em todos os produtos, use o botão &quot;Complementos prontos&quot; do cardápio.</span> : null}
+        </div>
+      ) : (
         <div key={g.id} className="group-box">
           <div className="row">
             <input className="field" style={{ flex: 1, font: "inherit", fontWeight: 700, padding: "8px 10px", border: "1px solid #dcdce1", borderRadius: 8 }}
@@ -556,6 +617,9 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           )}
         </div>
       ))}
+
+      <SuggestionsPicker products={allProducts} value={product.suggested_ids} excludeId={product.id} onChange={(ids) => set({ suggested_ids: ids })}
+        hint="O cliente vê estas sugestões logo depois de pôr este produto na sacola. Ex.: com o lanche, sugerir a bebida e a batata. Sem nada aqui, vale a sugestão da categoria." />
 
       <div className="group-box" data-testid="product-preview">
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>Como o cliente vai ver</p>
