@@ -3223,6 +3223,9 @@ isOneToOne: false
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_year_review":
+{ Args: { "review_year"?: number }; Returns: Json
+                           },
 "neighborhood_at":
 { Args: { "city": string,"lat": number,"lng": number }; Returns: string
                            },

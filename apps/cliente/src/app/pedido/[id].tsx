@@ -18,6 +18,7 @@ import { useChatUnread } from "../../lib/chat";
 import { liveInputFrom, syncLiveOrder } from "../../lib/live-order";
 import { LivePreview } from "../../components/live-preview";
 import { OrderReview } from "../../components/order-review";
+import { Confetti } from "../../components/game-fx";
 import { Button, Icon, Loading, T } from "../../components/ui";
 import { Pulse } from "../../components/vitrine";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
@@ -62,13 +63,22 @@ function PedidoScreen() {
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [version, setVersion] = useState(0);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
+  // Festa quando o pedido chega com a tela aberta (não ao reabrir um pedido antigo)
+  const [, setSeen] = useState<OrderStatus | null>(null);
+  const [party, setParty] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const unread = useChatUnread(id ?? null, version);
 
   useEffect(() => {
     let active = true;
     supabase.from("orders").select(SELECT).eq("id", id).maybeSingle().then(({ data }) => {
-      if (active && data) setOrder(data as unknown as OrderRow);
+      if (!active || !data) return;
+      const next = data as unknown as OrderRow;
+      setSeen((prev) => {
+        if (prev && prev !== "entregue" && next.status === "entregue") setParty((n) => n + 1);
+        return next.status;
+      });
+      setOrder(next);
     });
     // O código de entrega só o próprio cliente consegue ler
     supabase.rpc("my_order_code", { order_id: id }).then(({ data }) => {
@@ -121,6 +131,7 @@ function PedidoScreen() {
 
   return (
     <SafeAreaView style={s.screen}>
+      {party > 0 ? <Confetti burst={party} count={40} /> : null}
       <View style={s.header}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/pedidos"))} accessibilityLabel="Voltar">
           <Icon name="arrow-back" />

@@ -25,8 +25,10 @@ export function Icon(props: ComponentProps<typeof Ionicons>) {
   return <Ionicons color={theme.text} size={20} {...props} />;
 }
 
-export function Button({ label, onPress, disabled, busy, style, secondary }: {
+export function Button({ label, onPress, disabled, busy, style, secondary, labelColor }: {
   label: string; onPress: () => void; disabled?: boolean; busy?: boolean; style?: StyleProp<ViewStyle>; secondary?: boolean;
+  /** Cor da letra quando o botão fica sobre fundo colorido (ex.: botão branco na retrospectiva) */
+  labelColor?: string;
 }) {
   return (
     <Pressable
@@ -35,7 +37,7 @@ export function Button({ label, onPress, disabled, busy, style, secondary }: {
       disabled={disabled || busy}
       style={({ pressed }) => [s.button, secondary && s.secondary, (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.85 }, style]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.buttonText, secondary && { color: theme.text }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.buttonText, secondary && { color: theme.text }, labelColor ? { color: labelColor } : null]}>{label}</Text>}
     </Pressable>
   );
 }

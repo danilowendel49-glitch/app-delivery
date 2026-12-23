@@ -15,7 +15,7 @@ import { theme } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 // Telas em que a aba atrapalharia (o pedido já tem a própria ajuda; login e termos são curtos)
-const HIDDEN = [/^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//];
+const HIDDEN = [/^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/];
 
 export function HelpButton() {
   const path = usePathname();
