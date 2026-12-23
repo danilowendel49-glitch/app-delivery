@@ -3738,6 +3738,9 @@ isOneToOne: false
 "unregister_push_token":
 { Args: { "token": string }; Returns: undefined
                            },
+"week_ai_context":
+{ Args: { "p_city": string }; Returns: Json
+                           },
 "wheel_check_in":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

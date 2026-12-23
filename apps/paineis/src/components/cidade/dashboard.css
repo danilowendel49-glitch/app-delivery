@@ -188,3 +188,16 @@
   [data-theme="dark"] .dz-pct.down, .dz-now .dz-pct.down { color: #fca5a5; background: rgb(239 68 68 / 18%); }
 }
 @media (max-width: 899px) { .dz-sec-title span { display: none; } }
+
+/* Resumo da semana com IA */
+.wk-tag { font-size: 11px; font-weight: 700; color: var(--accent, #E8461A); background: rgb(232 70 26 / .1); border-radius: 999px; padding: 3px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.wk-title { margin: 0; color: var(--text); font-size: 17px; font-weight: 700; line-height: 1.35; }
+.wk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.wk-block { border-radius: 14px; padding: 12px 14px; background: var(--bg, #F6F6F8); border-left: 4px solid var(--muted); }
+.wk-block h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.wk-block ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
+.wk-good { border-left-color: #1f9d55; }
+.wk-warn { border-left-color: #d97706; }
+.wk-info { border-left-color: var(--accent, #E8461A); }
+.wk-foot { margin: 0; font-size: 12.5px; }
+.wk .dz-card-head { flex-wrap: wrap; }
