@@ -2716,6 +2716,9 @@ isOneToOne: false
 "partner_arrived":
 { Args: { "order_id": string,"place": string }; Returns: undefined
                            },
+"partner_arrived_store":
+{ Args: { "store_id": string }; Returns: number
+                           },
 "partner_cancel_pix_request":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -2743,6 +2746,9 @@ isOneToOne: false
 "partner_pending_notices":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"partner_pickup_many":
+{ Args: { "order_ids": (string)[] }; Returns: Json
+                           },
 "partner_pickup_order":
 { Args: { "order_id": string }; Returns: undefined
                            },
@@ -2754,6 +2760,9 @@ isOneToOne: false
                            },
 "partner_request_pix":
 { Args: { "new_key": string }; Returns: string
+                           },
+"partner_route":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_set_online":
 { Args: { "lat"?: number,"lng"?: number,"online": boolean }; Returns: undefined
