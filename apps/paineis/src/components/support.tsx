@@ -201,7 +201,7 @@ export function CitySupportPage() {
                 <div className="tip" aria-live="polite">
                   <strong>Resumo da inteligência artificial{ai[t.id]?.simulated ? " (demonstração)" : ""}</strong>
                   <span>{ai[t.id]?.summary}</span>
-                  <span className="muted small-up">O rascunho da resposta está no campo abaixo. Confira e ajuste antes de enviar.</span>
+                  <span className="muted small-up" style={{ display: "block", marginTop: 4 }}>O rascunho da resposta está no campo abaixo. Confira e ajuste antes de enviar.</span>
                 </div>
               ) : null}
               {ai[t.id]?.error ? <p className="error-text">{ai[t.id]?.error}</p> : null}

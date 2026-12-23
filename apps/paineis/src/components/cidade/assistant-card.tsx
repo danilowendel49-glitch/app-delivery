@@ -40,8 +40,8 @@ export function AssistantCard({ cityId, enabled, canEdit, onToggle }: {
         </div>
         {w && w.chats > 0 ? (
           <div className="small-up" style={{ marginTop: 6 }}>
-            Últimos 7 dias: <strong>{w.chats} {plural(w.chats, "conversa", "conversas")}</strong>, {alone} {plural(alone, "resolvida", "resolvidas")} sem
-            precisar de gente e {w.handed} {plural(w.handed, "passada", "passadas")} para a central.
+            Últimos 7 dias: <strong>{plural(w.chats, "conversa", "conversas")}</strong>, {plural(alone, "resolvida", "resolvidas")} sem
+            precisar de gente e {plural(w.handed, "passada", "passadas")} para a central.
           </div>
         ) : null}
       </div>
