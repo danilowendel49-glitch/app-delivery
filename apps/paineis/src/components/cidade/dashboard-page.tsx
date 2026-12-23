@@ -4,6 +4,7 @@
 // Referências: Uber Eats Manager (vendas, operação, clientes e recomendações), iFood Portal do Parceiro
 // (pedidos por dia e horário, mais vendidos, avaliações e cancelamentos), Stripe e Shopify (indicador
 // que vira gráfico, período anterior pontilhado, faixa "agora" ao vivo).
+import { WeekAiCard } from "@/components/cidade/week-ai";
 import "./dashboard.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -195,6 +196,8 @@ export function DashboardPage() {
       </section>
 
       {/* O que fazer agora */}
+      <WeekAiCard cityId={city.id} />
+
       <div className="dz-sec-title"><h2>O que fazer agora</h2><span>Recomendações a partir dos números da cidade</span></div>
       <div className="dz-grid-4">
         {insights.map((i) => (

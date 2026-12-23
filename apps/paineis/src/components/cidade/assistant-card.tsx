@@ -119,3 +119,25 @@ export function PartnerAssistantCard({ enabled, canEdit, onToggle }: { enabled: 
     </div>
   );
 }
+
+/** Resumo da semana no Dashboard, escrito pela IA com os números da cidade. */
+export function WeekAiToggleCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <div className="row">
+      <div>
+        <strong>Resumo da semana com inteligência artificial</strong>
+        <div className="muted small-up">
+          No Dashboard aparece o botão “Escrever o resumo da semana”: um texto curto com o que foi bem, o que pede atenção e o que
+          fazer. A IA lê só os números da cidade (vendas, lojas, bairros, produtos), sem dado de cliente nem de entregador, e não muda
+          nada no app.
+        </div>
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Resumo da semana com inteligência artificial" />
+          {enabled ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+    </div>
+  );
+}
