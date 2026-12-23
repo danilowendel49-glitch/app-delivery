@@ -7,7 +7,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { Icon, T } from "./ui";
 
-type Info = { holiday: { name: string; block: string } | null; whatsapp_group_url: string | null };
+type Info = { holiday: { name: string; block: string } | null; whatsapp_group_url: string | null; store_order_mode?: string };
 
 export function useCityInfo(cityId: string | undefined) {
   const [info, setInfo] = useState<Info | null>(null);

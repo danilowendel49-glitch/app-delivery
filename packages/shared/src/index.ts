@@ -44,6 +44,7 @@ export * from "./monitoring";
 export * from "./login-guard";
 export * from "./security-log";
 export * from "./city-tools";
+export * from "./store-ranking";
 export * from "./reports-detail";
 export * from "./sale-rules";
 export * from "./product-extra";
