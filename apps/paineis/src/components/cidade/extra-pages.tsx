@@ -166,7 +166,7 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
   { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },
   { key: "partner_base_km", label: "Entregador: distância base (km)", hint: "Até aqui vale só o valor base", fallback: 3 },
   { key: "partner_per_km_cents", label: "Entregador: por km a mais (R$)", hint: "Somado a cada km além da base", fallback: 100, money: true },
-  { key: "partner_max_orders", label: "Entregas ao mesmo tempo", hint: "Com esse número, a oferta passa ao próximo", fallback: 2 },
+  { key: "partner_max_orders", label: "Entregas ao mesmo tempo (1 a 5)", hint: "Quantos pedidos o entregador leva de uma vez. Com esse número, a oferta passa ao próximo", fallback: 2 },
   { key: "dispatch_start_radius_km", label: "Raio inicial da oferta (km)", hint: "Começa pelos entregadores mais perto", fallback: 2 },
   { key: "dispatch_radius_km", label: "Raio máximo da oferta (km)", hint: "Até onde a busca cresce", fallback: 5 },
   { key: "offer_seconds", label: "Segundos para o entregador aceitar", hint: "Tempo que a oferta fica na tela dele antes de passar ao próximo", fallback: 30 },
