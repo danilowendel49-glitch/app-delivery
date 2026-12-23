@@ -3,7 +3,8 @@
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { TrackLinkButton } from "@/components/pedidos/track-link";
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown } from "@app/shared";
+import { AttentionView, type CentralAlert, type StoreToday, type WatchItem, type WatchRow } from "./attention-view";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
@@ -12,7 +13,6 @@ import { Live, Stat } from "@/components/viz";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
-import { PrivatePhone } from "@/components/private-phone";
 import { statusInfo } from "@/components/pedidos/status";
 import { useNewOrderAlarm } from "@/components/loja/orders-data";
 import { brl, useCity } from "./city-context";
@@ -24,10 +24,8 @@ type Order = {
   cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean; own_delivery: boolean;
 };
 type Flags = Record<string, { has_drink: boolean; first_order: boolean }>;
-type Alert = {
-  kind: "sem_entregador" | "loja_parada" | "reembolso" | "atraso"; order_id: string; refund_id: string | null; number: number;
-  store_name: string; since: string; rounds: number | null; bonus_cents: number | null; phone: string | null; person_id: string | null; amount_cents: number | null;
-};
+type Alert = CentralAlert;
+type Watch = { rules: Record<string, unknown>; orders: WatchRow[]; stores_today: StoreToday[] };
 type Partner = { id: string; name: string; online: boolean; busy: boolean; status: string };
 type Dash = { today_sold_cents: number; today_commission_cents: number; today_avg_delivery_min: number | null; partners_online: number; partners_free: number; partners_total: number; stores_open: number };
 
@@ -41,7 +39,7 @@ const COLS = [
 const PAY: Record<string, [string, string]> = {
   pix_online: ["Pix pago", "paid"], cartao_online: ["Cartão pago", "paid"], dinheiro_entrega: ["Dinheiro", "due"], cartao_entrega: ["Maquininha", "due"],
 };
-const ALERT_TAG: Record<Alert["kind"], string> = { sem_entregador: "SEM ENTREGADOR", loja_parada: "LOJA PARADA", reembolso: "REEMBOLSO", atraso: "ATRASO" };
+const LEVEL_COLOR = { late: "#dc2626", risk: "#f59e0b", ok: "#16a34a" } as const;
 const startOfTodaySP = () => {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   return new Date(`${d}T00:00:00-03:00`).toISOString();
@@ -59,7 +57,8 @@ export function CentralPage() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [dash, setDash] = useState<Dash | null>(null);
   const [version, setVersion] = useState(0);
-  const [view, setView] = useState<"kanban" | "lista">("kanban");
+  const [view, setView] = useState<"atencao" | "kanban" | "lista">("atencao");
+  const [watch, setWatch] = useState<Watch | null>(null);
   const [storeFilter, setStoreFilter] = useState("todas");
   const [selected, setSelected] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -84,8 +83,11 @@ export function CentralPage() {
       db.rpc("city_alerts", { city: city.id }),
       db.rpc("city_people", { city: city.id }),
       db.rpc("city_dashboard", { city: city.id, period: "hoje" }),
-    ]).then(([o, a, p, d]) => {
+      db.rpc("city_watch", { city: city.id }),
+    ]).then(([o, a, p, d, w]) => {
       if (!active) return;
+      setNow(Date.now());
+      if (w.data) setWatch(w.data as unknown as Watch);
       setOrders((o.data ?? []) as unknown as Order[]);
       setAlerts((a.data ?? []) as unknown as Alert[]);
       setPartners(((p.data as { partners?: Partner[] } | null)?.partners ?? []));
@@ -126,7 +128,20 @@ export function CentralPage() {
   const visibleAlerts = alerts.filter((a) => !hidden.includes(`${a.kind}:${a.order_id}`));
   const current = list.find((o) => o.id === selected) ?? null;
   const waitingStore = list.filter((o) => o.status === "enviado_loja");
-  const alarm = useNewOrderAlarm(waitingStore.length > 0);
+  const rules = useMemo(() => watchRules(watch?.rules), [watch]);
+  const watched: WatchItem[] = useMemo(
+    () => sortByAttention((watch?.orders ?? []).map((w) => ({ ...w, watch: watchOrder(w, rules, now) }))),
+    [watch, rules, now]);
+  const watchMap = useMemo(() => new Map(watched.map((w) => [w.id, w.watch])), [watched]);
+  const lateCount = watched.filter((w) => w.watch.level === "late").length;
+  const riskCount = watched.filter((w) => w.watch.level === "risk").length;
+  const okCount = watched.length - lateCount - riskCount;
+  const attention = watched.filter((w) => w.watch.level !== "ok" && (storeFilter === "todas" || w.store_id === storeFilter));
+  const attentionAlerts = visibleAlerts.filter((a) => storeFilter === "todas" || list.find((o) => o.id === a.order_id)?.store_id === storeFilter);
+  const slowStores = storesToSlowDown(watched);
+  // Toca enquanto houver pedido esperando a loja ou pedido atrasado que ninguém marcou "Estou cuidando"
+  const unclaimedLate = watched.filter((w) => w.watch.level === "late" && !w.claimed_at).length;
+  const alarm = useNewOrderAlarm(waitingStore.length > 0 || unclaimedLate > 0);
 
   // Aba do navegador avisa quando tem pedido esperando a loja, como o "NOVO PEDIDO (1)" do painel antigo
   useEffect(() => {
@@ -172,12 +187,14 @@ export function CentralPage() {
   };
 
   const card = (o: Order) => {
-    const s = sla(o);
+    const w = watchMap.get(o.id);
+    const base = sla(o);
+    const s = w ? { text: base.text, cls: w.level === "late" ? "late" : w.level === "risk" ? "warn" : "ok" } : base;
     const p = partnerText(o);
     const pay = PAY[o.payment_method] ?? [o.payment_method, "due"];
     return (
       <button key={o.id} className={`kcard city-card${s.cls === "late" ? " late" : ""}`} onClick={() => setSelected(o.id)}
-        style={{ borderLeft: `5px solid ${statusInfo(o.status).fg}` }}>
+        style={{ borderLeft: `5px solid ${w ? LEVEL_COLOR[w.level] : statusInfo(o.status).fg}` }}>
         <div className="row"><strong>#{o.number}</strong><span className={`sla ${s.cls}`}>{s.text}</span></div>
         {flags[o.id]?.first_order || flags[o.id]?.has_drink || o.has_drink || o.own_delivery || o.source !== "app" ? (
           <div className="row-left wrap"><OrderBadges hasDrink={flags[o.id]?.has_drink ?? o.has_drink} firstOrder={flags[o.id]?.first_order} source={o.source} ownDelivery={o.own_delivery} /></div>
@@ -185,6 +202,7 @@ export function CentralPage() {
         <div><strong>{o.stores?.name}</strong><div className="muted small-up">{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "—" : "Retirada"}</div></div>
         <div className="row"><span className={`tag pay-${pay[1]}`}>{pay[0]}</span><strong>{brl(o.total_cents)}</strong></div>
         <div className={`small-up ${p.cls}`}>{p.text}</div>
+        {w && w.level !== "ok" && w.reason ? <div className={`small-up ${w.level === "late" ? "error-text" : "warn-text"}`}>{w.reason.text}</div> : null}
       </button>
     );
   };
@@ -214,43 +232,12 @@ export function CentralPage() {
         <Stat icon="dinheiro" label="Vendido hoje na cidade" value={dash?.today_sold_cents ?? 0} format={brl} sub={`sua comissão ${brl(dash?.today_commission_cents ?? 0)}`} />
       </div>
 
-      <section className="card alerts">
-        <div className="row"><h2>Precisa de você agora</h2><span className="muted">o resto o sistema está resolvendo sozinho</span></div>
+      <div className="watch-chips" role="group" aria-label="Pedidos em andamento por prazo">
+        <button className={`watch-chip late${lateCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{lateCount}</strong>{lateCount === 1 ? "atrasado" : "atrasados"}</button>
+        <button className={`watch-chip risk${riskCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{riskCount}</strong>quase atrasando</button>
+        <button className="watch-chip ok" onClick={() => setView("kanban")}><strong>{okCount}</strong>no prazo</button>
         {error ? <p className="error">{error}</p> : null}
-        {visibleAlerts.length === 0 ? <p className="ok-text">Tudo em ordem. Nenhum pedido precisa de você agora.</p> : null}
-        {visibleAlerts.map((a) => (
-          <div key={`${a.kind}:${a.order_id}`} className={`alert alert-${a.kind}`}>
-            <span className="alert-tag">{ALERT_TAG[a.kind]}</span>
-            <div className="grow">
-              <strong>
-                {a.kind === "sem_entregador" && `#${a.number} ${a.store_name} está esperando entregador há ${mins(a.since, now)} min.`}
-                {a.kind === "loja_parada" && `${a.store_name} não aceitou o #${a.number} há ${mins(a.since, now)} min.`}
-                {a.kind === "reembolso" && `Reembolso de ${brl(a.amount_cents ?? 0)} do #${a.number} (${a.store_name}) espera sua aprovação.`}
-                {a.kind === "atraso" && `#${a.number} ${a.store_name} está em rota há ${mins(a.since, now)} min.`}
-              </strong>
-              <div className="muted small-up">
-                {a.kind === "sem_entregador" && `Ninguém aceitou depois de ${plural(Math.max(1, (a.rounds ?? 1) - 1), "rodada", "rodadas")}${a.bonus_cents ? `, já com ${brl(a.bonus_cents)} de bônus` : ""}. Ofereça um bônus ou passe para alguém.`}
-                {a.kind === "loja_parada" && "Ligue para a loja. Se passar do dobro do tempo, o sistema cancela e devolve o dinheiro sozinho."}
-                {a.kind === "reembolso" && "O pedido foi cancelado depois que a loja aceitou. Aprove para devolver o dinheiro ao cliente."}
-                {a.kind === "atraso" && "Fale com o entregador ou com o cliente."}
-              </div>
-            </div>
-            {a.kind === "sem_entregador" ? (
-              <button className="btn sm primary" disabled={busy === a.order_id}
-                onClick={() => act(a.order_id, () => getSupabase().rpc("city_dispatch_bonus", { order_id: a.order_id, bonus_cents: 200 }))}>
-                Oferecer + R$ 2,00
-              </button>
-            ) : null}
-            {a.kind === "loja_parada" && a.phone ? <PrivatePhone key={a.order_id} masked={a.phone} person={a.person_id} orderId={a.order_id} whatsappLabel="WhatsApp da loja" /> : null}
-            {a.kind === "reembolso" && isAdmin && a.refund_id ? (
-              <button className="btn sm primary" disabled={busy === a.order_id}
-                onClick={() => act(a.order_id, () => getSupabase().rpc("approve_refund", { refund: a.refund_id! }))}>Aprovar reembolso</button>
-            ) : null}
-            <button className="btn sm" onClick={() => setSelected(a.order_id)}>Ver pedido</button>
-            <button className="linkbtn small-up" onClick={() => ignore(a)}>Ignorar</button>
-          </div>
-        ))}
-      </section>
+      </div>
 
       <div className="row">
         <div className="tabs">
@@ -260,12 +247,16 @@ export function CentralPage() {
           ))}
         </div>
         <div className="seg">
-          <button className={view === "kanban" ? "on" : ""} onClick={() => setView("kanban")}>Kanban</button>
+          <button className={view === "atencao" ? "on" : ""} onClick={() => setView("atencao")}>Atenção ({attention.length + attentionAlerts.filter((a) => !attention.some((i) => i.id === a.order_id)).length})</button>
+          <button className={view === "kanban" ? "on" : ""} onClick={() => setView("kanban")}>Quadro</button>
           <button className={view === "lista" ? "on" : ""} onClick={() => setView("lista")}>Lista</button>
         </div>
       </div>
 
-      {view === "kanban" ? (
+      {view === "atencao" ? (
+        <AttentionView items={attention} alerts={attentionAlerts} storesToday={watch?.stores_today ?? []} slowStores={slowStores}
+          isAdmin={isAdmin} busy={busy} now={now} onOpen={setSelected} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore} />
+      ) : view === "kanban" ? (
         <div className="kanban">
           {COLS.map((c) => {
             const items = shown.filter((o) => (c.statuses as readonly string[]).includes(o.status));
