@@ -561,14 +561,14 @@ isOneToOne: false
                   ]
                 },"menu_categories": {
                   Row: {
-                    "active": boolean,"available_from": string | null,"available_to": string | null,"id": string,"name": string,"parent_id": string | null,"platform_category_id": string | null,"position": number,"store_id": string
+                    "active": boolean,"available_from": string | null,"available_to": string | null,"id": string,"name": string,"parent_id": string | null,"pizza_config": Json | null,"platform_category_id": string | null,"position": number,"store_id": string,"suggested_ids": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name": string,"parent_id"?: string | null,"platform_category_id"?: string | null,"position"?: number,"store_id": string
+                    "active"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name": string,"parent_id"?: string | null,"pizza_config"?: Json | null,"platform_category_id"?: string | null,"position"?: number,"store_id": string,"suggested_ids"?: (string)[]
                   }
                   Update: {
-                    "active"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name"?: string,"parent_id"?: string | null,"platform_category_id"?: string | null,"position"?: number,"store_id"?: string
+                    "active"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"id"?: string,"name"?: string,"parent_id"?: string | null,"pizza_config"?: Json | null,"platform_category_id"?: string | null,"position"?: number,"store_id"?: string,"suggested_ids"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -679,14 +679,14 @@ isOneToOne: false
                   ]
                 },"option_groups": {
                   Row: {
-                    "id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"pricing": Database["public"]['Enums']["option_pricing"],"product_id": string,"required": boolean
+                    "id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"pricing": Database["public"]['Enums']["option_pricing"],"product_id": string,"required": boolean,"set_id": string | null,"source_key": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name": string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"product_id": string,"required"?: boolean
+                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name": string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"product_id": string,"required"?: boolean,"set_id"?: string | null,"source_key"?: string | null
                   }
                   Update: {
-                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name"?: string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"product_id"?: string,"required"?: boolean
+                    "id"?: string,"max_choices"?: number,"min_choices"?: number,"name"?: string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"product_id"?: string,"required"?: boolean,"set_id"?: string | null,"source_key"?: string | null
                   }
                   Relationships: [
                     {
@@ -695,18 +695,64 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "option_groups_set_id_fkey"
+      columns: ["set_id"]
+isOneToOne: false
+      referencedRelation: "option_sets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"option_set_items": {
+                  Row: {
+                    "active": boolean,"description": string | null,"id": string,"name": string,"position": number,"price_cents": number,"set_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"description"?: string | null,"id"?: string,"name": string,"position"?: number,"price_cents"?: number,"set_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"description"?: string | null,"id"?: string,"name"?: string,"position"?: number,"price_cents"?: number,"set_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "option_set_items_set_id_fkey"
+      columns: ["set_id"]
+isOneToOne: false
+      referencedRelation: "option_sets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"option_sets": {
+                  Row: {
+                    "created_at": string,"id": string,"max_choices": number,"min_choices": number,"name": string,"position": number,"pricing": Database["public"]['Enums']["option_pricing"],"required": boolean,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"max_choices"?: number,"min_choices"?: number,"name": string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"required"?: boolean,"store_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"max_choices"?: number,"min_choices"?: number,"name"?: string,"position"?: number,"pricing"?: Database["public"]['Enums']["option_pricing"],"required"?: boolean,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "option_sets_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
     }
                   ]
                 },"options": {
                   Row: {
-                    "active": boolean,"group_id": string,"id": string,"name": string,"photo_url": string | null,"position": number,"price_cents": number,"stock": number | null
+                    "active": boolean,"description": string | null,"group_id": string,"id": string,"name": string,"photo_url": string | null,"position": number,"price_cents": number,"set_item_id": string | null,"source_key": string | null,"stock": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"group_id": string,"id"?: string,"name": string,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"stock"?: number | null
+                    "active"?: boolean,"description"?: string | null,"group_id": string,"id"?: string,"name": string,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"set_item_id"?: string | null,"source_key"?: string | null,"stock"?: number | null
                   }
                   Update: {
-                    "active"?: boolean,"group_id"?: string,"id"?: string,"name"?: string,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"stock"?: number | null
+                    "active"?: boolean,"description"?: string | null,"group_id"?: string,"id"?: string,"name"?: string,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"set_item_id"?: string | null,"source_key"?: string | null,"stock"?: number | null
                   }
                   Relationships: [
                     {
@@ -714,6 +760,12 @@ isOneToOne: false
       columns: ["group_id"]
 isOneToOne: false
       referencedRelation: "option_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "options_set_item_id_fkey"
+      columns: ["set_item_id"]
+isOneToOne: false
+      referencedRelation: "option_set_items"
       referencedColumns: ["id"]
     }
                   ]
@@ -970,6 +1022,38 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: true
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_watch_claims": {
+                  Row: {
+                    "city_id": string,"claimed_at": string,"order_id": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"claimed_at"?: string,"order_id": string,"profile_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"claimed_at"?: string,"order_id"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_watch_claims_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_watch_claims_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_watch_claims_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1447,14 +1531,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"adults_only": boolean,"available_from": string | null,"available_to": string | null,"barcode": string | null,"batch": string | null,"category_id": string | null,"combo_discount_bp": number | null,"custom_fields": NonNullable<Json>,"description": string | null,"expires_on": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"position": number,"price_cents": number,"print_description": boolean,"sold_out_until": string | null,"stock": number | null,"stock_min": number | null,"store_id": string,"unit": string,"weight_min_grams": number | null,"weight_step_grams": number | null,"product_available": boolean | null
+                    "active": boolean,"adults_only": boolean,"available_from": string | null,"available_to": string | null,"barcode": string | null,"batch": string | null,"category_id": string | null,"combo_discount_bp": number | null,"custom_fields": NonNullable<Json>,"description": string | null,"expires_on": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"pizza_size": string | null,"position": number,"price_cents": number,"print_description": boolean,"sold_out_until": string | null,"stock": number | null,"stock_min": number | null,"store_id": string,"suggested_ids": (string)[],"unit": string,"weight_min_grams": number | null,"weight_step_grams": number | null,"product_available": boolean | null
                   }
                   ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents": number,"print_description"?: boolean,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id": string,"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
+                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"pizza_size"?: string | null,"position"?: number,"price_cents": number,"print_description"?: boolean,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id": string,"suggested_ids"?: (string)[],"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
                   }
                   Update: {
-                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"position"?: number,"price_cents"?: number,"print_description"?: boolean,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id"?: string,"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
+                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"pizza_size"?: string | null,"position"?: number,"price_cents"?: number,"print_description"?: boolean,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id"?: string,"suggested_ids"?: (string)[],"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
                   }
                   Relationships: [
                     {
@@ -2353,6 +2437,24 @@ isOneToOne: false
 "city_create_store":
 { Args: { "address": string,"city": string,"document"?: string,"name": string,"owner_name"?: string,"owner_phone": string,"segment": string }; Returns: Json
                            },
+"city_customer_detail":
+{ Args: { "city": string,"customer": string }; Returns: Json
+                           },
+"city_customer_note":
+{ Args: { "body": string,"city": string,"customer": string }; Returns: string
+                           },
+"city_customer_note_delete":
+{ Args: { "note": string }; Returns: undefined
+                           },
+"city_customer_invite_cancel":
+{ Args: { "invite": string }; Returns: undefined
+                           },
+"city_customer_invites":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_customer_preregister":
+{ Args: { "city": string,"client_asked": boolean,"complement"?: string,"full_name": string,"neighborhood"?: string,"number"?: string,"phone": string,"reference"?: string,"street"?: string }; Returns: string
+                           },
 "city_customers":
 { Args: { "city": string,"filter"?: string,"page"?: number,"search"?: string }; Returns: Json
                            },
@@ -2544,6 +2646,12 @@ isOneToOne: false
                            },
 "city_team":
 { Args: { "city": string }; Returns: Json
+                           },
+"city_watch":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_watch_claim":
+{ Args: { "order_id": string,"take"?: boolean }; Returns: Json
                            },
 "claim_pushes":
 { Args: { "max"?: number }; Returns: {
@@ -2880,6 +2988,9 @@ isOneToOne: false
 "store_advance_order":
 { Args: { "order_id": string }; Returns: string
                            },
+"store_apply_option_set":
+{ Args: { "product_ids": (string)[],"set_id": string }; Returns: number
+                           },
 "store_bulk_edit_products":
 { Args: { "changes": Json,"product_ids": (string)[],"store_id": string }; Returns: number
                            },
@@ -2925,6 +3036,9 @@ isOneToOne: false
 "store_reject_order":
 { Args: { "order_id": string,"reason": string }; Returns: undefined
                            },
+"store_remove_option_set":
+{ Args: { "product_ids": (string)[],"set_id": string }; Returns: number
+                           },
 "store_remove_staff":
 { Args: { "role_id": string }; Returns: undefined
                            },
@@ -2941,6 +3055,12 @@ isOneToOne: false
                            },
 "store_rush_order":
 { Args: { "order_id": string }; Returns: string
+                           },
+"store_save_option_set":
+{ Args: { "data": Json }; Returns: string
+                           },
+"store_save_pizza_menu":
+{ Args: { "category_id": string,"config": Json }; Returns: number
                            },
 "store_set_busy":
 { Args: { "extra_minutes": number,"hours"?: number,"store": string }; Returns: Json
