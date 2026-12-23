@@ -17,6 +17,7 @@ import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
 import { liveInputFrom, syncLiveOrder } from "../../lib/live-order";
 import { LivePreview } from "../../components/live-preview";
+import { SaveHomeList } from "../../components/home-list";
 import { OrderReview } from "../../components/order-review";
 import { Confetti } from "../../components/game-fx";
 import { Button, Icon, Loading, T, ScreenHeader } from "../../components/ui";
@@ -291,6 +292,7 @@ function PedidoScreen() {
           <Button secondary={!unread} label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com a loja ou o entregador"}
             onPress={() => router.push({ pathname: "/conversa/[id]", params: { id: order.id } })} />
         ) : null}
+        {order.status === "entregue" ? <SaveHomeList orderId={order.id} storeName={order.stores?.name ?? "a loja"} /> : null}
         {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega" && !order.own_delivery} /> : null}
         {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
         {order.status !== "aguardando_pagamento" ? <OrderHelp orderId={order.id} /> : null}
