@@ -11,6 +11,7 @@ import {
 } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { GamificationTab } from "./gamification-tab";
 
 type Prize = {
   id: string; label: string; kind: WheelPrizeKind; value: number; weight: number; min_order_cents: number;
@@ -35,7 +36,7 @@ type Data = {
   wheel_stats: { earned: number; spun: number; coupons: number; coupons_used: number; discount_cents: number };
   raffles: Raffle[];
 };
-type Tab = "roleta" | "sorteios";
+type Tab = "roleta" | "missoes" | "sorteios";
 type Rpc = "city_save_wheel";
 
 const toCents = (s: string) => {
@@ -109,12 +110,14 @@ export function PrizesPage() {
 
       <div className="seg" style={{ justifySelf: "start" }}>
         <button className={tab === "roleta" ? "on" : ""} onClick={() => setTab("roleta")}>Roleta ({data.prizes.length})</button>
+        <button className={tab === "missoes" ? "on" : ""} onClick={() => setTab("missoes")}>Missões, selos e níveis</button>
         <button className={tab === "sorteios" ? "on" : ""} onClick={() => setTab("sorteios")}>Pedido premiado ({data.raffles.length})</button>
       </div>
       {!admin ? <p className="muted small-up">Só o franqueado cria e altera. Você pode acompanhar os resultados.</p> : null}
 
       {tab === "roleta"
         ? <WheelTab key={String(data.wheel.active)} data={data} admin={admin} onChange={reload} saved={wheelSaved} setSaved={setWheelSaved} />
+        : tab === "missoes" ? <GamificationTab />
         : <RafflesTab raffles={data.raffles} admin={admin} onChange={reload} onEdit={(r) => setEditing({ kind: "sorteio", item: r })} />}
 
       {editing ? (
