@@ -956,3 +956,23 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   [data-theme="dark"] .product-row .toggle[aria-pressed="false"] { color: var(--muted) !important; }
   [data-theme="dark"] .pill-delta.down { color: #f87171; }
 }
+
+/* Grupos do menu lateral que abrem e fecham (painel da cidade) */
+.side-toggle { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; cursor: pointer; font-family: inherit; text-align: left; padding-top: 4px; padding-bottom: 4px; border-radius: 8px; }
+.side-toggle:hover:not(:disabled) { color: var(--text); }
+.side-toggle:disabled { cursor: default; }
+.side-toggle span:first-child { flex: 1; }
+.side-toggle svg { transition: transform .15s ease; }
+.side-count { font-size: 10px; font-weight: 800; letter-spacing: 0; padding: 1px 6px; border-radius: 99px; background: var(--line); color: var(--muted); }
+.msheet .side-title { margin-top: 4px; }
+
+/* Entregador no cartão do pedido da loja: quem vem buscar e se já chegou */
+.bcard-courier { font-size: 12px; font-weight: 700; border-radius: 8px; padding: 3px 8px; align-self: flex-start; display: inline-block; margin: 2px 0; }
+.bcard-courier.ok { color: #166534; background: #dcfce7; }
+.bcard-courier.wait { color: #92400e; background: #fef3c7; }
+.bcard-courier.info { color: #5b21b6; background: #ede9fe; }
+@media screen {
+  [data-theme="dark"] .bcard-courier.ok { color: #86efac; background: rgb(34 197 94 / 16%); }
+  [data-theme="dark"] .bcard-courier.wait { color: #fcd34d; background: rgb(245 158 11 / 16%); }
+  [data-theme="dark"] .bcard-courier.info { color: #c4b5fd; background: rgb(139 92 246 / 18%); }
+}

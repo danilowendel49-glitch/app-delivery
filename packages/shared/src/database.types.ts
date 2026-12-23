@@ -3851,11 +3851,21 @@ isOneToOne: false
 "store_import_sheet":
 { Args: { "rows": Json,"store_id": string }; Returns: Json
                            },
+"store_link_city":
+{ Args: { "store": string }; Returns: {
+              "id": string,"name": string,"state": string
+            }[]
+                           },
 "store_lost_customers":
 { Args: { "store": string }; Returns: Json
                            },
 "store_missing_item":
 { Args: { "item_ids": (string)[],"order_id": string,"resolution": string }; Returns: Json
+                           },
+"store_order_couriers":
+{ Args: { "store": string }; Returns: {
+              "at_store_at": string,"order_id": string,"partner_name": string,"vehicle": string
+            }[]
                            },
 "store_pending_notices":
 { Args: { "store": string }; Returns: Json

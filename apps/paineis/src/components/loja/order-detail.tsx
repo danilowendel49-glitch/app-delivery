@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storeCourierLine, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
@@ -129,6 +129,11 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
         <span className="tag" style={{ color: st.fg, background: st.bg }}>{col ? st.label : ORDER_STATUS_LABEL[order.status]}</span>
       </div>
 
+      {(() => {
+        const c = storeCourierLine(order);
+        return c ? <div className={`bcard-courier ${c.tone}`} role="status">🛵 {c.text}</div> : null;
+      })()}
+
       {col && col !== "novos" && (
         <div className="steps">
           {STEPS.filter((s) => order.type === "entrega" || s.status !== "coletado").map((s) => (
@@ -233,7 +238,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
           {canReportMissingItem(order) && <button className="btn" onClick={() => setMode("missing")}>Faltou item</button>}
           {order.status === "enviado_loja" && <button className="btn" onClick={() => setMode("reject")}>Recusar</button>}
           {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Problema</button>}
-          {order.status === "pronto" && order.type === "entrega" && !order.own_delivery && (
+          {order.status === "pronto" && order.type === "entrega" && !order.own_delivery && !order.courier?.atStoreAt && (
             <button className="btn" onClick={() => void courierLate()} disabled={busy || !!rushed}>Motoboy não chegou</button>
           )}
           {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}

@@ -8,6 +8,7 @@ import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, T } from "../../components/ui";
 import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
 import { Ionicons } from "@expo/vector-icons";
+import { useCity, type City } from "../../lib/city";
 import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
@@ -46,6 +47,9 @@ export default function Loja() {
   const [tab, setTab] = useState<Tab>("produtos");
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const { session } = useSession();
+  const { city, status: cityStatus, chooseCity } = useCity();
+  // Loja de outra cidade (link compartilhado): para quem está logado, pergunta antes de trocar.
+  const [otherCity, setOtherCity] = useState<City | null>(null);
   const [favorite, setFavorite] = useState(false);
   const group = useActiveGroup();
   const [groupBusy, setGroupBusy] = useState(false);
@@ -60,18 +64,29 @@ export default function Loja() {
   }, [tab, tabsW, tabX]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // Espera saber a cidade: sem ela o banco não mostra loja nenhuma.
+    if (cityStatus === "loading") return;
     supabase.from("stores")
       .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, payment_methods, accepts_delivery, accepts_pickup, accepts_scheduled, segments(name),
         store_hours(weekday, opens_at, closes_at), menu_categories(id, name, position, active, available_from, available_to, parent_id),
         products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, unit, available_from, available_to, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
-      .then(({ data }) => setStore(data as Store | null));
+      .then(async ({ data }) => {
+        if (data) return setStore(data as unknown as Store);
+        // Não achou na cidade atual: o link pode ser de outra cidade, ou o visitante ainda não escolheu.
+        const { data: where } = await supabase.rpc("store_link_city", { store: id });
+        const found = where?.[0];
+        if (!found || found.id === city?.id) return setStore(null);
+        if (!session) return void chooseCity(found).catch(() => setStore(null)); // a troca da cidade busca a loja de novo
+        setOtherCity(found);
+        setStore(null);
+      });
     if (session) supabase.from("favorite_stores").select("store_id").eq("store_id", id).maybeSingle().then(({ data }) => setFavorite(!!data));
     supabase.from("neighborhoods").select("name, delivery_fee_cents").order("name").then(({ data }) => {
       setHoods(data ?? []);
       setFee(data?.length ? Math.min(...data.map((n) => n.delivery_fee_cents)) : null);
     });
-  }, [id, session]);
+  }, [id, session, cityStatus, city?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (tab !== "avaliacoes" || reviews) return;
@@ -126,8 +141,18 @@ export default function Loja() {
   if (store === null) {
     return (
       <SafeAreaView style={{ flex: 1, padding: 20, gap: 12 }}>
-        <T v="h2">Loja não encontrada na sua cidade.</T>
-        <Pressable onPress={() => router.back()}><T v="accent">Voltar</T></Pressable>
+        {otherCity ? (
+          <>
+            <T v="h2">Esta loja fica em {otherCity.name} - {otherCity.state}.</T>
+            <T v="muted">Você está vendo as lojas de {city?.name ?? "outra cidade"}. Quer trocar para {otherCity.name}?</T>
+            <Pressable accessibilityRole="button" onPress={() => { setOtherCity(null); setStore(undefined); void chooseCity(otherCity); }}>
+              <T v="accent">Trocar para {otherCity.name}</T>
+            </Pressable>
+          </>
+        ) : (
+          <T v="h2">Loja não encontrada. Ela pode ter saído do app ou estar fechada para pedidos.</T>
+        )}
+        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}><T v="accent">Voltar</T></Pressable>
       </SafeAreaView>
     );
   }

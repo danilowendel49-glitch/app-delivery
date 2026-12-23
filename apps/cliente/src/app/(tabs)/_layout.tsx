@@ -22,6 +22,8 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      // Voltar do celular (e do navegador) passa pelas abas que o cliente abriu antes de sair do app
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.accent,

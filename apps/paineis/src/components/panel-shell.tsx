@@ -55,6 +55,11 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
     const last = groups[groups.length - 1];
     if (last && last.name === g) last.items.push(i); else groups.push({ name: g, items: [i] });
   }
+  // Menu grande (painel da cidade): cada grupo abre e fecha; o grupo da tela aberta fica sempre aberto.
+  const collapsible = nav.length > 12;
+  const [opened, setOpened] = useState<string[]>([]);
+  const groupOpen = (g: { name: string; items: NavItem[] }) => !collapsible || !g.name || g.items.some(isOn) || opened.includes(g.name);
+  const toggleGroup = (name: string) => setOpened((o) => (o.includes(name) ? o.filter((x) => x !== name) : [...o, name]));
   const main = nav.slice(0, 4);
   const rest = nav.slice(4);
   const restOn = rest.some(isOn);
@@ -68,8 +73,14 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
         <nav className="side-nav">
           {groups.map((g, n) => (
             <div key={`${g.name}-${n}`} className="side-group">
-              {g.name ? <p className="side-title">{g.name}</p> : null}
-              {g.items.map((i) => item(i, "side-link"))}
+              {g.name && collapsible ? (
+                <button type="button" className="side-title side-toggle" aria-expanded={groupOpen(g)} disabled={g.items.some(isOn)} onClick={() => toggleGroup(g.name)}>
+                  <span>{g.name}</span>
+                  {!groupOpen(g) ? <span className="side-count">{g.items.length}</span> : null}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true" style={{ transform: groupOpen(g) ? "rotate(180deg)" : undefined }}><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+              ) : g.name ? <p className="side-title">{g.name}</p> : null}
+              {groupOpen(g) ? g.items.map((i) => item(i, "side-link")) : null}
             </div>
           ))}
         </nav>
@@ -108,7 +119,16 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
           <motion.div className="msheet" role="dialog" aria-label="Mais telas" onClick={(e) => e.stopPropagation()}
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
             <div className="msheet-grab" />
-            <div className="msheet-grid">{rest.map((i) => item(i, "msheet-link"))}</div>
+            {/* No celular o "Mais" também separa por grupo, para achar a tela sem ler a lista toda */}
+            {collapsible ? groups.map((g, n) => {
+              const items = g.items.filter((i) => rest.includes(i));
+              return items.length ? (
+                <div key={`m-${g.name}-${n}`}>
+                  {g.name ? <p className="side-title">{g.name}</p> : null}
+                  <div className="msheet-grid">{items.map((i) => item(i, "msheet-link"))}</div>
+                </div>
+              ) : null;
+            }) : <div className="msheet-grid">{rest.map((i) => item(i, "msheet-link"))}</div>}
             <div className="side-user">
               <span className="user-avatar">{initials || "?"}</span>
               <span className="side-name">{(userName ?? "Sem nome").replace(/\s*\(teste\)/i, "")}</span>
@@ -151,13 +171,15 @@ export const PATHS: Record<string, string> = {
   pronto: "M5 12l5 5L20 7",
   mais: "M5 12h.01M12 12h.01M19 12h.01",
   agenda: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
+  escudo: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4",
+  cozinha: "M12 3c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.3-4 2.5-5 0 2 1 3.5 2.5 3.5 0-3-1-5.5 0-7.5zM4 21h16",
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
   [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
-  [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$|gerenciar lojas/i, "loja"],
+  [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$|gerenciar lojas|lojas no app/i, "loja"],
   [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
-  [/saúde/i, "saude"], [/lojas e entregadores|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
-  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/contas a pagar/i, "agenda"], [/^mais$/i, "mais"],
+  [/saúde/i, "saude"], [/lojas e entregadores|cadastros|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
+  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/contas a pagar/i, "agenda"], [/cozinha/i, "cozinha"], [/pagamentos/i, "dinheiro"], [/segurança/i, "escudo"], [/^mais$/i, "mais"],
 ];
 function NavIcon({ label }: { label: string }) {
   const key = ICON_FOR.find(([re]) => re.test(label))?.[1] ?? "mais";

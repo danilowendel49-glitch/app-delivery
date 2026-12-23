@@ -196,7 +196,7 @@ export function PeoplePage() {
   return (
     <>
       <div className="row">
-        <div><p className="muted">{city.name} · {data.stores.length} lojas · {ranked.length} entregadores</p><h1 className="h1">Lojas e entregadores</h1></div>
+        <div><p className="muted">{city.name} · {data.stores.length} lojas · {ranked.length} entregadores</p><h1 className="h1">Cadastros e aprovações</h1></div>
       </div>
 
       <section className="card">
