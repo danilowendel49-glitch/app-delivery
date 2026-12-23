@@ -982,3 +982,30 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 
 /* No escuro a letra pequena laranja fica mais clara, para ler bem no fundo escuro */
 @media screen { [data-theme="dark"] { --accent-text: #ff6a3d; } }
+
+/* Central no pico: faixa de capacidade (faltam entregadores / movimento alto) e filtro de loja compacto */
+.capacity-banner { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-radius: 16px; padding: 12px 16px; margin: 8px 0; }
+.capacity-banner.danger { background: #fdecea; border: 1px solid #f5c2bd; color: #7f1d1d; }
+.capacity-banner.info { background: #eef4ff; border: 1px solid #cddcfb; color: #1e3a8a; }
+.capacity-banner .small-up { color: inherit; opacity: 0.9; }
+.capacity-banner .grow { flex: 1 1 320px; display: grid; gap: 2px; }
+.input.sm { height: 34px; padding: 4px 8px; font-size: 13px; width: auto; }
+.store-filter { max-width: 280px; }
+.alert-group { display: grid; gap: 6px; }
+.alert-group summary { cursor: pointer; font-weight: 700; }
+@media screen {
+  [data-theme="dark"] .capacity-banner.danger { background: rgb(220 38 38 / 16%); border-color: rgb(248 113 113 / 35%); color: #fecaca; }
+  [data-theme="dark"] .capacity-banner.info { background: rgb(59 130 246 / 14%); border-color: rgb(96 165 250 / 30%); color: #bfdbfe; }
+}
+/* Loja no pico: contagem antes do cancelamento automático e aviso quando a cidade segurou a loja */
+.bcard-countdown { font-size: 12px; font-weight: 700; border-radius: 8px; padding: 3px 8px; align-self: flex-start; display: inline-block; margin: 2px 0; color: #374151; background: #f3f4f6; }
+.bcard-countdown.risk { color: #92400e; background: #fef3c7; }
+.bcard-countdown.late { color: #fff; background: #dc2626; animation: pulse-late 1s ease-in-out infinite alternate; }
+@keyframes pulse-late { from { opacity: 1; } to { opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) { .bcard-countdown.late { animation: none; } }
+.peak-bar.city-hold { background: #eef4ff; border-color: #cddcfb; color: #1e3a8a; }
+@media screen {
+  [data-theme="dark"] .bcard-countdown { background: var(--soft); color: var(--text); }
+  [data-theme="dark"] .bcard-countdown.risk { background: rgb(245 158 11 / 18%); color: #fde68a; }
+  [data-theme="dark"] .peak-bar.city-hold { background: rgb(59 130 246 / 14%); border-color: rgb(96 165 250 / 30%); color: #bfdbfe; }
+}

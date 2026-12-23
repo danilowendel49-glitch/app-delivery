@@ -4,6 +4,7 @@ import { formatBRL, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { capacityShort, type Capacity } from "./capacity-banner";
 
 type Health = {
   checked_at: string;
@@ -29,6 +30,7 @@ const ago = (iso: string, now: number) => {
 export function HealthPage() {
   const { city } = useCity();
   const [data, setData] = useState<Health | null>(null);
+  const [capacity, setCapacity] = useState<Capacity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -39,8 +41,12 @@ export function HealthPage() {
       setNow(Date.now());
       if (e) setError(e.message); else { setData(d as unknown as Health); setError(null); }
     });
+    const loadCapacity = () => getSupabase().rpc("city_capacity", { city: city.id }).then(({ data: c }) => {
+      if (active && c) setCapacity(c as unknown as Capacity);
+    });
     load();
-    const t = setInterval(load, 60_000);
+    loadCapacity();
+    const t = setInterval(() => { load(); loadCapacity(); }, 60_000);
     return () => { active = false; clearInterval(t); };
   }, [city.id]);
 
@@ -48,6 +54,11 @@ export function HealthPage() {
   if (!data) return <p className="muted">Conferindo a operação…</p>;
 
   const groups: { title: string; ok: string; fix: string; lines: string[] }[] = [
+    { title: "Entregadores para a demanda", ok: "Os entregadores estão dando conta dos pedidos.",
+      fix: "Chame entregadores pelo grupo da cidade ou ligue o bônus do pico. Na Central dá para ligar o movimento alto (prazo maior para o cliente).",
+      lines: capacityShort(capacity) && capacity
+        ? [`${plural(capacity.waiting, "pedido esperando", "pedidos esperando")} entregador e ${plural(capacity.free_partners, "entregador livre", "entregadores livres")} (${capacity.online_partners} online)`]
+        : [] },
     { title: "SOS de entregador", ok: "Nenhum pedido de socorro aberto.",
       fix: "Ligue para o entregador agora. A localização está no chamado, em Suporte. Responda o chamado quando resolver.",
       lines: (data.sos ?? []).map((x) => `${x.partner} pediu ajuda ${ago(x.since, now)}`) },

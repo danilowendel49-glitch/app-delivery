@@ -87,17 +87,20 @@ export function OfferSheet() {
 
             {/* Rota: coleta e entregas, com a linha entre elas */}
             <View style={s.stops}>
-              <View style={s.stop}>
-                <View style={s.rail}>
-                  <View style={[s.pin, { backgroundColor: "#fff" }]}><Icon name="storefront" size={14} color={theme.accent} /></View>
-                  <View style={s.line} />
+              {/* Uma coleta por loja (dois pedidos de lojas vizinhas mostram as duas, cada uma com o seu "fica pronto") */}
+              {pickups(details).map((x, i) => (
+                <View style={s.stop} key={`coleta-${i}`}>
+                  <View style={s.rail}>
+                    <View style={[s.pin, { backgroundColor: "#fff" }]}><Icon name="storefront" size={14} color={theme.accent} /></View>
+                    <View style={s.line} />
+                  </View>
+                  <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
+                    <T v="small">{i === 0 ? `Coleta · ${formatKm(d.pickup_km)} de você` : "Coleta · loja vizinha"}</T>
+                    <T v="title">{x.store_name}{x.count > 1 ? ` · ${x.count} pedidos` : ""}</T>
+                    <T v="small" style={{ color: readyNow(x) ? theme.greenSoft : theme.gold }}>{readyText(x)}</T>
+                  </View>
                 </View>
-                <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
-                  <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
-                  <T v="title">{d.store_name}</T>
-                  <T v="small" style={{ color: readyNow(d) ? theme.greenSoft : theme.gold }}>{readyText(d)}</T>
-                </View>
-              </View>
+              ))}
               {details.map((x, i) => (
                 <View style={s.stop} key={i}>
                   <View style={s.rail}>
@@ -169,4 +172,16 @@ function readyNow(d: { is_ready?: boolean; ready_in_minutes: number }) {
 function readyText(d: { is_ready?: boolean; ready_in_minutes: number }) {
   if (readyNow(d)) return "Pedido pronto para buscar";
   return d.ready_in_minutes > 0 ? `Fica pronto em ${d.ready_in_minutes} min` : "Ainda em preparo na loja";
+}
+
+/** Lojas da oferta, na ordem, sem repetir; o "fica pronto" é o do pedido que demora mais naquela loja. */
+function pickups(details: OfferDetails[]) {
+  const out: (OfferDetails & { count: number })[] = [];
+  for (const x of details) {
+    const same = out.find((p) => p.store_name === x.store_name);
+    if (!same) { out.push({ ...x, count: 1 }); continue; }
+    same.count += 1;
+    if (!readyNow(x)) { same.is_ready = false; same.ready_in_minutes = Math.max(same.ready_in_minutes, x.ready_in_minutes); }
+  }
+  return out;
 }

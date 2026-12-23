@@ -4,6 +4,9 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(32);
+-- Estes testes olham o despacho mais perto; chamam o entregador logo no aceite (regra "aceite" da cidade).
+-- A hora de chamar (pronto, antes, aceite) é testada no 101.
+update public.cities set rules = rules || '{"dispatch_when": "aceite"}' where id = 'c0000000-0000-0000-0000-00000000000a';
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);

@@ -4,8 +4,9 @@
 // números do dia e os pedidos ao vivo em kanban ou lista.
 import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, realtimeTopic } from "@app/shared";
+import { CapacityBanner, type Capacity } from "./capacity-banner";
 import { AttentionView, type CentralAlert, type StoreToday, type WatchItem, type WatchRow } from "./attention-view";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
@@ -69,7 +70,15 @@ export function CentralPage() {
   const [launching, setLaunching] = useState(false);
   const [launched, setLaunched] = useState<string | null>(null);
   const [allStores, setAllStores] = useState<{ id: string; name: string }[]>([]);
+  const [capacity, setCapacity] = useState<Capacity | null>(null);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // No pico chegam dezenas de mudanças por minuto: junta as que vêm em 2 s numa recarga só
+  const soon = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reloadSoon = useCallback(() => {
+    if (soon.current) return;
+    soon.current = setTimeout(() => { soon.current = null; reload(); }, 2000);
+  }, [reload]);
+  useEffect(() => () => { if (soon.current) clearTimeout(soon.current); }, []);
 
   useEffect(() => {
     const db = getSupabase();
@@ -84,9 +93,11 @@ export function CentralPage() {
       db.rpc("city_people", { city: city.id }),
       db.rpc("city_dashboard", { city: city.id, period: "hoje" }),
       db.rpc("city_watch", { city: city.id }),
-    ]).then(([o, a, p, d, w]) => {
+      db.rpc("city_capacity", { city: city.id }),
+    ]).then(([o, a, p, d, w, c]) => {
       if (!active) return;
       setNow(Date.now());
+      if (c.data) setCapacity(c.data as unknown as Capacity);
       if (w.data) setWatch(w.data as unknown as Watch);
       setOrders((o.data ?? []) as unknown as Order[]);
       setAlerts((a.data ?? []) as unknown as Alert[]);
@@ -112,11 +123,11 @@ export function CentralPage() {
   useEffect(() => {
     const db = getSupabase();
     const channel = db.channel(realtimeTopic(`central-${city.id}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `city_id=eq.${city.id}` }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `city_id=eq.${city.id}` }, reloadSoon)
       .subscribe();
     const t = setInterval(() => { reload(); setNow(Date.now()); }, 20_000);
     return () => { clearInterval(t); void db.removeChannel(channel); };
-  }, [city.id, reload]);
+  }, [city.id, reload, reloadSoon]);
 
   const hidden = ignored[city.id] ?? readIgnored(city.id);
 
@@ -171,7 +182,13 @@ export function CentralPage() {
     const rush = o.rush_at && o.status === "pronto" ? " · loja pediu pressa" : "";
     if (o.partner_id) return { text: `Entregador: ${partnerName.get(o.partner_id) ?? "—"}${rush}`, cls: rush ? "error-text" : "" };
     if (["pronto"].includes(o.status) || o.dispatch_alert) return { text: `Sem entregador ainda${rush}`, cls: "error-text" };
-    if (["aceito", "em_preparo"].includes(o.status)) return { text: "Procurando entregador", cls: "muted" };
+    if (["aceito", "em_preparo"].includes(o.status)) {
+      // Com o despacho chamando no pronto (ou antes), não está "procurando" ainda
+      const when = capacity?.auto_dispatch ? capacity.dispatch_when : "aceite";
+      if (when === "pronto") return { text: "Chama entregador quando ficar pronto", cls: "muted" };
+      if (when === "antes") return { text: "Chama entregador perto de ficar pronto", cls: "muted" };
+      return { text: "Procurando entregador", cls: "muted" };
+    }
     return { text: "Despacho automático ao aceitar", cls: "muted" };
   };
   const sla = (o: Order) => {
@@ -220,6 +237,7 @@ export function CentralPage() {
         </div>
       </div>
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
+      <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
 
       <div className="stats">
         <Stat icon="pedidos" tone="accent" label="Em andamento" value={active.length} sub={<>em {plural(dash?.stores_open ?? 0, "loja aberta", "lojas abertas")} · <Live /></>} />
@@ -240,12 +258,20 @@ export function CentralPage() {
       </div>
 
       <div className="row">
-        <div className="tabs">
-          <button className={storeFilter === "todas" ? "on" : ""} onClick={() => setStoreFilter("todas")}>Todas as lojas</button>
-          {stores.map(([id, name]) => (
-            <button key={id} className={storeFilter === id ? "on" : ""} onClick={() => setStoreFilter(id)}>{name}</button>
-          ))}
-        </div>
+        {/* Muitas lojas viram uma lista de escolher (no pico, 13 botões empurravam a tela para baixo) */}
+        {stores.length > 5 ? (
+          <select className="input store-filter" value={storeFilter} aria-label="Filtrar por loja" onChange={(e) => setStoreFilter(e.target.value)}>
+            <option value="todas">Todas as lojas ({stores.length})</option>
+            {stores.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        ) : (
+          <div className="tabs">
+            <button className={storeFilter === "todas" ? "on" : ""} onClick={() => setStoreFilter("todas")}>Todas as lojas</button>
+            {stores.map(([id, name]) => (
+              <button key={id} className={storeFilter === id ? "on" : ""} onClick={() => setStoreFilter(id)}>{name}</button>
+            ))}
+          </div>
+        )}
         <div className="seg">
           <button className={view === "atencao" ? "on" : ""} onClick={() => setView("atencao")}>Atenção ({attention.length + attentionAlerts.filter((a) => !attention.some((i) => i.id === a.order_id)).length})</button>
           <button className={view === "kanban" ? "on" : ""} onClick={() => setView("kanban")}>Quadro</button>

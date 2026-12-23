@@ -1,4 +1,5 @@
-import { formatBRL } from "@app/shared";
+import { formatBRL, storeEtaText } from "@app/shared";
+import { useBusyExtra } from "../lib/busy";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -20,10 +21,11 @@ export type StoreSummary = {
 
 /** Cartão de loja da vitrine (protótipo 1-app-cliente/Main). */
 export function StoreCard({ store }: { store: StoreSummary }) {
+  const busy = useBusyExtra();
   const info = [
     store.rating ? `★ ${store.rating.toFixed(1).replace(".", ",")}` : null,
     store.segmentName,
-    `${store.prep_minutes}–${store.prep_minutes + 10} min`,
+    storeEtaText(store.prep_minutes, busy),
     store.minFeeCents == null ? null : store.minFeeCents === 0 ? "Grátis" : `a partir de ${formatBRL(store.minFeeCents)}`,
   ].filter(Boolean).join(" · ");
   return (
