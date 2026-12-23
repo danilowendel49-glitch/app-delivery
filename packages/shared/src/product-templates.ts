@@ -19,7 +19,8 @@ export const saleUnitSuffix = (unit: string | null | undefined): string =>
   SALE_UNIT_SUFFIX[(unit ?? "unidade") as SaleUnit] ?? "";
 
 export const PRODUCT_SEGMENTS = [
-  "Comida", "Bebida", "Mercado", "Farmácia", "Pet", "Hortifruti", "Eletrônicos", "Moda", "Beleza", "Casa",
+  "Comida", "Bebida", "Mercado", "Farmácia", "Pet", "Hortifruti", "Eletrônicos", "Celulares", "Moda", "Beleza", "Casa",
+  "Gás e água", "Padaria e doces",
 ] as const;
 export type ProductSegment = (typeof PRODUCT_SEGMENTS)[number];
 
@@ -37,8 +38,9 @@ const g = (name: string, min: number, max: number, pricing: OptionPricing, optio
 
 export const PRODUCT_TEMPLATES: ProductTemplate[] = [
   { key: "lanche", segment: "Comida", name: "Lanche ou combo", hint: "Ponto da carne, adicionais e bebida", unit: "unidade", groups: [
-    g("Escolha a bebida", 1, 1, "soma", ["Refrigerante lata", "Suco"]),
+    g("Ponto da carne", 0, 1, "soma", ["Mal passada", "Ao ponto", "Bem passada"]),
     g("Adicionais", 0, 5, "soma", ["Bacon", "Queijo extra"]),
+    g("Quer tirar algum ingrediente?", 0, 5, "soma", ["Sem cebola", "Sem tomate", "Sem maionese"]),
   ] },
   // Pizza de dois sabores: a loja escolhe a regra de preço (mais caro ou média) no bloco "Sabores".
   { key: "pizza", segment: "Comida", name: "Pizza (1 ou 2 sabores)", hint: "Sabores, borda e adicionais", unit: "unidade", groups: [
@@ -54,6 +56,10 @@ export const PRODUCT_TEMPLATES: ProductTemplate[] = [
     g("Tamanho", 1, 1, "soma", ["300 ml", "500 ml", "700 ml"]),
     g("Complementos", 0, 6, "soma", ["Granola", "Leite em pó", "Banana"]),
   ] },
+  { key: "japonesa", segment: "Comida", name: "Comida japonesa", hint: "Quantidade de peças e molhos", unit: "unidade", groups: [
+    g("Quantas peças", 1, 1, "soma", ["10 peças", "20 peças", "30 peças"]),
+    g("Molhos", 0, 3, "soma", ["Shoyu", "Tarê", "Agridoce"]),
+  ] },
   { key: "bebida", segment: "Bebida", name: "Bebida", hint: "Tamanho e temperatura", unit: "unidade", isDrink: true, groups: [
     g("Como prefere", 0, 1, "soma", ["Gelada", "Natural"]),
   ] },
@@ -68,6 +74,14 @@ export const PRODUCT_TEMPLATES: ProductTemplate[] = [
     g("Voltagem", 1, 1, "soma", ["110 V", "220 V", "Bivolt"]),
     g("Cor", 0, 1, "soma", ["Preto", "Branco"]),
   ] },
+  { key: "celular", segment: "Celulares", name: "Celular", hint: "Memória, cor e garantia", unit: "unidade", groups: [
+    g("Memória", 1, 1, "soma", ["128 GB", "256 GB"]),
+    g("Cor", 1, 1, "soma", ["Preto", "Azul"]),
+    g("Garantia estendida", 0, 1, "soma", ["Mais 12 meses"]),
+  ] },
+  { key: "acessorio-celular", segment: "Celulares", name: "Capinha, película ou carregador", hint: "Modelo do aparelho", unit: "unidade", groups: [
+    g("Para qual aparelho", 1, 1, "soma", ["Modelo 1", "Modelo 2"]),
+  ] },
   { key: "moda", segment: "Moda", name: "Roupa ou calçado", hint: "Tamanho e cor", unit: "unidade", groups: [
     g("Tamanho", 1, 1, "soma", ["P", "M", "G"]),
     g("Cor", 1, 1, "soma", ["Azul", "Preta"]),
@@ -75,6 +89,18 @@ export const PRODUCT_TEMPLATES: ProductTemplate[] = [
   { key: "beleza", segment: "Beleza", name: "Produto de beleza", hint: "Tom ou fragrância", unit: "unidade", groups: [
     g("Tom ou fragrância", 0, 1, "soma", ["Opção 1", "Opção 2"]),
   ] },
+  { key: "gas", segment: "Gás e água", name: "Gás de cozinha", hint: "Troca do botijão ou botijão novo", unit: "unidade", groups: [
+    g("Você tem o botijão vazio?", 1, 1, "soma", ["Sim, é só a troca", "Não, quero o botijão também"]),
+  ] },
+  { key: "agua", segment: "Gás e água", name: "Água mineral (galão)", hint: "Troca do galão", unit: "unidade", groups: [
+    g("Você tem o galão vazio?", 1, 1, "soma", ["Sim, é só a troca", "Não, quero o galão também"]),
+  ] },
+  { key: "bolo", segment: "Padaria e doces", name: "Bolo ou torta", hint: "Tamanho, massa e recheio", unit: "unidade", groups: [
+    g("Tamanho", 1, 1, "soma", ["Pequeno", "Médio", "Grande"]),
+    g("Massa", 1, 1, "soma", ["Branca", "Chocolate"]),
+    g("Recheio", 1, 2, "soma", ["Brigadeiro", "Doce de leite", "Morango"]),
+  ] },
+  { key: "padaria", segment: "Padaria e doces", name: "Pão, salgado ou doce", hint: "Vendido por unidade ou por quilo", unit: "unidade", groups: [] },
   { key: "casa", segment: "Casa", name: "Item para casa", hint: "Vendido por unidade ou metro", unit: "unidade", groups: [] },
 ];
 

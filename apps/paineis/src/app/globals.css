@@ -206,6 +206,34 @@ a.card:hover { outline: 2px solid var(--accent); }
 .alert .grow { flex: 1 1 260px; min-width: 0; }
 .alert a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .city-card { text-align: left; font: inherit; border: 2px solid #fff; cursor: pointer; }
+/* Atenção da central */
+.watch-chips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 4px; }
+.watch-chip { display: flex; align-items: baseline; gap: 8px; font: inherit; color: inherit; cursor: pointer; background: #fff; border: 1px solid #e6e6ea; border-radius: 12px; padding: 10px 14px; min-width: 150px; text-align: left; }
+.watch-chip strong { font-size: 22px; }
+.watch-chip.ok strong { color: #16a34a; }
+.watch-chip.late.on { background: #fef2f2; border-color: #fecaca; }
+.watch-chip.late.on strong { color: #dc2626; }
+.watch-chip.risk.on { background: #fffbeb; border-color: #fde68a; }
+.watch-chip.risk.on strong { color: #b45309; }
+.watch-h { font-size: 15px; margin: 6px 0 0; }
+.watch-item { display: grid; grid-template-columns: 130px minmax(0, 1fr) 290px; gap: 14px; align-items: center; background: #fff; border: 1px solid #e6e6ea; border-left: 6px solid #f59e0b; border-radius: 12px; padding: 12px 14px; }
+.watch-item.watch-late { border-left-color: #dc2626; }
+.watch-id { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.watch-id .linkbtn strong { font-size: 16px; }
+.watch-why { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.watch-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.watch-claim { color: #1d4ed8; font-weight: 700; }
+.watch-tl { display: flex; height: 22px; border-radius: 6px; overflow: hidden; font-size: 11px; font-weight: 700; color: #fff; margin-top: 4px; }
+.watch-tl span { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; padding: 0 4px; flex-basis: 0; }
+.watch-tl .seg-ok { background: #16a34a; }
+.watch-tl .seg-risk { background: #f59e0b; }
+.watch-tl .seg-late { background: #dc2626; }
+.watch-tl .seg-future { background: #e5e7eb; color: #666; }
+@media (max-width: 800px) {
+  .watch-item { grid-template-columns: 1fr; }
+  .watch-acts { justify-content: flex-start; max-width: none; }
+  .watch-chip { min-width: 0; flex: 1 1 30%; }
+}
 .city-card.late { border-color: #f87171; }
 .tag.pay-paid { color: #166534; background: #dcfce7; }
 .tag.pay-due { color: #991b1b; background: #fee2e2; }
@@ -613,6 +641,11 @@ body { font-size: 15px; }
 @media screen { html[data-theme="dark"] { --line: #30313a; --soft: #272830; --muted: #a6a6b0; } }
 @media screen {
   [data-theme="dark"] .alert { background: rgb(232 70 26 / 14%); }
+  [data-theme="dark"] .watch-chip { background: var(--surface, #1f2026); border-color: var(--line); }
+  [data-theme="dark"] .watch-item { background: var(--surface, #1f2026); border-top-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--line); }
+  [data-theme="dark"] .watch-chip.late.on { background: rgb(239 68 68 / 16%); }
+  [data-theme="dark"] .watch-chip.risk.on { background: rgb(245 158 11 / 16%); }
+  [data-theme="dark"] .watch-claim { color: #93c5fd; }
   [data-theme="dark"] .cat-nav { background: var(--surface); }
 }
 
@@ -883,6 +916,7 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   .lane-tabs { gap: 4px; }
   .lane-tab { flex: 1 1 0; padding: 0 6px; font-size: 12px; gap: 4px; }
 }
+.prereg-message { white-space: pre-wrap; font: inherit; font-size: 14px; background: #f6f6f8; border-radius: 10px; padding: 12px; margin: 0; }
 
 /* Roleta: prévia da roda com a soma e o custo ao lado; embaixo, a tabela dos prêmios */
 .wheel-summary { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin: 8px 0 4px; }
