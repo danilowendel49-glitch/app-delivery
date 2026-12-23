@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
 import { PrizesCallout } from "../../components/prizes-callout";
+import { NoticesBell } from "../../components/notices-bell";
 import { WheelPopup } from "../../components/wheel-popup";
 import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
@@ -166,6 +167,7 @@ export default function Inicio() {
                     <Pressable onPress={() => router.push("/buscar")} style={[s.iconBtn, s.glass]} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
                       <Icon name="search" size={17} color="#fff" />
                     </Pressable>
+                    <NoticesBell style={[s.iconBtn, s.glass]} />
                     <Pressable onPress={() => router.push("/perfil")} style={[s.iconBtn, s.glass]} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
                       <Icon name={session ? "person" : "person-outline"} size={17} color="#fff" />
                     </Pressable>

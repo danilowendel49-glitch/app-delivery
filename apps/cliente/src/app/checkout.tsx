@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
 import { Button, Field, Icon, T } from "../components/ui";
+import { takePendingCoupon } from "../lib/pending-coupon";
 import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../lib/address";
 import { useCart } from "../lib/cart";
 import { useCity } from "../lib/city";
@@ -53,8 +54,10 @@ function CheckoutScreen() {
   const [cardKinds, setCardKinds] = useState<string[]>([]);
   const [cardKind, setCardKind] = useState<string | null>(null);
   const [changeFor, setChangeFor] = useState("");
-  const [couponText, setCouponText] = useState("");
-  const [coupon, setCoupon] = useState<string | null>(null);
+  // Cupom que veio de uma notificação já chega preenchido
+  const [fromNotice] = useState(takePendingCoupon);
+  const [couponText, setCouponText] = useState(fromNotice ?? "");
+  const [coupon, setCoupon] = useState<string | null>(fromNotice);
   const [notes, setNotes] = useState("");
   const [useCashback, setUseCashback] = useState(true);
   const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null; email: string | null } | null>(null);

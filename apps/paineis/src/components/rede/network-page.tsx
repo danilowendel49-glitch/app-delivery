@@ -10,6 +10,8 @@ import { NetworkSettings } from "./settings";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { InvitesList } from "../cidade/new-store";
 import { CityActions, NewCityForm } from "./new-city";
+import { CityProfile } from "./city-profile";
+import { NetworkRanking } from "./ranking";
 import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
 import { CompareBars } from "@/components/viz";
@@ -40,7 +42,7 @@ type Overview = {
   months: { this: number; last: number }[]; cities: CityRow[]; stores: StoreRow[]; alerts: Alert[];
 };
 
-export const TABS = [["geral", "Visão geral"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
+export const TABS = [["geral", "Visão geral"], ["ranking", "Ranking das cidades"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
 export type Tab = (typeof TABS)[number][0];
 const CITY_STATUS: Record<string, { label: string; fg: string; bg: string }> = {
   ativa: { label: "Ativa", fg: "#166534", bg: "#DCFCE7" },
@@ -140,6 +142,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const [addingCity, setAddingCity] = useState(false);
   const [cityMsg, setCityMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [inviteVersion, setInviteVersion] = useState(0);
+  const [profileCity, setProfileCity] = useState<string | null>(null);
+  const [rankVersion, setRankVersion] = useState(0);
   /**
    * Abre o painel da cidade já na cidade escolhida (a conta da rede tem acesso a todas).
    * Cada painel tem o próprio login, então a troca precisa carregar a página de novo.
@@ -214,6 +218,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
         </>
       ) : null}
 
+      {tab === "ranking" ? <NetworkRanking onOpen={setProfileCity} version={rankVersion} /> : null}
+      {profileCity ? <CityProfile cityId={profileCity} onClose={() => setProfileCity(null)} onChanged={() => { setRankVersion((v) => v + 1); load(); }} /> : null}
+
       {tab === "cidades" ? (
         <>
           <div className="row" style={{ marginTop: 16 }}>
@@ -234,6 +241,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               {data.cities.map((c) => (
                 <tr key={c.id}>
                   <td><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name} · {c.state}</strong></button>
+                    <div style={{ marginTop: 4 }}><button className="btn sm" onClick={() => setProfileCity(c.id)}>Ficha e limites</button></div>
                     <div className="small-up" style={{ marginTop: 6 }}><CityActions city={c} onDone={(text, ok = true) => { setCityMsg({ ok, text }); setInviteVersion((v) => v + 1); load(); }} /></div></td>
                   <td><Tag s={CITY_STATUS[c.status] ?? { label: c.status, fg: "#52525B", bg: "#ECECF0" }} /></td>
                   <td>{c.managers.length ? c.managers.join(", ") : <span className="muted">Sem responsável</span>}</td>

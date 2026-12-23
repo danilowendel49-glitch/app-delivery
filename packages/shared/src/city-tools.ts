@@ -1,9 +1,16 @@
 // Ferramentas do painel da cidade (lote 7): textos prontos de notificação, tipos de feriado,
 // colunas que a cidade pode esconder no kanban da loja, ordem das lojas no app e link de divulgação.
 
-export type MessageTrigger = "manual" | "carrinho" | "sumido" | "aniversario" | "chuva" | "dia_fraco";
+export type MessageTrigger = "manual" | "carrinho" | "sumido" | "aniversario" | "chuva" | "dia_fraco"
+  | "favorita_abriu" | "cupom_vencendo" | "hora_de_sempre" | "boas_vindas" | "repor" | "loja_nova";
 
-/** 60 textos prontos (10 por gatilho). Variáveis: {nome}, {cupom} e, só no carrinho, {loja}. Até 500 caracteres. */
+/** Gatilhos em que {loja} é trocado pelo nome da loja (a da sacola, a favorita, a do último pedido, a nova). */
+export const TRIGGERS_WITH_STORE: MessageTrigger[] = ["carrinho", "favorita_abriu", "repor", "loja_nova"];
+
+/**
+ * 90 textos prontos: 10 por gatilho antigo e 5 por gatilho novo. Variáveis: {nome}, {cupom} e, nos gatilhos com loja,
+ * {loja}. No "cupom vencendo", {cupom} é o cupom da própria pessoa. Até 500 caracteres.
+ */
 export const MESSAGE_TEMPLATES: Record<MessageTrigger, string[]> = {
   carrinho: [
     "{nome}, sua sacola da {loja} está te esperando! Falta só um toque para pedir.",
@@ -77,6 +84,48 @@ export const MESSAGE_TEMPLATES: Record<MessageTrigger, string[]> = {
     "{nome}, indique um amigo e ganhe crédito no app.",
     "Obrigado por pedir com a gente, {nome}! Hoje tem desconto com o cupom {cupom}.",
   ],
+  favorita_abriu: [
+    "{nome}, a {loja} acabou de abrir! Peça agora e receba rapidinho.",
+    "Sua favorita abriu, {nome}: a {loja} já está aceitando pedidos.",
+    "{nome}, a {loja} está aberta. Que tal aquele pedido de sempre?",
+    "Abriu agora: {loja}! Garanta seu pedido, {nome}.",
+    "{nome}, a cozinha da {loja} já está ligada. Bora pedir?",
+  ],
+  cupom_vencendo: [
+    "{nome}, seu cupom {cupom} vence amanhã. Não deixe passar!",
+    "Último dia para usar o cupom {cupom}, {nome}. Aproveite!",
+    "{nome}, tem desconto esperando por você: o cupom {cupom} está quase vencendo.",
+    "Corre, {nome}! O cupom {cupom} acaba em menos de 24 horas.",
+    "{nome}, use o cupom {cupom} antes que ele vença.",
+  ],
+  hora_de_sempre: [
+    "{nome}, já está chegando a sua hora de pedir. O que vai ser hoje?",
+    "Bateu a fome de sempre, {nome}? As lojas já estão esperando seu pedido.",
+    "{nome}, peça agora e receba na hora de sempre.",
+    "Quase na hora, {nome}! Adianta seu pedido e evite a fila da cozinha.",
+    "{nome}, hoje tem o pedido de sempre ou vai experimentar algo novo?",
+  ],
+  boas_vindas: [
+    "Bem-vindo, {nome}! Faça seu primeiro pedido e conheça as lojas da cidade.",
+    "{nome}, seu primeiro pedido está a um toque. Use o cupom {cupom}!",
+    "Oi, {nome}! Já escolheu o que vai pedir? Tem muita loja boa esperando.",
+    "{nome}, preparamos um presente para o seu primeiro pedido: cupom {cupom}.",
+    "Que bom ter você aqui, {nome}! Peça hoje e receba em casa.",
+  ],
+  repor: [
+    "{nome}, está na hora de repor? A {loja} entrega rapidinho.",
+    "Seu último pedido da {loja} foi há algumas semanas, {nome}. Precisa de mais?",
+    "{nome}, não fique sem: peça de novo na {loja} com um toque.",
+    "Acabando, {nome}? A {loja} está aberta e leva até você.",
+    "{nome}, lembrete amigo: hora de pedir de novo na {loja}.",
+  ],
+  loja_nova: [
+    "Novidade na cidade, {nome}: a {loja} chegou ao app!",
+    "{nome}, já conhece a {loja}? Acabou de entrar no app.",
+    "Loja nova no app: {loja}. Venha conferir, {nome}!",
+    "{nome}, a {loja} chegou com tudo. Que tal experimentar hoje?",
+    "Chegou a {loja}, {nome}! Faça o primeiro pedido e conte para a gente.",
+  ],
 };
 
 const VARIABLES = ["{nome}", "{loja}", "{cupom}"] as const;
@@ -86,6 +135,18 @@ export function unknownVariables(text: string): string[] {
 }
 /** O texto usa {cupom}? Então a mensagem precisa de um cupom escolhido. */
 export const needsCoupon = (text: string) => text.includes("{cupom}");
+
+/**
+ * Caminho que a notificação abre no app do cliente. Só aceita caminhos do próprio app (nunca um site de fora) e
+ * separa o cupom, que a sacola já preenche. Caminho estranho abre o início.
+ */
+export function noticeRoute(url: string | null | undefined): { path: string; coupon: string | null } {
+  const raw = (url ?? "").trim();
+  const [pathPart, query = ""] = raw.split("?", 2);
+  const coupon = new URLSearchParams(query).get("cupom");
+  const ok = /^\/(?:|promocoes|sacola|carteira|(?:loja|pedido)\/[0-9a-f-]{36})$/i.test(pathPart ?? "");
+  return { path: ok ? pathPart! : "/", coupon: coupon && /^[A-Z0-9_-]{2,30}$/i.test(coupon) ? coupon.toUpperCase() : null };
+}
 
 export type HolidayBlock = "liberado" | "entregador_app" | "entregador_loja" | "todos";
 export const HOLIDAY_BLOCKS: { key: HolidayBlock; label: string; hint: string }[] = [
