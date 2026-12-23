@@ -58,3 +58,4 @@ export * from "./menu-kits";
 export * from "./multi-delivery";
 export * from "./card-machines";
 export * from "./order-watch";
+export * from "./store-mobile";

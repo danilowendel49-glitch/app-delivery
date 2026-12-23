@@ -1,0 +1,128 @@
+// Campos grandes e simples para quem cadastra pelo celular (letra 16, área de toque de 52 px).
+import { typedCents, typedCentsText, typedHour } from "@app/shared";
+import { router, type Href } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions } from "react-native";
+import { theme } from "../theme";
+import { Icon, T } from "./ui";
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="title">{label}</T>
+      {children}
+      {hint ? <T v="small">{hint}</T> : null}
+    </View>
+  );
+}
+
+export function TextField({ value, onChange, placeholder, label, multiline, keyboard, maxLength, autoFocus }: {
+  value: string; onChange: (v: string) => void; placeholder?: string; label: string; multiline?: boolean;
+  keyboard?: KeyboardTypeOptions; maxLength?: number; autoFocus?: boolean;
+}) {
+  return (
+    <TextInput style={[f.input, multiline && { minHeight: 96, paddingTop: 14, textAlignVertical: "top" }]} value={value} onChangeText={onChange}
+      placeholder={placeholder} placeholderTextColor={theme.muted} accessibilityLabel={label} multiline={multiline}
+      keyboardType={keyboard} maxLength={maxLength} autoFocus={autoFocus} />
+  );
+}
+
+/** Dinheiro "de maquininha": só números, a vírgula entra sozinha. */
+export function MoneyField({ value, onChange, label, placeholder = "0,00" }: { value: number | null; onChange: (c: number | null) => void; label: string; placeholder?: string }) {
+  return (
+    <View style={f.money}>
+      <T v="title" style={{ color: theme.muted, fontSize: 16 }}>R$</T>
+      <TextInput style={[f.input, { flex: 1, minWidth: 0, width: 40, borderWidth: 0, paddingHorizontal: 0, fontSize: 20, fontFamily: "PlusJakartaSans_700Bold" }]}
+        value={typedCentsText(value)} onChangeText={(t) => onChange(typedCents(t))} placeholder={placeholder} placeholderTextColor={theme.muted}
+        keyboardType="number-pad" accessibilityLabel={label} />
+    </View>
+  );
+}
+
+/** Hora só com números ("1830" vira 18:30 ao sair do campo). */
+export function HourField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const [text, setText] = useState(value);
+  const [last, setLast] = useState(value);
+  if (value !== last) { setLast(value); setText(value); }
+  const ok = typedHour(text) != null;
+  return (
+    <TextInput style={[f.input, f.hour, !ok && { borderColor: theme.danger }]} value={text} keyboardType="number-pad" maxLength={5}
+      accessibilityLabel={label} placeholder="00:00" placeholderTextColor={theme.muted}
+      onChangeText={setText} onBlur={() => { const h = typedHour(text); if (h) { setText(h); setLast(h); onChange(h); } else onChange(text); }} />
+  );
+}
+
+/** Escolha entre poucas opções em botões grandes (no lugar de lista suspensa). */
+export function Choice<K extends string>({ value, options, onChange, label }: { value: K; options: readonly (readonly [K, string])[]; onChange: (k: K) => void; label: string }) {
+  return (
+    <View style={f.choice} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map(([k, text]) => (
+        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)}
+          style={[f.choiceItem, value === k && f.choiceOn]}>
+          <T v="title" style={{ fontSize: 14, color: value === k ? "#fff" : theme.text, textAlign: "center" }}>{text}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Linha de liga/desliga com explicação. */
+export function SwitchRow({ label, hint, value, onChange, disabled }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: value, disabled }} accessibilityLabel={label} disabled={disabled}
+      onPress={() => onChange(!value)} style={[f.switchRow, disabled && { opacity: 0.5 }]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="title">{label}</T>
+        {hint ? <T v="small">{hint}</T> : null}
+      </View>
+      <View style={[f.switch, { backgroundColor: value ? theme.green : theme.surface2 }]}><View style={[f.knob, { left: value ? 25 : 3 }]} /></View>
+    </Pressable>
+  );
+}
+
+/** Linha de menu grande: ícone, título, explicação curta e seta. */
+export function MenuRow({ icon, title, hint, onPress, badge }: { icon: React.ComponentProps<typeof Icon>["name"]; title: string; hint?: string; onPress: () => void; badge?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [f.menuRow, pressed && { opacity: 0.85 }]}>
+      <View style={f.menuIcon}><Icon name={icon} size={22} color={theme.accentSoft} /></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="title" style={{ fontSize: 16 }}>{title}</T>
+        {hint ? <T v="small" lines={2}>{hint}</T> : null}
+      </View>
+      {badge ? <View style={f.badge}><T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>{badge}</T></View> : null}
+      <Icon name="chevron-forward" color={theme.muted} />
+    </Pressable>
+  );
+}
+
+/** Topo das telas internas: voltar, título e explicação curta. */
+export function BackHeader({ title, subtitle, fallback = "/loja/conta", right }: { title: string; subtitle?: string; fallback?: Href; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))} style={f.back}>
+        <Icon name="chevron-back" />
+      </Pressable>
+      <View style={{ flex: 1 }}>
+        <T v="h1" style={{ fontSize: 22 }}>{title}</T>
+        {subtitle ? <T v="muted">{subtitle}</T> : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+
+export const f = StyleSheet.create({
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  input: { minWidth: 0, backgroundColor: theme.surface, color: theme.text, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, borderWidth: 1, borderColor: theme.border },
+  money: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, minHeight: 56, borderWidth: 1, borderColor: theme.border },
+  hour: { width: 92, textAlign: "center", fontFamily: "PlusJakartaSans_700Bold" },
+  choice: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  choiceItem: { flexGrow: 1, flexBasis: 100, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  choiceOn: { backgroundColor: theme.accent, borderColor: theme.accent },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  switch: { width: 52, height: 30, borderRadius: 15 },
+  knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: "#fff" },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: 18, padding: 14, minHeight: 72 },
+  menuIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  badge: { backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+});
