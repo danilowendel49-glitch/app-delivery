@@ -34,6 +34,8 @@ $$;
 \set reuber '''a0000000-0000-0000-0000-000000000011'''
 \set burger '''5a000000-0000-0000-0000-000000000001'''
 \set orizona '''c0000000-0000-0000-0000-00000000000a'''
+-- Sem horário de silêncio e sem limite por semana (regras das notificações, testadas no 76): o teste roda a qualquer hora
+update cities set rules = coalesce(rules, '{}') || '{"quiet_start": 0, "quiet_end": 0, "message_week_cap": 0}' where id = :orizona;
 \set leopoldo '''c0000000-0000-0000-0000-00000000000b'''
 
 delete from store_hours where store_id = :burger;

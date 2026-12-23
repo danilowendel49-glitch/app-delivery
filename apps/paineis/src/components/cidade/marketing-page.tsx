@@ -3,7 +3,7 @@
 // Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push, WhatsApp e e-mail),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
 import { useEffect, useState } from "react";
-import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, unknownVariables, cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules, couponDefaultValidTo } from "@app/shared";
+import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, TRIGGERS_WITH_STORE, unknownVariables, cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules, couponDefaultValidTo } from "@app/shared";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
@@ -18,12 +18,24 @@ type Banner = {
   id: string; title: string | null; subtitle: string | null; cta_label: string | null; image_url: string | null; store_id: string | null;
   store_name: string | null; coupon_code: string | null; starts_at: string | null; ends_at: string | null; position: number; active: boolean;
 };
+type Stats = { sent: number; opened: number; orders: number };
+type LinkKind = "auto" | "inicio" | "loja" | "promocoes" | "sacola" | "carteira";
+type AudienceKind = "todos" | "ja_pediu" | "nunca_pediu" | "pediu_loja" | "bairro";
 type Campaign = {
   id: string; title: string | null; trigger: Trigger; channel: "push" | "whatsapp" | "email"; message: string; coupon_id: string | null;
-  coupon_code: string | null; schedule: { minutes?: number; days?: number; weekdays?: number[]; hour?: number }; active: boolean;
+  coupon_code: string | null; schedule: { minutes?: number; days?: number; weekdays?: number[]; hour?: number; segment_id?: string }; active: boolean;
   last_run_at: string | null; sent_30d: number; pending: number; orders_48h: number;
+  // Vêm de city_message_extras (notificações: título, foto, toque, público, segundo texto e resultado)
+  push_title?: string | null; image_url?: string | null; link?: { kind?: LinkKind; store_id?: string }; audience?: { kind?: AudienceKind; store_id?: string; neighborhood_id?: string };
+  message_b?: string | null; stats?: Stats; stats_a?: Stats | null; stats_b?: Stats | null;
 };
-type Trigger = "manual" | "carrinho" | "sumido" | "aniversario" | "chuva" | "dia_fraco";
+type Extras = {
+  rules: { week_cap: number; quiet_start: number; quiet_end: number };
+  campaigns: Record<string, Partial<Campaign>>;
+  neighborhoods: { id: string; name: string }[]; segments: { id: string; name: string; icon: string | null }[]; with_app: number;
+};
+type Trigger = "manual" | "carrinho" | "sumido" | "aniversario" | "chuva" | "dia_fraco"
+  | "favorita_abriu" | "cupom_vencendo" | "hora_de_sempre" | "boas_vindas" | "repor" | "loja_nova";
 type Marketing = {
   coupons: Coupon[]; banners: Banner[]; campaigns: Campaign[]; audience: number; audience_email: number; is_admin: boolean;
   stores: { id: string; name: string; cashback_bp: number }[];
@@ -38,8 +50,22 @@ const TRIGGERS: Record<Trigger, { label: string; hint: string }> = {
   aniversario: { label: "Aniversário", hint: "No dia do aniversário, a partir das 9h (quem informou a data no app)." },
   chuva: { label: "Chuva", hint: "Quando você liga o adicional de chuva. Uma vez a cada chuva." },
   dia_fraco: { label: "Dia fraco", hint: "Nos dias e na hora que você escolher, uma vez por dia." },
+  favorita_abriu: { label: "Loja favorita abriu", hint: "Quando uma loja que a pessoa favoritou abre. Uma vez por dia." },
+  cupom_vencendo: { label: "Cupom vencendo", hint: "Quem tem cupom pessoal (roleta, indicação, \"volta\") que vence em 24 horas e não usou." },
+  hora_de_sempre: { label: "Na hora de sempre", hint: "Uns 45 minutos antes da hora em que a pessoa costuma pedir (quem já pediu 3 vezes naquela hora). Uma vez por dia." },
+  boas_vindas: { label: "Boas-vindas", hint: "Quem criou a conta e ainda não pediu. Para uma sequência, crie até 3 com dias diferentes (1, 3 e 6)." },
+  repor: { label: "Hora de repor", hint: "Quem pediu numa loja do ramo escolhido (ex.: gás e água) há alguns dias. Uma vez por pedido." },
+  loja_nova: { label: "Loja nova na cidade", hint: "Quando uma loja entra no app (até 3 dias depois) e está aberta. Uma vez por loja." },
   manual: { label: "Envio manual", hint: "Sai só quando você clicar em \"Enviar agora\"." },
 };
+const LINKS: Record<LinkKind, string> = {
+  auto: "O que faz sentido para o momento", inicio: "O início do app", loja: "Uma loja", promocoes: "A aba Promoções",
+  sacola: "A sacola", carteira: "Os cupons do cliente",
+};
+const AUDIENCES: Record<AudienceKind, string> = {
+  todos: "Todos que aceitam", ja_pediu: "Quem já pediu", nunca_pediu: "Quem nunca pediu", pediu_loja: "Quem já pediu de uma loja", bairro: "Quem mora num bairro",
+};
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const COUPON_TYPE: Record<Coupon["type"], string> = { valor: "Valor fixo", percentual: "Porcentagem", frete_gratis: "Entrega grátis" };
@@ -83,7 +109,16 @@ export function MarketingPage() {
     return () => { active = false; };
   }, [city.id, version]);
 
+  // Notificações: regras de envio, resultado por mensagem e listas do formulário
+  const [extras, setExtras] = useState<Extras | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("city_message_extras", { city: city.id }).then(({ data: d }) => { if (active && d) setExtras(d as unknown as Extras); });
+    return () => { active = false; };
+  }, [city.id, version]);
+
   if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Carregando…</p>;
+  const campaigns = data.campaigns.map((c) => ({ ...c, ...(extras?.campaigns[c.id] ?? {}) }));
   const reload = () => setVersion((v) => v + 1);
   const admin = data.is_admin;
   const activeCoupons = data.coupons.filter((c) => c.active).length;
@@ -103,7 +138,7 @@ export function MarketingPage() {
               valid_to: couponDefaultValidTo(defaults.valid_days), rules: { per_customer_limit: 1, ...(defaults.min_order_cents ? { min_order_cents: defaults.min_order_cents } : {}) },
             } }
               : tab === "banners" ? { kind: "banner", item: { active: true } }
-                : { kind: "campanha", item: { trigger: "carrinho", channel: "push", active: true, schedule: {} } })}>
+                : { kind: "campanha", item: { trigger: "carrinho", channel: "push", active: true, schedule: {}, link: { kind: "auto" }, audience: { kind: "todos" } } })}>
             {tab === "cupons" ? "Novo cupom" : tab === "banners" ? "Novo banner" : "Nova campanha"}
           </button>
         ) : null}
@@ -132,7 +167,7 @@ export function MarketingPage() {
 
       {tab === "cupons" ? <CouponsTab coupons={data.coupons} admin={admin} onEdit={(c) => setEditing({ kind: "cupom", item: c })} /> : null}
       {tab === "banners" ? <BannersTab banners={data.banners} admin={admin} onEdit={(b) => setEditing({ kind: "banner", item: b })} /> : null}
-      {tab === "campanhas" ? <CampaignsTab campaigns={data.campaigns} audience={data.audience} audienceEmail={data.audience_email} admin={admin} onChange={reload}
+      {tab === "campanhas" ? <CampaignsTab campaigns={campaigns} extras={extras} audience={data.audience} audienceEmail={data.audience_email} admin={admin} onChange={reload}
         onEdit={(c) => setEditing({ kind: "campanha", item: c })} /> : null}
       {tab === "cashback" ? <CashbackTab data={data} admin={admin} onChange={reload} /> : null}
 
@@ -141,7 +176,7 @@ export function MarketingPage() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             {editing.kind === "cupom" ? <CouponForm item={editing.item} stores={data.stores} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} /> : null}
             {editing.kind === "banner" ? <BannerForm item={editing.item} stores={data.stores} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} /> : null}
-            {editing.kind === "campanha" ? <CampaignForm item={editing.item} coupons={data.coupons} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} /> : null}
+            {editing.kind === "campanha" ? <CampaignForm item={editing.item} coupons={data.coupons} stores={data.stores} extras={extras} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} /> : null}
           </aside>
         </div>
       ) : null}
@@ -221,8 +256,8 @@ function BannersTab({ banners, admin, onEdit }: { banners: Banner[]; admin: bool
   );
 }
 
-function CampaignsTab({ campaigns, audience, audienceEmail, admin, onEdit, onChange }: {
-  campaigns: Campaign[]; audience: number; audienceEmail: number; admin: boolean; onEdit: (c: Campaign) => void; onChange: () => void;
+function CampaignsTab({ campaigns, extras, audience, audienceEmail, admin, onEdit, onChange }: {
+  campaigns: Campaign[]; extras: Extras | null; audience: number; audienceEmail: number; admin: boolean; onEdit: (c: Campaign) => void; onChange: () => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -239,18 +274,22 @@ function CampaignsTab({ campaigns, audience, audienceEmail, admin, onEdit, onCha
         <span>O sistema confere a cada 5 minutos quem se encaixa e manda uma vez só para cada pessoa. Só recebe quem aceitou receber novidades no app (regra da LGPD).
           WhatsApp de marketing precisa de um modelo aprovado pela Meta; enquanto a conta não estiver ligada, os envios aparecem como &quot;simulados&quot;.</span>
       </div>
+      {extras ? <SendRules rules={extras.rules} withApp={extras.with_app} admin={admin} onChange={onChange} /> : null}
       {msg ? <p className="ok-text">{msg}</p> : null}
       <table className="table">
-        <thead><tr><th>Mensagem</th><th>Quando sai</th><th>Canal</th><th>Enviadas (30 dias)</th><th>Pedidos em até 48 h</th><th /></tr></thead>
+        <thead><tr><th>Mensagem</th><th>Quando sai</th><th>Canal</th><th>Enviadas (30 dias)</th><th>Abriram</th><th>Pedidos em até 48 h</th><th /></tr></thead>
         <tbody>
-          {campaigns.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma mensagem ainda. Comece pelo carrinho abandonado: é a que mais traz pedido.</td></tr> : null}
+          {campaigns.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma mensagem ainda. Comece pelo carrinho abandonado: é a que mais traz pedido.</td></tr> : null}
           {campaigns.map((c) => (
             <tr key={c.id} className={c.active ? "" : "faded"}>
-              <td><strong>{c.title ?? TRIGGERS[c.trigger].label}</strong><div className="muted small-up msg-preview">{c.message}</div></td>
+              <td><strong>{c.title ?? TRIGGERS[c.trigger].label}</strong><div className="muted small-up msg-preview">{c.message}</div>
+                {c.audience?.kind && c.audience.kind !== "todos" ? <div className="muted small-up">Para: {AUDIENCES[c.audience.kind]}</div> : null}
+                {c.message_b && c.stats_a && c.stats_b ? <AbResult a={c.stats_a} b={c.stats_b} /> : null}</td>
               <td className="small-up">{TRIGGERS[c.trigger].label}{!c.active ? <> · <span className="tag pay-due">Pausada</span></> : null}
                 {c.trigger === "dia_fraco" ? <div className="muted">{(c.schedule.weekdays ?? [1, 2]).map((d) => WEEKDAYS[d - 1]).join(", ")} às {c.schedule.hour ?? 18}h</div> : null}</td>
               <td>{c.channel === "push" ? "Push" : c.channel === "email" ? "E-mail" : "WhatsApp"}</td>
               <td>{c.sent_30d}{c.pending ? <span className="muted small-up"> · {c.pending} na fila</span> : null}</td>
+              <td>{c.channel === "push" && c.stats ? <>{c.stats.opened}<span className="muted small-up"> ({pct(c.stats.opened, c.stats.sent)})</span></> : <span className="muted">—</span>}</td>
               <td>{c.orders_48h}{c.sent_30d ? <span className="muted small-up"> ({Math.round((c.orders_48h / c.sent_30d) * 100)}%)</span> : null}</td>
               <td className="actions">
                 {admin && c.trigger === "manual" && c.active ? (
@@ -265,6 +304,59 @@ function CampaignsTab({ campaigns, audience, audienceEmail, admin, onEdit, onCha
         </tbody>
       </table>
     </>
+  );
+}
+
+/** Teste de dois textos: qual vendeu mais. */
+function AbResult({ a, b }: { a: Stats; b: Stats }) {
+  const ra = a.sent ? a.orders / a.sent : 0;
+  const rb = b.sent ? b.orders / b.sent : 0;
+  const enough = a.sent >= 20 && b.sent >= 20;
+  return (
+    <div className="ab small-up">
+      <span>Texto A: {a.sent} env. · {pct(a.opened, a.sent)} abriram · {a.orders} pedidos</span>
+      <span>Texto B: {b.sent} env. · {pct(b.opened, b.sent)} abriram · {b.orders} pedidos</span>
+      <strong>{!enough ? "Ainda poucos envios para saber qual é melhor" : ra === rb ? "Empate até agora" : `O texto ${ra > rb ? "A" : "B"} está vendendo mais`}</strong>
+    </div>
+  );
+}
+
+/** Limite por semana e horário de silêncio da cidade. */
+function SendRules({ rules, withApp, admin, onChange }: { rules: Extras["rules"]; withApp: number; admin: boolean; onChange: () => void }) {
+  const { city } = useCity();
+  const [cap, setCap] = useState(String(rules.week_cap));
+  const [qs, setQs] = useState(String(rules.quiet_start));
+  const [qe, setQe] = useState(String(rules.quiet_end));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const save = async () => {
+    setBusy(true);
+    const { error } = await getSupabase().rpc("city_save_message_rules", { city: city.id, week_cap: Number(cap) || 0, quiet_start: Number(qs) || 0, quiet_end: Number(qe) || 0 });
+    setBusy(false);
+    setNote(error ? error.message : "Regras salvas.");
+    if (!error) onChange();
+  };
+  return (
+    <div className="card send-rules">
+      <div>
+        <strong>Regras para não cansar o cliente</strong>
+        <p className="muted small-up">Excesso de mensagem é o motivo número 1 para a pessoa desligar as notificações. Os avisos do pedido não contam no limite.
+          {" "}{withApp} {withApp === 1 ? "cliente tem" : "clientes têm"} o app instalado com avisos ligados.</p>
+      </div>
+      <div className="fields-3">
+        <label className="field">Máximo de propagandas por semana (0 = sem limite)
+          <input inputMode="numeric" value={cap} disabled={!admin} onChange={(e) => setCap(e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
+        <label className="field">Silêncio começa às (hora)
+          <input inputMode="numeric" value={qs} disabled={!admin} onChange={(e) => setQs(e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
+        <label className="field">e termina às (hora)
+          <input inputMode="numeric" value={qe} disabled={!admin} onChange={(e) => setQe(e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
+      </div>
+      <p className="muted small-up">No silêncio as automáticas esperam e o envio manual sai quando o silêncio acaba. Quem fez pedido nas últimas 2 horas também não recebe propaganda.</p>
+      {admin ? <div className="row" style={{ justifyContent: "flex-start", gap: 12 }}>
+        <button className="btn sm primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar regras"}</button>
+        {note ? <span className="muted small-up">{note}</span> : null}
+      </div> : null}
+    </div>
   );
 }
 
@@ -522,9 +614,11 @@ function BannerForm({ item, stores, onDone, onClose }: {
   );
 }
 
-function CampaignForm({ item, coupons, onDone, onClose }: {
-  item: Partial<Campaign>; coupons: Coupon[]; onDone: () => void; onClose: () => void;
+function CampaignForm({ item, coupons, stores, extras, onDone, onClose }: {
+  item: Partial<Campaign>; coupons: Coupon[]; stores: Marketing["stores"]; extras: Extras | null; onDone: () => void; onClose: () => void;
 }) {
+  const { city } = useCity();
+  const [upErr, setUpErr] = useState<string | null>(null);
   const { save, busy, error } = useSave("city_save_campaign", onDone);
   const [c, setC] = useState<Partial<Campaign>>(item);
   const set = (k: keyof Campaign, v: unknown) => setC((cur) => ({ ...cur, [k]: v }));
@@ -532,7 +626,20 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
   const setSch = (k: string, v: unknown) => set("schedule", { ...sch, [k]: v });
   const trigger = (c.trigger ?? "carrinho") as Trigger;
   const coupon = coupons.find((x) => x.id === c.coupon_id);
-  const preview = (c.message ?? "").replace(/\{nome\}/g, "Karoline").replace(/\{loja\}/g, "Burger da Praça").replace(/\{cupom\}/g, coupon?.code ?? "");
+  const fill = (t: string) => t.replace(/\{nome\}/g, "Karoline").replace(/\{loja\}/g, "Burger da Praça").replace(/\{cupom\}/g, coupon?.code ?? "");
+  const preview = fill(c.message ?? "");
+  const link = c.link ?? { kind: "auto" as LinkKind };
+  const aud = c.audience ?? { kind: "todos" as AudienceKind };
+  const upload = async (file: File) => {
+    setUpErr(null);
+    if (file.size > 1024 * 1024) { setUpErr("A foto da notificação pode ter até 1 MB (foto leve abre mais rápido no 4G)"); return; }
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${city.id}/aviso-${crypto.randomUUID()}.${ext}`;
+    const sb = getSupabase();
+    const { error: err } = await sb.storage.from("banners").upload(path, file, { contentType: file.type });
+    if (err) { setUpErr("Não deu para enviar a foto. Use JPG, PNG ou WEBP."); return; }
+    set("image_url", sb.storage.from("banners").getPublicUrl(path).data.publicUrl);
+  };
   const weekdays = sch.weekdays ?? [1, 2];
 
   return (
@@ -556,6 +663,18 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
       {c.channel === "email" ? <p className="muted small-up">O e-mail só vai para quem marcou que aceita promoções por e-mail. O nome da campanha vira o assunto, e todo e-mail leva o link para sair da lista.</p> : null}
       <p className="muted small-up">{TRIGGERS[trigger].hint}</p>
       {trigger === "carrinho" ? <label className="field">Depois de quantos minutos parado<input inputMode="numeric" value={String(sch.minutes ?? 20)} onChange={(e) => setSch("minutes", Number(e.target.value.replace(/\D/g, "")) || 20)} /></label> : null}
+      {trigger === "boas_vindas" ? <label className="field">Quantos dias depois de criar a conta<input inputMode="numeric" value={String(sch.days ?? 1)} onChange={(e) => setSch("days", Number(e.target.value.replace(/\D/g, "")) || 1)} /></label> : null}
+      {trigger === "repor" ? (
+        <div className="fields-2">
+          <label className="field">Ramo da loja
+            <select value={sch.segment_id ?? ""} onChange={(e) => setSch("segment_id", e.target.value || undefined)}>
+              <option value="">Gás e água</option>
+              {(extras?.segments ?? []).filter((g) => g.icon !== "flame").map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          </label>
+          <label className="field">Dias depois do último pedido<input inputMode="numeric" value={String(sch.days ?? 25)} onChange={(e) => setSch("days", Number(e.target.value.replace(/\D/g, "")) || 25)} /></label>
+        </div>
+      ) : null}
       {trigger === "sumido" ? <label className="field">Sem pedir há quantos dias<input inputMode="numeric" value={String(sch.days ?? 15)} onChange={(e) => setSch("days", Number(e.target.value.replace(/\D/g, "")) || 15)} /></label> : null}
       {trigger === "dia_fraco" ? (
         <div className="fields-2">
@@ -580,7 +699,60 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
         <textarea rows={4} maxLength={500} value={c.message ?? ""} onChange={(e) => set("message", e.target.value)}
           placeholder="{nome}, sua sacola da {loja} está te esperando! Use o cupom {cupom} e ganhe desconto." />
       </label>
-      <p className="muted small-up">Use {"{nome}"} para o primeiro nome, {"{loja}"} para a loja da sacola e {"{cupom}"} para o cupom. {(c.message ?? "").length}/500</p>
+      <p className="muted small-up">Use {"{nome}"} para o primeiro nome{TRIGGERS_WITH_STORE.includes(trigger) ? <>, {"{loja}"} para a loja</> : null} e {"{cupom}"} para o cupom{trigger === "cupom_vencendo" ? " (aqui é o cupom da própria pessoa)" : ""}. {(c.message ?? "").length}/500</p>
+      {c.channel === "push" ? (
+        <>
+          <label className="field">Segundo texto para testar (opcional)
+            <textarea rows={3} maxLength={500} value={c.message_b ?? ""} onChange={(e) => set("message_b", e.target.value)}
+              placeholder="Metade dos clientes recebe este texto. O painel mostra qual vendeu mais." />
+          </label>
+          <label className="field">Título da notificação (até 40 letras chamam mais atenção)
+            <input maxLength={60} value={c.push_title ?? ""} onChange={(e) => set("push_title", e.target.value)} placeholder="[MARCA]" />
+          </label>
+          <label className="field">Foto (opcional, até 1 MB): aparece grande na notificação e na central de avisos
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+          </label>
+          {c.image_url ? <button className="linkbtn" onClick={() => set("image_url", null)}>Tirar a foto</button> : null}
+          {upErr ? <p className="error">{upErr}</p> : null}
+        </>
+      ) : null}
+      <div className="fields-2">
+        <label className="field">Ao tocar, abre
+          <select value={link.kind ?? "auto"} onChange={(e) => set("link", { kind: e.target.value as LinkKind, store_id: link.store_id })}>
+            {Object.entries(LINKS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        {link.kind === "loja" ? (
+          <label className="field">Qual loja
+            <select value={link.store_id ?? ""} onChange={(e) => set("link", { kind: "loja", store_id: e.target.value || undefined })}>
+              <option value="">Escolha</option>
+              {stores.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+            </select>
+          </label>
+        ) : <div />}
+      </div>
+      <div className="fields-2">
+        <label className="field">Para quem vai
+          <select value={aud.kind ?? "todos"} onChange={(e) => set("audience", { kind: e.target.value as AudienceKind })}>
+            {Object.entries(AUDIENCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        {aud.kind === "pediu_loja" ? (
+          <label className="field">Qual loja
+            <select value={aud.store_id ?? ""} onChange={(e) => set("audience", { kind: "pediu_loja", store_id: e.target.value || undefined })}>
+              <option value="">Escolha</option>
+              {stores.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+            </select>
+          </label>
+        ) : aud.kind === "bairro" ? (
+          <label className="field">Qual bairro
+            <select value={aud.neighborhood_id ?? ""} onChange={(e) => set("audience", { kind: "bairro", neighborhood_id: e.target.value || undefined })}>
+              <option value="">Escolha</option>
+              {(extras?.neighborhoods ?? []).map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+            </select>
+          </label>
+        ) : <div />}
+      </div>
       <label className="field">Cupom junto (opcional)
         <select value={c.coupon_id ?? ""} onChange={(e) => set("coupon_id", e.target.value || null)}>
           <option value="">Sem cupom</option>
@@ -589,7 +761,19 @@ function CampaignForm({ item, coupons, onDone, onClose }: {
       </label>
       {unknownVariables(c.message ?? "").length ? <p className="error">Estas palavras entre chaves não são trocadas no envio: {unknownVariables(c.message ?? "").join(", ")}</p> : null}
       {needsCoupon(c.message ?? "") && !c.coupon_id ? <p className="warn-text small-up">O texto fala de {"{cupom}"}: escolha o cupom acima, senão a palavra sai vazia.</p> : null}
-      {preview.trim() ? <div className="msg-bubble"><span className="muted small-up">Como chega:</span>{preview}</div> : null}
+      {preview.trim() && c.channel === "push" ? (
+        <div className="push-preview" aria-label="Como chega no celular">
+          <span className="muted small-up">Como chega no celular:</span>
+          <div className="push-card">
+            <div className="push-head"><span className="push-app">[MARCA]</span><span className="muted">agora</span></div>
+            <strong>{fill(c.push_title ?? "") || "[MARCA]"}</strong>
+            <span>{preview}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {c.image_url ? <img src={c.image_url} alt="" /> : null}
+            <span className="push-btn">Pedir agora</span>
+          </div>
+        </div>
+      ) : preview.trim() ? <div className="msg-bubble"><span className="muted small-up">Como chega:</span>{preview}</div> : null}
       <label className="check"><input type="checkbox" checked={c.active ?? true} onChange={(e) => set("active", e.target.checked)} /> Ligada</label>
       {error ? <p className="error">{error}</p> : null}
       <button className="btn primary" disabled={busy} onClick={() => save({ ...c, trigger, schedule: sch })}>{busy ? "Salvando…" : "Salvar mensagem"}</button>

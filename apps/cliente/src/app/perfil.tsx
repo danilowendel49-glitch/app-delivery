@@ -45,6 +45,9 @@ export default function Perfil() {
           <Row icon="gift-outline" title="Roleta e sorteios" text="Seus giros, seus números e os prêmios que você ganhou" onPress={() => router.push("/premios")} />
         ) : null}
         {session ? (
+          <Row icon="notifications-outline" title="Notificações" text="Avisos do pedido, promoções e lembretes" onPress={() => router.push("/notificacoes")} />
+        ) : null}
+        {session ? (
           <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
         ) : null}
         <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />

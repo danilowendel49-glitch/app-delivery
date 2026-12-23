@@ -7,6 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
 import { PrizesCallout } from "../../components/prizes-callout";
+import { NoticesBell } from "../../components/notices-bell";
+import { WheelPopup } from "../../components/wheel-popup";
 import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
@@ -165,6 +167,7 @@ export default function Inicio() {
                     <Pressable onPress={() => router.push("/buscar")} style={[s.iconBtn, s.glass]} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
                       <Icon name="search" size={17} color="#fff" />
                     </Pressable>
+                    <NoticesBell style={[s.iconBtn, s.glass]} />
                     <Pressable onPress={() => router.push("/perfil")} style={[s.iconBtn, s.glass]} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
                       <Icon name={session ? "person" : "person-outline"} size={17} color="#fff" />
                     </Pressable>
@@ -175,6 +178,7 @@ export default function Inicio() {
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
             <HolidayCallout info={cityInfo} />
             <PrizesCallout />
+            <WheelPopup />
             <WhatsappGroupCallout info={cityInfo} />
             {browsing && deals.length > 0 && (
               <View style={{ gap: 12 }}>
