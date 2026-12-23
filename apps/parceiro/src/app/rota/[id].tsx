@@ -1,6 +1,6 @@
 // Coleta e entrega: cartão grande de "para onde ir agora", as 4 etapas em linha do tempo, código do cliente em quadradinhos,
 // deslizar para confirmar cada etapa e comemoração com confete e o valor ganho no fim.
-import { collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod } from "@app/shared";
+import { cashDestination, collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -17,6 +17,7 @@ import { theme } from "../../theme";
 type Address = { street?: string; number?: string | null; complement?: string | null; reference?: string | null; neighborhood?: string | null; lat?: number | null; lng?: number | null };
 type Order = {
   id: string; number: number; status: string; payment_method: PaymentMethod; total_cents: number; change_for_cents: number | null;
+  card_kind: string | null; on_delivery_holder: string | null;
   partner_amount_cents: number | null; partner_at_store_at: string | null; partner_at_customer_at: string | null;
   address_snapshot: Address | null; notes: string | null;
   stores: { name: string; address: string | null; cities: { name: string; state: string } | null } | null;
@@ -54,7 +55,7 @@ export default function Rota() {
 
   useEffect(() => {
     let active = true;
-    supabase.from("orders").select(`id, number, status, payment_method, total_cents, change_for_cents,
+    supabase.from("orders").select(`id, number, status, payment_method, total_cents, change_for_cents, card_kind, on_delivery_holder,
       partner_amount_cents, partner_at_store_at, partner_at_customer_at, address_snapshot, notes,
       stores(name, address, cities(name, state)), order_items(quantity, product_snapshot)`).eq("id", id).maybeSingle()
       .then(({ data }) => { if (active) setOrder(data as unknown as Order | null); });
@@ -235,7 +236,7 @@ export default function Rota() {
               ) : null}
               <View style={s.pay}>
                 <Icon name={order.payment_method.endsWith("online") ? "checkmark-circle" : "cash-outline"} size={18} color={order.payment_method.endsWith("online") ? theme.greenSoft : theme.gold} />
-                <T v="small" style={{ color: theme.text, flex: 1 }}>{collectInstruction(order.payment_method, order.total_cents, order.change_for_cents)}</T>
+                <T v="small" style={{ color: theme.text, flex: 1 }}>{collectInstruction(order.payment_method, order.total_cents, order.change_for_cents, order.card_kind)}{cashDestination(order.payment_method, order.on_delivery_holder) ? `. ${cashDestination(order.payment_method, order.on_delivery_holder)}` : ""}</T>
               </View>
             </View>
           </FadeIn>

@@ -56,4 +56,5 @@ export * from "./bills";
 export * from "./menu-turbo";
 export * from "./menu-kits";
 export * from "./multi-delivery";
+export * from "./card-machines";
 export * from "./order-watch";

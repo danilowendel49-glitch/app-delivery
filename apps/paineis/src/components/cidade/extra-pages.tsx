@@ -460,7 +460,7 @@ export function FeesPage() {
             <label className="check"><input type="checkbox" checked={Number(rules.auto_dispatch ?? 0) === 1} onChange={(e) => saveRule("auto_dispatch", e.target.checked ? 1 : null)} aria-label="Despacho automático" />{Number(rules.auto_dispatch ?? 0) === 1 ? "Ligado" : "Desligado"}</label>
           </div>
           <div className="row">
-            <div><strong>Gateway de pagamento</strong><div className="muted small-up">Por onde passam o Pix e o cartão pagos no app nesta cidade. Todo o valor entra na conta da operação e a loja recebe no repasse. Vale para os pedidos novos. Só a rede altera.</div></div>
+            <div><strong>Gateway de pagamento</strong><div className="muted small-up">Por onde passam o Pix e o cartão pagos no app nesta cidade. Todo o valor entra na conta da operação e a loja recebe no repasse. Vale para os pedidos novos. O franqueado e a rede alteram (também na aba Pagamentos).</div></div>
             <select className="input" value={rules.payment_gateway === "mercado_pago" ? "mercado_pago" : "asaas"} aria-label="Gateway de pagamento" onChange={(e) => saveRule("payment_gateway", e.target.value === "asaas" ? null : e.target.value)}>
               <option value="asaas">Asaas</option>
               <option value="mercado_pago">Mercado Pago</option>

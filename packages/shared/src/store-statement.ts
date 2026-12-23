@@ -10,7 +10,7 @@ export type StoreStatementData = {
   orders: {
     id: string; number: number; day: string; type: string; payment_method: string; source: string; subtotal_cents: number; delivery_fee_cents: number;
     discount_cents: number; total_cents: number; own_delivery: boolean; commission_cents: number; discount_store_cents: number; free_delivery_store_cents: number;
-    store_cents: number; received_by: "operacao" | "loja" | "entregador";
+    store_cents: number; received_by: "operacao" | "loja" | "entregador" | "franqueado"; card_kind?: string | null;
   }[];
   issues: { id: string; number: number; resolution: "estorno" | "reenvio"; refund_cents: number; store_charge_cents: number; created_at: string }[];
   refunds: { id: string; number: number; amount_cents: number; reason: string; status: string; created_at: string; item_only: boolean }[];
@@ -20,7 +20,7 @@ export type StoreStatementData = {
 export const PAYOUT_STATUS_LABEL: Record<string, string> = {
   pago: "Pago", cobranca_enviada: "Cobrança enviada", recebido: "Recebido", aguardando_conferencia: "A conferir",
 };
-export const RECEIVED_BY_LABEL = { operacao: "App (online)", loja: "Loja", entregador: "Entregador (dinheiro)" } as const;
+export const RECEIVED_BY_LABEL = { operacao: "App (online)", loja: "Loja", entregador: "Entregador (dinheiro)", franqueado: "Franqueado (na entrega)" } as const;
 export const REFUND_STATUS_LABEL: Record<string, string> = {
   aguardando_aprovacao: "Esperando a cidade aprovar", pendente: "Em andamento", feito: "Devolvido", falhou: "Falhou",
 };
@@ -31,6 +31,8 @@ export const STATEMENT_PAID_LINES: [string, string][] = [
   ["store_collected_cents", "Recebido direto pela loja (maquininha, Pix da loja, retirada)"],
   ["partner_collected_cents", "Recebido em dinheiro pelo entregador"],
   ["cash_returned_cents", "Dinheiro que o entregador devolveu à loja"],
+  ["operation_card_cents", "Maquininha na entrega que ficou com o franqueado"],
+  ["operation_cash_cents", "Dinheiro na entrega que ficou com o franqueado"],
 ];
 /** O que sai da parte da loja. */
 export const STATEMENT_CHARGE_LINES: [string, string][] = [
