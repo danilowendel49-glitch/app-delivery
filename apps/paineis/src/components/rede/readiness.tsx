@@ -11,7 +11,7 @@ type City = {
 };
 type Keys = {
   asaas_key: boolean; asaas_webhook: boolean; asaas_production: boolean; mercadopago_key: boolean; mercadopago_webhook: boolean;
-  whatsapp: boolean; whatsapp_template?: boolean; push: boolean; email?: boolean; menu_ai: boolean; cron_secret: boolean;
+  whatsapp: boolean; whatsapp_template?: boolean; push: boolean; live_activity?: boolean; email?: boolean; menu_ai: boolean; cron_secret: boolean;
   simulated_payment: boolean; simulated_messages: boolean; simulated_ai: boolean;
   /** O que só o banco sabe. Vem vazio se a conferência do banco ainda não foi publicada. */
   server?: { vault_project_url: boolean; vault_cron_secret: boolean; jobs_failing: string[]; phones_cliente: number; phones_parceiro: number; push_failed_24h: number } | null;
@@ -31,6 +31,7 @@ function keyLines(k: Keys, gateways: Set<string>): Line[] {
       : k.whatsapp_template === false ? "Falta o WhatsApp no cofre: a chave, o número ou o modelo de mensagem aprovado pela Meta (sem o modelo, nada é enviado)"
       : "Falta a chave do WhatsApp no cofre (código de login e avisos)" },
     { ok: k.push, text: k.push ? "Chave das notificações do celular no cofre" : "Falta a chave das notificações do celular (Expo)" },
+    { ok: !!k.live_activity, text: k.live_activity ? "Chave da Apple para o pedido na ilha dinâmica do iPhone no cofre" : "Falta a chave da Apple para o pedido na ilha dinâmica do iPhone (APNs)" },
     { ok: Boolean(k.email), text: k.email ? "Chave do envio de e-mail no cofre" : "Falta a chave do envio de e-mail (campanhas por e-mail ficam simuladas)" },
     { ok: k.menu_ai, text: k.menu_ai ? "Chave da IA do cardápio no cofre" : "Falta a chave da IA do cardápio (Cadastrar com IA)" },
   ];

@@ -14,6 +14,7 @@ export * from "./demo";
 export type { Database, Json } from "./database.types";
 export * from "./coupon";
 export * from "./tracking";
+export * from "./live-order";
 export * from "./store-alert";
 export * from "./store-board";
 export * from "./product-templates";
