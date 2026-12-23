@@ -156,7 +156,9 @@ export default function Rota() {
           </View>
         </SlideUp>
         <View style={{ gap: 10, marginTop: 28 }}>
-          {next ? (
+          {next && (home?.active_orders.length ?? 0) > 2 ? (
+            <Button label={`Ver as ${(home?.active_orders.length ?? 1) - 1} entregas que faltam`} onPress={() => router.replace("/entregas")} />
+          ) : next ? (
             <Button label={`Próxima entrega: #${next.number}`} onPress={() => router.replace({ pathname: "/rota/[id]", params: { id: next.id } })} />
           ) : (
             <Button label="Voltar e receber mais pedidos" kind="green" onPress={() => router.replace("/")} />
