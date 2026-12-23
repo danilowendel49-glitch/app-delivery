@@ -337,14 +337,14 @@ isOneToOne: true
                   ]
                 },"city_wheels": {
                   Row: {
-                    "active": boolean,"city_id": string,"ends_at": string | null,"min_order_cents": number,"prize_valid_days": number,"starts_at": string | null,"updated_at": string
+                    "active": boolean,"city_id": string,"ends_at": string | null,"min_order_cents": number,"prize_valid_days": number,"spins_per_order": number,"starts_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"city_id": string,"ends_at"?: string | null,"min_order_cents"?: number,"prize_valid_days"?: number,"starts_at"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"city_id": string,"ends_at"?: string | null,"min_order_cents"?: number,"prize_valid_days"?: number,"spins_per_order"?: number,"starts_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"city_id"?: string,"ends_at"?: string | null,"min_order_cents"?: number,"prize_valid_days"?: number,"starts_at"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"city_id"?: string,"ends_at"?: string | null,"min_order_cents"?: number,"prize_valid_days"?: number,"spins_per_order"?: number,"starts_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2379,14 +2379,14 @@ isOneToOne: false
                   ]
                 },"wheel_prizes": {
                   Row: {
-                    "active": boolean,"city_id": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["wheel_prize_kind"],"label": string,"max_discount_cents": number | null,"min_order_cents": number,"value": number,"weight": number
+                    "active": boolean,"city_id": string,"created_at": string,"daily_limit": number | null,"id": string,"kind": Database["public"]['Enums']["wheel_prize_kind"],"label": string,"max_discount_cents": number | null,"min_order_cents": number,"position": number,"value": number,"weight": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"city_id": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["wheel_prize_kind"],"label": string,"max_discount_cents"?: number | null,"min_order_cents"?: number,"value"?: number,"weight": number
+                    "active"?: boolean,"city_id": string,"created_at"?: string,"daily_limit"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["wheel_prize_kind"],"label": string,"max_discount_cents"?: number | null,"min_order_cents"?: number,"position"?: number,"value"?: number,"weight": number
                   }
                   Update: {
-                    "active"?: boolean,"city_id"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["wheel_prize_kind"],"label"?: string,"max_discount_cents"?: number | null,"min_order_cents"?: number,"value"?: number,"weight"?: number
+                    "active"?: boolean,"city_id"?: string,"created_at"?: string,"daily_limit"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["wheel_prize_kind"],"label"?: string,"max_discount_cents"?: number | null,"min_order_cents"?: number,"position"?: number,"value"?: number,"weight"?: number
                   }
                   Relationships: [
                     {
@@ -2399,14 +2399,14 @@ isOneToOne: false
                   ]
                 },"wheel_spins": {
                   Row: {
-                    "city_id": string,"coupon_id": string | null,"customer_id": string,"earned_at": string,"id": string,"order_id": string,"prize_id": string | null,"prize_kind": Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label": string | null,"prize_value": number | null,"spun_at": string | null
+                    "city_id": string,"coupon_id": string | null,"customer_id": string,"earned_at": string,"id": string,"order_id": string,"prize_id": string | null,"prize_kind": Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label": string | null,"prize_value": number | null,"seq": number,"spun_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"coupon_id"?: string | null,"customer_id": string,"earned_at"?: string,"id"?: string,"order_id": string,"prize_id"?: string | null,"prize_kind"?: Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label"?: string | null,"prize_value"?: number | null,"spun_at"?: string | null
+                    "city_id": string,"coupon_id"?: string | null,"customer_id": string,"earned_at"?: string,"id"?: string,"order_id": string,"prize_id"?: string | null,"prize_kind"?: Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label"?: string | null,"prize_value"?: number | null,"seq"?: number,"spun_at"?: string | null
                   }
                   Update: {
-                    "city_id"?: string,"coupon_id"?: string | null,"customer_id"?: string,"earned_at"?: string,"id"?: string,"order_id"?: string,"prize_id"?: string | null,"prize_kind"?: Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label"?: string | null,"prize_value"?: number | null,"spun_at"?: string | null
+                    "city_id"?: string,"coupon_id"?: string | null,"customer_id"?: string,"earned_at"?: string,"id"?: string,"order_id"?: string,"prize_id"?: string | null,"prize_kind"?: Database["public"]['Enums']["wheel_prize_kind"] | null,"prize_label"?: string | null,"prize_value"?: number | null,"seq"?: number,"spun_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -2430,7 +2430,7 @@ isOneToOne: false
     },{
       foreignKeyName: "wheel_spins_order_id_fkey"
       columns: ["order_id"]
-isOneToOne: true
+isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
     },{
@@ -2650,9 +2650,6 @@ isOneToOne: false
 "city_remove_operator":
 { Args: { "role_id": string }; Returns: undefined
                            },
-"city_remove_wheel_prize":
-{ Args: { "prize": string }; Returns: undefined
-                           },
 "city_reports":
 { Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
                            },
@@ -2701,8 +2698,8 @@ isOneToOne: false
 "city_save_wheel":
 { Args: { "city": string,"data": Json }; Returns: undefined
                            },
-"city_save_wheel_prize":
-{ Args: { "city": string,"data": Json }; Returns: string
+"city_save_wheel_slices":
+{ Args: { "city": string,"slices": Json }; Returns: undefined
                            },
 "city_security_log":
 { Args: { "city": string }; Returns: Json

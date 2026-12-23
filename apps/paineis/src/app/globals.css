@@ -917,3 +917,12 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   .lane-tab { flex: 1 1 0; padding: 0 6px; font-size: 12px; gap: 4px; }
 }
 .prereg-message { white-space: pre-wrap; font: inherit; font-size: 14px; background: #f6f6f8; border-radius: 10px; padding: 12px; margin: 0; }
+
+/* Roleta: prévia da roda com a soma e o custo ao lado; embaixo, a tabela dos prêmios */
+.wheel-summary { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin: 8px 0 4px; }
+.wheel-summary > div:last-child { flex: 1 1 260px; display: grid; gap: 8px; justify-items: start; }
+.wheel-table { overflow-x: auto; }
+.wheel-table input, .wheel-table select { border: 1px solid #dcdce1; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px; background: #fff; }
+.wheel-table td { vertical-align: top; }
+.mkt > section.card { min-width: 0; }
+.wheel-table { max-width: 100%; }
