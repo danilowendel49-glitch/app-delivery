@@ -23,7 +23,7 @@ export function wheelPrizeText(kind: WheelPrizeKind, value: number): string {
 }
 
 /** Cores das fatias, uma depois da outra (a de "Não foi dessa vez" é sempre cinza). */
-export const WHEEL_COLORS = ["#E8461A", "#F59E0B", "#1B1B1F", "#F97316", "#16A34A", "#2563EB", "#DB2777", "#7C3AED"];
+export const WHEEL_COLORS = ["#E8461A", "#FFB020", "#7C3AED", "#16A34A", "#EC4899", "#2563EB", "#F97316", "#0EA5E9"];
 export const WHEEL_EMPTY_COLOR = "#D4D4D8";
 
 export function wheelColors(kinds: WheelPrizeKind[]): string[] {

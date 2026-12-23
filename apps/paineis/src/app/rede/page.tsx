@@ -11,10 +11,10 @@ import { useAccess } from "@/lib/use-access";
 
 // Grupos do menu da rede (mesma moldura dos painéis da loja e da cidade)
 const GROUP: Record<Tab, string> = {
-  geral: "Rede", cidades: "Rede", alertas: "Rede", lojas: "Pessoas", entregadores: "Pessoas", clientes: "Pessoas", suporte: "Pessoas",
+  geral: "Rede", ranking: "Rede", cidades: "Rede", alertas: "Rede", lojas: "Pessoas", entregadores: "Pessoas", clientes: "Pessoas", suporte: "Pessoas",
   financeiro: "Dinheiro", marketing: "Crescimento", qualidade: "Crescimento", pronto: "Configurações", config: "Configurações",
 };
-const ORDER: Tab[] = ["geral", "cidades", "alertas", "lojas", "entregadores", "clientes", "suporte", "financeiro", "marketing", "qualidade", "pronto", "config"];
+const ORDER: Tab[] = ["geral", "ranking", "cidades", "alertas", "lojas", "entregadores", "clientes", "suporte", "financeiro", "marketing", "qualidade", "pronto", "config"];
 
 export default function Page() {
   const access = useAccess();
