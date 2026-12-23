@@ -84,6 +84,7 @@ export default function Perfil() {
 
         <Card style={{ gap: 0, paddingVertical: 4 }}>
           <Link icon="receipt-outline" label="Extrato semana a semana" onPress={() => router.push("/extrato")} />
+          <Link icon="sparkles-outline" label="Tirar dúvidas com a assistente virtual" onPress={() => router.push("/assistente")} />
           <Link icon="alert-circle-outline" label="Ocorrências" onPress={() => router.push("/ocorrencias")} last />
         </Card>
 

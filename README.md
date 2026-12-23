@@ -327,6 +327,7 @@ No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio d
 - Liga por cidade: Taxas e regras > Regras > "Copiloto da central no Suporte" (regra `ai_copilot_enabled`). Limite de 300 usos por cidade a cada 24 horas (`ai_copilot_daily_limit`). O uso fica em `ai_usage`.
 - Função do servidor `copiloto`. A permissão é conferida pelo banco com o login de quem chamou (`support_ai_context`, só equipe da cidade com segundo fator). Vai para a IA: texto do chamado, primeiro nome, pedido sem endereço nem código de entrega, conversa com a assistente.
 - Função do servidor `resposta-avaliacao` (lote 3): rascunho de resposta da loja às avaliações. Liga por cidade (regra `ai_store_enabled`, cartão em Configurações da cidade), limite de 30 sugestões por pessoa por dia (`ai_store_daily_limit`). Permissão conferida pelo banco (`review_ai_context`, só equipe da loja). Vai para a IA: nota, comentário, nome da loja e itens. Não vai nome, telefone nem endereço do cliente. A IA nunca envia: a loja ajusta e responde.
+- Assistente do entregador: a mesma função `assistente` com `audience: "parceiro"`. Liga por cidade (regra `ai_partner_assistant_enabled`). A IA lê só `assistant_partner_summary` e `assistant_partner_deliveries` (ganhos, entregas e dinheiro na mão do próprio entregador; sem endereço, chave Pix, placa nem dado do cliente) e abre chamado. Não paga, não corrige valor, não mexe em corrida nem em cadastro.
 
 ## Conferir que está tudo certo
 

@@ -97,3 +97,25 @@ export function StoreAiCard({ enabled, canEdit, onToggle }: { enabled: boolean; 
     </div>
   );
 }
+
+/** Assistente virtual do entregador: tira dúvidas de ganhos e do app e abre chamado. */
+export function PartnerAssistantCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <div className="row">
+      <div>
+        <strong>Assistente virtual do entregador</strong>
+        <div className="muted small-up">
+          No Perfil do entregador aparece “Tirar dúvidas com a assistente virtual”. Ela mostra os ganhos e as últimas corridas dele e
+          explica o app. Não paga, não adianta nem corrige valores, não mexe em corrida nem em cadastro: o que precisa de gente vira
+          chamado no Suporte, já resumido.
+        </div>
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Assistente virtual do entregador" />
+          {enabled ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+    </div>
+  );
+}
