@@ -120,6 +120,29 @@ export function PartnerAssistantCard({ enabled, canEdit, onToggle }: { enabled: 
   );
 }
 
+/** Pedido por WhatsApp: a IA conversa, monta a sacola e manda o link; o cliente fecha no app. */
+export function WhatsAppOrderCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <div className="row">
+      <div>
+        <strong>Pedido por WhatsApp com inteligência artificial</strong>
+        <div className="muted small-up">
+          O cliente escreve no WhatsApp da operação o que quer (“2 x-bacon e 1 coca”). A assistente acha os produtos nas lojas desta
+          cidade, monta a sacola e manda um link. O cliente abre o app, confere o endereço e paga lá: ela não fecha pedido, não
+          recebe pagamento e não anota endereço. Só atende quem já tem cadastro no app com aquele celular; os outros recebem o
+          convite para se cadastrar. Precisa das chaves do WhatsApp e da IA no cofre para responder de verdade.
+        </div>
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Pedido por WhatsApp com inteligência artificial" />
+          {enabled ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+    </div>
+  );
+}
+
 /** Resumo da semana no Dashboard, escrito pela IA com os números da cidade. */
 export function WeekAiToggleCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
   return (

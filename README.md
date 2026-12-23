@@ -321,6 +321,15 @@ No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio d
 - Usa a mesma `ANTHROPIC_API_KEY`. Modelo padrão econômico (`claude-haiku-5-5`); para trocar, `ASSISTANT_AI_MODEL`. `BRAND_NAME` é o nome que ela usa para se apresentar.
 - Sem a chave, com `IA_SIMULADA=1`, ela responde com frases prontas (reconhece poucas perguntas). É assim no computador e na demonstração.
 
+### Pedido por WhatsApp com inteligência artificial
+
+- O cliente escreve no WhatsApp da operação ("2 x-bacon e 1 coca"). A IA acha os produtos nas lojas da cidade dele, monta a sacola e manda um link. **O pedido é fechado no app** (decisão do dono em 23/12): endereço e pagamento nunca passam pela conversa, e a IA não tem ferramenta para fechar, cobrar nem cancelar.
+- Só atende telefone que já tem cadastro no app com os termos aceitos. Quem não tem recebe o convite para se cadastrar, e nada dele fica guardado. O telefone nunca vai para a IA.
+- Liga por cidade: painel da cidade > Taxas e regras > Regras > "Pedido por WhatsApp com inteligência artificial" (regra `ai_whatsapp_enabled`). Nasce desligado. Usa o mesmo limite de mensagens da assistente.
+- Função do servidor `whatsapp-pedido` + funções do banco `wa_*` (só o servidor chama) e `cart_draft` (o app abre o link; só o dono, por 24 horas, com o preço de agora).
+- Para funcionar de verdade, no cofre das funções: `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` (os mesmos das campanhas), `WHATSAPP_APP_SECRET` (segredo do aplicativo na Meta, confere a assinatura de cada aviso), `WHATSAPP_VERIFY_TOKEN` (senha inventada, repetida no cadastro do webhook), `PUBLIC_APP_URL` (endereço do app do cliente) e `ANTHROPIC_API_KEY`. Na Meta, o webhook do número aponta para `https://<projeto>.supabase.co/functions/v1/whatsapp-pedido`, campo `messages`.
+- No computador, com `IA_SIMULADA=1` e `MENSAGENS_SIMULADAS=1`: `curl -X POST http://127.0.0.1:54321/functions/v1/whatsapp-pedido -H "x-cron-secret: teste-local" -H "content-type: application/json" -d '{"from":"5562900000006","id":"t1","text":"quero 2 cheeseburger"}'` devolve a resposta em vez de mandar pelo WhatsApp.
+
 ### Copiloto da central (inteligência artificial no Suporte da cidade)
 
 - Em cada chamado, o botão "Sugerir resposta com IA" traz um resumo do caso e um rascunho de resposta no campo. **A IA não envia nada**: a pessoa da central confere, ajusta e responde.

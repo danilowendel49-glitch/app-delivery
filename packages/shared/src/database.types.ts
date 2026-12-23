@@ -213,6 +213,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cart_drafts": {
+                  Row: {
+                    "chat_id": string | null,"city_id": string,"created_at": string,"expires_at": string,"id": string,"items": NonNullable<Json>,"profile_id": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chat_id"?: string | null,"city_id": string,"created_at"?: string,"expires_at"?: string,"id"?: string,"items": NonNullable<Json>,"profile_id": string,"store_id": string
+                  }
+                  Update: {
+                    "chat_id"?: string | null,"city_id"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"profile_id"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cart_drafts_chat_id_fkey"
+      columns: ["chat_id"]
+isOneToOne: false
+      referencedRelation: "assistant_chats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cart_drafts_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cart_drafts_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cart_drafts_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"carts": {
                   Row: {
                     "city_id": string,"id": string,"items": NonNullable<Json>,"profile_id": string,"store_id": string,"updated_at": string
@@ -2783,6 +2821,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wa_inbound": {
+                  Row: {
+                    "created_at": string,"wa_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"wa_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"wa_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"wallet_entries": {
                   Row: {
                     "amount_cents": number,"city_id": string,"created_at": string,"id": string,"kind": string,"order_id": string | null,"owner_id": string,"owner_type": Database["public"]['Enums']["wallet_owner_type"],"ref": string | null,"week": string
@@ -2922,6 +2974,9 @@ isOneToOne: false
                            },
 "card_kinds_for_store":
 { Args: { "store": string }; Returns: (string)[]
+                           },
+"cart_draft":
+{ Args: { "draft": string }; Returns: Json
                            },
 "check_pin":
 { Args: { "city": string,"lat": number,"lng": number }; Returns: boolean
@@ -3799,6 +3854,15 @@ isOneToOne: false
                            },
 "unregister_push_token":
 { Args: { "token": string }; Returns: undefined
+                           },
+"wa_make_draft":
+{ Args: { "p_chat": string,"p_items": Json,"p_store": string }; Returns: Json
+                           },
+"wa_receive":
+{ Args: { "p_body": string,"p_phone": string,"p_wa_id": string }; Returns: Json
+                           },
+"wa_search":
+{ Args: { "p_chat": string,"p_words": (string)[] }; Returns: Json
                            },
 "week_ai_context":
 { Args: { "p_city": string }; Returns: Json
