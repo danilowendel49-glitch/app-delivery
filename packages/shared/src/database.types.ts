@@ -2437,6 +2437,24 @@ isOneToOne: false
 "city_create_store":
 { Args: { "address": string,"city": string,"document"?: string,"name": string,"owner_name"?: string,"owner_phone": string,"segment": string }; Returns: Json
                            },
+"city_customer_detail":
+{ Args: { "city": string,"customer": string }; Returns: Json
+                           },
+"city_customer_note":
+{ Args: { "body": string,"city": string,"customer": string }; Returns: string
+                           },
+"city_customer_note_delete":
+{ Args: { "note": string }; Returns: undefined
+                           },
+"city_customer_invite_cancel":
+{ Args: { "invite": string }; Returns: undefined
+                           },
+"city_customer_invites":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_customer_preregister":
+{ Args: { "city": string,"client_asked": boolean,"complement"?: string,"full_name": string,"neighborhood"?: string,"number"?: string,"phone": string,"reference"?: string,"street"?: string }; Returns: string
+                           },
 "city_customers":
 { Args: { "city": string,"filter"?: string,"page"?: number,"search"?: string }; Returns: Json
                            },
