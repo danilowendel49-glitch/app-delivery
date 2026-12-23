@@ -83,6 +83,6 @@ export function orderEtaWindow(o: {
   if (o.readyAt) return o.type === "entrega"
     ? { from: t(o.readyAt) + 10 * min, to: t(o.readyAt) + 20 * min }
     : { from: t(o.readyAt), to: t(o.readyAt) + 5 * min };
-  const extra = o.type === "entrega" ? [10, 20] : [0, 5];
-  return { from: t(o.acceptedAt) + (o.prepMinutes + extra[0]) * min, to: t(o.acceptedAt) + (o.prepMinutes + extra[1]) * min };
+  const [early, late] = o.type === "entrega" ? [10, 20] : [0, 5];
+  return { from: t(o.acceptedAt) + (o.prepMinutes + early) * min, to: t(o.acceptedAt) + (o.prepMinutes + late) * min };
 }
