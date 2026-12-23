@@ -1,15 +1,16 @@
 "use client";
 
-// Gerenciar lojas (lote 7): ordem no app, ações em massa, divulgar com QR Code e link,
+// Gerenciar lojas (lote 7): ordem no app (modo misturado com destaques, mais perto ou manual), ações em massa,
+// divulgar com QR Code e link,
 // colunas escondidas no kanban da loja e copiar loja para esta cidade ou outra.
-import { KANBAN_HIDEABLE, moveItem, storeShareLink, storeShareMessage } from "@app/shared";
+import { KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreOrderMode } from "@app/shared";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 
-type Row = { id: string; name: string; status: string; is_open: boolean; app_position: number | null; kanban_hidden: string[] };
+type Row = { id: string; name: string; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[] };
 const STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
 const clean = (n: string) => n.replace(/\s*\(teste\)/i, "");
 
@@ -21,7 +22,7 @@ export function clientAppUrl() {
 }
 
 function sortRows(list: Row[]) {
-  return [...list].sort((a, b) => (a.app_position ?? 1e9) - (b.app_position ?? 1e9) || a.name.localeCompare(b.name, "pt-BR"));
+  return [...list].sort((a, b) => Number(b.app_featured) - Number(a.app_featured) || (a.app_position ?? 1e9) - (b.app_position ?? 1e9) || a.name.localeCompare(b.name, "pt-BR"));
 }
 
 export function StoresAdminPage() {
@@ -33,22 +34,33 @@ export function StoresAdminPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ id: string; kind: "divulgar" | "kanban" | "copiar" } | null>(null);
+  const [rules, setRules] = useState<Record<string, unknown> | null>(null);
+  const [featured, setFeatured] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("stores").select("id, name, status, is_open, app_position, kanban_hidden").eq("city_id", city.id)
+    getSupabase().from("stores").select("id, name, status, is_open, app_position, app_featured, kanban_hidden").eq("city_id", city.id)
       .then(({ data }) => {
         if (!active) return;
         const list = sortRows((data ?? []) as Row[]);
         setRows(list);
         setOrder(list.map((r) => r.id));
+        setFeatured(list.filter((r) => r.app_featured).map((r) => r.id));
       });
+    getSupabase().from("cities").select("rules").eq("id", city.id).single()
+      .then(({ data }) => { if (active) setRules(((data?.rules ?? {}) as Record<string, unknown>) ?? {}); });
     return () => { active = false; };
   }, [city.id, version]);
 
   const byId = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r])), [rows]);
-  if (!rows) return <p className="muted">Carregando…</p>;
-  const changedOrder = order.join() !== sortRows(rows).map((r) => r.id).join() || rows.some((r) => r.app_position === null);
+  if (!rows || !rules) return <p className="muted">Carregando…</p>;
+  const mode = storeOrderMode(rules.store_order_mode);
+  const savedFeatured = sortRows(rows).filter((r) => r.app_featured).map((r) => r.id);
+  // No modo misturado, os destaques sobem para o alto da lista, na ordem das setas
+  const shownOrder = mode === "misturada" ? [...order.filter((id) => featured.includes(id)), ...order.filter((id) => !featured.includes(id))] : order;
+  const changedOrder = mode === "manual"
+    ? order.join() !== sortRows(rows).map((r) => r.id).join() || rows.some((r) => r.app_position === null)
+    : mode === "misturada" && shownOrder.filter((id) => featured.includes(id)).join() !== savedFeatured.join();
   const db = getSupabase();
   const done = (error: { message: string } | null, text: string) => {
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text });
@@ -57,9 +69,27 @@ export function StoresAdminPage() {
 
   const saveOrder = async () => {
     setBusy(true);
+    if (mode === "misturada") {
+      const { error } = await db.rpc("city_set_featured_stores", { city: city.id, store_ids: shownOrder.filter((id) => featured.includes(id)) });
+      setBusy(false);
+      return done(error, "Destaques salvos. No app, eles aparecem no alto (quando abertos); as outras lojas seguem a ordem automática.");
+    }
     const { error } = await db.rpc("city_set_store_order", { city: city.id, store_ids: order });
     setBusy(false);
     done(error, "Ordem salva. O app do cliente já mostra as lojas nessa ordem (abertas primeiro).");
+  };
+  const saveMode = async (m: StoreOrderMode) => {
+    setBusy(true);
+    const next = { ...rules, store_order_mode: m };
+    const { error } = await db.from("cities").update({ rules: next as never }).eq("id", city.id);
+    setBusy(false);
+    if (!error) setRules(next);
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: `Ordem do app: ${STORE_ORDER_MODES.find((x) => x.key === m)?.label}.` });
+  };
+  const toggleFeatured = (id: string) => setFeatured((f) => (f.includes(id) ? f.filter((x) => x !== id) : f.length >= MAX_FEATURED_STORES ? f : [...f, id]));
+  const moveShown = (i: number, delta: -1 | 1) => {
+    const next = moveItem(shownOrder, i, delta);
+    setOrder(next);
   };
   const bulk = async (action: "abrir" | "fechar" | "ativar" | "pausar") => {
     setBusy(true);
@@ -76,9 +106,25 @@ export function StoresAdminPage() {
     <>
       <div className="row">
         <div><p className="muted">{city.name} · ordem no app, ações em massa e divulgação</p><h1 className="h1">Gerenciar lojas</h1></div>
-        <button className="btn primary" disabled={busy || !changedOrder} onClick={saveOrder}>Salvar ordem</button>
+        {mode !== "perto" ? <button className="btn primary" disabled={busy || !changedOrder} onClick={saveOrder}>{mode === "misturada" ? "Salvar destaques" : "Salvar ordem"}</button> : null}
       </div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
+
+      <section className="card">
+        <strong>Como as lojas aparecem no app</strong>
+        <p className="muted small-up">Em todos os modos, loja aberta vem antes de fechada, e o cliente ainda pode reordenar por distância, avaliação ou rapidez. {isAdmin ? "" : "Só o franqueado troca o modo."}</p>
+        <div className="order-modes" role="radiogroup" aria-label="Modo de ordem das lojas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 10 }}>
+          {STORE_ORDER_MODES.map((m) => (
+            <label key={m.key} className="card" style={{ cursor: isAdmin ? "pointer" : "default", margin: 0, borderColor: mode === m.key ? "var(--accent, #E8461A)" : undefined, borderWidth: mode === m.key ? 2 : undefined }}>
+              <span className="row-left" style={{ gap: 8 }}>
+                <input type="radio" style={{ accentColor: "#E8461A" }} name="store-order-mode" checked={mode === m.key} disabled={busy || !isAdmin} onChange={() => void saveMode(m.key)} />
+                <strong>{m.label}</strong>{m.key === "misturada" ? <span className="muted small-up">(recomendado)</span> : null}
+              </span>
+              <div className="muted small-up" style={{ marginTop: 4 }}>{m.hint}</div>
+            </label>
+          ))}
+        </div>
+      </section>
 
       <section className="card">
         <div className="row">
@@ -90,24 +136,42 @@ export function StoresAdminPage() {
             {isAdmin ? <button className="btn sm danger" disabled={busy || !selected.size} onClick={() => bulk("pausar")}>Pausar</button> : null}
           </div>
         </div>
-        <p className="muted small-up">Abrir e fechar mudam o botão &quot;aberta&quot; da loja; o horário de cada uma continua valendo. Ativar e pausar mudam a situação (só o franqueado). Use as setas para escolher a ordem em que as lojas aparecem no app e clique em Salvar ordem.</p>
+        <p className="muted small-up">Abrir e fechar mudam o botão &quot;aberta&quot; da loja; o horário de cada uma continua valendo. Ativar e pausar mudam a situação (só o franqueado). {mode === "manual" ? "Use as setas para escolher a ordem em que as lojas aparecem no app e clique em Salvar ordem."
+          : mode === "misturada" ? `Marque até ${MAX_FEATURED_STORES} lojas como destaque (${featured.length} de ${MAX_FEATURED_STORES}). Elas ficam no alto do app, na ordem das setas; as outras seguem a ordem automática (perto do cliente, avaliação e rapidez).`
+          : "As lojas aparecem pela distância até o endereço do cliente. Não precisa ordenar à mão."}</p>
         <div style={{ overflowX: "auto" }}>
           <table className="table" aria-label="Lojas da cidade">
-            <thead><tr><th /><th>Ordem</th><th>Loja</th><th>Situação</th><th /></tr></thead>
+            <thead><tr><th />{mode !== "perto" ? <th>{mode === "misturada" ? "Destaque" : "Ordem"}</th> : null}<th>Loja</th><th>Situação</th><th /></tr></thead>
             <tbody>
-              {order.map((id, i) => {
+              {shownOrder.map((id, i) => {
                 const r = byId.get(id);
                 if (!r) return null;
                 return (
                   <tr key={id}>
                     <td><input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} aria-label={`Selecionar ${clean(r.name)}`} /></td>
-                    <td className="num">
-                      <span className="row-left" style={{ gap: 4 }}>
-                        <strong>{i + 1}º</strong>
-                        <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => setOrder((o) => moveItem(o, i, -1))}>↑</button>
-                        <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i === order.length - 1} onClick={() => setOrder((o) => moveItem(o, i, 1))}>↓</button>
-                      </span>
-                    </td>
+                    {mode === "manual" ? (
+                      <td className="num">
+                        <span className="row-left" style={{ gap: 4 }}>
+                          <strong>{i + 1}º</strong>
+                          <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => setOrder((o) => moveItem(o, i, -1))}>↑</button>
+                          <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i === order.length - 1} onClick={() => setOrder((o) => moveItem(o, i, 1))}>↓</button>
+                        </span>
+                      </td>
+                    ) : mode === "misturada" ? (
+                      <td className="num">
+                        <span className="row-left" style={{ gap: 4 }}>
+                          <label className="check" title={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES ? `No máximo ${MAX_FEATURED_STORES} destaques` : undefined}>
+                            <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES}
+                              onChange={() => toggleFeatured(id)} aria-label={`Destaque: ${clean(r.name)}`} />
+                            {featured.includes(id) ? <strong>{i + 1}º</strong> : <span className="muted">automática</span>}
+                          </label>
+                          {featured.includes(id) ? <>
+                            <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => moveShown(i, -1)}>↑</button>
+                            <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i >= featured.length - 1} onClick={() => moveShown(i, 1)}>↓</button>
+                          </> : null}
+                        </span>
+                      </td>
+                    ) : null}
                     <td><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</td>
                     <td className={r.status !== "ativa" ? "error-text" : r.is_open ? "ok-text" : "muted"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : r.is_open ? "Aberta" : "Fechada"}</td>
                     <td className="num">
