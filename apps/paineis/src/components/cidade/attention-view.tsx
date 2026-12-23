@@ -112,8 +112,8 @@ export function AttentionView({ items, alerts, storesToday, slowStores, isAdmin,
       {late.length + risk.length + refunds.length + loose.length === 0 ? (
         <section className="card"><p className="ok-text">Tudo no prazo. Nenhum pedido precisa de você agora.</p></section>
       ) : null}
-      {late.length ? <><h2 className="watch-h">Atrasados · {late.length}</h2>{late.map(row)}</> : null}
-      {risk.length ? <><h2 className="watch-h">Quase atrasando · {risk.length}</h2>{risk.map(row)}</> : null}
+      {late.length ? <><h2 className="watch-h">Atrasados · {late.length}</h2>{grouped(late, row)}</> : null}
+      {risk.length ? <><h2 className="watch-h">Quase atrasando · {risk.length}</h2>{grouped(risk, row)}</> : null}
 
       {refunds.length || loose.length ? (
         <>
@@ -176,4 +176,32 @@ export function AttentionView({ items, alerts, storesToday, slowStores, isAdmin,
       ) : null}
     </div>
   );
+}
+
+// No pico, dezenas de pedidos atrasam pelo mesmo motivo (quase sempre: falta entregador).
+// Motivo com 4 ou mais pedidos vira um grupo: o título diz a causa, os 3 piores aparecem e o resto abre num clique.
+const GROUP_LABEL: Record<string, string> = {
+  "coleta-sem": "Pronto e sem entregador",
+  coleta: "Entregador demorando na coleta",
+  preparo: "Preparo passando do prazo",
+  loja: "Loja ainda não aceitou",
+  rota: "Demorando na rota",
+};
+export function groupKey(i: WatchItem): string {
+  const st = i.watch.reason?.stage ?? i.watch.stage;
+  return st === "coleta" && !i.partner_id ? "coleta-sem" : st;
+}
+function grouped(list: WatchItem[], row: (i: WatchItem) => React.ReactNode) {
+  const groups = new Map<string, WatchItem[]>();
+  for (const i of list) groups.set(groupKey(i), [...(groups.get(groupKey(i)) ?? []), i]);
+  return Array.from(groups.entries()).map(([key, items]) => items.length < 4 ? items.map(row) : (
+    <div key={key} className="alert-group">
+      <strong className="small-up">{GROUP_LABEL[key] ?? "Outros"} · {items.length} pedidos</strong>
+      {items.slice(0, 3).map(row)}
+      <details>
+        <summary className="small-up">Ver os outros {items.length - 3}</summary>
+        <div className="stack">{items.slice(3).map(row)}</div>
+      </details>
+    </div>
+  ));
 }

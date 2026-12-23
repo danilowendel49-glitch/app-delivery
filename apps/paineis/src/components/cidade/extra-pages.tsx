@@ -306,7 +306,8 @@ type StoreFee = { id: string; name: string; commission_bp: number; launched_comm
 const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal" };
 type Holiday = { id: string; day: string; name: string; block: HolidayBlock };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
-  { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
+  { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta (o pedido ainda não cai)", fallback: 3 },
+  { key: "auto_cancel_minutes", label: "Cancelar sozinho se a loja não aceitar em (min)", hint: "De 3 a 30. A loja vê a contagem no pedido; o cliente recebe o dinheiro de volta", fallback: 6 },
   { key: "cash_limit_cents", label: "Entregador: limite de dinheiro na mão (R$)", hint: "Passou disso, ele deixa de receber pedidos em dinheiro até acertar. 0 desliga", fallback: 30000, money: true },
   { key: "courier_late_minutes", label: "Motoboy não chegou: minutos de espera", hint: "Pedido pronto há esse tempo sem entregador: a loja pode avisar a central", fallback: 20 },
   { key: "watch_prep_warn_pct", label: "Atenção: preparo fica amarelo em (%)", hint: "Porcentagem do prazo de preparo da loja. Passou do prazo, fica vermelho", fallback: 80 },
@@ -320,7 +321,14 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
   { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },
   { key: "partner_base_km", label: "Entregador: distância base (km)", hint: "Até aqui vale só o valor base", fallback: 3 },
   { key: "partner_per_km_cents", label: "Entregador: por km a mais (R$)", hint: "Somado a cada km além da base", fallback: 100, money: true },
-  { key: "partner_max_orders", label: "Entregas ao mesmo tempo (1 a 5)", hint: "Quantos pedidos o entregador leva de uma vez. Com esse número, a oferta passa ao próximo", fallback: 2 },
+  { key: "partner_max_orders", label: "Entregas ao mesmo tempo (1 a 5)", hint: "Quantos pedidos o entregador leva de uma vez fora do pico. Com esse número, a oferta passa ao próximo", fallback: 2 },
+  { key: "partner_max_orders_peak", label: "Entregas ao mesmo tempo no pico (1 a 5)", hint: "Vale nos horários de pico da cidade (menu Horários de pico)", fallback: 3 },
+  { key: "dispatch_lead_minutes", label: "Chamar o entregador: minutos antes de ficar pronto", hint: "Só quando \"Quando chamar o entregador\" está em \"Antes de ficar pronto\"", fallback: 10 },
+  { key: "kitchen_full_orders", label: "Cozinha cheia: pedidos na cozinha", hint: "Com esse número de pedidos aceitos e em preparo, a cidade segura a loja. Volta ao normal na metade", fallback: 8 },
+  { key: "kitchen_full_extra_minutes", label: "Cozinha cheia: minutos a mais no prazo", hint: "10, 20 ou 30. Usado quando a cozinha cheia está em \"Prazo maior\"", fallback: 10 },
+  { key: "kitchen_full_pause_minutes", label: "Cozinha cheia: minutos de pausa", hint: "De 5 a 60. Usado quando a cozinha cheia está em \"Pausar a loja\"", fallback: 10 },
+  { key: "busy_extra_minutes", label: "Movimento alto: minutos a mais para o cliente", hint: "Somados ao prazo que o cliente vê quando faltam entregadores. A central pode desligar na hora", fallback: 10 },
+  { key: "busy_min_waiting", label: "Movimento alto: pedidos esperando entregador", hint: "Liga sozinho com esse número de pedidos esperando e nenhum entregador livre para todos", fallback: 3 },
   { key: "dispatch_start_radius_km", label: "Raio inicial da oferta (km)", hint: "Começa pelos entregadores mais perto", fallback: 2 },
   { key: "dispatch_radius_km", label: "Raio máximo da oferta (km)", hint: "Até onde a busca cresce", fallback: 5 },
   { key: "offer_seconds", label: "Segundos para o entregador aceitar", hint: "Tempo que a oferta fica na tela dele antes de passar ao próximo", fallback: 30 },
@@ -459,8 +467,24 @@ export function FeesPage() {
       {tab === "regras" ? (
         <section className="card stack">
           <div className="row">
-            <div><strong>Despacho automático</strong><div className="muted small-up">Oferece o pedido ao entregador mais perto, até 2 entregas por vez. Fica desligado fora do teste até a revisão trabalhista. Desligado, a central passa cada pedido na mão. Só a rede altera.</div></div>
+            <div><strong>Despacho automático</strong><div className="muted small-up">Oferece o pedido ao entregador mais perto, até o limite de entregas ao mesmo tempo (abaixo). Fica desligado fora do teste até a revisão trabalhista. Desligado, a central passa cada pedido na mão. Só a rede altera.</div></div>
             <label className="check"><input type="checkbox" checked={Number(rules.auto_dispatch ?? 0) === 1} onChange={(e) => saveRule("auto_dispatch", e.target.checked ? 1 : null)} aria-label="Despacho automático" />{Number(rules.auto_dispatch ?? 0) === 1 ? "Ligado" : "Desligado"}</label>
+          </div>
+          <div className="row">
+            <div><strong>Quando chamar o entregador</strong><div className="muted small-up">Na simulação de pico, chamar quando fica pronto evitou entregador parado na porta da loja e baixou os avisos da central. &quot;Pedir pressa&quot; chama na hora. · padrão: quando fica pronto</div></div>
+            <select className="input" disabled={!isAdmin} value={String(rules.dispatch_when ?? "pronto")} aria-label="Quando chamar o entregador" onChange={(e) => saveRule("dispatch_when", e.target.value === "pronto" ? null : e.target.value)}>
+              <option value="pronto">Quando a loja marca pronto</option>
+              <option value="antes">Antes de ficar pronto</option>
+              <option value="aceite">Logo que a loja aceita</option>
+            </select>
+          </div>
+          <div className="row">
+            <div><strong>Cozinha cheia</strong><div className="muted small-up">O que a cidade faz sozinha quando uma loja passa do número de pedidos na cozinha (regra abaixo). A loja vê o aviso. · padrão: prazo maior</div></div>
+            <select className="input" disabled={!isAdmin} value={String(rules.kitchen_full_mode ?? "prazo")} aria-label="Cozinha cheia" onChange={(e) => saveRule("kitchen_full_mode", e.target.value === "prazo" ? null : e.target.value)}>
+              <option value="prazo">Prazo maior (loja continua aberta)</option>
+              <option value="pausa">Pausar a loja por alguns minutos</option>
+              <option value="nada">Não fazer nada (a loja decide)</option>
+            </select>
           </div>
           <div className="row">
             <div><strong>Gateway de pagamento</strong><div className="muted small-up">Por onde passam o Pix e o cartão pagos no app nesta cidade. Todo o valor entra na conta da operação e a loja recebe no repasse. Vale para os pedidos novos. O franqueado e a rede alteram (também na aba Pagamentos).</div></div>

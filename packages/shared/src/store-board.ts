@@ -120,3 +120,18 @@ export function itemsShort(items: readonly { quantity: number; name?: string | n
 
 /** Título da aba do navegador: o operador vê que tem pedido novo mesmo olhando outra aba. */
 export const boardTabTitle = (novos: number) => (novos > 0 ? `(${novos}) ${novos === 1 ? "Pedido novo" : "Pedidos novos"} · Pedidos` : "Pedidos");
+
+/**
+ * Contagem do cancelamento automático na raia "Aceitar": o pedido cai sozinho quando passa do tempo da cidade
+ * (auto_cancel_minutes, padrão 6). Conta de quando o pedido chegou à loja (evento enviado_loja).
+ */
+export function autoCancelCountdown(sentAt: string | null | undefined, cancelMinutes: number, now: number):
+  { level: "ok" | "risk" | "late"; text: string; secondsLeft: number } | null {
+  if (!sentAt || !(cancelMinutes > 0)) return null;
+  const left = Math.round((new Date(sentAt).getTime() + cancelMinutes * 60_000 - now) / 1000);
+  if (left <= 0) return { level: "late", text: "Cancelando por falta de aceite", secondsLeft: 0 };
+  const m = Math.floor(left / 60);
+  const s = left % 60;
+  const clock = m > 0 ? `${m} min${s >= 30 ? " e meio" : ""}` : `${s} s`;
+  return { level: left <= 120 ? "late" : left <= cancelMinutes * 30 ? "risk" : "ok", text: `Cancela sozinho em ${clock}`, secondsLeft: left };
+}

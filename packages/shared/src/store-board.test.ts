@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardLaneOf, boardTabTitle, isClosedToday, itemsShort, orderUrgency, peakSuggestion, sortLane } from "./store-board";
+import { autoCancelCountdown, boardLaneOf, boardTabTitle, isClosedToday, itemsShort, orderUrgency, peakSuggestion, sortLane } from "./store-board";
 
 const now = new Date("2026-12-22T21:00:00Z").getTime();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
@@ -64,5 +64,21 @@ describe("quadro de pedidos da loja", () => {
     expect(boardTabTitle(0)).toBe("Pedidos");
     expect(boardTabTitle(1)).toBe("(1) Pedido novo · Pedidos");
     expect(boardTabTitle(3)).toBe("(3) Pedidos novos · Pedidos");
+  });
+});
+
+describe("contagem do cancelamento sem aceite", () => {
+  const sent = "2026-12-23T19:00:00-03:00";
+  const t = (mmss: string) => new Date(`2026-12-23T19:${mmss}-03:00`).getTime();
+  it("conta do tempo da cidade e fica vermelha nos 2 últimos minutos", () => {
+    expect(autoCancelCountdown(sent, 6, t("00:00"))).toEqual({ level: "ok", text: "Cancela sozinho em 6 min", secondsLeft: 360 });
+    expect(autoCancelCountdown(sent, 6, t("03:20"))?.level).toBe("risk");
+    expect(autoCancelCountdown(sent, 6, t("03:20"))?.text).toBe("Cancela sozinho em 2 min e meio");
+    expect(autoCancelCountdown(sent, 6, t("05:15"))).toEqual({ level: "late", text: "Cancela sozinho em 45 s", secondsLeft: 45 });
+    expect(autoCancelCountdown(sent, 6, t("06:10"))?.text).toBe("Cancelando por falta de aceite");
+  });
+  it("sem hora ou sem tempo não mostra", () => {
+    expect(autoCancelCountdown(null, 6, t("00:00"))).toBeNull();
+    expect(autoCancelCountdown(sent, 0, t("00:00"))).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, formatBRL, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -29,6 +29,15 @@ export default function StoreOrders() {
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<Tab>("agora");
   const [later, setLater] = useState<string[]>([]);
+  // Em quantos minutos o pedido não aceito cai sozinho (regra da cidade)
+  const [cancelMinutes, setCancelMinutes] = useState(6);
+  useEffect(() => {
+    if (!storeId) return;
+    void supabase.rpc("store_pace", { store: storeId }).then(({ data }) => {
+      const m = Number((data as { auto_cancel_minutes?: number } | null)?.auto_cancel_minutes);
+      if (m > 0) setCancelMinutes(m);
+    });
+  }, [storeId]);
 
   const load = useCallback(async () => {
     if (!storeId) return;
@@ -123,6 +132,10 @@ export default function StoreOrders() {
           </View>
           <T v="small">{o.scheduled_for ? `Agendado ${scheduleText(o.scheduled_for, now)}` : hm.format(new Date(o.created_at))} · {o.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T>
           {isNew ? <Chip label={storeAlertText(waitedSec)} tone={storeAlertLevel(waitedSec) >= 2 ? "danger" : "gold"} icon="alarm-outline" /> : null}
+          {isNew && !o.scheduled_for ? (() => {
+            const c = autoCancelCountdown(storeArrivedAt(o), cancelMinutes, now);
+            return c ? <Chip label={c.text} tone={c.level === "ok" ? "neutral" : c.level === "risk" ? "gold" : "danger"} icon="hourglass-outline" /> : null;
+          })() : null}
           {stepIdx >= 0 && col !== "feito" ? (
             <View style={s.steps}>
               {STEP_KEYS.slice(0, 4).map((k, n) => (
@@ -231,7 +244,8 @@ export default function StoreOrders() {
               <T v="muted" style={{ textAlign: "center" }}>{closed ? "Abra a loja para voltar a receber pedidos." : "Quando chegar um pedido, ele aparece aqui e o celular toca e vibra até você aceitar ou recusar."}</T>
             </View>
           ) : STORE_COLUMNS.filter((c) => c.key !== "feito").map((c) => {
-            const list = live.filter((o) => storeColumnOf(o.status) === c.key);
+            // Mais urgente em cima (atrasado primeiro, depois quem espera há mais tempo), como no painel do computador
+            const list = sortLane(live.filter((o) => storeColumnOf(o.status) === c.key), store.prep_minutes ?? 20, now);
             if (list.length === 0) return null;
             return (
               <View key={c.key} style={{ gap: 10 }}>

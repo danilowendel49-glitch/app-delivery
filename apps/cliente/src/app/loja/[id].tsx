@@ -1,4 +1,4 @@
-import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, saleUnitSuffix, startingPriceCents, type StoreHour } from "@app/shared";
+import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, saleUnitSuffix, startingPriceCents, storeEtaText, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +8,7 @@ import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, T } from "../../components/ui";
 import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
 import { Ionicons } from "@expo/vector-icons";
+import { useBusyExtra } from "../../lib/busy";
 import { useCity, type City } from "../../lib/city";
 import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
@@ -40,6 +41,7 @@ const soldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out
 
 /** Tela da loja (protótipo 1-app-cliente/Loja): capa, informações e cardápio por categoria. */
 export default function Loja() {
+  const busy = useBusyExtra();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [fee, setFee] = useState<number | null>(null);
@@ -200,7 +202,7 @@ export default function Loja() {
               <View style={s.stats}>
                 <Pill icon="ellipse" iconColor={open ? "#16A34A" : "#A1A1AA"} text={open ? "Aberta agora" : nextOpeningText(store.store_hours) ?? "Fechada"} strong />
                 {store.rating ? <Pill icon="star" iconColor="#F5A524" text={store.rating.toFixed(1).replace(".", ",")} strong /> : null}
-                <Pill icon="time-outline" text={`${store.prep_minutes}–${store.prep_minutes + 10} min`} />
+                <Pill icon="time-outline" text={storeEtaText(store.prep_minutes, busy)} />
                 {fee != null && <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : `Entrega ${formatBRL(fee)}`} />}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}

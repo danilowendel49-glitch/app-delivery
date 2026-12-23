@@ -1,4 +1,5 @@
-import { formatBRL } from "@app/shared";
+import { formatBRL, storeEtaText } from "@app/shared";
+import { useBusyExtra } from "../lib/busy";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -121,6 +122,7 @@ const cleanName = (n: string) => n.replace(/\s*\(teste\)\s*$/, "");
 
 /** Loja em linha (lista principal): logo, nome, nota, tempo e entrega. */
 export function StoreRow({ store, index = 0 }: { store: StoreSummary; index?: number }) {
+  const busy = useBusyExtra();
   const fee = feeText(store);
   return (
     <FadeIn delay={index * 40}>
@@ -135,7 +137,7 @@ export function StoreRow({ store, index = 0 }: { store: StoreSummary; index?: nu
           <View style={s.meta}>
             {store.open ? (
               <>
-                <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
+                <T v="small">{storeEtaText(store.prep_minutes, busy)}</T>
                 {fee ? <><T v="small">·</T><T v="small" style={store.minFeeCents === 0 ? s.free : undefined}>{fee}</T></> : null}
               </>
             ) : <T v="small" style={s.closed}>{store.openingText ?? "Fechada agora"}</T>}
@@ -151,6 +153,7 @@ export function StoreRow({ store, index = 0 }: { store: StoreSummary; index?: nu
 
 /** Loja em destaque: foto, logo por cima, nome inteiro (até 2 linhas), nota, tempo e entrega. Ocupa a largura que a fileira der. */
 export function FeaturedStore({ store, rank }: { store: StoreSummary; rank?: number }) {
+  const busy = useBusyExtra();
   const fee = feeText(store);
   return (
     <Tap role="link" label={store.name} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={s.feat}>
@@ -166,7 +169,7 @@ export function FeaturedStore({ store, rank }: { store: StoreSummary; rank?: num
         <T v="title" lines={2} style={{ fontSize: 15, lineHeight: 20 }}>{cleanName(store.name)}</T>
         <View style={s.meta}>
           <Ionicons name="time-outline" size={13} color={theme.muted} />
-          <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
+          <T v="small">{storeEtaText(store.prep_minutes, busy)}</T>
         </View>
         {fee ? <View style={s.meta}><Ionicons name="bicycle-outline" size={13} color={store.minFeeCents === 0 ? theme.success : theme.muted} /><T v="small" style={store.minFeeCents === 0 ? s.free : undefined} lines={1}>{fee}</T></View> : null}
       </View>
@@ -181,6 +184,7 @@ export type PickerTab = { key: string; label: string; icon: ComponentProps<typeo
  * e as melhores lojas de cada uma. Ajuda o cliente a decidir sem rolar a tela toda.
  */
 export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (key: string) => void }) {
+  const busy = useBusyExtra();
   const visible = tabs.filter((t) => t.stores.length > 0);
   const [key, setKey] = useState(visible[0]?.key);
   const tab = visible.find((t) => t.key === key) ?? visible[0];
@@ -228,7 +232,7 @@ export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (
                   {st.open ? (
                     <View style={s.meta}>
                       <Ionicons name="time-outline" size={13} color={theme.muted} />
-                      <T v="small">{st.prep_minutes}–{st.prep_minutes + 10} min</T>
+                      <T v="small">{storeEtaText(st.prep_minutes, busy)}</T>
                       {feeText(st) ? <><T v="small">·</T><T v="small" style={st.minFeeCents === 0 ? s.free : undefined} lines={1}>{feeText(st)}</T></> : null}
                     </View>
                   ) : <T v="small" style={s.closed}>{st.openingText ?? "Fechada agora"}</T>}
@@ -312,6 +316,7 @@ const s = StyleSheet.create({
 
 /** Loja em cartão grande: capa com foto, logo por cima, nota, tempo e entrega. */
 export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?: number }) {
+  const busy = useBusyExtra();
   const fee = feeText(store);
   return (
     <FadeIn delay={index * 50}>
@@ -340,7 +345,7 @@ export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?
             <T v="small">{store.segmentName}</T>
             <T v="small">·</T>
             <Ionicons name="time-outline" size={13} color={theme.muted} />
-            <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
+            <T v="small">{storeEtaText(store.prep_minutes, busy)}</T>
             {fee ? <><T v="small">·</T><T v="small" style={store.minFeeCents === 0 ? s.free : undefined}>{fee}</T></> : null}
             {store.distanceM != null ? <><T v="small">·</T><T v="small">{distanceText(store.distanceM)}</T></> : null}
           </View>

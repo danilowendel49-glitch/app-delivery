@@ -76,13 +76,22 @@ export function orderTracking(o: TrackingInput): Tracking {
 export function orderEtaWindow(o: {
   type: "entrega" | "retirada"; status: string; prepMinutes: number;
   acceptedAt: string; readyAt: string | null; pickedUpAt: string | null;
+  /** Movimento alto da cidade (faltam entregadores): minutos a mais até o entregador pegar. Não vale para retirada nem depois da coleta. */
+  busyExtraMinutes?: number;
 }): { from: number; to: number } {
   const min = 60_000;
   const t = (iso: string) => new Date(iso).getTime();
   if (o.type === "entrega" && o.pickedUpAt) return { from: t(o.pickedUpAt) + 5 * min, to: t(o.pickedUpAt) + 15 * min };
+  const busy = o.type === "entrega" ? Math.max(0, Math.round(o.busyExtraMinutes ?? 0)) * min : 0;
   if (o.readyAt) return o.type === "entrega"
-    ? { from: t(o.readyAt) + 10 * min, to: t(o.readyAt) + 20 * min }
+    ? { from: t(o.readyAt) + 10 * min + busy, to: t(o.readyAt) + 20 * min + busy }
     : { from: t(o.readyAt), to: t(o.readyAt) + 5 * min };
   const [early, late] = o.type === "entrega" ? [10, 20] : [0, 5];
-  return { from: t(o.acceptedAt) + (o.prepMinutes + early) * min, to: t(o.acceptedAt) + (o.prepMinutes + late) * min };
+  return { from: t(o.acceptedAt) + (o.prepMinutes + early) * min + busy, to: t(o.acceptedAt) + (o.prepMinutes + late) * min + busy };
+}
+
+/** Prazo da loja na vitrine ("30–40 min"), somando o movimento alto da cidade quando há. */
+export function storeEtaText(prepMinutes: number, busyExtraMinutes = 0): string {
+  const from = Math.max(0, Math.round(prepMinutes)) + Math.max(0, Math.round(busyExtraMinutes));
+  return `${from}–${from + 10} min`;
 }

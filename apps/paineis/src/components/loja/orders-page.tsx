@@ -3,7 +3,7 @@
 import {
   BOARD_LANES, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
   peakSuggestion, scheduleText, sortLane, storeCourierLine, storePrimaryAction, visibleColumns, type BoardLaneKey, type Urgency,
-} from "@app/shared";
+autoCancelCountdown, } from "@app/shared";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -40,11 +40,16 @@ export function OrdersPage() {
   const [launching, setLaunching] = useState(false);
   const [showScheduled, setShowScheduled] = useState(false);
   const [busyMenu, setBusyMenu] = useState(false);
+  // Ritmo da cidade: em quantos minutos o pedido não aceito cai sozinho e se a cozinha cheia foi ligada pela cidade
+  const [pace, setPace] = useState<StorePace | null>(null);
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(t);
-  }, []);
+    let active = true;
+    const load = () => getSupabase().rpc("store_pace", { store: store.id }).then(({ data }) => { if (active && data) setPace(data as unknown as StorePace); });
+    load();
+    const t = setInterval(load, 60_000);
+    return () => { active = false; clearInterval(t); };
+  }, [store.id, store.busy_extra_minutes, store.paused_until]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 5000);
@@ -54,6 +59,12 @@ export function OrdersPage() {
   const list = useMemo(() => orders ?? [], [orders]);
   const novos = list.filter((o) => o.status === "enviado_loja");
   const alarm = useNewOrderAlarm(novos.length > 0);
+  // Com pedido esperando aceite, o relógio anda de 5 em 5 s (contagem do cancelamento); senão, de 15 em 15
+  const tick = novos.length > 0 ? 5_000 : 15_000;
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), tick);
+    return () => clearInterval(t);
+  }, [tick]);
 
   // Aba do navegador mostra quantos pedidos esperam aceite, mesmo com o painel em outra aba
   useEffect(() => {
@@ -153,6 +164,17 @@ export function OrdersPage() {
 
       <FirstStepsCard compact />
 
+      {pace?.kitchen_auto_kind ? (
+        <div className="peak-bar city-hold" role="status">
+          <span className="peak-ico" aria-hidden>🏙️</span>
+          <span className="peak-text">
+            {pace.kitchen_auto_kind === "pausa"
+              ? `A cidade pausou a loja por alguns minutos: ${pace.kitchen_load} pedidos na cozinha (limite ${pace.kitchen_limit}). Volta sozinha quando a cozinha esvaziar.`
+              : `A cidade somou +${busyExtra} min no prazo: ${pace.kitchen_load} pedidos na cozinha (limite ${pace.kitchen_limit}). Volta ao normal quando cair para a metade.`}
+          </span>
+        </div>
+      ) : null}
+
       {peak ? (
         <div className="peak-bar" role="status">
           <span className="peak-ico" aria-hidden>🔥</span>
@@ -205,6 +227,7 @@ export function OrdersPage() {
                       <AnimatePresence initial={false} mode="popLayout">
                         {items.map((o) => (
                           <BoardCard key={o.id} o={o} lane={l.key} u={orderUrgency(o, target, now)} busy={busyId === o.id}
+                            countdown={l.key === "novos" && !o.scheduled_for ? autoCancelCountdown(sentAt(o), pace?.auto_cancel_minutes ?? 6, now) : null}
                             onOpen={(mode = "none") => setOpened({ id: o.id, mode })} onAct={() => void act(o)} onRush={() => void rush(o)} />
                         ))}
                       </AnimatePresence>
@@ -300,8 +323,12 @@ const hasNotes = (o: StoreOrder) => Boolean(o.notes || o.order_items.some((i) =>
 const shortItems = (o: StoreOrder) => itemsShort(o.order_items.map((i) => ({ quantity: i.quantity, name: i.product_snapshot?.name })));
 const where = (o: StoreOrder) => (o.type === "entrega" ? `🛵 ${o.address_snapshot?.neighborhood ?? "Entrega"}` : "🛍 Retirada no balcão");
 
-function BoardCard({ o, lane, u, busy, onOpen, onAct, onRush }: {
-  o: StoreOrder; lane: BoardLaneKey; u: Urgency | null; busy: boolean;
+type StorePace = { accept_minutes: number; auto_cancel_minutes: number; kitchen_mode: string; kitchen_limit: number; kitchen_load: number; kitchen_auto_kind: "prazo" | "pausa" | null; kitchen_auto_at: string | null };
+/** Quando o pedido chegou à loja (o último "enviado_loja"; Pix pago depois chega mais tarde que a criação). */
+const sentAt = (o: StoreOrder) => [...o.order_events].reverse().find((e) => e.status === "enviado_loja")?.at ?? o.created_at;
+
+function BoardCard({ o, lane, u, busy, countdown, onOpen, onAct, onRush }: {
+  o: StoreOrder; lane: BoardLaneKey; u: Urgency | null; busy: boolean; countdown?: ReturnType<typeof autoCancelCountdown>;
   onOpen: (mode?: "none" | "code" | "reject") => void; onAct: () => void; onRush: () => void;
 }) {
   const a = storePrimaryAction(o, "Aceitar e imprimir");
@@ -323,6 +350,7 @@ function BoardCard({ o, lane, u, busy, onOpen, onAct, onRush }: {
         {lane === "prep" && u?.ratio !== undefined ? (
           <div className="bcard-bar" aria-hidden><i style={{ width: `${Math.round(u.ratio * 100)}%` }} /></div>
         ) : null}
+        {countdown ? <div className={`bcard-countdown ${countdown.level}`} role="timer">⏳ {countdown.text}</div> : null}
         <div className="bcard-items">{shortItems(o)}</div>
         <div className="bcard-meta">
           <span>{where(o)}</span>

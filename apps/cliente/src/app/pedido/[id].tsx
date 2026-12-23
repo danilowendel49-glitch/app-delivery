@@ -22,6 +22,7 @@ import { OrderReview } from "../../components/order-review";
 import { Confetti } from "../../components/game-fx";
 import { Button, Icon, Loading, T, ScreenHeader } from "../../components/ui";
 import { Pulse } from "../../components/vitrine";
+import { useBusyExtra } from "../../lib/busy";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -60,6 +61,7 @@ const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancel
 
 /** Acompanhar pedido (protótipo 1-app-cliente/Pedido), atualizado ao vivo. */
 function PedidoScreen() {
+  const busy = useBusyExtra();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [version, setVersion] = useState(0);
@@ -141,6 +143,8 @@ function PedidoScreen() {
   const etaWin = orderEtaWindow({
     type: order.type, status: order.status, prepMinutes: prep,
     acceptedAt: accepted ?? order.created_at, readyAt: at("pronto") ?? null, pickedUpAt: at("coletado") ?? null,
+    // Movimento alto (faltam entregadores): o prazo sobe enquanto o entregador não pegou
+    busyExtraMinutes: busy,
   });
   const eta = order.scheduled_for
     ? hm.format(new Date(order.scheduled_for))
