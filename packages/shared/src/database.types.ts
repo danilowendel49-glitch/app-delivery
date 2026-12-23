@@ -2891,6 +2891,9 @@ isOneToOne: false
 "city_dashboard":
 { Args: { "city": string,"period"?: string }; Returns: Json
                            },
+"city_dashboard_more":
+{ Args: { "city": string,"period"?: string }; Returns: Json
+                           },
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
                            },
@@ -3249,6 +3252,9 @@ isOneToOne: false
                            },
 "network_create_city":
 { Args: { "admin_name"?: string,"admin_phone": string,"name": string,"state": string }; Returns: Json
+                           },
+"network_dashboard_more":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_details":
 { Args: Record<PropertyKey, never>; Returns: Json
