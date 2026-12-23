@@ -3561,6 +3561,9 @@ isOneToOne: false
 "reveal_contact":
 { Args: { "field"?: string,"order_id"?: string,"person": string }; Returns: string
                            },
+"review_ai_context":
+{ Args: { "p_review": string }; Returns: Json
+                           },
 "review_order":
 { Args: { "comment"?: string,"order_id": string,"partner_rating"?: number,"store_rating": number }; Returns: string
                            },
@@ -3602,6 +3605,9 @@ isOneToOne: false
                            },
 "store_advance_order":
 { Args: { "order_id": string }; Returns: string
+                           },
+"store_ai_enabled":
+{ Args: { "p_store": string }; Returns: boolean
                            },
 "store_apply_option_set":
 { Args: { "product_ids": (string)[],"set_id": string }; Returns: number

@@ -33,6 +33,29 @@ export default function StoreReviews() {
   // Só uma avaliação aberta para responder por vez, para a lista não ficar enorme
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Sugestão de resposta com IA: só aparece quando a cidade ligou. Nunca envia sozinha.
+  const [aiOn, setAiOn] = useState(false);
+  const [aiBusy, setAiBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!storeId) return;
+    let active = true;
+    supabase.rpc("store_ai_enabled", { p_store: storeId }).then(({ data }) => { if (active) setAiOn(data === true); });
+    return () => { active = false; };
+  }, [storeId]);
+
+  const suggest = async (r: Review) => {
+    setAiBusy(r.id);
+    setError(null);
+    const { data, error: e } = await supabase.functions.invoke("resposta-avaliacao", { body: { review_id: r.id } });
+    setAiBusy(null);
+    if (e) {
+      const body = await (e as { context?: Response }).context?.json?.().catch(() => null);
+      setError(body?.error ?? "Não deu para preparar a sugestão agora.");
+      return;
+    }
+    setDraft((d) => ({ ...d, [r.id]: (data as { reply: string }).reply }));
+  };
 
   const load = useCallback(async () => {
     if (!storeId) return;
@@ -123,6 +146,9 @@ export default function StoreReviews() {
                       <T v="small" style={{ color: theme.text }}>{t}</T>
                     </Pressable>
                   ))}
+                  {aiOn ? (
+                    <Button label={aiBusy === r.id ? "Escrevendo…" : "Sugerir resposta com IA"} kind="secondary" busy={aiBusy === r.id} onPress={() => suggest(r)} />
+                  ) : null}
                   <TextInput style={s.input} multiline placeholder="Escrever a resposta…" placeholderTextColor={theme.muted}
                     accessibilityLabel={`Resposta ao pedido ${r.orders?.number ?? ""}`} value={draft[r.id] ?? ""} onChangeText={(v) => setDraft((d) => ({ ...d, [r.id]: v }))} />
                   <Button label="Enviar resposta" disabled={!(draft[r.id] ?? "").trim()} busy={busyId === r.id} onPress={() => reply(r)} />

@@ -354,6 +354,26 @@ export function StoreReviewsPage() {
   const [filter, setFilter] = useState<"todas" | "baixas" | "sem_resposta">("todas");
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  // Sugestão de resposta com IA: só aparece quando a cidade ligou. Nunca envia sozinha.
+  const [aiOn, setAiOn] = useState(false);
+  const [ai, setAi] = useState<Record<string, { busy?: boolean; error?: string }>>({});
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("store_ai_enabled", { p_store: store.id }).then(({ data }) => { if (active) setAiOn(data === true); });
+    return () => { active = false; };
+  }, [store.id]);
+
+  const suggest = async (r: Review) => {
+    setAi((a) => ({ ...a, [r.id]: { busy: true } }));
+    const { data, error: err } = await getSupabase().functions.invoke("resposta-avaliacao", { body: { review_id: r.id } });
+    if (err) {
+      const body = await (err as { context?: Response }).context?.json?.().catch(() => null);
+      return setAi((a) => ({ ...a, [r.id]: { error: body?.error ?? "Não deu para preparar a sugestão agora." } }));
+    }
+    setAi((a) => ({ ...a, [r.id]: {} }));
+    setDraft((d) => ({ ...d, [r.id]: (data as { reply: string }).reply }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -414,7 +434,13 @@ export function StoreReviewsPage() {
                         {t.length > 48 ? `${t.slice(0, 46)}…` : t}
                       </button>
                     ))}
+                    {aiOn ? (
+                      <button type="button" className="chip" disabled={ai[r.id]?.busy} onClick={() => void suggest(r)}>
+                        {ai[r.id]?.busy ? "Escrevendo…" : "✨ Sugerir resposta com IA"}
+                      </button>
+                    ) : null}
                   </div>
+                  {ai[r.id]?.error ? <div className="muted small-up" role="alert">{ai[r.id]?.error}</div> : null}
                   <div className="row-left">
                     <textarea className="input grow" rows={2} aria-label={`Resposta ao pedido ${r.orders?.number ?? ""}`} placeholder="Responder ao cliente… (ou toque numa resposta pronta)"
                       value={draft[r.id] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [r.id]: e.target.value }))} />
