@@ -48,6 +48,7 @@ export default function Rota() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [goalPrize, setGoalPrize] = useState(0);
   const codeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const unread = useChatUnread(id ?? null, "entregador");
 
@@ -129,7 +130,13 @@ export default function Rota() {
       const needCode = order!.delivery_code_required;
       if (needCode && !/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números que aparecem no app do cliente"); }
       res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order!.id, code: needCode ? code : "" }));
-      if (!res.error) { setDone(true); buzz("sucesso"); }
+      if (!res.error) {
+        setDone(true); buzz("sucesso");
+        // Meta batida com esta entrega: o prêmio entra na carteira na mesma hora e aparece junto
+        const since = new Date(Date.now() - 2 * 60_000).toISOString();
+        void supabase.from("wallet_entries").select("amount_cents").eq("kind", "meta").gte("created_at", since)
+          .then(({ data }) => setGoalPrize((data ?? []).reduce((t, w) => t + w.amount_cents, 0)));
+      }
     }
     setBusy(false);
     if (res.error) return setError(friendly(res.error));
@@ -155,6 +162,7 @@ export default function Rota() {
           <View style={s.earned}>
             <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>NA SUA CARTEIRA</T>
             <CountUp value={order.partner_amount_cents ?? 0} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
+            {goalPrize > 0 ? <T v="title" style={{ color: theme.greenText }}>+ {formatBRL(goalPrize)} da meta batida!</T> : null}
             {home ? <T v="small">Hoje: {formatBRL(home.earned_today_cents)} · {home.deliveries_today} {home.deliveries_today === 1 ? "entrega" : "entregas"}</T> : null}
           </View>
         </SlideUp>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderTracking, trackingStageKey } from "./tracking";
+import { orderEtaWindow, orderTracking, trackingStageKey } from "./tracking";
 
 describe("acompanhamento em seis etapas", () => {
   it("entrega tem as seis etapas, na ordem do briefing", () => {
@@ -37,5 +37,27 @@ describe("acompanhamento em seis etapas", () => {
     expect(t.stages.map((s) => s.label)).toEqual(["Recebido", "Preparando", "Pronto", "Retirado"]);
     expect(t.now).toBe("O pedido está pronto. Pode retirar na loja.");
     expect(orderTracking({ status: "entregue", type: "retirada" }).current).toBe(3);
+  });
+});
+
+describe("orderEtaWindow", () => {
+  const at = (hhmm: string) => `2026-12-23T${hhmm}:00-03:00`;
+  const hm = (n: number) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(n);
+  const base = { type: "entrega" as const, status: "em_preparo", prepMinutes: 30, acceptedAt: at("19:00"), readyAt: null, pickedUpAt: null };
+  it("antes de ficar pronto conta preparo + caminho desde a aceitação", () => {
+    const w = orderEtaWindow(base);
+    expect([hm(w.from), hm(w.to)]).toEqual(["19:40", "19:50"]);
+  });
+  it("pronto atrasado empurra a janela", () => {
+    const w = orderEtaWindow({ ...base, status: "pronto", readyAt: at("19:45") });
+    expect([hm(w.from), hm(w.to)]).toEqual(["19:55", "20:05"]);
+  });
+  it("depois da coleta só falta o caminho", () => {
+    const w = orderEtaWindow({ ...base, status: "coletado", readyAt: at("19:30"), pickedUpAt: at("19:35") });
+    expect([hm(w.from), hm(w.to)]).toEqual(["19:40", "19:50"]);
+  });
+  it("retirada fica pronta para buscar na hora", () => {
+    const w = orderEtaWindow({ ...base, type: "retirada", status: "pronto", readyAt: at("19:20") });
+    expect([hm(w.from), hm(w.to)]).toEqual(["19:20", "19:25"]);
   });
 });

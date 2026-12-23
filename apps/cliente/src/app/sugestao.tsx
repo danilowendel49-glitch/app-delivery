@@ -142,7 +142,7 @@ function DishCard({ dish, blurred }: { dish: Dish; blurred?: boolean }) {
           <T v="small" lines={1}>{dish.storeName}{dish.prep ? ` · pronto em uns ${dish.prep} min` : ""}</T>
           <T v="h2" lines={2} style={{ fontSize: 21 }}>{dish.name}</T>
           {dish.description ? <T v="muted" lines={2}>{dish.description}</T> : null}
-          <T v="price" style={{ fontSize: 20, color: theme.accent, marginTop: 2 }}>{formatBRL(dish.price_cents)}</T>
+          <T v="price" style={{ fontSize: 20, color: theme.accentText, marginTop: 2 }}>{formatBRL(dish.price_cents)}</T>
         </View>
       )}
     </View>

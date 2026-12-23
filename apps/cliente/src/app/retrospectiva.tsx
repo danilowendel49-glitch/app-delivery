@@ -201,7 +201,7 @@ function Summary({ review, cityName }: { review: YearReview; cityName?: string |
   if (review.top_percent != null && review.top_percent <= 50) rows.push({ icon: "trophy", label: cityName ? `Em ${cityName}` : "Na cidade", value: `Top ${review.top_percent}%` });
   return (
     <PopIn style={s.card}>
-      <T v="title" style={{ color: theme.accent, fontSize: 13, letterSpacing: 1 }}>{BRAND_NAME.toUpperCase()}</T>
+      <T v="title" style={{ color: theme.accentText, fontSize: 13, letterSpacing: 1 }}>{BRAND_NAME.toUpperCase()}</T>
       <T v="h1" style={{ fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 34, color: "#1B1B1F" }}>Meu {review.year}</T>
       <View style={{ gap: 12, marginTop: 6 }}>
         {rows.map((r) => (

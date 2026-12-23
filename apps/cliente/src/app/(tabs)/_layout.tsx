@@ -26,7 +26,7 @@ export default function TabsLayout() {
       backBehavior="history"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.accent,
+        tabBarActiveTintColor: theme.accentText,
         tabBarInactiveTintColor: theme.muted,
         tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12 },
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border, minHeight: 60 },

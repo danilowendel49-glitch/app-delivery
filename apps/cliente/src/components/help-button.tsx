@@ -16,7 +16,8 @@ import { Button, Icon, T } from "./ui";
 
 // Telas em que a aba atrapalharia (o pedido já tem a própria ajuda; login e termos são curtos;
 // loja, produto, sacola e pagamento têm botões e preços na borda direita que a aba cobria)
-const HIDDEN = [/^\/loja\//, /^\/produto\//, /^\/sacola/, /^\/checkout/, /^\/grupo\//, /^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/, /^\/assistente/];
+// No Início a aba cobria os filtros e as fileiras de lojas: lá a ajuda fica no Perfil ("Precisa de ajuda?").
+const HIDDEN = [/^\/$/, /^\/loja\//, /^\/produto\//, /^\/sacola/, /^\/checkout/, /^\/grupo\//, /^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/, /^\/assistente/];
 
 export function HelpButton() {
   const path = usePathname();
@@ -32,7 +33,7 @@ export function HelpButton() {
   );
 }
 
-function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void }) {
+export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void }) {
   const { session } = useSession();
   const { city } = useCity();
   const uid = session?.user.id;
@@ -138,7 +139,7 @@ function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void })
                 <View key={t.id} style={s.ticket}>
                   <T v="body">{helpSubjectShort(t.subject).replace(/\s*\(tela [^)]*\)$/, "").replace(/^Cliente · /, "")}</T>
                   {t.body ? <T v="small" lines={2}>{t.body}</T> : null}
-                  <T v="small" style={{ color: t.reply ? theme.accent : theme.muted }}>{helpStatusText(t)}</T>
+                  <T v="small" style={{ color: t.reply ? theme.accentText : theme.muted }}>{helpStatusText(t)}</T>
                 </View>
               ))}
               {msg ? <T v={msg.ok ? "small" : "accent"}>{msg.text}</T> : null}

@@ -67,3 +67,22 @@ export function orderTracking(o: TrackingInput): Tracking {
   const following = stages[current + 1];
   return { stages, current, now: NOW[key][o.type], next: following ? `Depois: ${following.label.toLowerCase()}.` : null };
 }
+
+/**
+ * Janela "Chega entre" do acompanhamento. Começa pela aceitação da loja (preparo + caminho)
+ * e anda junto com o pedido: quando fica pronto, conta o caminho a partir dali; quando o
+ * entregador coleta, só falta o caminho até o cliente.
+ */
+export function orderEtaWindow(o: {
+  type: "entrega" | "retirada"; status: string; prepMinutes: number;
+  acceptedAt: string; readyAt: string | null; pickedUpAt: string | null;
+}): { from: number; to: number } {
+  const min = 60_000;
+  const t = (iso: string) => new Date(iso).getTime();
+  if (o.type === "entrega" && o.pickedUpAt) return { from: t(o.pickedUpAt) + 5 * min, to: t(o.pickedUpAt) + 15 * min };
+  if (o.readyAt) return o.type === "entrega"
+    ? { from: t(o.readyAt) + 10 * min, to: t(o.readyAt) + 20 * min }
+    : { from: t(o.readyAt), to: t(o.readyAt) + 5 * min };
+  const extra = o.type === "entrega" ? [10, 20] : [0, 5];
+  return { from: t(o.acceptedAt) + (o.prepMinutes + extra[0]) * min, to: t(o.acceptedAt) + (o.prepMinutes + extra[1]) * min };
+}

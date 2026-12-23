@@ -67,9 +67,9 @@ export default function Enderecos() {
                 <T v="title">{a.label ?? "Endereço"}</T>
                 <T v="muted">{addressLine(a)}</T>
                 {a.complement || a.reference ? <T v="small">{[a.complement, a.reference].filter(Boolean).join(" · ")}</T> : null}
-                {!a.reference ? <T v="small" style={{ color: theme.accent }}>Sem ponto de referência. Toque no lápis para completar.</T> : null}
+                {!a.reference ? <T v="small" style={{ color: theme.accentText }}>Sem ponto de referência. Toque no lápis para completar.</T> : null}
                 {a.lat != null ? <T v="small" style={{ color: theme.success }}>Ponto marcado no mapa</T>
-                  : <T v="small" style={{ color: theme.accent }}>Sem ponto no mapa. Toque no lápis para marcar.</T>}
+                  : <T v="small" style={{ color: theme.accentText }}>Sem ponto no mapa. Toque no lápis para marcar.</T>}
               </View>
             </Pressable>
             <Pressable onPress={() => { setAdding(false); setEditing(a); }} accessibilityRole="button" accessibilityLabel={`Editar ${a.label ?? "endereço"}`} hitSlop={10} style={s.edit}>

@@ -15,7 +15,7 @@ export function Greeting() {
   return (
     <View style={s.greet}>
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="h1" style={{ fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 22 }} lines={1}>{g.hello}</T>
+        <T v="h1" style={{ fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 20 }} lines={2}>{g.hello}</T>
         <T v="muted" style={{ fontSize: 14 }} lines={1}>{g.line}</T>
       </View>
       <Pressable onPress={() => router.push("/sugestao")} style={({ pressed }) => [s.surprise, pressed && { opacity: 0.85 }]}

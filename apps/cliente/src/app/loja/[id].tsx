@@ -219,7 +219,7 @@ export default function Loja() {
             <View style={s.storeTabs} accessibilityRole="tablist" onLayout={(e) => setTabsW(e.nativeEvent.layout.width)}>
               {([["produtos", "Produtos"], ["avaliacoes", "Avaliações"], ["info", "Informações"]] as const).map(([k, label]) => (
                 <Pressable key={k} onPress={() => setTab(k)} style={s.storeTab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-                  <T v="title" style={{ fontSize: 15, color: tab === k ? theme.accent : theme.muted }}>{label}</T>
+                  <T v="title" style={{ fontSize: 15, color: tab === k ? theme.accentText : theme.muted }}>{label}</T>
                 </Pressable>
               ))}
               {tabsW > 0 && <Animated.View style={[s.tabLine, { width: tabsW / 3, transform: [{ translateX: tabX }] }]} />}
