@@ -37,6 +37,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "city_id": string,"created_at": string,"id": number,"input_tokens": number,"kind": string,"model": string | null,"output_tokens": number,"profile_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"id"?: never,"input_tokens"?: number,"kind": string,"model"?: string | null,"output_tokens"?: number,"profile_id"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"id"?: never,"input_tokens"?: number,"kind"?: string,"model"?: string | null,"output_tokens"?: number,"profile_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_usage_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"assistant_chats": {
                   Row: {
                     "audience": string,"city_id": string,"created_at": string,"id": string,"profile_id": string,"status": string,"updated_at": string
@@ -2820,6 +2846,9 @@ isOneToOne: false
               "id": string,"name": string,"state": string
             }[]
                            },
+"ai_usage_log":
+{ Args: { "p_city": string,"p_input_tokens": number,"p_kind": string,"p_model": string,"p_output_tokens": number,"p_profile": string }; Returns: undefined
+                           },
 "apply_referral":
 { Args: { "code": string }; Returns: Json
                            },
@@ -3667,6 +3696,9 @@ isOneToOne: false
                            },
 "store_winback_coupon":
 { Args: { "bucket": number,"percent": number,"store": string,"valid_days"?: number }; Returns: Json
+                           },
+"support_ai_context":
+{ Args: { "p_ticket": string }; Returns: Json
                            },
 "toggle_favorite_store":
 { Args: { "store": string }; Returns: boolean

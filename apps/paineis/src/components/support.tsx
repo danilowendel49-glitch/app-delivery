@@ -142,6 +142,29 @@ export function CitySupportPage() {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  // Copiloto: resumo e rascunho de resposta feitos pela inteligência artificial (a central confere e envia)
+  const [copilotOn, setCopilotOn] = useState(false);
+  const [ai, setAi] = useState<Record<string, { busy?: boolean; summary?: string; error?: string; simulated?: boolean }>>({});
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().from("cities").select("rules").eq("id", city.id).maybeSingle().then(({ data }) => {
+      if (active) setCopilotOn(Number((data?.rules as Record<string, unknown> | null)?.ai_copilot_enabled ?? 0) === 1);
+    });
+    return () => { active = false; };
+  }, [city.id]);
+
+  const suggest = async (t: Ticket) => {
+    setAi((a) => ({ ...a, [t.id]: { busy: true } }));
+    const { data, error: err } = await getSupabase().functions.invoke("copiloto", { body: { ticket_id: t.id } });
+    if (err) {
+      const body = await (err as { context?: Response }).context?.json?.().catch(() => null);
+      return setAi((a) => ({ ...a, [t.id]: { error: body?.error ?? "Não deu para preparar o rascunho agora." } }));
+    }
+    const r = data as { summary: string; reply: string; simulated: boolean };
+    setAi((a) => ({ ...a, [t.id]: { summary: r.summary, simulated: r.simulated } }));
+    setDraft((d) => ({ ...d, [t.id]: r.reply }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -174,8 +197,21 @@ export function CitySupportPage() {
           {shown.length === 0 ? <p>{filter === "aberto" ? "Nenhum chamado esperando resposta." : "Nenhum chamado aqui."}</p> : null}
           {shown.map((t) => (
             <TicketCard key={t.id} t={t} showStore>
+              {ai[t.id]?.summary ? (
+                <div className="tip" aria-live="polite">
+                  <strong>Resumo da inteligência artificial{ai[t.id]?.simulated ? " (demonstração)" : ""}</strong>
+                  <span>{ai[t.id]?.summary}</span>
+                  <span className="muted small-up">O rascunho da resposta está no campo abaixo. Confira e ajuste antes de enviar.</span>
+                </div>
+              ) : null}
+              {ai[t.id]?.error ? <p className="error-text">{ai[t.id]?.error}</p> : null}
               {t.status !== "fechado" ? (
                 <div className="row-left" style={{ flexWrap: "wrap" }} aria-label="Respostas prontas">
+                  {copilotOn ? (
+                    <button className="btn sm" disabled={ai[t.id]?.busy} onClick={() => void suggest(t)}>
+                      {ai[t.id]?.busy ? "Preparando…" : "✨ Sugerir resposta com IA"}
+                    </button>
+                  ) : null}
                   {QUICK_REPLIES.map(([label, text]) => (
                     <button key={label} className="tag" style={{ cursor: "pointer", border: 0 }} title={text}
                       onClick={() => setDraft((d) => ({ ...d, [t.id]: text }))}>{label}</button>

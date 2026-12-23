@@ -54,3 +54,24 @@ export function AssistantCard({ cityId, enabled, canEdit, onToggle }: {
     </div>
   );
 }
+
+/** Copiloto da central: no Suporte, a IA resume o chamado e escreve um rascunho de resposta. */
+export function CopilotCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <div className="row">
+      <div>
+        <strong>Copiloto da central no Suporte</strong>
+        <div className="muted small-up">
+          Em cada chamado aparece o botão “Sugerir resposta com IA”: a inteligência artificial lê o chamado e o pedido, faz um resumo
+          e escreve um rascunho de resposta. Ela não envia nada sozinha: quem confere, ajusta e responde é a pessoa da central.
+        </div>
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Copiloto da central no Suporte" />
+          {enabled ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+    </div>
+  );
+}

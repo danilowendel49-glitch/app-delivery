@@ -8,7 +8,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { Stars } from "@/components/loja/extra-pages";
 import { statusInfo } from "@/components/pedidos/status";
 import { DailySummaryCard } from "@/components/cidade/daily-summary";
-import { AssistantCard } from "@/components/cidade/assistant-card";
+import { AssistantCard, CopilotCard } from "@/components/cidade/assistant-card";
 import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { RainCard } from "./rain";
@@ -509,6 +509,8 @@ export function FeesPage() {
             onToggle={(on) => void saveRule("daily_summary_enabled", on ? 1 : null)} />
           <AssistantCard cityId={city.id} enabled={Number(rules.ai_assistant_enabled ?? 0) === 1} canEdit={isAdmin}
             onToggle={(on) => void saveRule("ai_assistant_enabled", on ? 1 : null)} />
+          <CopilotCard enabled={Number(rules.ai_copilot_enabled ?? 0) === 1} canEdit={isAdmin}
+            onToggle={(on) => void saveRule("ai_copilot_enabled", on ? 1 : null)} />
         </section>
       ) : null}
 
