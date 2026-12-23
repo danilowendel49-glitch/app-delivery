@@ -11,6 +11,8 @@ import { db, json, now, sameSecret } from "../_shared/asaas.ts";
 type Pending = {
   id: string; channel: "push" | "whatsapp" | "email"; message: string; phone: string | null; tokens: string[];
   email: string | null; subject: string | null; unsubscribe: string | null;
+  // Notificação rica: título próprio, foto, caminho do app ao tocar; is_order = aviso do pedido (sem botão "Pedir agora")
+  title: string | null; image_url: string | null; url: string | null; is_order: boolean;
 };
 
 const WA_TOKEN = Deno.env.get("WHATSAPP_TOKEN") ?? "";
@@ -30,12 +32,21 @@ async function sendPush(p: Pending): Promise<string> {
   const res = await fetch("https://exp.host/--/api/v2/push/send", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(EXPO_TOKEN ? { Authorization: `Bearer ${EXPO_TOKEN}` } : {}) },
-    body: JSON.stringify(p.tokens.map((to) => ({ to, title: TITLE, body: p.message, sound: "default" }))),
+    body: JSON.stringify(p.tokens.map((to) => ({
+      to, title: p.title || TITLE, body: p.message, sound: "default",
+      // O app abre o caminho (loja, sacola, pedido) e conta a abertura pelo id
+      data: { url: p.url ?? "/", send_id: p.id },
+      ...(p.image_url ? { richContent: { image: p.image_url }, mutableContent: true } : {}),
+      // Propaganda leva o botão "Pedir agora"; aviso do pedido vai no canal de pedidos, sem botão
+      ...(p.is_order ? { channelId: "pedido" } : { categoryId: "pedir", channelId: "promocoes" }),
+    }))),
   });
   if (!res.ok) throw new Error(`Expo respondeu ${res.status}`);
   const out = await res.json();
-  const ok = (out?.data ?? []).some((t: { status?: string }) => t.status === "ok");
-  if (!ok) throw new Error(out?.data?.[0]?.message ?? "push recusado");
+  const tickets = (out?.data ?? []) as { status?: string; message?: string; details?: { error?: string } }[];
+  const dead = p.tokens.filter((_, i) => tickets[i]?.details?.error === "DeviceNotRegistered");
+  if (dead.length) await db.rpc("drop_push_tokens", { dead }).catch(() => null);
+  if (!tickets.some((t) => t.status === "ok")) throw new Error(tickets[0]?.message ?? "push recusado");
   return "enviado";
 }
 
