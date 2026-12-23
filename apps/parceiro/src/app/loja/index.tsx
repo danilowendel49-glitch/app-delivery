@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BusyKitchen } from "../../components/busy-kitchen";
+import { FirstStepsCard } from "../../components/first-steps";
 import { Breathe } from "../../components/motion";
 import { NewOrderAlert } from "../../components/new-order-alert";
 import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Icon, Loading, Progress, T } from "../../components/ui";
@@ -192,6 +193,7 @@ export default function StoreOrders() {
         </View>
 
         <View style={{ paddingHorizontal: 16 }}><BusyKitchen /></View>
+        {store && store.screens.includes("cardapio") ? <View style={{ paddingHorizontal: 16 }}><FirstStepsCard storeId={store.id} compact /></View> : null}
 
         <View style={s.tabsWrap}>
           <View style={s.tabs} accessibilityRole="tablist">

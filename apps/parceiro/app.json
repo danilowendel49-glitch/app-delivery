@@ -47,8 +47,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Usamos suas fotos para enviar os documentos do cadastro de entregador.",
-          "cameraPermission": "Usamos a câmera para tirar as fotos dos documentos e a selfie do cadastro."
+          "photosPermission": "Usamos suas fotos para os documentos do cadastro de entregador e para as fotos dos produtos e da loja.",
+          "cameraPermission": "Usamos a câmera para as fotos dos documentos, a selfie do cadastro e as fotos dos produtos e da loja."
         }
       ],
       [

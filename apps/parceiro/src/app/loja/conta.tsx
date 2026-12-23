@@ -1,11 +1,14 @@
-// Loja: abrir, fechar ou pausar, aceitar ou não pedido agendado, e sair.
+// Loja: abrir, fechar ou pausar; aceitar ou não pedido agendado; primeiros passos;
+// atalhos grandes para Minha loja, prévia, promoções, impressora e central.
 import { formatPhoneBR } from "@app/shared";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChangePhone } from "../../components/change-phone";
-import { Button, Card, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
+import { FirstStepsCard } from "../../components/first-steps";
+import { MenuRow } from "../../components/form";
+import { Button, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { forgetPushToken } from "../../lib/push";
 import { useSession } from "../../lib/session";
@@ -86,28 +89,21 @@ export default function StoreAccount() {
             </View>
           </Pressable>
         ) : null}
-        {store.screens.includes("cupons") ? (
-          <Card onPress={() => router.push("/loja-promocoes")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <Icon name="pricetag-outline" />
-            <View style={{ flex: 1, gap: 2 }}>
-              <T v="title">Promoções</T>
-              <T v="muted">Modelos prontos: primeiro pedido, frete grátis, desconto do dia e outros</T>
-            </View>
-            <Icon name="chevron-forward" color={theme.muted} />
-          </Card>
-        ) : null}
-        <Card onPress={() => router.push("/loja-impressora")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Icon name="print-outline" />
-          <View style={{ flex: 1, gap: 2 }}>
-            <T v="title">Impressora</T>
-            <T v="muted">{printer ? `${printer.name}${printer.autoPrint ? " · imprime ao aceitar" : ""}` : "Ligar uma impressora térmica por Bluetooth"}</T>
-          </View>
-          <Icon name="chevron-forward" color={theme.muted} />
-        </Card>
-        <Card>
-          <T v="title">Cadastro de produtos, horários e equipe</T>
-          <T v="muted">Ficam no painel da loja, no computador (ou pelo navegador do celular). Aqui no app você pausa produtos, vê o dia e os repasses.</T>
-        </Card>
+        <FirstStepsCard storeId={store.id} compact />
+        <View style={{ gap: 10 }}>
+          {store.screens.includes("dados") ? (
+            <MenuRow icon="storefront-outline" title="Minha loja" hint="Foto, logo, horários, pedido mínimo, tempo de preparo e Pix" onPress={() => router.push("/loja-dados")} />
+          ) : null}
+          {store.screens.includes("cardapio") ? (
+            <MenuRow icon="eye-outline" title="Ver como o cliente vê" hint="Confira a loja e os produtos do jeito que aparecem no app" onPress={() => router.push("/loja-vitrine")} />
+          ) : null}
+          {store.screens.includes("cupons") ? (
+            <MenuRow icon="pricetag-outline" title="Promoções" hint="Modelos prontos: primeiro pedido, frete grátis, desconto do dia" onPress={() => router.push("/loja-promocoes")} />
+          ) : null}
+          <MenuRow icon="print-outline" title="Impressora" hint={printer ? `${printer.name}${printer.autoPrint ? " · imprime ao aceitar" : ""}` : "Ligar uma impressora térmica por Bluetooth"} onPress={() => router.push("/loja-impressora")} />
+          <MenuRow icon="chatbubbles-outline" title="Falar com a central" hint="Dúvida, problema ou sugestão" onPress={() => router.push("/loja-suporte")} />
+        </View>
+        <T v="small" style={{ textAlign: "center" }}>Equipe, relatórios, assistente de pizzas e combos ficam no painel da loja, no computador.</T>
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         <Pressable onPress={() => { void forgetPushToken().then(() => supabase.auth.signOut()); }} accessibilityRole="button" style={s.exit}>
           <Icon name="log-out-outline" size={18} color={theme.muted} />
