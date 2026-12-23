@@ -137,3 +137,21 @@ export function yearReviewShareText(r: YearReview, brand: string): string {
   if (r.top_item && r.top_item.quantity > 1) parts.push(`o que mais pedi: ${r.top_item.name}`);
   return `${parts.join(", ")}.`;
 }
+
+// ---------------------------------------------------------------------------
+// Sacola: sugestões para completar o pedido
+// ---------------------------------------------------------------------------
+export type BagSuggestion = { id: string; priceCents: number };
+
+/**
+ * O que oferecer na sacola. Faltando valor para o pedido mínimo, vêm primeiro os itens que já resolvem
+ * (do mais barato para o mais caro) e depois os que chegam mais perto. Com o mínimo atingido, os mais
+ * baratos primeiro (bebida, sobremesa). Nunca repete o que já está na sacola.
+ */
+export function pickBagSuggestions<P extends BagSuggestion>(products: P[], inBag: Set<string>, missingCents: number, max = 8): P[] {
+  const list = products.filter((p) => p.priceCents > 0 && !inBag.has(p.id));
+  if (missingCents <= 0) return [...list].sort((a, b) => a.priceCents - b.priceCents).slice(0, max);
+  const solves = list.filter((p) => p.priceCents >= missingCents).sort((a, b) => a.priceCents - b.priceCents);
+  const near = list.filter((p) => p.priceCents < missingCents).sort((a, b) => b.priceCents - a.priceCents);
+  return [...solves, ...near].slice(0, max);
+}

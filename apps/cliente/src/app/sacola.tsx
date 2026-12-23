@@ -1,9 +1,10 @@
-import { formatBRL, priceItem, formatGrams, isValidWeight, weightPriceCents } from "@app/shared";
+import { formatBRL, pickBagSuggestions, priceItem, formatGrams, isValidWeight, weightPriceCents } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { HScroll } from "../components/hscroll";
 import { Button, Icon, T } from "../components/ui";
 import { useCart } from "../lib/cart";
 import { useSession } from "../lib/session";
@@ -19,6 +20,24 @@ export default function Sacola() {
   const [minOrder, setMinOrder] = useState(0);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
+  const [menu, setMenu] = useState<{ id: string; name: string; priceCents: number; photoUrl: string | null }[]>([]);
+  const storeId = cart?.storeId;
+
+  // Itens simples da mesma loja para completar o pedido; o toque abre o produto, onde a pessoa escolhe as opções
+  useEffect(() => {
+    if (!storeId) return;
+    let active = true;
+    void supabase.from("products").select("id, name, price_cents, photo_url, sold_out_until, stock, weight_step_grams")
+      .eq("store_id", storeId).eq("active", true).gt("price_cents", 0).limit(200).then(({ data }) => {
+        if (!active) return;
+        const now = Date.now();
+        setMenu((data ?? [])
+          .filter((p) => p.weight_step_grams == null && (p.stock == null || p.stock > 0)
+            && (!p.sold_out_until || new Date(p.sold_out_until).getTime() < now))
+          .map((p) => ({ id: p.id, name: p.name, priceCents: p.price_cents, photoUrl: p.photo_url })));
+      });
+    return () => { active = false; };
+  }, [storeId]);
 
   // Confere preços e disponibilidade de novo: o cardápio pode ter mudado desde que o item entrou na sacola.
   useEffect(() => {
@@ -73,6 +92,7 @@ export default function Sacola() {
 
   const blocked = Object.keys(problems).length > 0;
   const belowMin = subtotalCents < minOrder;
+  const suggestions = pickBagSuggestions(menu, new Set(cart.items.map((i) => i.productId)), minOrder - subtotalCents);
 
   return (
     <SafeAreaView style={s.screen}>
@@ -103,6 +123,24 @@ export default function Sacola() {
           <T v="accent" style={{ flex: 1 }}>Adicionar mais itens</T>
           <Icon name="chevron-forward" size={18} color={theme.accent} />
         </Pressable>
+        {suggestions.length > 0 ? (
+          <View style={{ gap: 8, marginTop: 6 }}>
+            <T v="title">{belowMin ? `Falta pouco: complete com ${formatBRL(minOrder - subtotalCents)}` : "Que tal levar também?"}</T>
+            <HScroll contentContainerStyle={{ gap: 10, paddingRight: 16 }}>
+              {suggestions.map((p) => (
+                <Pressable key={p.id} style={s.sug} accessibilityRole="button" accessibilityLabel={`Ver ${p.name}, ${formatBRL(p.priceCents)}`}
+                  onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })}>
+                  {p.photoUrl ? <Image source={p.photoUrl} style={s.sugPhoto} /> : <View style={[s.sugPhoto, s.noPhoto]}><Icon name="fast-food-outline" size={26} color={theme.tintIcon} /></View>}
+                  <T v="small" lines={2} style={{ color: theme.text, minHeight: 32 }}>{p.name}</T>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <T v="price" style={{ fontSize: 14 }}>{formatBRL(p.priceCents)}</T>
+                    <View style={s.sugAdd}><Icon name="add" size={16} color="#fff" /></View>
+                  </View>
+                </Pressable>
+              ))}
+            </HScroll>
+          </View>
+        ) : null}
         <Pressable onPress={clear} style={{ alignSelf: "center", padding: 8 }} accessibilityRole="button"><T v="small" style={{ textDecorationLine: "underline" }}>Esvaziar sacola</T></Pressable>
         {Object.entries(problems).length > 0 && (
           <Pressable onPress={() => Object.keys(problems).forEach(remove)}><T v="accent">Remover itens com problema</T></Pressable>
@@ -162,6 +200,9 @@ const s = StyleSheet.create({
   photo: { width: 76, height: 76, borderRadius: 14 },
   qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: 999, height: 40, alignSelf: "flex-end" },
   qtyBtn: { width: 38, height: 40, alignItems: "center", justifyContent: "center" },
+  sug: { width: 132, backgroundColor: theme.surface, borderRadius: 16, padding: 8, gap: 6, borderWidth: 1, borderColor: theme.line },
+  sugPhoto: { width: 116, height: 84, borderRadius: 12 },
+  sugAdd: { width: 26, height: 26, borderRadius: 13, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   noPhoto: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
   more: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 16, padding: 14 },
   track: { height: 8, borderRadius: 4, backgroundColor: theme.line, overflow: "hidden" },

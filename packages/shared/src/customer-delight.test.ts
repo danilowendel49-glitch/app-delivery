@@ -73,3 +73,15 @@ describe("retrospectiva do ano", () => {
     expect(yearReviewSeason(new Date("2026-06-10T12:00:00Z"))).toBeNull();
   });
 });
+
+import { pickBagSuggestions } from "./customer-delight";
+
+describe("sugestões da sacola", () => {
+  const menu = [{ id: "agua", priceCents: 300 }, { id: "refri", priceCents: 600 }, { id: "batata", priceCents: 900 }, { id: "combo", priceCents: 3000 }, { id: "x", priceCents: 1200 }];
+  it("faltando valor, primeiro o que já resolve, do mais barato ao mais caro", () => {
+    expect(pickBagSuggestions(menu, new Set(["x"]), 800).map((p) => p.id)).toEqual(["batata", "combo", "refri", "agua"]);
+  });
+  it("com o mínimo atingido, os mais baratos primeiro, sem repetir a sacola", () => {
+    expect(pickBagSuggestions(menu, new Set(["agua"]), 0, 2).map((p) => p.id)).toEqual(["refri", "batata"]);
+  });
+});
