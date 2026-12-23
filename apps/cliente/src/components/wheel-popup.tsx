@@ -3,12 +3,12 @@
 // Aparece uma vez por abertura do app, para não incomodar a cada volta à tela inicial.
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { Confetti, Gradient } from "./game-fx";
 import { PrizeWheel, SpinResultCard, useWheelSpin, type WheelSlice } from "./prize-wheel";
-import { Button, Icon, T } from "./ui";
+import { Button, Icon } from "./ui";
 
 type Wheel = { open: boolean; spins: number; slices: WheelSlice[]; next_reason: Reason | null };
 type Reason = "pedido" | "boas_vindas" | "volta" | "indicacao";
@@ -59,26 +59,32 @@ export function WheelPopup() {
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View style={s.bg}>
         <View style={s.box}>
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 12, alignItems: "center" }}>
+          <Gradient from="#2A1060" to="#B8320E" radius={26} />
+          <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 22, gap: 12, alignItems: "center" }}>
             <Pressable onPress={close} style={s.close} accessibilityRole="button" accessibilityLabel="Fechar a roleta" hitSlop={12}>
-              <Icon name="close" size={22} />
+              <Icon name="close" size={22} color="#FFFFFF" />
             </Pressable>
-            <T v="small" style={{ color: theme.accent }}>{kicker}</T>
-            <T v="h2" style={{ textAlign: "center" }}>
-              {spin.result ? (spins > 0 ? `Ainda ${spins === 1 ? "sobra 1 giro" : `sobram ${spins} giros`}` : "Seu giro de hoje")
-                : spins === 1 ? "Você ganhou 1 giro na roleta" : `Você ganhou ${spins} giros na roleta`}
-            </T>
-            <PrizeWheel slices={wheel.slices} rotation={spin.rotation} size={260} />
-            {spin.error ? <T v="accent">{spin.error}</T> : null}
+            <View style={s.kicker}><Text style={s.kickerText}>{kicker}</Text></View>
+            <Text style={s.title}>
+              {spin.result ? (spins > 0 ? `Ainda ${spins === 1 ? "sobra 1 giro" : `sobram ${spins} giros`}!` : "Seu giro de hoje")
+                : spins === 1 ? "Você ganhou 1 giro!" : `Você ganhou ${spins} giros!`}
+            </Text>
+            {!spin.result ? <Text style={s.sub}>Toque em GIRAR e veja o que você leva.</Text> : null}
+            <PrizeWheel slices={wheel.slices} rotation={spin.rotation} size={270}
+              spinning={spin.spinning} canSpin={spins > 0} onSpin={spin.spin} />
+            {spin.error ? <Text style={s.error}>{spin.error}</Text> : null}
             {spin.result && !spin.spinning ? <SpinResultCard result={spin.result} onUse={close} /> : null}
             {spins > 0 || spin.spinning ? (
-              <Button label={spin.spinning ? "Girando…" : "Girar agora"} busy={false} disabled={spin.spinning} onPress={spin.spin} style={{ alignSelf: "stretch" }} />
+              <Button label={spin.spinning ? "Girando…" : "Girar agora"} disabled={spin.spinning} onPress={spin.spin} style={{ alignSelf: "stretch" }} />
             ) : null}
             {!spin.spinning ? (
-              <Button secondary label={spin.result && spins === 0 ? "Fechar" : "Girar depois"} onPress={close} style={{ alignSelf: "stretch" }} />
+              <Pressable onPress={close} accessibilityRole="button" hitSlop={8} style={{ padding: 6 }}>
+                <Text style={s.later}>{spin.result && spins === 0 ? "Fechar" : "Girar depois"}</Text>
+              </Pressable>
             ) : null}
-            {!spin.result ? <T v="small" style={{ textAlign: "center" }}>O giro fica guardado. Você acha a roleta no seu Perfil, em Roleta e sorteios.</T> : null}
+            {!spin.result ? <Text style={s.note}>O giro fica guardado. Você acha a roleta no seu Perfil, em Roleta e sorteios.</Text> : null}
           </ScrollView>
+          <Confetti burst={spin.win} />
         </View>
       </View>
     </Modal>
@@ -86,7 +92,14 @@ export function WheelPopup() {
 }
 
 const s = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: 16 },
-  box: { width: "100%", maxWidth: 400, maxHeight: "92%", backgroundColor: theme.surface, borderRadius: 22 },
+  bg: { flex: 1, backgroundColor: "rgba(10,6,20,0.7)", alignItems: "center", justifyContent: "center", padding: 16 },
+  box: { width: "100%", maxWidth: 400, maxHeight: "94%", borderRadius: 26, overflow: "hidden", borderWidth: 2, borderColor: "#FFC93C" },
   close: { position: "absolute", top: 10, right: 10, zIndex: 2, padding: 6 },
+  kicker: { backgroundColor: "#FFC93C", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  kickerText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 12, color: "#3B1408", letterSpacing: 0.3 },
+  title: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 26, color: "#FFFFFF", textAlign: "center", letterSpacing: -0.5 },
+  sub: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: "#FDE7DF", textAlign: "center", marginTop: -6 },
+  error: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: "#FFE4D6", textAlign: "center" },
+  later: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: "#FFFFFF", textDecorationLine: "underline" },
+  note: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: "#E9D5FF", textAlign: "center" },
 });
