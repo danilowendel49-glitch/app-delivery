@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Chip, ErrorText, Icon, Loading, T } from "../../components/ui";
+import { BackHeader } from "../../components/form";
 import { chatSeenKey } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
 import { supabase } from "../../lib/supabase";
@@ -78,13 +79,7 @@ export default function OrderChat() {
   return (
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="chevron-back" /></Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h2">Conversa · #{order.number}</T>
-            <T v="small">Ninguém vê o seu telefone. A central da cidade pode ler para ajudar.</T>
-          </View>
-        </View>
+        <View style={s.top}><BackHeader title={`Conversa · #${order.number}`} subtitle="Ninguém vê o seu telefone. A central da cidade pode ler para ajudar." onBack={() => router.back()} /></View>
         {channels.length > 1 ? (
           <View style={s.tabs}>
             {channels.map((c) => (
@@ -137,8 +132,7 @@ export default function OrderChat() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   pad: { padding: 16 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, paddingBottom: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  top: { padding: 16, paddingBottom: 8 },
   tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   list: { padding: 16, gap: 8, flexGrow: 1 },
   bubble: { maxWidth: "82%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },

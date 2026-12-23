@@ -4,7 +4,8 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../../components/ui";
+import { Button, Card, Chip, ErrorText, Loading, T } from "../../components/ui";
+import { BackHeader } from "../../components/form";
 import { useChatUnread } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
@@ -152,14 +153,8 @@ export default function StoreOrderDetail() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <View style={s.row}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Voltar" style={s.back}><Icon name="chevron-back" /></Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h1">#{order.number}</T>
-            <T v="muted">{order.scheduled_for ? `Agendado para ${scheduleText(order.scheduled_for)}` : `Feito às ${hm.format(new Date(order.created_at))}`} · {order.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T>
-          </View>
-          <Chip label={ORDER_STATUS_LABEL[order.status]} tone={col === null ? "danger" : isNew ? "accent" : "neutral"} />
-        </View>
+        <BackHeader title={`#${order.number}`} subtitle={`${order.scheduled_for ? `Agendado para ${scheduleText(order.scheduled_for)}` : `Feito às ${hm.format(new Date(order.created_at))}`} · ${order.type === "entrega" ? "Entrega" : "Retirada no balcão"}`} onBack={() => router.back()}
+          right={<Chip label={ORDER_STATUS_LABEL[order.status]} tone={col === null ? "danger" : isNew ? "accent" : "neutral"} />} />
         {noCourier ? (
           <Card style={{ gap: 4, borderWidth: 1, borderColor: theme.accent }}>
             <T v="title">Sem entregador online agora</T>
@@ -296,7 +291,6 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   item: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   line: { height: 1, backgroundColor: theme.line },
   input: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, color: theme.text, fontFamily: "PlusJakartaSans_700Bold", fontSize: 16 },

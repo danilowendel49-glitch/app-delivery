@@ -11,6 +11,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "rea
 import { SafeAreaView } from "react-native-safe-area-context";
 import { buzz } from "../components/motion";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { usePartner } from "../lib/partner";
 import { supabase } from "../lib/supabase";
@@ -115,15 +116,7 @@ export default function Entregas() {
 
   return (
     <SafeAreaView style={s.screen}>
-      <View style={s.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.replace("/")} style={s.round}>
-          <Icon name="chevron-back" />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <T v="title">Minhas entregas</T>
-          <T v="small">{deliveries.length} {deliveries.length === 1 ? "pedido" : "pedidos"} · {formatBRL(total)} pelas corridas</T>
-        </View>
-      </View>
+      <View style={s.top}><BackHeader title="Minhas entregas" subtitle={`${deliveries.length} ${deliveries.length === 1 ? "pedido" : "pedidos"} · ${formatBRL(total)} pelas corridas`} onBack={() => router.replace("/")} /></View>
 
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         {!deliveries.length ? (
@@ -270,8 +263,7 @@ export default function Entregas() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
-  top: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8 },
-  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  top: { paddingTop: 8 },
   allRoute: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.accent, borderRadius: 18, padding: 14, minHeight: 56 },
   summary: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.goldBg, borderRadius: 14, padding: 12 },
   note: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.greenBg, borderRadius: 14, padding: 12 },

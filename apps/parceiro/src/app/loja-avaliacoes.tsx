@@ -1,10 +1,11 @@
 // Avaliações da loja no celular: filtrar nota baixa e responder com uma resposta pronta (dá para ajustar).
 import { isLowRating, suggestedReplies } from "@app/shared";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
@@ -97,15 +98,7 @@ export default function StoreReviews() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/loja/hoje"))} style={s.back}>
-            <Icon name="chevron-back" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h1">Avaliações</T>
-            <T v="muted">{avg != null ? `Média ${avg.toFixed(1).replace(".", ",")} ★ de ${rows.length} avaliações` : "O que os clientes falaram"}</T>
-          </View>
-        </View>
+        <BackHeader title="Avaliações" subtitle={avg != null ? `Média ${avg.toFixed(1).replace(".", ",")} ★ de ${rows.length} avaliações` : "O que os clientes falaram"} fallback="/loja/hoje" />
         {!allowed ? <Card><T v="title">Só leitura</T><T v="muted">O dono não liberou as Avaliações para você responder.</T></Card> : null}
         <View style={s.row}>
           {([["todas", "Todas"], ["baixas", "Nota baixa"], ["sem_resposta", "Sem resposta"]] as const).map(([k, label]) => (
@@ -167,8 +160,6 @@ const s = StyleSheet.create({
   answerLow: { backgroundColor: theme.accent, borderColor: theme.accent },
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   low: { borderWidth: 1, borderColor: theme.danger },
   reply: { backgroundColor: theme.surface2, borderRadius: 12, padding: 12, gap: 4 },

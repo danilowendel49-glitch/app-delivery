@@ -6,7 +6,8 @@ import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { Button, Card, Chip, ErrorText, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { printStoreOrder } from "../lib/receipt";
 import { useStore } from "../lib/store";
@@ -87,15 +88,7 @@ export default function StoreLaunch() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/loja"))} style={s.back}>
-            <Icon name="chevron-back" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h1">Lançar pedido</T>
-            <T v="muted">Cliente ligou, chamou no WhatsApp ou pediu no balcão</T>
-          </View>
-        </View>
+        <BackHeader title="Lançar pedido" subtitle="Cliente ligou, chamou no WhatsApp ou pediu no balcão" fallback="/loja" />
 
         <Card style={{ gap: 10 }}>
           <Field label="Telefone do cliente" value={phone} onChange={setPhone} placeholder="(62) 99999-0000" keyboard="phone-pad" />
@@ -171,8 +164,6 @@ function Field({ label, value, onChange, placeholder, keyboard, multiline }: {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   row2: { flexDirection: "row", gap: 10 },
   input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15 },

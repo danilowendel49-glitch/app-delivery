@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PreviewProductPage, PreviewProductRow, PreviewStoreHead, client, type PreviewProduct } from "../components/customer-preview";
 import { Icon, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -51,18 +52,13 @@ export default function StoreShowcase() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <View style={s.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (open ? setOpen(null) : router.canGoBack() ? router.back() : router.replace("/loja/cardapio"))} style={s.back}>
-          <Icon name="chevron-back" />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <T v="title" style={{ fontSize: 16 }}>{open ? "Página do produto" : "Como o cliente vê"}</T>
-          <T v="small">{open ? "Só para conferir. Para mudar, toque em Mudar." : "Só para conferir. Toque num produto para abrir."}</T>
-        </View>
-        {open ? (
+        <BackHeader title={open ? "Página do produto" : "Como o cliente vê"} subtitle={open ? "Só para conferir. Para mudar, toque em Mudar." : "Só para conferir. Toque num produto para abrir."}
+          onBack={() => (open ? setOpen(null) : router.canGoBack() ? router.back() : router.replace("/loja/cardapio"))}
+          right={open ? (
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/loja-produto", params: { id: open.id } })} style={s.edit}>
             <Icon name="create-outline" size={16} color="#fff" /><T v="title" style={{ fontSize: 13, color: "#fff" }}>Mudar</T>
           </Pressable>
-        ) : null}
+        ) : null} />
       </View>
       <ScrollView style={{ backgroundColor: client.bg }} contentContainerStyle={{ paddingBottom: 32 }}>
         {open ? <PreviewProductPage p={toPreview(open)} /> : (
@@ -95,8 +91,7 @@ export default function StoreShowcase() {
 }
 
 const s = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  top: { paddingHorizontal: 16, paddingVertical: 10 },
   edit: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 14, minHeight: 40 },
   section: { color: client.text, backgroundColor: client.surface, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
   tip: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "#FEF3C7", margin: 12, borderRadius: 12, padding: 10 },

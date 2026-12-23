@@ -4,11 +4,12 @@ import {
   PAYMENT_METHOD_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, dayBR, formatBRL,
   type PaymentMethod, type StorePayout, type StoreStatementData,
 } from "@app/shared";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { Card, Chip, ErrorText, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
@@ -44,15 +45,7 @@ export default function StoreStatement() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/loja/repasses"))} style={s.back}>
-            <Icon name="chevron-back" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h1">Extrato</T>
-            <T v="muted">{from ? dayBR(from) : ""} a {to ? dayBR(to) : ""}{payoutId ? "" : " · ainda não fechado"}</T>
-          </View>
-        </View>
+        <BackHeader title="Extrato" subtitle={from && to ? `${dayBR(from)} a ${dayBR(to)}${payoutId ? "" : " · ainda não fechado"}` : undefined} fallback="/loja/repasses" />
         <ErrorText>{error}</ErrorText>
 
         {payout && details ? (
@@ -128,8 +121,6 @@ function Line({ label, value, strong, muted }: { label: string; value: string; s
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   lineRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   section: { marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 },

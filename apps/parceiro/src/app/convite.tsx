@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, ErrorText, Icon, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { usePartner } from "../lib/partner";
 import { supabase } from "../lib/supabase";
@@ -60,12 +61,7 @@ export default function Convite() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-          <View style={s.header}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} hitSlop={12}>
-              <Icon name="chevron-back" />
-            </Pressable>
-            <T v="h1">Seu cadastro</T>
-          </View>
+          <BackHeader title="Seu cadastro" onBack={() => router.back()} />
           <T v="muted">A central de {invite.city} já fez seu cadastro e enviou seus documentos. Confira os dados, a chave Pix e aceite o contrato.</T>
 
           <Card style={{ gap: 8 }}>
@@ -113,7 +109,6 @@ function Line({ label, value }: { label: string; value: string }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 12 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   line: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   input: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },
   contract: { flexDirection: "row", gap: 12, alignItems: "flex-start" },

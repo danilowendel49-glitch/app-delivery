@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, ErrorText, Icon, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { usePartner } from "../lib/partner";
 import { useSession } from "../lib/session";
@@ -118,12 +119,7 @@ export default function Cadastro() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-          <View style={s.header}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} hitSlop={12}>
-              <Icon name="chevron-back" />
-            </Pressable>
-            <T v="h1">Quero ser entregador</T>
-          </View>
+          <BackHeader title="Quero ser entregador" onBack={() => router.back()} />
           <T v="muted">Preencha seus dados e envie as fotos. A central da sua cidade confere e libera seu acesso.</T>
 
           <Card style={{ gap: 10 }}>
@@ -218,7 +214,6 @@ function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPre
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40 },
   input: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },

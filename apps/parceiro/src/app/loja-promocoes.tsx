@@ -1,11 +1,12 @@
 // Promoções da loja no celular: escolher um modelo pronto, conferir e publicar. Vira um cupom da loja
 // (o desconto sai da parte da loja) e aparece em "Meus cupons" no app do cliente.
 import { PROMO_TEMPLATES, couponDiscountCents, formatBRL, isValidCouponCode, promoCode, promoValidTo, promoValueText, type PromoTemplate } from "@app/shared";
-import { Redirect, router, useFocusEffect } from "expo-router";
+import { Redirect, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
@@ -75,15 +76,7 @@ export default function StorePromos() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/loja/conta"))} style={s.back}>
-            <Icon name="chevron-back" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h1">Promoções</T>
-            <T v="muted">O desconto sai da parte da loja</T>
-          </View>
-        </View>
+        <BackHeader title="Promoções" subtitle="O desconto sai da parte da loja" fallback="/loja/conta" />
         {!allowed ? <Card><T v="title">Tela não liberada</T><T v="muted">Peça ao dono da loja para liberar os Cupons para você em Equipe.</T></Card> : null}
         {done ? <Card style={s.ok}><T v="body" style={{ color: theme.greenSoft }}>{done}</T></Card> : null}
         <ErrorText>{error}</ErrorText>
@@ -152,8 +145,6 @@ export default function StorePromos() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   line: { flexDirection: "row", alignItems: "center", gap: 12 },
   pickedCard: { borderWidth: 1, borderColor: theme.accent },

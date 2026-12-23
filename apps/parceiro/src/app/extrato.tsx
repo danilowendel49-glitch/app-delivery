@@ -2,11 +2,11 @@
 import {
   adjustmentName, adjustmentRemainingText, formatBRL, payoutStatusText, statementGroups, statementLineTitle, type OpenAdjustment, type PartnerStatement,
 } from "@app/shared";
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { Card, Chip, ErrorText, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -51,12 +51,7 @@ export default function Extrato() {
 
   return (
     <SafeAreaView style={s.screen}>
-      <View style={s.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/carteira"))} style={s.back}>
-          <Icon name="chevron-back" />
-        </Pressable>
-        <T v="h2" style={{ flex: 1 }}>Extrato</T>
-      </View>
+      <View style={s.top}><BackHeader title="Extrato" fallback="/carteira" /></View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <HScroll contentContainerStyle={{ gap: 8 }}>
           {(st.weeks.length ? st.weeks : [{ week: st.week, total_cents: 0, status: "aberta" }]).map((w) => {
@@ -135,8 +130,7 @@ function Sum({ label, cents, last }: { label: string; cents: number; last?: bool
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 10 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  top: { paddingTop: 8 },
   week: { backgroundColor: theme.surface, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, minHeight: 48, justifyContent: "center" },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   sum: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
