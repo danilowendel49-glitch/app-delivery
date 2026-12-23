@@ -26,7 +26,7 @@ export default function Ocorrencias() {
 
   const load = useCallback(() => {
     if (!uid) return;
-    void supabase.from("support_tickets").select(HELP_TICKET_SELECT).eq("author_id", uid).is("order_id", null)
+    void supabase.from("support_tickets").select(HELP_TICKET_SELECT).eq("author_id", uid).or("order_id.is.null,assistant_chat_id.not.is.null")
       .order("created_at", { ascending: false }).limit(20).then(({ data }) => setList((data ?? []) as HelpTicket[]));
   }, [uid]);
   useEffect(load, [load]);

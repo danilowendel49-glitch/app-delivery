@@ -2864,8 +2864,14 @@ isOneToOne: false
 "assistant_orders":
 { Args: { "p_chat": string,"p_number"?: number }; Returns: Json
                            },
+"assistant_partner_deliveries":
+{ Args: { "p_chat": string }; Returns: Json
+                           },
+"assistant_partner_summary":
+{ Args: { "p_chat": string }; Returns: Json
+                           },
 "assistant_receive":
-{ Args: { "p_body": string,"p_chat": string,"p_city": string,"p_profile": string }; Returns: Json
+{ Args: { "p_audience"?: string,"p_body": string,"p_chat": string,"p_city": string,"p_profile": string }; Returns: Json
                            },
 "assistant_stores":
 { Args: { "p_chat": string }; Returns: Json
@@ -3447,6 +3453,9 @@ isOneToOne: false
                            },
 "partner_accept_offer":
 { Args: { "offer_id": string }; Returns: string
+                           },
+"partner_ai_info":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_arrived":
 { Args: { "order_id": string,"place": string }; Returns: undefined

@@ -7,6 +7,11 @@ import {
   ordersText, parseToolCall, simulatedOrdersReply, simulatedPlan, simulatedStoresReply, type StoreBrief, storesText, toApiMessages,
   type ChatRow, type ToolCall,
 } from "./assistant-core.ts";
+import {
+  PARTNER_FALLBACK, PARTNER_HANDOFF_NOTE, PARTNER_TOOLS, type PartnerDelivery, partnerDeliveriesText, partnerSimulatedDeliveries,
+  partnerSimulatedPlan, partnerSimulatedSummary, type PartnerSummary, partnerSummaryText, partnerSystemPrompt, parsePartnerToolCall,
+  type PartnerToolCall,
+} from "./partner-assistant-core.ts";
 
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 // Modelo econômico por padrão: atendimento é conversa curta e de muito volume. Para trocar,
@@ -22,7 +27,8 @@ export const hasAssistantAi = () => KEY.length > 0;
 /** Sem chave e com IA_SIMULADA=1: respostas prontas. Só para teste e demonstração. */
 export const assistantSimulated = () => !hasAssistantAi() && Deno.env.get("IA_SIMULADA") === "1";
 
-export type AssistantContext = { chatId: string; city: string; firstName: string | null; history: ChatRow[] };
+export type Audience = "cliente" | "parceiro";
+export type AssistantContext = { chatId: string; city: string; firstName: string | null; history: ChatRow[]; audience?: Audience };
 export type AssistantResult = { reply: string; handedOff: boolean; model: string; input_tokens: number; output_tokens: number };
 
 type Block =
@@ -57,13 +63,29 @@ async function runTool(call: ToolCall, chatId: string): Promise<{ text: string; 
   };
 }
 
-async function callClaude(system: string, messages: unknown[]): Promise<ApiResponse> {
+/** Ferramentas do entregador: só leem os dados dele, menos o encaminhamento. */
+async function runPartnerTool(call: PartnerToolCall, chatId: string): Promise<{ text: string; handedOff?: boolean; isError?: boolean }> {
+  if (call.name === "meu_resumo") return { text: partnerSummaryText(await db.rpc<PartnerSummary | null>("assistant_partner_summary", { p_chat: chatId })) };
+  if (call.name === "minhas_entregas") return { text: partnerDeliveriesText(await db.rpc<PartnerDelivery[]>("assistant_partner_deliveries", { p_chat: chatId })) };
+  const r = await db.rpc<{ ticket_id?: string; already?: boolean; error?: string }>("assistant_handoff", {
+    p_chat: chatId, p_category: call.categoria, p_summary: call.resumo, p_order_number: call.numero_do_pedido,
+  });
+  if (r.error) return { text: r.error, isError: true };
+  return {
+    handedOff: true,
+    text: r.already
+      ? "Esta conversa já foi passada para a central antes; o chamado continua aberto. Avise que a resposta chega em Ocorrências, no Perfil."
+      : "Chamado aberto na central. Avise o entregador que a equipe vai responder em Ocorrências, no Perfil.",
+  };
+}
+
+async function callClaude(system: string, messages: unknown[], tools: unknown = CUSTOMER_TOOLS): Promise<ApiResponse> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: { "x-api-key": KEY, "anthropic-version": "2026-10-21", "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 4000, system, tools: CUSTOMER_TOOLS, messages,
+      model: MODEL, max_tokens: 4000, system, tools, messages,
       output_config: { effort: EFFORT },
     }),
   });
@@ -77,12 +99,15 @@ async function callClaude(system: string, messages: unknown[]): Promise<ApiRespo
 
 /** Responde à última mensagem da conversa. Nunca lança erro para o cliente: na dúvida, oferece a central. */
 export async function answer(ctx: AssistantContext, now = new Date()): Promise<AssistantResult> {
-  const system = customerSystemPrompt({ brand: BRAND, city: ctx.city, firstName: ctx.firstName, now });
+  const partner = ctx.audience === "parceiro";
+  const prompt = { brand: BRAND, city: ctx.city, firstName: ctx.firstName, now };
+  const system = partner ? partnerSystemPrompt(prompt) : customerSystemPrompt(prompt);
+  const tools = partner ? PARTNER_TOOLS : CUSTOMER_TOOLS;
   const messages: unknown[] = toApiMessages(ctx.history);
   let input = 0, output = 0, handedOff = false, model = MODEL;
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const res = await callClaude(system, messages);
+    const res = await callClaude(system, messages, tools);
     input += res.usage?.input_tokens ?? 0;
     output += res.usage?.output_tokens ?? 0;
     model = res.model ?? model;
@@ -94,15 +119,18 @@ export async function answer(ctx: AssistantContext, now = new Date()): Promise<A
       for (const b of content) {
         if (b.type !== "tool_use") continue;
         const use = b as { type: "tool_use"; id: string; name: string; input: unknown };
-        const parsed = parseToolCall(use.name, use.input);
         let out: { text: string; handedOff?: boolean; isError?: boolean };
-        if ("error" in parsed) out = { text: parsed.error, isError: true };
-        else {
-          try { out = await runTool(parsed, ctx.chatId); }
-          catch (e) {
-            console.error(`assistente: ferramenta ${use.name} falhou: ${e instanceof Error ? e.message.slice(0, 120) : "erro"}`);
-            out = { text: "Não foi possível consultar agora. Diga ao cliente que houve uma falha e ofereça passar para a central.", isError: true };
+        try {
+          if (partner) {
+            const parsed = parsePartnerToolCall(use.name, use.input);
+            out = "error" in parsed ? { text: parsed.error, isError: true } : await runPartnerTool(parsed, ctx.chatId);
+          } else {
+            const parsed = parseToolCall(use.name, use.input);
+            out = "error" in parsed ? { text: parsed.error, isError: true } : await runTool(parsed, ctx.chatId);
           }
+        } catch (e) {
+          console.error(`assistente: ferramenta ${use.name} falhou: ${e instanceof Error ? e.message.slice(0, 120) : "erro"}`);
+          out = { text: "Não foi possível consultar agora. Diga que houve uma falha e ofereça passar para a central.", isError: true };
         }
         handedOff ||= !!out.handedOff;
         results.push({ type: "tool_result", tool_use_id: use.id, content: out.text, ...(out.isError ? { is_error: true } : {}) });
@@ -114,12 +142,24 @@ export async function answer(ctx: AssistantContext, now = new Date()): Promise<A
     if (res.stop_reason === "refusal" || !text) break;
     return { reply: cleanReply(text), handedOff, model, input_tokens: input, output_tokens: output };
   }
-  return { reply: handedOff ? HANDOFF_NOTE : FALLBACK_REPLY, handedOff, model, input_tokens: input, output_tokens: output };
+  return { reply: handedOff ? (partner ? PARTNER_HANDOFF_NOTE : HANDOFF_NOTE) : (partner ? PARTNER_FALLBACK : FALLBACK_REPLY), handedOff, model, input_tokens: input, output_tokens: output };
 }
 
 /** Modo simulado: as mesmas consultas ao banco, com respostas prontas no lugar da IA. */
 export async function answerSimulated(ctx: AssistantContext): Promise<AssistantResult> {
   const last = [...ctx.history].reverse().find((m) => m.role === "user")?.body ?? "";
+  if (ctx.audience === "parceiro") {
+    const p = partnerSimulatedPlan(last);
+    let text: string, passed = false;
+    if (p.kind === "summary") text = partnerSimulatedSummary(await db.rpc<PartnerSummary | null>("assistant_partner_summary", { p_chat: ctx.chatId }));
+    else if (p.kind === "deliveries") text = partnerSimulatedDeliveries(await db.rpc<PartnerDelivery[]>("assistant_partner_deliveries", { p_chat: ctx.chatId }));
+    else if (p.kind === "handoff") {
+      const r = await runPartnerTool({ name: "encaminhar_para_central", categoria: p.categoria, resumo: p.resumo, numero_do_pedido: null }, ctx.chatId);
+      passed = !!r.handedOff;
+      text = passed ? PARTNER_HANDOFF_NOTE : PARTNER_FALLBACK;
+    } else text = p.text;
+    return { reply: text, handedOff: passed, model: "simulado", input_tokens: 0, output_tokens: 0 };
+  }
   const plan = simulatedPlan(last);
   let reply: string, handedOff = false;
   if (plan.kind === "orders") reply = simulatedOrdersReply(await db.rpc<OrderBrief[]>("assistant_orders", { p_chat: ctx.chatId }));
