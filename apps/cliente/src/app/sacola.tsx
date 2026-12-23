@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { HScroll } from "../components/hscroll";
 import { Button, Icon, T, ScreenHeader } from "../components/ui";
 import { useCart } from "../lib/cart";
+import { draftToCart } from "../lib/cart-draft";
 import { useSession } from "../lib/session";
 import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
 import { supabase } from "../lib/supabase";
@@ -14,14 +15,32 @@ import { theme } from "../theme";
 
 /** Sacola (início do protótipo 1-app-cliente/Checkout). O passo seguinte é checkout.tsx. */
 export default function Sacola() {
-  const { cart, subtotalCents, setQuantity, remove, clear } = useCart();
-  const { session } = useSession();
-  const { aviso } = useLocalSearchParams<{ aviso?: string }>();
+  const { cart, subtotalCents, add, setQuantity, remove, clear } = useCart();
+  const { session, loading: sessionLoading } = useSession();
+  const { aviso, rascunho } = useLocalSearchParams<{ aviso?: string; rascunho?: string }>();
+  const [draftResult, setDraftNotice] = useState<string | null>(null);
+  const needLogin = !!rascunho && !session && !sessionLoading;
+  const draftNotice = needLogin ? "Para abrir a sacola montada no WhatsApp, entre na sua conta com o mesmo celular." : draftResult;
   const [minOrder, setMinOrder] = useState(0);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
   const [menu, setMenu] = useState<{ id: string; name: string; priceCents: number; photoUrl: string | null }[]>([]);
   const storeId = cart?.storeId;
+
+  // Link do WhatsApp (?rascunho=...): a sacola montada pela assistente entra aqui, com o preço de agora
+  useEffect(() => {
+    if (!rascunho || sessionLoading) return;
+    if (!session) return;
+    let active = true;
+    void draftToCart(rascunho, clear, add).then((r) => {
+      if (!active) return;
+      setDraftNotice(r.notice);
+      if (r.ok) router.setParams({ rascunho: "" });
+    });
+    return () => { active = false; };
+    // só quando o link ou o login mudam: "add" muda a cada item e repetiria a carga
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rascunho, session?.user.id, sessionLoading]);
 
   // Itens simples da mesma loja para completar o pedido; o toque abre o produto, onde a pessoa escolhe as opções
   useEffect(() => {
@@ -82,9 +101,11 @@ export default function Sacola() {
         <Header />
         <View style={s.empty}>
           <View style={s.emptyIcon}><Icon name="bag-handle-outline" size={44} color={theme.accent} /></View>
-          <T v="h2">Sua sacola está vazia</T>
-          <T v="muted" style={{ textAlign: "center" }}>Escolha uma loja e adicione o que der vontade.</T>
-          <Button label="Ver lojas" onPress={() => router.replace("/")} style={{ alignSelf: "stretch", marginTop: 8 }} />
+          <T v="h2">{draftNotice ? "Sacola do WhatsApp" : "Sua sacola está vazia"}</T>
+          <T v="muted" style={{ textAlign: "center" }}>{draftNotice ?? "Escolha uma loja e adicione o que der vontade."}</T>
+          {needLogin
+            ? <Button label="Entrar" onPress={() => router.push("/entrar")} style={{ alignSelf: "stretch", marginTop: 8 }} />
+            : <Button label="Ver lojas" onPress={() => router.replace("/")} style={{ alignSelf: "stretch", marginTop: 8 }} />}
         </View>
       </SafeAreaView>
     );
@@ -98,7 +119,7 @@ export default function Sacola() {
     <SafeAreaView style={s.screen}>
       <Header storeName={cart.storeName} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 180 }}>
-        {aviso ? <View style={s.notice}><T v="body">{aviso}</T></View> : null}
+        {draftNotice ?? aviso ? <View style={s.notice}><T v="body">{draftNotice ?? aviso}</T></View> : null}
         {cart.items.map((i) => (
           <View key={i.key} style={s.item}>
             {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} /> : <View style={[s.photo, s.noPhoto]}><Icon name="fast-food-outline" size={28} color={theme.tintIcon} /></View>}

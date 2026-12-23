@@ -8,7 +8,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { Stars } from "@/components/loja/extra-pages";
 import { statusInfo } from "@/components/pedidos/status";
 import { DailySummaryCard } from "@/components/cidade/daily-summary";
-import { AssistantCard, CopilotCard, PartnerAssistantCard, StoreAiCard, WeekAiToggleCard } from "@/components/cidade/assistant-card";
+import { AssistantCard, CopilotCard, PartnerAssistantCard, StoreAiCard, WeekAiToggleCard, WhatsAppOrderCard } from "@/components/cidade/assistant-card";
 import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { RainCard } from "./rain";
@@ -515,6 +515,8 @@ export function FeesPage() {
             onToggle={(on) => void saveRule("ai_store_enabled", on ? 1 : null)} />
           <PartnerAssistantCard enabled={Number(rules.ai_partner_assistant_enabled ?? 0) === 1} canEdit={isAdmin}
             onToggle={(on) => void saveRule("ai_partner_assistant_enabled", on ? 1 : null)} />
+          <WhatsAppOrderCard enabled={Number(rules.ai_whatsapp_enabled ?? 0) === 1} canEdit={isAdmin}
+            onToggle={(on) => void saveRule("ai_whatsapp_enabled", on ? 1 : null)} />
           <WeekAiToggleCard enabled={Number(rules.ai_report_enabled ?? 0) === 1} canEdit={isAdmin}
             onToggle={(on) => void saveRule("ai_report_enabled", on ? 1 : null)} />
         </section>
