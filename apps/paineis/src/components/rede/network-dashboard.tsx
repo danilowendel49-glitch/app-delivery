@@ -3,6 +3,7 @@
 // Topo da "Visão geral" do painel da rede, no mesmo jeito do dashboard da cidade (22/12):
 // faixa "agora" ao vivo, indicadores que viram gráfico (30 dias × 30 dias antes), cidades lado a lado,
 // lojas que mais vendem na rede, mapa de calor e a saúde da rede com meta.
+import { WeekAiCard } from "@/components/cidade/week-ai";
 import "../cidade/dashboard.css";
 import { useEffect, useState } from "react";
 import { WEEKDAYS_MON, WEEKDAYS_MON_LONG, dashPointLabel, heatPeak, plural, type DashPoint } from "@app/shared";
@@ -115,6 +116,8 @@ function Body({ m, metric, setMetric, brl, onOpenCity, i, cancelRate }: {
           <TrendChart points={points} format={tab.fmt} prevLabel="30 dias antes" label="Últimos 30 dias da rede comparados com os 30 dias antes" />
         </div>
       </section>
+
+      <WeekAiCard />
 
       <div className="dz-grid-2">
         <section className="card dz-card">

@@ -201,3 +201,4 @@
 .wk-info { border-left-color: var(--accent, #E8461A); }
 .wk-foot { margin: 0; font-size: 12.5px; }
 .wk .dz-card-head { flex-wrap: wrap; }
+.wk-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

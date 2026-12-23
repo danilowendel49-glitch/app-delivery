@@ -39,14 +39,14 @@ isOneToOne: false
                   ]
                 },"ai_usage": {
                   Row: {
-                    "city_id": string,"created_at": string,"id": number,"input_tokens": number,"kind": string,"model": string | null,"output_tokens": number,"profile_id": string | null
+                    "city_id": string | null,"created_at": string,"id": number,"input_tokens": number,"kind": string,"model": string | null,"output_tokens": number,"profile_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"created_at"?: string,"id"?: never,"input_tokens"?: number,"kind": string,"model"?: string | null,"output_tokens"?: number,"profile_id"?: string | null
+                    "city_id"?: string | null,"created_at"?: string,"id"?: never,"input_tokens"?: number,"kind": string,"model"?: string | null,"output_tokens"?: number,"profile_id"?: string | null
                   }
                   Update: {
-                    "city_id"?: string,"created_at"?: string,"id"?: never,"input_tokens"?: number,"kind"?: string,"model"?: string | null,"output_tokens"?: number,"profile_id"?: string | null
+                    "city_id"?: string | null,"created_at"?: string,"id"?: never,"input_tokens"?: number,"kind"?: string,"model"?: string | null,"output_tokens"?: number,"profile_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1117,14 +1117,14 @@ isOneToOne: false
                   ]
                 },"network_settings": {
                   Row: {
-                    "coupon_default_min_order_cents": number,"coupon_default_store_share_bp": number,"coupon_default_usage_limit": number | null,"coupon_default_valid_days": number | null,"default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"require_two_factor": boolean,"updated_at": string,"updated_by": string | null
+                    "ai_report_enabled": boolean,"coupon_default_min_order_cents": number,"coupon_default_store_share_bp": number,"coupon_default_usage_limit": number | null,"coupon_default_valid_days": number | null,"default_cashback_bp": number,"default_commission_bp": number,"default_launched_commission_bp": number | null,"default_unattended_fee_cents": number,"id": boolean,"require_two_factor": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "coupon_default_min_order_cents"?: number,"coupon_default_store_share_bp"?: number,"coupon_default_usage_limit"?: number | null,"coupon_default_valid_days"?: number | null,"default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "ai_report_enabled"?: boolean,"coupon_default_min_order_cents"?: number,"coupon_default_store_share_bp"?: number,"coupon_default_usage_limit"?: number | null,"coupon_default_valid_days"?: number | null,"default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "coupon_default_min_order_cents"?: number,"coupon_default_store_share_bp"?: number,"coupon_default_usage_limit"?: number | null,"coupon_default_valid_days"?: number | null,"default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "ai_report_enabled"?: boolean,"coupon_default_min_order_cents"?: number,"coupon_default_store_share_bp"?: number,"coupon_default_usage_limit"?: number | null,"coupon_default_valid_days"?: number | null,"default_cashback_bp"?: number,"default_commission_bp"?: number,"default_launched_commission_bp"?: number | null,"default_unattended_fee_cents"?: number,"id"?: boolean,"require_two_factor"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -3337,6 +3337,9 @@ isOneToOne: false
 "network_add_city_admin":
 { Args: { "city": string,"person_name"?: string,"phone": string }; Returns: string
                            },
+"network_ai_report":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "network_apply_defaults":
 { Args: { "city"?: string,"fields": (string)[] }; Returns: number
                            },
@@ -3400,6 +3403,9 @@ isOneToOne: false
 "network_save_settings":
 { Args: { "cashback_bp": number,"commission_bp": number,"launched_commission_bp": number,"unattended_fee_cents": number }; Returns: undefined
                            },
+"network_set_ai_report":
+{ Args: { "enabled": boolean }; Returns: undefined
+                           },
 "network_set_city_status":
 { Args: { "city": string,"status": Database["public"]['Enums']["city_status"] }; Returns: undefined
                            },
@@ -3419,6 +3425,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_two_factor":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_week_ai_context":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "notice_opened":
