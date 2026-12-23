@@ -965,6 +965,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"home_lists": {
+                  Row: {
+                    "city_id": string,"created_at": string,"id": string,"name": string,"next_remind_at": string | null,"order_id": string,"profile_id": string,"remind_every_days": number | null,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"id"?: string,"name": string,"next_remind_at"?: string | null,"order_id": string,"profile_id": string,"remind_every_days"?: number | null,"store_id": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"next_remind_at"?: string | null,"order_id"?: string,"profile_id"?: string,"remind_every_days"?: number | null,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "home_lists_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "home_lists_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "home_lists_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "home_lists_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"live_activity_outbox": {
                   Row: {
                     "city_id": string,"created_at": string,"error": string | null,"event": string,"id": string,"order_id": string,"props": NonNullable<Json>,"ref": string,"sandbox": boolean,"sent_at": string | null,"status": string,"token": string
@@ -3243,6 +3281,9 @@ isOneToOne: false
 "coupon_defaults":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"delete_home_list":
+{ Args: { "list": string }; Returns: undefined
+                           },
 "delete_my_account":
 { Args: { "confirm": string }; Returns: undefined
                            },
@@ -3262,6 +3303,9 @@ isOneToOne: false
                            },
 "finish_live_activity":
 { Args: { "drop_token"?: boolean,"err"?: string,"item": string,"result": string }; Returns: undefined
+                           },
+"home_list_used":
+{ Args: { "list": string }; Returns: undefined
                            },
 "hook_mfa_verification_attempt":
 { Args: { "event": Json }; Returns: Json
@@ -3288,6 +3332,9 @@ isOneToOne: false
                            },
 "my_data_export":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_home_lists":
+{ Args: { "city": string }; Returns: Json
                            },
 "my_loyalty":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -3585,6 +3632,9 @@ isOneToOne: false
 "review_order":
 { Args: { "comment"?: string,"order_id": string,"partner_rating"?: number,"store_rating": number }; Returns: string
                            },
+"save_home_list":
+{ Args: { "name": string,"order_id": string,"remind_days"?: number }; Returns: string
+                           },
 "search_products":
 { Args: { "p_all": (string)[],"p_any": (string)[],"p_cheap_first"?: boolean,"p_city": string,"p_max_cents"?: number }; Returns: {
               "id": string,"name": string,"photo_url": string,"price_cents": number,"store_id": string,"store_name": string
@@ -3595,6 +3645,9 @@ isOneToOne: false
                            },
 "server_ready":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"set_home_list_reminder":
+{ Args: { "list": string,"remind_days": number }; Returns: undefined
                            },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined

@@ -47,6 +47,9 @@ export default function Perfil() {
           <Row icon="notifications-outline" title="Notificações" text="Avisos do pedido, promoções e lembretes" onPress={() => router.push("/notificacoes")} />
         ) : null}
         {session ? (
+          <Row icon="bookmark-outline" title="Listas da casa" text="Suas compras de sempre, com lembrete de repor" onPress={() => router.push("/listas")} />
+        ) : null}
+        {session ? (
           <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
         ) : null}
         <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />
