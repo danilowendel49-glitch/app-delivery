@@ -41,6 +41,13 @@
           "color": "#E8461A"
         }
       ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.appdelivery.cliente",
+          "enablePushNotifications": true
+        }
+      ],
       "@sentry/react-native/expo"
     ],
     "experiments": {

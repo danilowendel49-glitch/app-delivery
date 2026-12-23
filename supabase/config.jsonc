@@ -500,7 +500,8 @@
     "asaas-webhook": { "verify_jwt": false },
     "mercadopago-webhook": { "verify_jwt": false },
     "pagamentos-pendentes": { "verify_jwt": false },
-    "enviar-mensagens": { "verify_jwt": false }
+    "enviar-mensagens": { "verify_jwt": false },
+    "pedido-ao-vivo": { "verify_jwt": false }
   },
 
   "analytics": {
