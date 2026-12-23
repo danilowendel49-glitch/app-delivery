@@ -4,8 +4,9 @@
 import { formatBRL, type RaffleDrawStatus, type WheelPrizeKind } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Confetti, Gradient } from "../components/game-fx";
 import { PrizeWheel, SpinResultCard, useWheelSpin, type WheelSlice } from "../components/prize-wheel";
 import { Button, Icon, Loading, T } from "../components/ui";
 import { useSession } from "../lib/session";
@@ -99,21 +100,23 @@ export default function Premios() {
         ))}
 
         {wheel.open ? (
-          <View style={s.card}>
-            <T v="h2">Roleta de prêmios</T>
-            <T v="muted">
+          <View style={s.stage}>
+            <Gradient from="#2A1060" to="#B8320E" radius={22} />
+            <View style={s.pill}><Text style={s.pillText}>{wheel.spins > 0 ? (wheel.spins === 1 ? "VOCÊ TEM 1 GIRO" : `VOCÊ TEM ${wheel.spins} GIROS`) : "ROLETA DE PRÊMIOS"}</Text></View>
+            <Text style={s.stageTitle}>Gire e ganhe desconto</Text>
+            <Text style={s.stageText}>
               Cada pedido entregue{wheel.min_order_cents ? ` a partir de ${formatBRL(wheel.min_order_cents)}` : ""} vale{" "}
               {(wheel.spins_per_order ?? 1) === 1 ? "1 giro" : `${wheel.spins_per_order} giros`}.
-              {wheel.ends_at ? ` A roleta fica aberta até ${dayTime(wheel.ends_at)}.` : ""}
-            </T>
-            <View style={{ alignItems: "center" }}>
-              <PrizeWheel slices={wheel.slices} rotation={wheelSpin.rotation} size={290} />
-            </View>
-            {wheelSpin.error ? <T v="accent">{wheelSpin.error}</T> : null}
+              {wheel.ends_at ? ` Aberta até ${dayTime(wheel.ends_at)}.` : ""}
+            </Text>
+            <PrizeWheel slices={wheel.slices} rotation={wheelSpin.rotation} size={290}
+              spinning={wheelSpin.spinning} canSpin={wheel.spins > 0} onSpin={wheelSpin.spin} />
+            {wheelSpin.error ? <Text style={s.stageText}>{wheelSpin.error}</Text> : null}
             {wheelSpin.result && !wheelSpin.spinning ? <SpinResultCard result={wheelSpin.result} /> : null}
             <Button label={wheelSpin.spinning ? "Girando…" : wheel.spins > 0 ? (wheel.spins === 1 ? "Girar (1 giro)" : `Girar (${wheel.spins} giros)`) : "Sem giro agora"}
-              disabled={wheelSpin.spinning || wheel.spins === 0} onPress={wheelSpin.spin} />
-            {wheel.spins === 0 && !wheelSpin.result ? <T v="small">Faça um pedido pelo app. Quando ele for entregue, o giro aparece aqui.</T> : null}
+              disabled={wheelSpin.spinning || wheel.spins === 0} onPress={wheelSpin.spin} style={{ alignSelf: "stretch" }} />
+            {wheel.spins === 0 && !wheelSpin.result ? <Text style={s.stageText}>Faça um pedido pelo app. Quando ele for entregue, o giro aparece aqui.</Text> : null}
+            <Confetti burst={wheelSpin.win} />
           </View>
         ) : wheel.spins > 0 ? (
           <View style={s.card}>
@@ -176,6 +179,11 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
   win: { borderWidth: 2, borderColor: theme.accent },
+  stage: { borderRadius: 22, padding: 16, gap: 10, alignItems: "center", overflow: "hidden", borderWidth: 2, borderColor: "#FFC93C" },
+  pill: { backgroundColor: "#FFC93C", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  pillText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 12, color: "#3B1408", letterSpacing: 0.8 },
+  stageTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 24, color: "#FFFFFF", textAlign: "center", letterSpacing: -0.4 },
+  stageText: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: "#FDE7DF", textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   numbers: { gap: 6 },
   number: { minWidth: 36, alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", paddingHorizontal: 8, paddingVertical: 4 },
