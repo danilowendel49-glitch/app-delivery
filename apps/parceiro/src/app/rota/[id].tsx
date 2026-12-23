@@ -9,6 +9,7 @@ import { PartnerProblem } from "../../components/partner-problem";
 import { useChatUnread } from "../../lib/chat";
 import { Breathe, Confetti, Ring, SlideUp, SwipeButton, buzz } from "../../components/motion";
 import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, T } from "../../components/ui";
+import { BackHeader } from "../../components/form";
 import { friendly } from "../../lib/errors";
 import { usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
@@ -173,20 +174,14 @@ export default function Rota() {
   return (
     <SafeAreaView style={s.screen}>
       <View style={s.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.replace("/")} style={s.round}>
-          <Icon name="chevron-back" />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <T v="title">Pedido #{order.number}</T>
-          <T v="small">Etapa {Math.min(step + 1, 4)} de 4 · {formatBRL(order.partner_amount_cents ?? 0)} pela corrida</T>
-        </View>
-        {!cancelled ? (
+        <BackHeader title={`Pedido #${order.number}`} subtitle={`Etapa ${Math.min(step + 1, 4)} de 4 · ${formatBRL(order.partner_amount_cents ?? 0)} pela corrida`} onBack={() => router.replace("/")}
+          right={!cancelled ? (
           <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Conversa, ${unread} novas` : "Conversa"} style={s.round}
             onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "entregador" } })}>
             <Icon name="chatbubble-ellipses-outline" />
             {unread ? <View style={s.unread}><T v="small" style={{ color: "#fff", fontSize: 10, fontFamily: "PlusJakartaSans_700Bold" }}>{unread}</T></View> : null}
           </Pressable>
-        ) : null}
+        ) : null} />
       </View>
 
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
@@ -325,7 +320,7 @@ export default function Rota() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
-  top: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8 },
+  top: { paddingTop: 8 },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   unread: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   now: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },

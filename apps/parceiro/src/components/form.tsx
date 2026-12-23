@@ -96,15 +96,19 @@ export function MenuRow({ icon, title, hint, onPress, badge }: { icon: React.Com
 }
 
 /** Topo das telas internas: voltar, título e explicação curta. */
-export function BackHeader({ title, subtitle, fallback = "/loja/conta", right }: { title: string; subtitle?: string; fallback?: Href; right?: ReactNode }) {
+export function BackHeader({ title, subtitle, fallback = "/loja/conta", right, onBack }: {
+  title: string; subtitle?: string; fallback?: Href; right?: ReactNode;
+  /** Troca o que a seta faz (o padrão é voltar, ou ir para `fallback` quando não há tela anterior). */
+  onBack?: () => void;
+}) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))} style={f.back}>
-        <Icon name="chevron-back" />
+    <View style={f.head}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace(fallback)))} style={f.back}>
+        <Icon name="chevron-back" size={22} />
       </Pressable>
-      <View style={{ flex: 1 }}>
-        <T v="h1" style={{ fontSize: 22 }}>{title}</T>
-        {subtitle ? <T v="muted">{subtitle}</T> : null}
+      <View style={{ flex: 1, gap: 1 }}>
+        <T v="h1" style={f.headTitle} lines={1}>{title}</T>
+        {subtitle ? <T v="small" lines={2}>{subtitle}</T> : null}
       </View>
       {right}
     </View>
@@ -112,6 +116,8 @@ export function BackHeader({ title, subtitle, fallback = "/loja/conta", right }:
 }
 
 export const f = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  headTitle: { fontSize: 20, lineHeight: 26 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   input: { minWidth: 0, backgroundColor: theme.surface, color: theme.text, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, borderWidth: 1, borderColor: theme.border },
   money: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, minHeight: 56, borderWidth: 1, borderColor: theme.border },

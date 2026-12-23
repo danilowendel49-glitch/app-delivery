@@ -1,11 +1,11 @@
 // Ocorrências fora do pedido (acidente, veículo, roubo, app...): vão para o Suporte da cidade, e a resposta aparece aqui.
 // Problema com um pedido em andamento continua no botão "Tive um problema" da tela da entrega.
 import { HELP_TICKET_SELECT, PARTNER_OCCURRENCE_KINDS, helpStatusText, helpSubjectShort, occurrenceNeedsNote, occurrenceStopsDeliveries, type HelpTicket } from "@app/shared";
-import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, Icon, T } from "../components/ui";
+import { Button, Card, Chip, ErrorText, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { SosButton } from "../components/partner-safety";
 import { friendly } from "../lib/errors";
 import { useSession } from "../lib/session";
@@ -47,12 +47,7 @@ export default function Ocorrencias() {
 
   return (
     <SafeAreaView style={s.screen}>
-      <View style={s.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/perfil"))} style={s.back}>
-          <Icon name="chevron-back" />
-        </Pressable>
-        <T v="h2" style={{ flex: 1 }}>Ocorrências</T>
-      </View>
+      <View style={s.top}><BackHeader title="Ocorrências" fallback="/perfil" /></View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         <SosButton />
         <Card style={{ gap: 10 }}>
@@ -95,8 +90,7 @@ export default function Ocorrencias() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 10 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  top: { paddingTop: 8 },
   option: { borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   optionOn: { borderColor: theme.accent, backgroundColor: theme.surface2 },
   input: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },

@@ -1,10 +1,11 @@
 // Impressora da loja por Bluetooth: procurar, escolher, imprimir teste e ligar a impressão automática.
 import type { CodePage } from "@app/shared";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { BackHeader } from "../components/form";
 import { bluetoothAvailable, classicAvailable, pairedPrinters, printBytes, scanPrinters, useSavedPrinter, type FoundPrinter, type SavedPrinter } from "../lib/printer";
 import { testReceipt } from "../lib/receipt";
 import { useStore } from "../lib/store";
@@ -87,15 +88,7 @@ export default function StorePrinter() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content}>
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/loja/conta"))} style={s.back}>
-            <Icon name="chevron-back" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h1">Impressora</T>
-            <T v="muted">Impressora térmica por Bluetooth, ligada a este celular</T>
-          </View>
-        </View>
+        <BackHeader title="Impressora" subtitle="Impressora térmica por Bluetooth, ligada a este celular" fallback="/loja/conta" />
 
         {!available ? (
           <Card style={{ gap: 6 }}>
@@ -169,8 +162,6 @@ export default function StorePrinter() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface2, borderRadius: 14, padding: 12 },
 });
