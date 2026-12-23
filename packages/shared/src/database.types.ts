@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "addresses": {
                   Row: {
-                    "city_id": string,"complement": string | null,"created_at": string,"id": string,"label": string | null,"location": unknown,"neighborhood_id": string | null,"number": string | null,"profile_id": string,"reference": string | null,"street": string
+                    "city_id": string,"complement": string | null,"created_at": string,"id": string,"label": string | null,"lat": number | null,"lng": number | null,"location": unknown,"neighborhood_id": string | null,"number": string | null,"pin_accuracy_m": number | null,"pin_source": string | null,"profile_id": string,"reference": string | null,"street": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"profile_id": string,"reference"?: string | null,"street": string
+                    "city_id": string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"lat"?: never,"lng"?: never,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"pin_accuracy_m"?: number | null,"pin_source"?: string | null,"profile_id": string,"reference"?: string | null,"street": string
                   }
                   Update: {
-                    "city_id"?: string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"profile_id"?: string,"reference"?: string | null,"street"?: string
+                    "city_id"?: string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"lat"?: never,"lng"?: never,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"pin_accuracy_m"?: number | null,"pin_source"?: string | null,"profile_id"?: string,"reference"?: string | null,"street"?: string
                   }
                   Relationships: [
                     {
@@ -900,6 +900,32 @@ isOneToOne: false
       columns: ["product_id"]
 isOneToOne: false
       referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_live_locations": {
+                  Row: {
+                    "accuracy_m": number | null,"city_id": string,"location": unknown,"order_id": string,"started_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"city_id": string,"location": unknown,"order_id": string,"started_at"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"city_id"?: string,"location"?: unknown,"order_id"?: string,"started_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_live_locations_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_live_locations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
       referencedColumns: ["id"]
     }
                   ]
@@ -2304,6 +2330,9 @@ isOneToOne: false
 "cancel_my_order":
 { Args: { "order_id": string,"reason"?: string }; Returns: undefined
                            },
+"check_pin":
+{ Args: { "city": string,"lat": number,"lng": number }; Returns: boolean
+                           },
 "city_add_adjustment":
 { Args: { "city": string,"first_week"?: string,"installments"?: number,"kind": string,"note"?: string,"partner": string,"total_cents": number }; Returns: string
                            },
@@ -2354,6 +2383,9 @@ isOneToOne: false
                            },
 "city_cash_messaged":
 { Args: { "city": string,"day": string,"partner": string }; Returns: number
+                           },
+"city_center_point":
+{ Args: { "city": string }; Returns: Json
                            },
 "city_change_subtotal":
 { Args: { "new_subtotal_cents": number,"order_id": string,"reason": string }; Returns: Json
@@ -2634,6 +2666,9 @@ isOneToOne: false
 "my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"neighborhood_at":
+{ Args: { "city": string,"lat": number,"lng": number }; Returns: string
+                           },
 "network_add_admin":
 { Args: { "phone": string }; Returns: string
                            },
@@ -2711,6 +2746,9 @@ isOneToOne: false
                            },
 "order_help":
 { Args: { "kind": string,"note"?: string,"order_id": string }; Returns: string
+                           },
+"order_live_location":
+{ Args: { "order_id": string }; Returns: Json
                            },
 "order_tip_declare":
 { Args: { "amount_cents": number,"order_id": string }; Returns: undefined
@@ -2840,8 +2878,14 @@ isOneToOne: false
 "set_store_open":
 { Args: { "open": boolean,"pause_minutes"?: number,"store": string }; Returns: undefined
                            },
+"share_my_location":
+{ Args: { "accuracy_m"?: number,"lat": number,"lng": number,"order_id": string }; Returns: Json
+                           },
 "staff_change_phone":
 { Args: { "new_phone": string,"person": string,"reason": string }; Returns: undefined
+                           },
+"stop_sharing_location":
+{ Args: { "order_id": string }; Returns: undefined
                            },
 "store_accept_notice":
 { Args: { "notice_id": string,"store": string }; Returns: undefined

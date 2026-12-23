@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { boardLaneOf, boardTabTitle, isClosedToday, itemsShort, orderUrgency, peakSuggestion, sortLane } from "./store-board";
+
+const now = new Date("2026-12-22T21:00:00Z").getTime();
+const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+const order = (status: string, events: Record<string, number>, extra: Record<string, unknown> = {}) => ({
+  status, type: "entrega", created_at: ago(Math.max(...Object.values(events), 0)),
+  order_events: Object.entries(events).map(([s, m]) => ({ status: s, at: ago(m) })), ...extra,
+}) as Parameters<typeof orderUrgency>[0];
+
+describe("quadro de pedidos da loja", () => {
+  it("põe cada situação na raia certa e tira os encerrados do quadro", () => {
+    expect(boardLaneOf("enviado_loja")).toBe("novos");
+    expect(boardLaneOf("aceito")).toBe("prep");
+    expect(boardLaneOf("em_preparo")).toBe("prep");
+    expect(boardLaneOf("pronto")).toBe("pronto");
+    expect(boardLaneOf("coletado")).toBe("rota");
+    expect(boardLaneOf("entregue")).toBeNull();
+    expect(isClosedToday("entregue")).toBe(true);
+    expect(isClosedToday("cancelado_loja")).toBe(true);
+    expect(isClosedToday("recusado")).toBe(true);
+    expect(isClosedToday("agendado")).toBe(false);
+    expect(isClosedToday("em_preparo")).toBe(false);
+  });
+
+  it("pedido novo fica amarelo com 1 minuto e vermelho com 3", () => {
+    expect(orderUrgency(order("enviado_loja", { enviado_loja: 0 }), 25, now)).toMatchObject({ level: "ok", text: "Chegou agora" });
+    expect(orderUrgency(order("enviado_loja", { enviado_loja: 2 }), 25, now)).toMatchObject({ level: "warn", text: "Esperando 2 min" });
+    expect(orderUrgency(order("enviado_loja", { enviado_loja: 3 }), 25, now)?.level).toBe("late");
+  });
+
+  it("preparo conta contra o tempo da loja", () => {
+    expect(orderUrgency(order("em_preparo", { aceito: 5 }), 25, now)).toMatchObject({ level: "ok", text: "Faltam 20 min" });
+    expect(orderUrgency(order("em_preparo", { aceito: 21 }), 25, now)?.level).toBe("warn");
+    expect(orderUrgency(order("em_preparo", { aceito: 25 }), 25, now)).toMatchObject({ level: "warn", text: "Vence agora" });
+    expect(orderUrgency(order("em_preparo", { aceito: 32 }), 25, now)).toMatchObject({ level: "late", text: "Atrasado 7 min" });
+  });
+
+  it("pronto parado no balcão fica amarelo com 8 min e vermelho com 15", () => {
+    expect(orderUrgency(order("pronto", { aceito: 20, pronto: 0 }), 25, now)).toMatchObject({ level: "ok", text: "Pronto agora" });
+    expect(orderUrgency(order("pronto", { aceito: 30, pronto: 9 }), 25, now)?.level).toBe("warn");
+    expect(orderUrgency(order("pronto", { aceito: 40, pronto: 16 }), 25, now)).toMatchObject({ level: "late", text: "Pronto há 16 min" });
+    expect(orderUrgency(order("entregue", { entregue: 1 }), 25, now)).toBeNull();
+  });
+
+  it("atrasado sobe para o topo da raia, depois o mais antigo", () => {
+    const a = { ...order("em_preparo", { aceito: 5 }), id: "a" };
+    const b = { ...order("em_preparo", { aceito: 30 }), id: "b" };
+    const c = { ...order("em_preparo", { aceito: 12 }), id: "c" };
+    expect(sortLane([a, b, c], 25, now).map((o) => o.id)).toEqual(["b", "c", "a"]);
+  });
+
+  it("sugere cozinha cheia só no pico e não insiste se já ligou", () => {
+    expect(peakSuggestion({ novos: 1, prep: 3, late: 0, busyExtra: 0 })).toBeNull();
+    expect(peakSuggestion({ novos: 2, prep: 4, late: 0, busyExtra: 0 })?.extra).toBe(10);
+    expect(peakSuggestion({ novos: 1, prep: 2, late: 2, busyExtra: 0 })?.text).toContain("2 pedidos atrasados");
+    expect(peakSuggestion({ novos: 5, prep: 8, late: 0, busyExtra: 0 })?.extra).toBe(20);
+    expect(peakSuggestion({ novos: 5, prep: 8, late: 3, busyExtra: 10 })).toBeNull();
+  });
+
+  it("resume os itens e mostra pedido novo na aba do navegador", () => {
+    expect(itemsShort([{ quantity: 1, name: "Combo" }, { quantity: 2, name: "Cheese" }])).toBe("1× Combo · 2× Cheese");
+    expect(itemsShort([{ quantity: 1, name: "A" }, { quantity: 1, name: "B" }, { quantity: 3, name: "C" }])).toBe("1× A · 1× B · +3 itens");
+    expect(boardTabTitle(0)).toBe("Pedidos");
+    expect(boardTabTitle(1)).toBe("(1) Pedido novo · Pedidos");
+    expect(boardTabTitle(3)).toBe("(3) Pedidos novos · Pedidos");
+  });
+});
