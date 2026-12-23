@@ -60,3 +60,20 @@ export const RUSH_DONE_TEXT: Record<string, string> = {
   sem_entregador: "Pressa pedida. A central foi avisada e a oferta saiu para mais entregadores.",
   com_entregador: "Pressa pedida. A central foi avisada para cobrar o entregador.",
 };
+
+/**
+ * Linha do entregador no cartão do pedido da loja (como o gestor de pedidos do iFood):
+ * quem vem buscar e se já chegou. Só para entrega feita pelo entregador do app.
+ */
+export function storeCourierLine(o: {
+  status: OrderStatus; type: OrderType; own_delivery?: boolean | null;
+  courier?: { name: string; atStoreAt: string | null } | null;
+}): { text: string; tone: "ok" | "wait" | "info" } | null {
+  if (o.type !== "entrega" || o.own_delivery) return null;
+  const c = o.courier;
+  if (o.status === "coletado") return c ? { text: `Saiu com ${c.name}`, tone: "info" } : null;
+  if (!["aceito", "em_preparo", "pronto"].includes(o.status)) return null;
+  if (!c) return { text: "Procurando entregador", tone: "wait" };
+  if (c.atStoreAt) return { text: `${c.name} está na loja`, tone: "ok" };
+  return { text: `${c.name} está indo para a loja`, tone: "info" };
+}

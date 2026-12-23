@@ -105,7 +105,7 @@ export function StoresAdminPage() {
   return (
     <>
       <div className="row">
-        <div><p className="muted">{city.name} · ordem no app, ações em massa e divulgação</p><h1 className="h1">Gerenciar lojas</h1></div>
+        <div><p className="muted">{city.name} · ordem no app, ações em massa e divulgação</p><h1 className="h1">Lojas no app</h1></div>
         {mode !== "perto" ? <button className="btn primary" disabled={busy || !changedOrder} onClick={saveOrder}>{mode === "misturada" ? "Salvar destaques" : "Salvar ordem"}</button> : null}
       </div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}

@@ -2,7 +2,7 @@
 
 import {
   BOARD_LANES, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
-  peakSuggestion, scheduleText, sortLane, storePrimaryAction, visibleColumns, type BoardLaneKey, type Urgency,
+  peakSuggestion, scheduleText, sortLane, storeCourierLine, storePrimaryAction, visibleColumns, type BoardLaneKey, type Urgency,
 } from "@app/shared";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
@@ -308,6 +308,7 @@ function BoardCard({ o, lane, u, busy, onOpen, onAct, onRush }: {
   // Na raia "Saíram" quem conclui é o entregador do app; a loja só conclui quando o motoboy é dela
   const showAction = a && !(lane === "rota" && !o.own_delivery);
   const charge = chargeText(o);
+  const courier = storeCourierLine(o);
   const badges = o.has_drink || o.own_delivery || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink);
   return (
     <motion.article layout layoutId={o.id} className={`bcard ${u?.level ?? "ok"}`}
@@ -329,6 +330,7 @@ function BoardCard({ o, lane, u, busy, onOpen, onAct, onRush }: {
           <span className="grow" />
           <span className="bcard-total">{formatBRL(o.total_cents)}</span>
         </div>
+        {courier ? <div className={`bcard-courier ${courier.tone}`}>🛵 {courier.text}</div> : null}
         {charge || badges ? (
           <div className="bcard-flags">
             {charge ? <span className="pay due">{charge}</span> : null}

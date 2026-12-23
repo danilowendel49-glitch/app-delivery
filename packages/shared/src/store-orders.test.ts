@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRushOrder, storeColumnOf, storePaymentText, storePrimaryAction } from "./store-orders";
+import { canRushOrder, storeColumnOf, storePaymentText, storePrimaryAction, storeCourierLine } from "./store-orders";
 
 describe("pedidos do lado da loja", () => {
   it("coloca cada situação na coluna certa", () => {
@@ -33,5 +33,21 @@ describe("motoboy próprio da loja", () => {
     expect(storePrimaryAction({ status: "coletado", type: "entrega", own_delivery: true })?.kind).toBe("complete");
     expect(canRushOrder({ status: "pronto", type: "entrega", own_delivery: true })).toBe(false);
     expect(canRushOrder({ status: "pronto", type: "entrega" })).toBe(true);
+  });
+});
+
+describe("storeCourierLine", () => {
+  const base = { type: "entrega" as const, own_delivery: false };
+  it("mostra quem vem buscar e quando chegou", () => {
+    expect(storeCourierLine({ ...base, status: "em_preparo", courier: null })).toEqual({ text: "Procurando entregador", tone: "wait" });
+    expect(storeCourierLine({ ...base, status: "pronto", courier: { name: "Carlos", atStoreAt: null } })?.text).toBe("Carlos está indo para a loja");
+    expect(storeCourierLine({ ...base, status: "pronto", courier: { name: "Carlos", atStoreAt: "2026-12-23T12:00:00Z" } })).toEqual({ text: "Carlos está na loja", tone: "ok" });
+    expect(storeCourierLine({ ...base, status: "coletado", courier: { name: "Carlos", atStoreAt: "x" } })?.text).toBe("Saiu com Carlos");
+  });
+  it("não aparece em pedido novo, retirada, motoboy da loja ou encerrado", () => {
+    expect(storeCourierLine({ ...base, status: "enviado_loja" })).toBeNull();
+    expect(storeCourierLine({ ...base, type: "retirada", status: "pronto" })).toBeNull();
+    expect(storeCourierLine({ ...base, own_delivery: true, status: "pronto" })).toBeNull();
+    expect(storeCourierLine({ ...base, status: "entregue", courier: { name: "Carlos", atStoreAt: "x" } })).toBeNull();
   });
 });

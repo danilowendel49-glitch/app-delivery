@@ -13,6 +13,8 @@ export type StoreOrder = {
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   coupons: { code: string } | null;
   source: string; has_drink: boolean; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
+  /** Entregador do app que pegou o pedido (só primeiro nome) e quando marcou "Cheguei na loja" */
+  courier?: { name: string; vehicle: string; atStoreAt: string | null } | null;
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
@@ -60,16 +62,19 @@ export function useStoreOrders(storeId: string) {
   useEffect(() => {
     let active = true;
     const since = new Date(Date.now() - 36 * 3600_000).toISOString();
-    getSupabase().from("orders").select(SELECT).eq("store_id", storeId)
+    const sb = getSupabase();
+    Promise.all([sb.from("orders").select(SELECT).eq("store_id", storeId)
       .not("status", "in", "(criado,aguardando_pagamento)")
       // Agendado entra pela hora marcada: pode ter sido comprado dias antes
-      .or(`created_at.gte.${since},scheduled_for.gte.${since}`).order("created_at", { ascending: false }).limit(200)
-      .then(({ data }) => {
+      .or(`created_at.gte.${since},scheduled_for.gte.${since}`).order("created_at", { ascending: false }).limit(200),
+      sb.rpc("store_order_couriers", { store: storeId })])
+      .then(([{ data }, { data: couriers }]) => {
         if (!active || !data) return;
+        const byOrder = new Map((couriers ?? []).map((c) => [c.order_id, { name: c.partner_name, vehicle: c.vehicle, atStoreAt: c.at_store_at }]));
         const today = startOfTodaySP();
         // Hoje inteiro; de ontem, só o que ainda está em andamento
         const open = (o: StoreOrder) => columnOf(o.status) !== null && columnOf(o.status) !== "feito";
-        const all = data as unknown as StoreOrder[];
+        const all = (data as unknown as StoreOrder[]).map((o) => ({ ...o, courier: byOrder.get(o.id) ?? null }));
         setState({
           storeId,
           list: all.filter((o) => o.status !== "agendado" && (storeArrivedAt(o) >= today || open(o))),
