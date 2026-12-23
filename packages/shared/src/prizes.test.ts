@@ -63,6 +63,6 @@ describe("roleta", () => {
 
   it("desenha as fatias e dá cor cinza para 'Não foi dessa vez'", () => {
     expect(wheelSlicePath(0, 4, 100)).toBe("M 100 100 L 100 0 A 100 100 0 0 1 200 100 Z");
-    expect(wheelColors(["valor", "nada", "valor"])).toEqual(["#E8461A", "#D4D4D8", "#F59E0B"]);
+    expect(wheelColors(["valor", "nada", "valor"])).toEqual(["#E8461A", "#D4D4D8", "#FFB020"]);
   });
 });
