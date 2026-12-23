@@ -916,9 +916,7 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   .lane-tabs { gap: 4px; }
   .lane-tab { flex: 1 1 0; padding: 0 6px; font-size: 12px; gap: 4px; }
 }
-<<<<<<< HEAD
 .table-wrap { overflow-x: auto; max-width: 100%; }
-=======
 
 /* Notificações (Cupons e avisos > Mensagens) */
 .send-rules { display: grid; gap: 10px; }
@@ -929,7 +927,6 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 .push-head { display: flex; justify-content: space-between; font-size: 12px; }
 .push-app { font-weight: 700; color: var(--accent); }
 .push-btn { justify-self: start; margin-top: 4px; font-weight: 700; color: var(--accent); font-size: 13px; }
->>>>>>> origin/main
 .prereg-message { white-space: pre-wrap; font: inherit; font-size: 14px; background: #f6f6f8; border-radius: 10px; padding: 12px; margin: 0; }
 
 /* Roleta: prévia da roda com a soma e o custo ao lado; embaixo, a tabela dos prêmios */

@@ -15,6 +15,8 @@ import { PushAsk } from "../../components/push-ask";
 import { RequireLogin } from "../../components/require-login";
 import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
+import { liveInputFrom, syncLiveOrder } from "../../lib/live-order";
+import { LivePreview } from "../../components/live-preview";
 import { OrderReview } from "../../components/order-review";
 import { Button, Icon, Loading, T } from "../../components/ui";
 import { Pulse } from "../../components/vitrine";
@@ -91,6 +93,11 @@ function PedidoScreen() {
       void supabase.removeChannel(channel);
     };
   }, [id, live, reload]);
+
+  // Ilha dinâmica do iPhone: acompanha cada mudança enquanto a tela está aberta (no resto, o servidor atualiza)
+  useEffect(() => {
+    if (order) void syncLiveOrder(liveInputFrom(order));
+  }, [order]);
 
   if (!order) return <Loading />;
 
@@ -197,6 +204,8 @@ function PedidoScreen() {
         )}
 
         {isActive(order.status) ? <PushAsk /> : null}
+        <LivePreview input={liveInputFrom(order)} />
+
         {order.type === "entrega" && !order.own_delivery ? <ShareLocation orderId={order.id} enRoute={order.status === "coletado"} /> : null}
 
         {order.payment_method === "cartao_entrega" && order.type === "entrega" && isActive(order.status) ? (

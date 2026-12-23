@@ -893,6 +893,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"live_activity_outbox": {
+                  Row: {
+                    "city_id": string,"created_at": string,"error": string | null,"event": string,"id": string,"order_id": string,"props": NonNullable<Json>,"ref": string,"sandbox": boolean,"sent_at": string | null,"status": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"error"?: string | null,"event": string,"id"?: string,"order_id": string,"props": NonNullable<Json>,"ref": string,"sandbox"?: boolean,"sent_at"?: string | null,"status"?: string,"token": string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"error"?: string | null,"event"?: string,"id"?: string,"order_id"?: string,"props"?: NonNullable<Json>,"ref"?: string,"sandbox"?: boolean,"sent_at"?: string | null,"status"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_activity_outbox_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_activity_outbox_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"live_activity_tokens": {
+                  Row: {
+                    "order_id": string,"profile_id": string,"sandbox": boolean,"token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "order_id": string,"profile_id": string,"sandbox"?: boolean,"token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "order_id"?: string,"profile_id"?: string,"sandbox"?: boolean,"token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "live_activity_tokens_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "live_activity_tokens_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"menu_categories": {
                   Row: {
                     "active": boolean,"available_from": string | null,"available_to": string | null,"id": string,"name": string,"parent_id": string | null,"pizza_config": Json | null,"platform_category_id": string | null,"position": number,"store_id": string,"suggested_ids": (string)[]
@@ -3067,6 +3119,11 @@ isOneToOne: false
 "city_watch_claim":
 { Args: { "order_id": string,"take"?: boolean }; Returns: Json
                            },
+"claim_live_activities":
+{ Args: { "max"?: number }; Returns: {
+              "created_at": string,"event": string,"id": string,"props": Json,"sandbox": boolean,"token": string
+            }[]
+                           },
 "claim_pushes":
 { Args: { "max"?: number }; Returns: {
               "body": string,"data": Json,"id": string,"kind": string,"title": string,"tokens": (string)[],"ttl": number
@@ -3097,6 +3154,9 @@ isOneToOne: false
                            },
 "email_unsubscribe":
 { Args: { "token": string }; Returns: boolean
+                           },
+"finish_live_activity":
+{ Args: { "drop_token"?: boolean,"err"?: string,"item": string,"result": string }; Returns: undefined
                            },
 "hook_mfa_verification_attempt":
 { Args: { "event": Json }; Returns: Json
@@ -3381,6 +3441,9 @@ isOneToOne: false
 "raffle_claim":
 { Args: { "draw_id": string }; Returns: undefined
                            },
+"register_live_activity":
+{ Args: { "order_id": string,"sandbox"?: boolean,"token": string }; Returns: undefined
+                           },
 "register_push_token":
 { Args: { "platform"?: string,"target"?: string,"token": string }; Returns: undefined
                            },
@@ -3537,6 +3600,9 @@ isOneToOne: false
                            },
 "two_factor_prepare":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"unregister_live_activity":
+{ Args: { "token": string }; Returns: undefined
                            },
 "unregister_push_token":
 { Args: { "token": string }; Returns: undefined

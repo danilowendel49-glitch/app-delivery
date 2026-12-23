@@ -29,6 +29,7 @@ Deno.serve(async (req) => {
     whatsapp: has("WHATSAPP_TOKEN") && has("WHATSAPP_PHONE_NUMBER_ID") && has("WHATSAPP_TEMPLATE"),
     whatsapp_template: has("WHATSAPP_TEMPLATE"),
     push: has("EXPO_ACCESS_TOKEN"),
+    live_activity: has("APNS_KEY_ID") && has("APNS_TEAM_ID") && has("APNS_PRIVATE_KEY"),
     email: has("RESEND_API_KEY") && has("EMAIL_FROM") && has("PUBLIC_SITE_URL"),
     menu_ai: has("ANTHROPIC_API_KEY"),
     cron_secret: has("CRON_SECRET"),
