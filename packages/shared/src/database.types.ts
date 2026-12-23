@@ -3439,6 +3439,9 @@ isOneToOne: false
 "order_track_link":
 { Args: { "order_id": string }; Returns: string
                            },
+"order_waiting_courier":
+{ Args: { "p_order": string }; Returns: boolean
+                           },
 "partner_accept_invite":
 { Args: { "accept_contract": boolean,"pix_key": string }; Returns: string
                            },

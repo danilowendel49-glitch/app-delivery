@@ -63,6 +63,7 @@ function PedidoScreen() {
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [version, setVersion] = useState(0);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
+  const [noCourier, setNoCourier] = useState(false);
   // Festa quando o pedido chega com a tela aberta (não ao reabrir um pedido antigo)
   const [, setSeen] = useState<OrderStatus | null>(null);
   const [party, setParty] = useState(0);
@@ -83,6 +84,10 @@ function PedidoScreen() {
     // O código de entrega só o próprio cliente consegue ler
     supabase.rpc("my_order_code", { order_id: id }).then(({ data }) => {
       if (active && typeof data === "string") setDeliveryCode(data);
+    });
+    // Sem entregador online na cidade: o cliente fica sabendo, em vez de o pedido parecer parado
+    supabase.rpc("order_waiting_courier", { p_order: id }).then(({ data }) => {
+      if (active) setNoCourier(data === true);
     });
     return () => {
       active = false;
@@ -202,6 +207,12 @@ function PedidoScreen() {
           </View>
         ))}
 
+        {noCourier ? (
+          <View style={[s.hero, { gap: 4 }]}>
+            <T v="title">Procurando entregador</T>
+            <T v="muted">No momento não há entregador disponível na cidade. A entrega pode demorar um pouco mais. Avisamos você assim que alguém aceitar.</T>
+          </View>
+        ) : null}
         {order.status === "aguardando_pagamento" && <PaymentBox orderId={order.id} onChange={reload} />}
 
         {order.type === "entrega" && order.delivery_code_required && !cancelled && order.status !== "entregue" && !held && (

@@ -21,6 +21,7 @@ export default function StoreOrderDetail() {
   const { store } = useStore();
   const [order, setOrder] = useState<StoreOrder | null | undefined>(undefined);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [noCourier, setNoCourier] = useState(false);
   const [mode, setMode] = useState<"none" | "reason" | "code" | "missing">("none");
   const [picked, setPicked] = useState<string[]>([]);
   const [resolution, setResolution] = useState<MissingResolution>("estorno");
@@ -43,6 +44,7 @@ export default function StoreOrderDetail() {
     let active = true;
     supabase.from("orders").select(STORE_ORDER_SELECT).eq("id", id).maybeSingle()
       .then(({ data }) => { if (active) setOrder((data as unknown as StoreOrder | null) ?? null); });
+    supabase.rpc("order_waiting_courier", { p_order: id }).then(({ data }) => { if (active) setNoCourier(data === true); });
     supabase.rpc("order_customer", { order_id: id }).then(({ data }) => { if (active && data) setCustomer(data as unknown as Customer); });
     const channel = supabase.channel(`loja-pedido-${id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => { void load(); })
@@ -158,6 +160,12 @@ export default function StoreOrderDetail() {
           </View>
           <Chip label={ORDER_STATUS_LABEL[order.status]} tone={col === null ? "danger" : isNew ? "accent" : "neutral"} />
         </View>
+        {noCourier ? (
+          <Card style={{ gap: 4, borderWidth: 1, borderColor: theme.accent }}>
+            <T v="title">Sem entregador online agora</T>
+            <T v="muted">{isNew ? "Você pode aceitar, mas a entrega pode demorar. Se precisar, fale com a central." : "A entrega pode demorar. Se o pedido ficar pronto e ninguém chegar, use \"Motoboy não chegou\"."}</T>
+          </Card>
+        ) : null}
         {col === null && cancelNote ? <Card><T v="title">Motivo</T><T v="muted">{cancelNote}</T></Card> : null}
 
         <Card style={{ gap: 4 }}>
