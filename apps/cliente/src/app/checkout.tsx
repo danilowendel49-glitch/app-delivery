@@ -59,6 +59,7 @@ function CheckoutScreen() {
   const [couponText, setCouponText] = useState(fromNotice ?? "");
   const [coupon, setCoupon] = useState<string | null>(fromNotice);
   const [notes, setNotes] = useState("");
+  const [notesOpen, setNotesOpen] = useState(false);
   const [useCashback, setUseCashback] = useState(true);
   const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null; email: string | null } | null>(null);
   const [name, setName] = useState("");
@@ -422,11 +423,19 @@ function CheckoutScreen() {
           </Pressable>
         ) : null}
 
-        <View style={s.card}>
-          <Section icon="chatbubble-ellipses-outline" title="Observação para a loja" />
-          <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor={theme.muted}
-            maxLength={280} multiline style={s.notes} accessibilityLabel="Observação para a loja" />
-        </View>
+        {notesOpen || notes ? (
+          <View style={s.card}>
+            <Section icon="chatbubble-ellipses-outline" title="Observação para a loja" />
+            <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor={theme.muted}
+              maxLength={280} multiline autoFocus={notesOpen && !notes} style={s.notes} accessibilityLabel="Observação para a loja" />
+          </View>
+        ) : (
+          <Pressable onPress={() => setNotesOpen(true)} accessibilityRole="button" style={[s.card, s.row, { minHeight: 56 }]}>
+            <Icon name="chatbubble-ellipses-outline" color={theme.accent} />
+            <T v="title" style={{ flex: 1 }}>Adicionar observação para a loja</T>
+            <Icon name="chevron-forward" size={18} color={theme.muted} />
+          </Pressable>
+        )}
 
         <View style={s.card}>
           <Section icon="receipt-outline" title="Resumo" />
@@ -454,7 +463,7 @@ function CheckoutScreen() {
           <T v="small" style={{ textAlign: "center", color: theme.success }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
         ) : null}
         <Button label={buttonLabel} onPress={askPlace} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
-        <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>
+        {pay === "pix_online" ? null : <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>}
       </SafeAreaView>
       {address && type === "entrega" ? (
         <ConfirmPlace address={address} visible={confirming} scheduled={Boolean(when)} me={me} onAskMe={() => void askMe()}
