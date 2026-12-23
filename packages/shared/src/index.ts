@@ -53,3 +53,4 @@ export * from "./cep";
 export * from "./bills";
 export * from "./menu-turbo";
 export * from "./multi-delivery";
+export * from "./order-watch";
