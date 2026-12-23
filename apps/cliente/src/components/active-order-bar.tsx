@@ -1,4 +1,4 @@
-import { ORDER_STATUS_LABEL, isActive, orderStepNotice, type OrderStatus, type OrderType } from "@app/shared";
+import { ORDER_STATUS_LABEL, isActive, orderStepNotice, type OrderStatus, type OrderType, realtimeTopic } from "@app/shared";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -58,7 +58,7 @@ export function ActiveOrderBar() {
   useEffect(() => {
     if (!uid) return;
     const reload = () => setVersion((v) => v + 1);
-    const channel = supabase.channel(`pedidos-ativos-${uid}`)
+    const channel = supabase.channel(realtimeTopic(`pedidos-ativos-${uid}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `customer_id=eq.${uid}` }, reload)
       .subscribe();
     const timer = hasOrder ? setInterval(reload, 30_000) : null;

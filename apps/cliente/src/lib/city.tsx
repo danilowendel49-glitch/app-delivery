@@ -38,6 +38,9 @@ export function CityProvider({ children }: { children: ReactNode }) {
   const [city, setCity] = useState<City | null>(null);
   const [status, setStatus] = useState<CityState["status"]>("loading");
   const uid = session?.user.id ?? null;
+  // Para quem a cidade foi descoberta. Quem acabou de entrar não pode cair em "escolha a cidade"
+  // por causa da resposta antiga de visitante: espera ler o perfil primeiro.
+  const [resolvedFor, setResolvedFor] = useState<string | null | undefined>(undefined);
 
   // Guarda a cidade no aparelho (vale para quem ainda não entrou) e, com login, no perfil.
   const chooseCity = useCallback(async (c: City) => {
@@ -49,6 +52,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
     void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(c));
     setCity(c);
     setStatus("ready");
+    setResolvedFor(uid);
   }, [uid]);
 
   const detectByGps = useCallback(async () => {
@@ -66,7 +70,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
       const local = raw ? (JSON.parse(raw) as City) : null;
       let saved: City | null = local;
       if (uid) {
-        const { data } = await supabase.from("profiles").select("cities(id, name, state)").eq("id", uid).single();
+        const { data } = await supabase.from("profiles").select("cities!profiles_city_id_fkey(id, name, state)").eq("id", uid).single();
         saved = data?.cities ?? null;
         // Entrou agora: a cidade que o visitante escolheu passa para o perfil
         if (!saved && local) {
@@ -79,6 +83,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
         setGuestCity(saved.id);
         setCity(saved);
         setStatus("ready");
+        setResolvedFor(uid);
       }
       // Confere o GPS ao abrir o app: se o cliente viajou, troca a cidade sozinho.
       const found = await cityFromGps();
@@ -87,6 +92,7 @@ export function CityProvider({ children }: { children: ReactNode }) {
         if (found.id !== saved?.id) await chooseCity(found).catch(() => undefined);
       } else if (!saved) {
         setStatus("choose");
+        setResolvedFor(uid);
       }
     })();
     return () => {
@@ -94,7 +100,8 @@ export function CityProvider({ children }: { children: ReactNode }) {
     };
   }, [uid, loading, chooseCity]);
 
-  return <CityContext.Provider value={{ city, status, chooseCity, detectByGps }}>{children}</CityContext.Provider>;
+  const shownStatus: CityState["status"] = resolvedFor === uid ? status : city ? "ready" : "loading";
+  return <CityContext.Provider value={{ city, status: shownStatus, chooseCity, detectByGps }}>{children}</CityContext.Provider>;
 }
 
 export function useCity() {

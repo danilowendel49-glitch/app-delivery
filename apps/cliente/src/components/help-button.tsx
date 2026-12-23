@@ -14,8 +14,9 @@ import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { Button, Icon, T } from "./ui";
 
-// Telas em que a aba atrapalharia (o pedido já tem a própria ajuda; login e termos são curtos)
-const HIDDEN = [/^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/, /^\/assistente/];
+// Telas em que a aba atrapalharia (o pedido já tem a própria ajuda; login e termos são curtos;
+// loja, produto, sacola e pagamento têm botões e preços na borda direita que a aba cobria)
+const HIDDEN = [/^\/loja\//, /^\/produto\//, /^\/sacola/, /^\/checkout/, /^\/grupo\//, /^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/, /^\/assistente/];
 
 export function HelpButton() {
   const path = usePathname();

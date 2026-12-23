@@ -66,5 +66,5 @@ export function secondsLeft(expiresAt: string, now = Date.now()): number {
 /** Para onde vai o dinheiro em espécie recebido do cliente (regra da loja copiada no pedido). */
 export function cashDestination(method: PaymentMethod, holder: string | null | undefined): string | null {
   if (method !== "dinheiro_entrega") return null;
-  return holder === "operacao" ? "Este dinheiro fica com o franqueado: acerte com a central" : "Este dinheiro fica com a loja: deixe na loja";
+  return holder === "operacao" ? "Este dinheiro fica com o franqueado: acerte com a central" : "Este dinheiro é da loja: deixe na loja depois da entrega (a central confere no caixa do dia)";
 }

@@ -265,7 +265,7 @@ const s = StyleSheet.create({
   again: { alignItems: "center", justifyContent: "center", minHeight: 44 },
   card: { backgroundColor: "#fff", borderRadius: 28, padding: 24, gap: 6, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 30, shadowOffset: { width: 0, height: 14 }, elevation: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rowIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#FDEFEA", alignItems: "center", justifyContent: "center" },
+  rowIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: "#fff", textAlign: "center", fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 30 },
   emptyText: { color: "#fff", textAlign: "center", fontSize: 16, lineHeight: 23, marginBottom: 8 },
 });

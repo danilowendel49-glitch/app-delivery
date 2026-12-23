@@ -1,3 +1,4 @@
+import { realtimeTopic } from "@app/shared";
 // Estado do entregador: online/offline, GPS, oferta aberta e pedidos em andamento.
 // Recebe as ofertas ao vivo (Realtime) e também confere a cada 10 s, para internet fraca.
 import type { Database } from "@app/shared";
@@ -14,6 +15,8 @@ export type Offer = Database["public"]["Tables"]["dispatch_offers"]["Row"];
 export type OfferDetails = {
   order_number: number; store_name: string; store_address: string | null; neighborhood: string | null;
   pickup_km: number | null; delivery_km: number | null; total_km: number; minutes: number; ready_in_minutes: number;
+  /** A loja já marcou pronto (ofertas antigas não trazem: aí vale o tempo). */
+  is_ready?: boolean;
   paid_online: boolean; payment_method: string; collect_cents: number; items: number;
 };
 export type ActiveOrder = { id: string; number: number; status: string; store_name: string; neighborhood: string | null };
@@ -105,7 +108,7 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   // Ofertas ao vivo + conferência a cada 10 s
   useEffect(() => {
     if (!uid) return;
-    const channel = supabase.channel(`ofertas-${uid}`)
+    const channel = supabase.channel(realtimeTopic(`ofertas-${uid}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "dispatch_offers", filter: `partner_id=eq.${uid}` }, () => {
         void loadOffers();
         void refresh();

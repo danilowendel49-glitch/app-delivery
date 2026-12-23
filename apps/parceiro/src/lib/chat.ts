@@ -1,5 +1,5 @@
 // Chat do pedido: quantas mensagens novas chegaram (para o botão "Conversar").
-import { unreadCount, type ChatChannel, type ChatMessage, type ChatRole } from "@app/shared";
+import { unreadCount, type ChatChannel, type ChatMessage, type ChatRole, realtimeTopic } from "@app/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -25,7 +25,7 @@ export function useChatUnread(orderId: string | null, me: ChatRole) {
   useFocusEffect(useCallback(() => {
     if (!orderId) return;
     void load();
-    const ch = supabase.channel(`chat-novas-${orderId}-${me}`)
+    const ch = supabase.channel(realtimeTopic(`chat-novas-${orderId}-${me}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${orderId}` }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(ch); };

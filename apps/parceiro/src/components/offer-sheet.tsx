@@ -95,7 +95,7 @@ export function OfferSheet() {
                 <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
                   <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
                   <T v="title">{d.store_name}</T>
-                  <T v="small" style={{ color: d.ready_in_minutes > 0 ? theme.gold : theme.greenSoft }}>{d.ready_in_minutes > 0 ? `Fica pronto em ${d.ready_in_minutes} min` : "Pedido pronto para buscar"}</T>
+                  <T v="small" style={{ color: readyNow(d) ? theme.greenSoft : theme.gold }}>{readyText(d)}</T>
                 </View>
               </View>
               {details.map((x, i) => (
@@ -161,3 +161,12 @@ const s = StyleSheet.create({
   actions: { paddingHorizontal: 20, paddingBottom: 8, paddingTop: 6, gap: 4 },
   decline: { minHeight: 48, alignItems: "center", justifyContent: "center" },
 });
+
+/** Pronto só quando a loja marcou; preparo atrasado continua "em preparo" (a oferta antiga não traz is_ready). */
+function readyNow(d: { is_ready?: boolean; ready_in_minutes: number }) {
+  return d.is_ready ?? d.ready_in_minutes <= 0;
+}
+function readyText(d: { is_ready?: boolean; ready_in_minutes: number }) {
+  if (readyNow(d)) return "Pedido pronto para buscar";
+  return d.ready_in_minutes > 0 ? `Fica pronto em ${d.ready_in_minutes} min` : "Ainda em preparo na loja";
+}

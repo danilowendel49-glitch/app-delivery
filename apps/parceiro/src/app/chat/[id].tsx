@@ -1,6 +1,6 @@
 // Chat do pedido no app empresarial. A loja conversa com o cliente e com o entregador;
 // o entregador conversa com o cliente e com a loja. Ninguém vê telefone. A central lê tudo.
-import { CHAT_QUICK_REPLIES, chatChannelsFor, isChatOpen, type ChatChannel, type ChatMessage, type ChatRole, type OrderStatus } from "@app/shared";
+import { CHAT_QUICK_REPLIES, chatChannelsFor, isChatOpen, type ChatChannel, type ChatMessage, type ChatRole, type OrderStatus, realtimeTopic } from "@app/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -39,7 +39,7 @@ export default function OrderChat() {
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => { if (active) void load(); });
-    const ch = supabase.channel(`chat-${id}-${me}`)
+    const ch = supabase.channel(realtimeTopic(`chat-${id}-${me}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${id}` }, () => { void load(); })
       .subscribe();
     // conferência a cada 10 s para internet fraca

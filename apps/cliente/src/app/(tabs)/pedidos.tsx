@@ -159,7 +159,7 @@ export default function Pedidos() {
 /** Cor do selo de status: laranja em andamento, verde entregue, cinza cancelado. */
 function tone(status: string): { bg: string; fg: string; icon: "checkmark-circle" | "close-circle" | "time" } {
   if (status === "entregue") return { bg: theme.successSoft, fg: theme.success, icon: "checkmark-circle" };
-  if (status.startsWith("cancel") || status === "recusado") return { bg: theme.soft, fg: "#6B6B75", icon: "close-circle" };
+  if (status.startsWith("cancel") || status === "recusado") return { bg: theme.soft, fg: theme.muted, icon: "close-circle" };
   return { bg: theme.tint, fg: theme.accent, icon: "time" };
 }
 

@@ -1,6 +1,7 @@
 // Janela da roleta no início do app: quem ganhou giro (pedido entregue a partir do valor que a cidade escolheu)
 // vê a roleta sozinha na próxima vez que abrir o app, e pode girar ali mesmo ou deixar para depois.
 // Aparece uma vez por abertura do app, para não incomodar a cada volta à tela inicial.
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -19,6 +20,8 @@ const KICKER: Record<Reason, string> = {
   indicacao: "Seu amigo fez o primeiro pedido!",
 };
 let shownThisLaunch = false;
+// Quem tocou em "Girar depois" não vê a janela de novo a cada abertura: só quando ganhar mais giros.
+const dismissedKey = (uid: string) => `roleta-depois:${uid}`;
 
 export function WheelPopup() {
   const { session } = useSession();
@@ -39,9 +42,11 @@ export function WheelPopup() {
     if (!uid || shownThisLaunch) return;
     let active = true;
     // primeiro o servidor vê se há giro de boas-vindas ou de volta para dar; depois busca a roleta
-    void supabase.rpc("wheel_check_in").then(() => supabase.rpc("my_prizes")).then(({ data }) => {
+    void supabase.rpc("wheel_check_in").then(() => supabase.rpc("my_prizes")).then(async ({ data }) => {
       const w = (data as unknown as { wheel?: Wheel } | null)?.wheel ?? null;
       if (!active || !w || !w.open || w.spins < 1 || w.slices.length < 2) return;
+      const dismissed = Number(await AsyncStorage.getItem(dismissedKey(uid)).catch(() => null) ?? 0);
+      if (!active || w.spins <= dismissed) return;
       shownThisLaunch = true;
       setKicker(KICKER[w.next_reason ?? "pedido"]);
       setWheel(w);
@@ -52,7 +57,10 @@ export function WheelPopup() {
 
   const spin = useWheelSpin(wheel?.slices ?? [], load);
   if (!wheel || !visible) return null;
-  const close = () => setVisible(false);
+  const close = () => {
+    setVisible(false);
+    if (uid) void AsyncStorage.setItem(dismissedKey(uid), String(wheel.spins)).catch(() => undefined);
+  };
   const spins = wheel.spins;
 
   return (

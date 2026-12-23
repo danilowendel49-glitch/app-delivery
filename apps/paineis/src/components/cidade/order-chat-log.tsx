@@ -1,4 +1,5 @@
 "use client";
+import { realtimeTopic } from "@app/shared";
 
 // Central lê as conversas do pedido (loja e cliente, entregador e cliente, loja e entregador).
 // Só leitura: a central resolve reclamação vendo o que foi combinado, sem escrever por aqui.
@@ -27,7 +28,7 @@ export function OrderChatLog({ orderId }: { orderId: string }) {
 
   useEffect(() => {
     const db = getSupabase();
-    const channel = db.channel(`central-chat-${orderId}`)
+    const channel = db.channel(realtimeTopic(`central-chat-${orderId}`))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${orderId}` }, () => setVersion((v) => v + 1))
       .subscribe();
     return () => { void db.removeChannel(channel); };

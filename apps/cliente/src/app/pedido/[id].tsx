@@ -1,6 +1,6 @@
 import {
   ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentWithKind, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
-  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams,
+  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, realtimeTopic, dedupeOrderEvents,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
@@ -65,6 +65,8 @@ function PedidoScreen() {
   const [version, setVersion] = useState(0);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const [noCourier, setNoCourier] = useState(false);
+  // Link antigo, de outra conta ou pedido apagado: explica em vez de girar para sempre
+  const [missing, setMissing] = useState(false);
   // Festa quando o pedido chega com a tela aberta (não ao reabrir um pedido antigo)
   const [, setSeen] = useState<OrderStatus | null>(null);
   const [party, setParty] = useState(0);
@@ -73,7 +75,8 @@ function PedidoScreen() {
 
   useEffect(() => {
     let active = true;
-    supabase.from("orders").select(SELECT).eq("id", id).maybeSingle().then(({ data }) => {
+    supabase.from("orders").select(SELECT).eq("id", id).maybeSingle().then(({ data, error }) => {
+      if (active && !data && !error) setMissing(true);
       if (!active || !data) return;
       const next = data as unknown as OrderRow;
       setSeen((prev) => {
@@ -99,7 +102,7 @@ function PedidoScreen() {
   const live = order ? isActive(order.status) : true;
   useEffect(() => {
     if (!live) return;
-    const channel = supabase.channel(`pedido-${id}`)
+    const channel = supabase.channel(realtimeTopic(`pedido-${id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` }, reload)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_events", filter: `order_id=eq.${id}` }, reload)
       .subscribe();
@@ -115,10 +118,20 @@ function PedidoScreen() {
     if (order) void syncLiveOrder(liveInputFrom(order));
   }, [order]);
 
+  if (!order && missing) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background, justifyContent: "center", padding: 24, gap: 12, alignItems: "center" }}>
+        <Icon name="receipt-outline" size={44} color={theme.accent} />
+        <T v="h2" style={{ textAlign: "center" }}>Não achamos este pedido</T>
+        <T v="muted" style={{ textAlign: "center" }}>Ele pode ser de outra conta ou o link pode estar antigo.</T>
+        <Button label="Ver meus pedidos" onPress={() => router.replace("/pedidos")} />
+      </SafeAreaView>
+    );
+  }
   if (!order) return <Loading />;
 
   const cancelled = CANCELLED.includes(order.status);
-  const events = [...order.order_events].sort((a, b) => a.id - b.id);
+  const events = dedupeOrderEvents(order.order_events);
   const at = (st: OrderStatus) => events.find((e) => e.status === st)?.at;
   const tracking = orderTracking(order);
   const accepted = at("aceito");
