@@ -75,3 +75,25 @@ export function CopilotCard({ enabled, canEdit, onToggle }: { enabled: boolean; 
     </div>
   );
 }
+
+/** IA para as lojas: rascunho de resposta às avaliações dos clientes. */
+export function StoreAiCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <div className="row">
+      <div>
+        <strong>Inteligência artificial para as lojas</strong>
+        <div className="muted small-up">
+          Na tela de Avaliações da loja aparece o botão “Sugerir resposta com IA”: a inteligência artificial lê a nota, o comentário
+          e o que foi pedido e escreve um rascunho. Ela não vê nome, telefone nem endereço do cliente e não envia nada sozinha:
+          a loja confere, ajusta e responde.
+        </div>
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Inteligência artificial para as lojas" />
+          {enabled ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+    </div>
+  );
+}
