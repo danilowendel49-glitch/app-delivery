@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(18);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -34,6 +34,7 @@ values ('0d000000-0000-0000-0000-000000000931', :ori, :burger, :cli, :gabriel, '
         '{"street":"Rua Outra 9","neighborhood":"Vila"}', now(), 888, 1.0);
 insert into wallet_entries (city_id, owner_type, owner_id, kind, amount_cents, order_id, week)
 values (:ori, 'parceiro', :gabriel, 'entrega', 777, '0d000000-0000-0000-0000-000000000931', app.week_of(now()));
+insert into order_events (order_id, status, at) values ('0d000000-0000-0000-0000-000000000931', 'entregue', now());
 set local session_replication_role = origin;
 update cities set rules = rules - 'ai_partner_assistant_enabled' - 'ai_assistant_enabled' - 'ai_assistant_daily_limit';
 
@@ -63,8 +64,13 @@ select is(assistant_receive(:gabriel, :ori, :'chat', 'oi', 'cliente') ->> 'code'
 
 -- 3. O que a IA vê
 select is((assistant_partner_summary(:'chat') -> 'this_week' ->> 'entrega')::int >= 777, true, 'o resumo traz os ganhos dele');
+select is((assistant_partner_summary(:'chat') ->> 'deliveries_today')::int,
+  (select count(*)::int from orders o where o.partner_id = :gabriel and o.status = 'entregue'
+     and exists (select 1 from order_events e where e.order_id = o.id and e.status = 'entregue' and app.sp_day(e.at) = app.sp_day(now()))),
+  'entregas de hoje contam pela hora da entrega, não pela última alteração do pedido');
 select is(jsonb_array_length(assistant_partner_deliveries(:'chat')) >= 1
-  and not assistant_partner_deliveries(:'chat')::text ~ '888', true, 'as entregas são só as dele');
+  and not exists (select 1 from jsonb_array_elements(assistant_partner_deliveries(:'chat')) d where (d ->> 'amount_cents')::int = 888),
+  true, 'as entregas são só as dele');
 select ok((assistant_partner_deliveries(:'chat')::text || assistant_partner_summary(:'chat')::text) !~* 'secreta|pix_key|plate|document|customer',
   'sem endereço, chave Pix, placa, documento nem dado do cliente');
 

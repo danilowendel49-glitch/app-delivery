@@ -97,8 +97,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
         select kind, sum(amount_cents) as total from w where week = app.week_of(now()) group by kind) t),
     'last_week', (select coalesce(jsonb_object_agg(kind, total), '{}'::jsonb) from (
         select kind, sum(amount_cents) as total from w where week = app.week_of(now()) - 7 group by kind) t),
-    'deliveries_today', (select count(*) from public.orders o where o.partner_id = me.id and o.status = 'entregue' and app.sp_day(o.updated_at) = app.sp_day(now())),
-    'deliveries_this_week', (select count(*) from public.orders o where o.partner_id = me.id and o.status = 'entregue' and app.week_of(o.updated_at) = app.week_of(now())),
+    'deliveries_today', (select count(*) from public.orders o where o.partner_id = me.id and o.status = 'entregue'
+      and exists (select 1 from public.order_events e where e.order_id = o.id and e.status = 'entregue' and app.sp_day(e.at) = app.sp_day(now()))),
+    'deliveries_this_week', (select count(*) from public.orders o where o.partner_id = me.id and o.status = 'entregue'
+      and exists (select 1 from public.order_events e where e.order_id = o.id and e.status = 'entregue' and app.week_of(e.at) = app.week_of(now()))),
     'cash_in_hand_cents', app.partner_cash_in_hand(me.id),
     'cash_limit_cents', app.cash_limit_cents(me.city_id),
     'waiting_orders', (select count(*) from public.orders o
