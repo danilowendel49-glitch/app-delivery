@@ -52,8 +52,10 @@ begin
   update public.profiles set referral_code = 'KAROL10' where id = customers[1];
   update public.profiles set full_name = 'Gabriel Rocha' where id = partners[1];
   update public.partners set pix_key = 'pix-' || right(id::text, 2) where city_id = orizona;
-  insert into public.addresses (profile_id, city_id, neighborhood_id, street, number, reference)
-  select c, orizona, n.id, 'Rua ' || (k * 3 + 2), (k * 17 + 10)::text, 'casa ' || (k + 1)
+  -- cada endereço com ponto no mapa, perto do centro do bairro (o cliente vê o pino no pagamento)
+  insert into public.addresses (profile_id, city_id, neighborhood_id, street, number, reference, location, pin_source)
+  select c, orizona, n.id, 'Rua ' || (k * 3 + 2), (k * 17 + 10)::text, 'casa ' || (k + 1),
+    extensions.st_setsrid(extensions.st_makepoint(app.lng(n.center) + k * 0.0007, app.lat(n.center) - k * 0.0005), 4326)::extensions.geography, 'mapa'
   from unnest(customers) with ordinality as t (c, k)
   join public.neighborhoods n on n.city_id = orizona and n.name = coalesce(hoods[k], 'Centro')
   where not exists (select 1 from public.addresses a where a.profile_id = c);
