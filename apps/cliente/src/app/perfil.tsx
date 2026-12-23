@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChangePhone } from "../components/change-phone";
-import { Button, Icon, LoginPrompt, T } from "../components/ui";
+import { Button, Icon, LoginPrompt, T, ScreenHeader } from "../components/ui";
 import { currentMode, saveMode, type AppearanceMode } from "../lib/appearance";
 import { useCart } from "../lib/cart";
 import { useCity } from "../lib/city";
@@ -22,12 +22,7 @@ export default function Perfil() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={s.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-          <Icon name="arrow-back" />
-        </Pressable>
-        <T v="h2">Perfil</T>
-      </View>
+      <ScreenHeader title="Perfil" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {session ? (
           <View style={s.hero}>
@@ -163,7 +158,6 @@ function DeleteAccount({ onDone }: { onDone: () => void }) {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
-import { Button, Field, Icon, T } from "../components/ui";
+import { Button, Field, Icon, T, ScreenHeader } from "../components/ui";
 import { takePendingCoupon } from "../lib/pending-coupon";
 import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../lib/address";
 import { useCart } from "../lib/cart";
@@ -475,20 +475,13 @@ function Line({ label, value, green }: { label: string; value: string; green?: b
 
 function Header({ storeName }: { storeName?: string }) {
   return (
-    <View style={s.header}>
-      <Pressable onPress={() => router.back()} accessibilityLabel="Voltar"><Icon name="arrow-back" /></Pressable>
-      <View style={{ flex: 1 }}>
-        <T v="h2">Pagamento</T>
-        {storeName ? <T v="small">{storeName}</T> : null}
-      </View>
-    </View>
+    <ScreenHeader title="Pagamento" subtitle={storeName} fallback="/sacola" />
   );
 }
 
 const s = StyleSheet.create({
   myCoupon: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1, borderColor: "#FBD3C2", backgroundColor: theme.tint, padding: 10, minHeight: 52 },
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: theme.line },
   secIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   payOpt: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: theme.line },

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HScroll } from "../components/hscroll";
-import { Button, Icon, T } from "../components/ui";
+import { Button, Icon, T, ScreenHeader } from "../components/ui";
 import { useCart } from "../lib/cart";
 import { useSession } from "../lib/session";
 import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
@@ -183,19 +183,12 @@ function MinOrderBar({ subtotal, min }: { subtotal: number; min: number }) {
 
 function Header({ storeName }: { storeName?: string }) {
   return (
-    <View style={s.header}>
-      <Pressable onPress={() => router.back()} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
-      <View style={{ flex: 1 }}>
-        <T v="h2">Sacola</T>
-        {storeName ? <T v="small">{storeName}</T> : null}
-      </View>
-    </View>
+    <ScreenHeader title="Sacola" subtitle={storeName} close />
   );
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 12, alignItems: "center" },
   photo: { width: 76, height: 76, borderRadius: 14 },
   qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: 999, height: 40, alignSelf: "flex-end" },

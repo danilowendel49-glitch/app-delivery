@@ -65,7 +65,10 @@ export function NetworkDashboard({ i, brl, onOpenCity, urgent }: { i: NetIndicat
           <div className="dz-now-foot">
             <span><b>{i.cities.ativa ?? 0}</b> {(i.cities.ativa ?? 0) === 1 ? "cidade ativa" : "cidades ativas"}{i.cities.implantacao ? ` · ${i.cities.implantacao} em implantação` : ""}</span>
             <span><b>{i.stores.aberta_agora ?? 0}</b> de {i.stores.ativa ?? 0} lojas abertas</span>
-            <span><b>{i.partners.online ?? 0}</b> de {i.partners.aprovado ?? 0} entregadores online</span>
+            {/* lojas abertas sem nenhum entregador online: pedido novo fica parado, então chama a atenção */}
+            <span style={(i.partners.online ?? 0) === 0 && (i.stores.aberta_agora ?? 0) > 0 ? { color: "#fca5a5", fontWeight: 800 } : undefined}>
+              <b>{i.partners.online ?? 0}</b> de {i.partners.aprovado ?? 0} entregadores online{(i.partners.online ?? 0) === 0 && (i.stores.aberta_agora ?? 0) > 0 ? " · lojas abertas sem entregador" : ""}
+            </span>
             {urgent ? <span style={{ color: "#fca5a5", fontWeight: 800 }}>{urgent} {urgent === 1 ? "alerta pede" : "alertas pedem"} ação agora</span> : null}
           </div>
         </div>

@@ -4,11 +4,11 @@
 import { formatBRL, type RaffleDrawStatus, type WheelPrizeKind } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Confetti, Gradient } from "../components/game-fx";
 import { PrizeWheel, SpinResultCard, useWheelSpin, type WheelSlice } from "../components/prize-wheel";
-import { Button, Icon, Loading, T } from "../components/ui";
+import { Button, Loading, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -165,18 +165,12 @@ export default function Premios() {
 
 function Header() {
   return (
-    <View style={s.header}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-        <Icon name="chevron-down" size={24} />
-      </Pressable>
-      <T v="h2">Roleta e sorteios</T>
-    </View>
+    <ScreenHeader title="Roleta e sorteios" />
   );
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
   win: { borderWidth: 2, borderColor: theme.accent },
   stage: { borderRadius: 22, padding: 16, gap: 10, alignItems: "center", overflow: "hidden", borderWidth: 2, borderColor: "#FFC93C" },

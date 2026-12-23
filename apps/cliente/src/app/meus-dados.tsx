@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
-import { Button, Field, Icon, Loading, T } from "../components/ui";
+import { Button, Field, Loading, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -94,12 +94,7 @@ function MeusDados() {
   const changed = name.trim() !== (p.full_name ?? "") || email.trim().toLowerCase() !== (p.email ?? "");
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={s.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/perfil"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-          <Icon name="arrow-back" />
-        </Pressable>
-        <T v="h2">Meus dados</T>
-      </View>
+      <ScreenHeader title="Meus dados" fallback="/perfil" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           <T v="title">Meu cadastro</T>
@@ -185,7 +180,6 @@ export default function MeusDadosScreen() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
   divider: { height: 1, backgroundColor: theme.line },

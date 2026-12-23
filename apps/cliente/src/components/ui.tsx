@@ -93,3 +93,33 @@ export function LoginPrompt({ title, text, next, icon = "person-circle-outline" 
     </View>
   );
 }
+
+/**
+ * Topo das telas que abrem por cima das abas: o mesmo em todas, para a pessoa não ter de reaprender
+ * onde fica o voltar. Seta para tela que continua o caminho; X (close) para o que abre por cima e fecha.
+ */
+export function ScreenHeader({ title, subtitle, close, fallback = "/", right }: {
+  title: string; subtitle?: string | null; close?: boolean;
+  /** Para onde ir quando não há tela anterior (abriu por link) */
+  fallback?: string; right?: ReactNode;
+}) {
+  return (
+    <View style={headerStyles.bar}>
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))} style={headerStyles.back}
+        accessibilityRole="button" accessibilityLabel={close ? "Fechar" : "Voltar"} hitSlop={8}>
+        <Icon name={close ? "close" : "arrow-back"} size={22} />
+      </Pressable>
+      <View style={{ flex: 1 }}>
+        <T v="h2" lines={1}>{title}</T>
+        {subtitle ? <T v="small" lines={1}>{subtitle}</T> : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+
+const headerStyles = StyleSheet.create({
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 8, paddingRight: 16, minHeight: 56, paddingVertical: 8,
+    backgroundColor: theme.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
+  back: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+});

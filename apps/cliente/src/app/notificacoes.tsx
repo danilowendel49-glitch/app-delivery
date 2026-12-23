@@ -1,11 +1,10 @@
 // O que o cliente quer receber. Os avisos do pedido sempre chegam; promoções só para quem aceitou.
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PushAsk } from "../components/push-ask";
 import { RequireLogin } from "../components/require-login";
-import { Icon, Loading, T } from "../components/ui";
+import { Loading, T, ScreenHeader } from "../components/ui";
 import { usePushState } from "../lib/push";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
@@ -38,12 +37,7 @@ function Tela() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={s.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/perfil"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-          <Icon name="arrow-back" />
-        </Pressable>
-        <T v="h2">Notificações</T>
-      </View>
+      <ScreenHeader title="Notificações" fallback="/perfil" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <PushAsk context="avisos" />
         {push === "desligado" ? (
@@ -87,7 +81,6 @@ function Toggle({ title, text, on, onChange, disabled }: { title: string; text: 
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 4, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   sep: { height: 1, backgroundColor: theme.line },
