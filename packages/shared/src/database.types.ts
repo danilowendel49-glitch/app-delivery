@@ -309,6 +309,64 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"city_controls": {
+                  Row: {
+                    "block_mode": string,"blocked_at": string | null,"blocked_by": string | null,"blocked_note": string | null,"blocked_reason": string | null,"can_add_stores": boolean,"can_banners": boolean,"can_campaigns": boolean,"can_coupons": boolean,"can_team": boolean,"city_id": string,"commission_max_bp": number | null,"commission_min_bp": number | null,"contract_end": string | null,"contract_start": string | null,"coupon_max_bp": number | null,"goal_month_cents": number | null,"grace_days": number,"hold_until": string | null,"max_stores": number | null,"notes": string | null,"population": number | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_mode"?: string,"blocked_at"?: string | null,"blocked_by"?: string | null,"blocked_note"?: string | null,"blocked_reason"?: string | null,"can_add_stores"?: boolean,"can_banners"?: boolean,"can_campaigns"?: boolean,"can_coupons"?: boolean,"can_team"?: boolean,"city_id": string,"commission_max_bp"?: number | null,"commission_min_bp"?: number | null,"contract_end"?: string | null,"contract_start"?: string | null,"coupon_max_bp"?: number | null,"goal_month_cents"?: number | null,"grace_days"?: number,"hold_until"?: string | null,"max_stores"?: number | null,"notes"?: string | null,"population"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "block_mode"?: string,"blocked_at"?: string | null,"blocked_by"?: string | null,"blocked_note"?: string | null,"blocked_reason"?: string | null,"can_add_stores"?: boolean,"can_banners"?: boolean,"can_campaigns"?: boolean,"can_coupons"?: boolean,"can_team"?: boolean,"city_id"?: string,"commission_max_bp"?: number | null,"commission_min_bp"?: number | null,"contract_end"?: string | null,"contract_start"?: string | null,"coupon_max_bp"?: number | null,"goal_month_cents"?: number | null,"grace_days"?: number,"hold_until"?: string | null,"max_stores"?: number | null,"notes"?: string | null,"population"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_controls_blocked_by_fkey"
+      columns: ["blocked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_controls_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: true
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_controls_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"city_royalties": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"due_date": string,"id": string,"month": string,"note": string | null,"paid_at": string | null,"paid_by": string | null,"royalty_bp": number,"sold_cents": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"due_date": string,"id"?: string,"month": string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"royalty_bp": number,"sold_cents": number,"status"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"due_date"?: string,"id"?: string,"month"?: string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"royalty_bp"?: number,"sold_cents"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_royalties_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_royalties_paid_by_fkey"
+      columns: ["paid_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"city_wheels": {
                   Row: {
                     "active": boolean,"city_id": string,"ends_at": string | null,"min_order_cents": number,"prize_valid_days": number,"starts_at": string | null,"updated_at": string
@@ -2444,6 +2502,9 @@ isOneToOne: false
 "city_neighborhoods":
 { Args: { "city": string }; Returns: Json
                            },
+"city_network_status":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_notices":
 { Args: { "city": string }; Returns: Json
                            },
@@ -2678,8 +2739,20 @@ isOneToOne: false
 "network_apply_defaults":
 { Args: { "city"?: string,"fields": (string)[] }; Returns: number
                            },
+"network_block_city":
+{ Args: { "block": boolean,"city": string,"hold_days"?: number,"note"?: string }; Returns: undefined
+                           },
 "network_charges":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_city_profile":
+{ Args: { "city": string }; Returns: Json
+                           },
+"network_close_royalties":
+{ Args: { "month": string }; Returns: number
+                           },
+"network_compare":
+{ Args: { "from_day": string,"to_day": string }; Returns: Json
                            },
 "network_create_city":
 { Args: { "admin_name"?: string,"admin_phone": string,"name": string,"state": string }; Returns: Json
@@ -2689,6 +2762,9 @@ isOneToOne: false
                            },
 "network_map":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_mark_royalty":
+{ Args: { "charge": string,"note"?: string,"status": string }; Returns: undefined
                            },
 "network_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2710,6 +2786,9 @@ isOneToOne: false
                            },
 "network_royalties":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_save_city":
+{ Args: { "city": string,"data": Json }; Returns: undefined
                            },
 "network_save_coupon_defaults":
 { Args: { "min_order_cents": number,"store_share_bp": number,"usage_limit": number,"valid_days": number }; Returns: undefined

@@ -883,3 +883,4 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   .lane-tabs { gap: 4px; }
   .lane-tab { flex: 1 1 0; padding: 0 6px; font-size: 12px; gap: 4px; }
 }
+.table-wrap { overflow-x: auto; max-width: 100%; }

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { BillsAlert } from "@/components/cidade/bills-alert";
+import { NetworkStatus } from "@/components/cidade/network-status";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
 import { TwoFactorGate } from "@/components/two-factor";
 import { getSupabase, loginPath } from "@/lib/supabase";
@@ -101,6 +102,7 @@ export default function CityLayout({ children }: { children: ReactNode }) {
           </div>
         }
       >
+        <NetworkStatus cityId={city.id} />
         {isAdmin ? <BillsAlert cityId={city.id} /> : null}
         {blocked ? (
           <>
