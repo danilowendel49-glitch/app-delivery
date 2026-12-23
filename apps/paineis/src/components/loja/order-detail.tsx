@@ -30,9 +30,12 @@ export async function runAction(o: StoreOrder, kind: "accept" | "advance") {
   if (error) throw new Error(error.message);
 }
 
-export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged: () => void }) {
+type Mode = "none" | "reject" | "cancel" | "code" | "missing";
+
+/** startMode abre o pedido já no passo certo: "code" para pedir o código, "reject" para recusar. */
+export function OrderDetail({ order, onChanged, startMode = "none" }: { order: StoreOrder; onChanged: () => void; startMode?: Mode }) {
   const [customer, setCustomer] = useState<Customer | null>(null);
-  const [mode, setMode] = useState<"none" | "reject" | "cancel" | "code" | "missing">("none");
+  const [mode, setMode] = useState<Mode>(startMode);
   const [text, setText] = useState("");
   const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +47,7 @@ export function OrderDetail({ order, onChanged }: { order: StoreOrder; onChanged
   // Trocou de pedido: limpa o que estava digitado
   if (shownFor !== order.id) {
     setShownFor(order.id);
-    setMode("none");
+    setMode(startMode);
     setText("");
     setChoice("");
     setError(null);
