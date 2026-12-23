@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Field, Icon, T } from "../components/ui";
+import { Button, Field, Icon, T, ScreenHeader } from "../components/ui";
 import { PinMap, mapsConfigured } from "../components/pin-map";
 import { ADDRESS_SELECT, addressLine, addressPoint, clearChosenAddress, getChosenAddress, setChosenAddress, type Address } from "../lib/address";
 import { distanceText, LOOSE_GPS_M, metersBetween, type LatLng } from "../lib/geo";
@@ -51,13 +51,7 @@ export default function Enderecos() {
 
   return (
     <SafeAreaView style={s.screen}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
-        <View style={{ flex: 1 }}>
-          <T v="h2">Endereço de entrega</T>
-          <T v="small">Só aparecem endereços de {city?.name ?? "sua cidade"}.</T>
-        </View>
-      </View>
+      <ScreenHeader title="Endereço de entrega" subtitle={`Só aparecem endereços de ${city?.name ?? "sua cidade"}.`} close />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {/* durante o cadastro de um novo, a lista sai da frente para o mapa caber na tela */}
         {(list ?? []).filter((a) => !adding && (!editing || editing.id === a.id)).map((a) => editing?.id === a.id ? (
@@ -415,7 +409,6 @@ function PinPicker({ start, onConfirm, onSkip, onUnavailable, onCancel }: {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { flexDirection: "row", alignItems: "center", backgroundColor: theme.surface, borderRadius: 16 },
   cardMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   edit: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },

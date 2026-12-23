@@ -2,10 +2,9 @@
 // (briefing seção 26). Quando ele chegar, troque aqui e mude a versão em app.terms_version()
 // numa migração nova, para todo cliente aceitar de novo.
 import { BRAND_NAME } from "@app/shared";
-import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon, T } from "../components/ui";
+import { T, ScreenHeader } from "../components/ui";
 import { theme } from "../theme";
 
 const SECTIONS: [string, string][] = [
@@ -22,12 +21,7 @@ const SECTIONS: [string, string][] = [
 export default function Termos() {
   return (
     <SafeAreaView style={s.screen}>
-      <View style={s.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-          <Icon name="arrow-back" />
-        </Pressable>
-        <T v="h2">Termos e privacidade</T>
-      </View>
+      <ScreenHeader title="Termos e privacidade" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <View style={s.draft}>
           <T v="title" style={{ color: "#8A5A00" }}>Texto provisório</T>
@@ -46,7 +40,6 @@ export default function Termos() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   draft: { backgroundColor: theme.warnSoft, borderRadius: 16, padding: 14, gap: 4 },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
 });

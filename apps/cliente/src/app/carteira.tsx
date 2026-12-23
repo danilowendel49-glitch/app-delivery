@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmailConsent } from "../components/email-consent";
-import { Button, Field, Icon, Loading, T } from "../components/ui";
+import { Button, Field, Icon, Loading, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -188,12 +188,7 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
 
 function Header() {
   return (
-    <View style={s.header}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-        <Icon name="chevron-down" size={24} />
-      </Pressable>
-      <T v="h2">Carteira</T>
-    </View>
+    <ScreenHeader title="Carteira" />
   );
 }
 
@@ -216,7 +211,6 @@ function CountUp({ cents }: { cents: number }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   balance: { backgroundColor: "#166534", borderRadius: 24, padding: 20, gap: 4, overflow: "hidden" },
   bubble: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.08)" },
   balanceIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: "#D9F99D", alignItems: "center", justifyContent: "center" },

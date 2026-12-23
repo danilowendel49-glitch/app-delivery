@@ -19,7 +19,7 @@ import { liveInputFrom, syncLiveOrder } from "../../lib/live-order";
 import { LivePreview } from "../../components/live-preview";
 import { OrderReview } from "../../components/order-review";
 import { Confetti } from "../../components/game-fx";
-import { Button, Icon, Loading, T } from "../../components/ui";
+import { Button, Icon, Loading, T, ScreenHeader } from "../../components/ui";
 import { Pulse } from "../../components/vitrine";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
@@ -137,12 +137,7 @@ function PedidoScreen() {
   return (
     <SafeAreaView style={s.screen}>
       {party > 0 ? <Confetti burst={party} count={40} /> : null}
-      <View style={s.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/pedidos"))} accessibilityLabel="Voltar">
-          <Icon name="arrow-back" />
-        </Pressable>
-        <T v="title" style={{ flex: 1 }}>Pedido #{order.number} · {order.stores?.name}</T>
-      </View>
+      <ScreenHeader title={`Pedido #${order.number}`} subtitle={order.stores?.name} fallback="/pedidos" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         <View style={s.hero}>
           {cancelled ? (
@@ -393,7 +388,6 @@ function Line({ label, value }: { label: string; value: string }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   hero: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 6 },
   progress: { flexDirection: "row", gap: 6, marginTop: 10 },
   bar: { height: 5, borderRadius: 3, backgroundColor: theme.border },

@@ -7,7 +7,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PushAsk } from "../components/push-ask";
 import { RequireLogin } from "../components/require-login";
-import { Icon, Loading, T } from "../components/ui";
+import { Icon, Loading, T, ScreenHeader } from "../components/ui";
 import { openNotice } from "../lib/push";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -47,15 +47,11 @@ function Lista() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={s.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12}>
-          <Icon name="arrow-back" />
-        </Pressable>
-        <T v="h2" style={{ flex: 1 }}>Avisos</T>
+      <ScreenHeader title="Avisos" right={(
         <Pressable onPress={() => router.push("/notificacoes")} accessibilityRole="button" accessibilityLabel="Escolher o que receber" hitSlop={12}>
           <Icon name="settings-outline" />
         </Pressable>
-      </View>
+      )} />
       {!items ? <Loading /> : (
         <FlatList
           data={items}
@@ -93,7 +89,6 @@ function Lista() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   card: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: theme.line },
   unread: { borderColor: theme.tintIcon, backgroundColor: theme.tint },
   dot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
