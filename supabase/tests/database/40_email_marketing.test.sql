@@ -20,7 +20,7 @@ end $$;
 \set cli2 '''a0000000-0000-0000-0000-000000000011'''
 \set cli3 '''a0000000-0000-0000-0000-000000000012'''
 \set orizona '''c0000000-0000-0000-0000-00000000000a'''
--- Sem horário de silêncio e sem limite por semana (regras das notificações, testadas no 68): o teste roda a qualquer hora
+-- Sem horário de silêncio e sem limite por semana (regras das notificações, testadas no 76): o teste roda a qualquer hora
 update cities set rules = coalesce(rules, '{}') || '{"quiet_start": 0, "quiet_end": 0, "message_week_cap": 0}' where id = :orizona;
 
 -- cli2 aceita push/WhatsApp mas não e-mail; cli3 tem e-mail mas não aceitou nada
