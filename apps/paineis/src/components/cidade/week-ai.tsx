@@ -2,7 +2,8 @@
 
 // Resumo da semana escrito pela inteligência artificial, no Dashboard da cidade.
 // A IA só lê os números do próprio Dashboard e escreve; não muda nada. Aparece quando a cidade liga
-// em Configurações. O último resumo fica guardado neste aparelho até o fim do dia.
+// em Configurações. Na Visão geral da rede (sem cityId) o cartão compara as cidades, e a própria conta
+// da rede liga ou desliga ali mesmo. O último resumo fica guardado neste aparelho até o fim do dia.
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -10,9 +11,9 @@ type Summary = { titulo: string; foi_bem: string[]; atencao: string[]; o_que_faz
 type Saved = { day: string; summary: Summary; simulated: boolean };
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-const keyOf = (cityId: string) => `resumo-semana-${cityId}`;
+const keyOf = (cityId: string | null) => `resumo-semana-${cityId ?? "rede"}`;
 
-function load(cityId: string): Saved | null {
+function load(cityId: string | null): Saved | null {
   try {
     const s = JSON.parse(window.localStorage.getItem(keyOf(cityId)) ?? "null") as Saved | null;
     return s && s.day === today() ? s : null;
@@ -31,7 +32,8 @@ function Block({ title, items, tone }: { title: string; items: string[]; tone: "
   );
 }
 
-export function WeekAiCard({ cityId }: { cityId: string }) {
+export function WeekAiCard({ cityId = null }: { cityId?: string | null }) {
+  const network = cityId == null;
   const [enabled, setEnabled] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,21 +41,31 @@ export function WeekAiCard({ cityId }: { cityId: string }) {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("cities").select("rules").eq("id", cityId).maybeSingle().then(({ data }) => {
+    const ready = (on: boolean) => {
       if (!active) return;
-      setEnabled(Number((data?.rules as Record<string, unknown> | null)?.ai_report_enabled ?? 0) === 1);
+      setEnabled(on);
       setSaved(load(cityId));
       setError(null);
-    });
+    };
+    if (cityId == null) void getSupabase().rpc("network_ai_report").then(({ data }) => ready(data === true));
+    else void getSupabase().from("cities").select("rules").eq("id", cityId).maybeSingle()
+      .then(({ data }) => ready(Number((data?.rules as Record<string, unknown> | null)?.ai_report_enabled ?? 0) === 1));
     return () => { active = false; };
   }, [cityId]);
 
-  if (!enabled) return null;
+  if (!enabled && !network) return null;
+
+  const toggle = async (on: boolean) => {
+    const { error: err } = await getSupabase().rpc("network_set_ai_report", { enabled: on });
+    if (err) return setError("Não deu para salvar. Tente de novo.");
+    setError(null);
+    setEnabled(on);
+  };
 
   const write = async () => {
     setBusy(true);
     setError(null);
-    const { data, error: err } = await getSupabase().functions.invoke("resumo-semana", { body: { city_id: cityId } });
+    const { data, error: err } = await getSupabase().functions.invoke("resumo-semana", { body: network ? { scope: "rede" } : { city_id: cityId } });
     setBusy(false);
     if (err) {
       const body = await (err as { context?: Response }).context?.json?.().catch(() => null);
@@ -69,12 +81,27 @@ export function WeekAiCard({ cityId }: { cityId: string }) {
     <section className="card dz-card wk" aria-label="Resumo da semana">
       <div className="dz-card-head">
         <h2>Resumo da semana <span className="wk-tag">Inteligência artificial</span></h2>
-        <button className="btn small" onClick={() => void write()} disabled={busy}>
-          {busy ? "Escrevendo…" : saved ? "Escrever de novo" : "Escrever o resumo da semana"}
-        </button>
+        <div className="wk-actions">
+          {network ? (
+            <label className="check">
+              <input type="checkbox" checked={enabled} onChange={(e) => void toggle(e.target.checked)} aria-label="Resumo da semana com inteligência artificial" />
+              {enabled ? "Ligado" : "Desligado"}
+            </label>
+          ) : null}
+          {enabled ? (
+            <button className="btn small" onClick={() => void write()} disabled={busy}>
+              {busy ? "Escrevendo…" : saved ? "Escrever de novo" : "Escrever o resumo da semana"}
+            </button>
+          ) : null}
+        </div>
       </div>
       {error ? <p className="dz-warn-txt" role="alert">{error}</p> : null}
-      {saved ? (
+      {!enabled ? (
+        <p className="muted wk-foot">
+          Ligue para a inteligência artificial escrever, quando você pedir, um texto curto comparando as cidades: quais foram bem, quais
+          pedem uma conversa com o franqueado e o que fazer. Ela lê só os números por cidade, sem nome de pessoa, e não muda nada.
+        </p>
+      ) : saved ? (
         <>
           <p className="wk-title">{saved.summary.titulo}</p>
           <div className="wk-grid">
@@ -83,12 +110,12 @@ export function WeekAiCard({ cityId }: { cityId: string }) {
             <Block title="O que fazer" items={saved.summary.o_que_fazer} tone="info" />
           </div>
           <p className="muted wk-foot">
-            Escrito pela inteligência artificial com os números dos últimos 7 dias desta tela. Ela só lê e escreve: não muda nada no app. Confira antes de decidir.
+            Escrito pela inteligência artificial com os números dos últimos 7 dias {network ? "de cada cidade" : "desta tela"}. Ela só lê e escreve: não muda nada no app. Confira antes de decidir.
             {saved.simulated ? " (Modo de demonstração: texto montado sem a IA de verdade.)" : ""}
           </p>
         </>
       ) : !error ? (
-        <p className="muted wk-foot">Um texto curto com o que foi bem, o que pede atenção e o que fazer, feito dos números dos últimos 7 dias.</p>
+        <p className="muted wk-foot">Um texto curto com o que foi bem, o que pede atenção e o que fazer, feito dos números dos últimos 7 dias{network ? " de cada cidade" : ""}.</p>
       ) : null}
     </section>
   );

@@ -68,3 +68,32 @@ describe("resumo da semana com IA", () => {
     expect(s.o_que_fazer[0]).toContain("chamados em aberto");
   });
 });
+
+import { type NetworkContext, networkSystemPrompt, networkUserText, simulatedNetworkSummary } from "../../../supabase/functions/_shared/week-core";
+
+const city = (over: Partial<NetworkContext["cities"][number]>): NetworkContext["cities"][number] => ({
+  name: "Orizona", status: "ativa", sold_cents: 841070, sold_prev_cents: 523610, orders: 105, orders_prev: 80, commission_cents: 61941, cancelled: 5,
+  stores_active: 7, stores_selling: 7, partners_approved: 4, partners_delivering: 4, rating: 4.3, low_ratings: 2, open_tickets: 0, avg_delivery_min: 35, ...over,
+});
+const net: NetworkContext = { cities: [city({}), city({ name: "Leopoldo de Bulhões", sold_cents: 0, sold_prev_cents: 0, orders: 0, orders_prev: 0, commission_cents: 0, cancelled: 0, stores_active: 5, stores_selling: 0, partners_approved: 1, partners_delivering: 0, rating: null, low_ratings: 0, avg_delivery_min: null })] };
+
+describe("resumo da semana da rede", () => {
+  it("soma a rede e mostra cada cidade com lojas e entregadores", () => {
+    const t = networkUserText(net);
+    expect(t).toContain("Rede inteira: vendido R$ 8.410,70 (antes: R$ 5.236,10, +61%), 105 pedidos (antes: 80), em 2 cidades.");
+    expect(t).toContain("Cidade Leopoldo de Bulhões (ativa):");
+    expect(t).toContain("Lojas: 0 venderam, de 5 ativas. Entregadores: 0 entregaram, de 1 aprovados");
+    expect(t).toContain("Nota média das lojas: sem avaliações");
+  });
+
+  it("a instrução deixa contrato e dinheiro com o dono da rede", () => {
+    expect(networkSystemPrompt("[MARCA]")).toContain("não proponha multa, troca de franqueado, valores de desconto nem de bônus");
+  });
+
+  it("modo simulado: aponta a cidade ativa que não vendeu", () => {
+    const s = simulatedNetworkSummary(net);
+    expect(s.titulo).toContain("A rede vendeu R$ 8.410,70");
+    expect(s.atencao[0]).toBe("Leopoldo de Bulhões está ativa, com 5 lojas, e não teve pedido na semana.");
+    expect(s.o_que_fazer[0]).toContain("franqueado de Leopoldo de Bulhões");
+  });
+});

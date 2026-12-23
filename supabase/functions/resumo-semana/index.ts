@@ -1,8 +1,12 @@
 // Resumo da semana com IA: texto curto para o franqueado, feito dos números do Dashboard da cidade.
-// Quem chama é a equipe da cidade, pelo Dashboard. Esta função NÃO muda nada: só escreve o resumo.
-// A permissão (equipe da cidade, com segundo fator) é conferida pelo banco, com o login de quem chamou.
+// Quem chama é a equipe da cidade, pelo Dashboard, ou a conta da rede, pela Visão geral (scope "rede").
+// Esta função NÃO muda nada: só escreve o resumo.
+// A permissão (equipe da cidade ou conta da rede, com segundo fator) é conferida pelo banco, com o login de quem chamou.
 import { cors, db, getUser, json } from "../_shared/asaas.ts";
-import { parseWeekSummary, simulatedWeekSummary, WEEK_SCHEMA, type WeekContext, weekSystemPrompt, weekUserText } from "../_shared/week-core.ts";
+import {
+  type NetworkContext, networkSystemPrompt, networkUserText, parseWeekSummary, simulatedNetworkSummary, simulatedWeekSummary,
+  WEEK_SCHEMA, type WeekContext, weekSystemPrompt, weekUserText,
+} from "../_shared/week-core.ts";
 
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 const MODEL = Deno.env.get("ASSISTANT_AI_MODEL") || "claude-haiku-5-5";
@@ -12,26 +16,28 @@ const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_S
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS: Record<string, number> = { desligado: 403, limite: 429 };
 
-/** Lê os números com o login de quem chamou: o banco só devolve para a equipe da cidade. */
-async function readContext(jwt: string, cityId: string): Promise<(WeekContext & { error?: string; code?: string }) | null> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/week_ai_context`, {
+type Refusal = { error?: string; code?: string };
+
+/** Lê os números com o login de quem chamou: o banco só devolve para a equipe da cidade ou, na rede, para a conta da rede. */
+async function readContext<T>(jwt: string, fn: "week_ai_context" | "network_week_ai_context", args: Record<string, string>): Promise<(T & Refusal) | null> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: PUBLIC_KEY, Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_city: cityId }),
+    body: JSON.stringify(args),
   });
   if (!res.ok) return null;
   return await res.json();
 }
 
-async function draftWithClaude(ctx: WeekContext) {
+async function draftWithClaude(system: string, text: string) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     signal: AbortSignal.timeout(45_000),
     headers: { "x-api-key": KEY, "anthropic-version": "2026-10-21", "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 4000, system: weekSystemPrompt(BRAND, ctx.city),
+      model: MODEL, max_tokens: 4000, system,
       output_config: { effort: "medium", format: { type: "json_schema", schema: WEEK_SCHEMA } },
-      messages: [{ role: "user", content: weekUserText(ctx) }],
+      messages: [{ role: "user", content: text }],
     }),
   });
   if (!res.ok) {
@@ -53,20 +59,32 @@ Deno.serve(async (req) => {
     const user = await getUser(jwt);
     if (!user) return json({ error: "Entre na sua conta." }, 401);
     const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+    const network = body?.scope === "rede";
     const cityId = body?.city_id;
-    if (typeof cityId !== "string" || !UUID.test(cityId)) return json({ error: "Cidade inválida." }, 400);
+    if (!network && (typeof cityId !== "string" || !UUID.test(cityId))) return json({ error: "Cidade inválida." }, 400);
 
     const simulated = KEY.length === 0;
     if (simulated && Deno.env.get("IA_SIMULADA") !== "1") return json({ error: "A inteligência artificial ainda não foi ligada (falta a chave no cofre)." }, 503);
 
-    const ctx = await readContext(jwt, cityId);
-    if (!ctx) return json({ error: "Você não tem acesso ao resumo desta cidade." }, 403);
-    if (ctx.error) return json({ error: ctx.error, code: ctx.code }, STATUS[ctx.code ?? ""] ?? 400);
-
-    const result = simulated ? { draft: simulatedWeekSummary(ctx), usage: { model: "simulado", input: 0, output: 0 } } : await draftWithClaude(ctx);
+    let result: Awaited<ReturnType<typeof draftWithClaude>>;
+    let usageCity: string | null = null;
+    if (network) {
+      const ctx = await readContext<NetworkContext>(jwt, "network_week_ai_context", {});
+      if (!ctx) return json({ error: "Só a conta da rede pede o resumo da rede." }, 403);
+      if (ctx.error) return json({ error: ctx.error, code: ctx.code }, STATUS[ctx.code ?? ""] ?? 400);
+      result = simulated ? { draft: simulatedNetworkSummary(ctx), usage: { model: "simulado", input: 0, output: 0 } }
+        : await draftWithClaude(networkSystemPrompt(BRAND), networkUserText(ctx));
+    } else {
+      const ctx = await readContext<WeekContext>(jwt, "week_ai_context", { p_city: cityId as string });
+      if (!ctx) return json({ error: "Você não tem acesso ao resumo desta cidade." }, 403);
+      if (ctx.error) return json({ error: ctx.error, code: ctx.code }, STATUS[ctx.code ?? ""] ?? 400);
+      usageCity = ctx.city_id;
+      result = simulated ? { draft: simulatedWeekSummary(ctx), usage: { model: "simulado", input: 0, output: 0 } }
+        : await draftWithClaude(weekSystemPrompt(BRAND, ctx.city), weekUserText(ctx));
+    }
     if (result.usage) {
       await db.rpc("ai_usage_log", {
-        p_city: ctx.city_id, p_profile: user.id, p_kind: "resumo", p_model: result.usage.model,
+        p_city: usageCity, p_profile: user.id, p_kind: network ? "resumo_rede" : "resumo", p_model: result.usage.model,
         p_input_tokens: result.usage.input, p_output_tokens: result.usage.output,
       });
     }
