@@ -321,6 +321,12 @@ No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio d
 - Usa a mesma `ANTHROPIC_API_KEY`. Modelo padrão econômico (`claude-haiku-5-5`); para trocar, `ASSISTANT_AI_MODEL`. `BRAND_NAME` é o nome que ela usa para se apresentar.
 - Sem a chave, com `IA_SIMULADA=1`, ela responde com frases prontas (reconhece poucas perguntas). É assim no computador e na demonstração.
 
+### Pedido em grupo
+
+- Na tela da loja, "Pedir em grupo" abre um grupo e gera um link. Cada convidado (logado) escolhe os próprios itens na loja e toca "Mandar para o pedido em grupo". **Quem abriu paga tudo** (regra do dono em 23/12): ao fechar o grupo, os itens de todos vão para a sacola dele, com "Para Fulano" na observação de cada item, e o pagamento segue o caminho de sempre (taxa, cupom e formas de pagamento não mudam).
+- Banco: `group_orders` e `group_order_items` (sem acesso direto), funções `group_order_create`, `group_order_view`, `group_order_add`, `group_order_remove`, `group_order_set`. Os participantes veem só o primeiro nome uns dos outros. Até 20 pessoas e 30 itens por pessoa; o grupo vale 6 horas.
+- App do cliente: `app/grupo/[id].tsx`, `lib/group.ts`, botão na loja e na sacola.
+
 ### Pedido por WhatsApp com inteligência artificial
 
 - O cliente escreve no WhatsApp da operação ("2 x-bacon e 1 coca"). A IA acha os produtos nas lojas da cidade dele, monta a sacola e manda um link. **O pedido é fechado no app** (decisão do dono em 23/12): endereço e pagamento nunca passam pela conversa, e a IA não tem ferramenta para fechar, cobrar nem cancelar.

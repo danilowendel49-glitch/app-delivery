@@ -8,6 +8,7 @@ import { HScroll } from "../components/hscroll";
 import { Button, Icon, T, ScreenHeader } from "../components/ui";
 import { useCart } from "../lib/cart";
 import { draftToCart } from "../lib/cart-draft";
+import { setActiveGroup, useActiveGroup } from "../lib/group";
 import { useSession } from "../lib/session";
 import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
 import { supabase } from "../lib/supabase";
@@ -26,6 +27,28 @@ export default function Sacola() {
   const [checked, setChecked] = useState(false);
   const [menu, setMenu] = useState<{ id: string; name: string; priceCents: number; photoUrl: string | null }[]>([]);
   const storeId = cart?.storeId;
+  // Pedido em grupo: nesta loja, os itens vão para o grupo (quem abriu é que paga)
+  const activeGroup = useActiveGroup();
+  const group = activeGroup && activeGroup.storeId === storeId ? activeGroup : null;
+  const [sending, setSending] = useState(false);
+  const [groupError, setGroupError] = useState<string | null>(null);
+  const sendToGroup = async () => {
+    if (!cart || !group) return;
+    setSending(true);
+    setGroupError(null);
+    const { error } = await supabase.rpc("group_order_add", {
+      grp: group.id,
+      items: cart.items.map((i) => ({ product_id: i.productId, quantity: i.quantity, selection: i.selection, notes: i.notes, ...(i.grams ? { grams: i.grams } : {}) })),
+    });
+    setSending(false);
+    if (error) {
+      // grupo fechado ou cancelado: a sacola volta a ser um pedido comum
+      if (/fechado|não existe/.test(error.message)) setActiveGroup(null);
+      return setGroupError(error.message);
+    }
+    clear();
+    router.replace({ pathname: "/grupo/[id]", params: { id: group.id } });
+  };
 
   // Link do WhatsApp (?rascunho=...): a sacola montada pela assistente entra aqui, com o preço de agora
   useEffect(() => {
@@ -113,7 +136,7 @@ export default function Sacola() {
 
   const blocked = Object.keys(problems).length > 0;
   const belowMin = subtotalCents < minOrder;
-  const suggestions = pickBagSuggestions(menu, new Set(cart.items.map((i) => i.productId)), minOrder - subtotalCents);
+  const suggestions = pickBagSuggestions(menu, new Set(cart.items.map((i) => i.productId)), group ? 0 : minOrder - subtotalCents);
 
   return (
     <SafeAreaView style={s.screen}>
@@ -146,7 +169,7 @@ export default function Sacola() {
         </Pressable>
         {suggestions.length > 0 ? (
           <View style={{ gap: 8, marginTop: 6 }}>
-            <T v="title">{belowMin ? `Falta pouco: complete com ${formatBRL(minOrder - subtotalCents)}` : "Que tal levar também?"}</T>
+            <T v="title">{belowMin && !group ? `Falta pouco: complete com ${formatBRL(minOrder - subtotalCents)}` : "Que tal levar também?"}</T>
             <HScroll contentContainerStyle={{ gap: 10, paddingRight: 16 }}>
               {suggestions.map((p) => (
                 <Pressable key={p.id} style={s.sug} accessibilityRole="button" accessibilityLabel={`Ver ${p.name}, ${formatBRL(p.priceCents)}`}
@@ -169,11 +192,22 @@ export default function Sacola() {
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={s.footer}>
         <View style={s.line}><T v="muted">Produtos</T><T v="price" style={{ fontSize: 18 }}>{formatBRL(subtotalCents)}</T></View>
-        {minOrder > 0 && <MinOrderBar subtotal={subtotalCents} min={minOrder} />}
-        <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T>
+        {minOrder > 0 && !group && <MinOrderBar subtotal={subtotalCents} min={minOrder} />}
+        {!group ? <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T> : null}
         {!session ? <T v="small">Para pagar, entre com seu celular. A sacola fica guardada.</T> : null}
-        <Button label="Continuar para pagamento" disabled={!checked || blocked || belowMin}
-          onPress={() => (session ? router.push("/checkout") : router.push({ pathname: "/entrar", params: { next: "/checkout" } }))} />
+        {group ? (
+          <>
+            <T v="small">{group.isHost ? "Seus itens entram no pedido em grupo. Você paga tudo quando fechar o grupo." : `Seus itens entram no pedido em grupo. ${group.hostName} paga o pedido inteiro.`}</T>
+            {groupError ? <T v="accent" style={{ fontSize: 13 }}>{groupError}</T> : null}
+            <Button label="Mandar para o pedido em grupo" disabled={!checked || blocked} busy={sending} onPress={() => void sendToGroup()} />
+            <Pressable onPress={() => setActiveGroup(null)} accessibilityRole="button" style={{ alignSelf: "center", padding: 6 }}>
+              <T v="small" style={{ textDecorationLine: "underline" }}>Sair do grupo e pedir só para mim</T>
+            </Pressable>
+          </>
+        ) : (
+          <Button label="Continuar para pagamento" disabled={!checked || blocked || belowMin}
+            onPress={() => (session ? router.push("/checkout") : router.push({ pathname: "/entrar", params: { next: "/checkout" } }))} />
+        )}
       </SafeAreaView>
     </SafeAreaView>
   );
