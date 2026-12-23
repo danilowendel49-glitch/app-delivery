@@ -187,6 +187,7 @@ export default function StoreOrderDetail() {
           <View style={s.item}><T v="muted" style={{ flex: 1 }}>Subtotal</T><T v="body">{formatBRL(order.subtotal_cents)}</T></View>
           {order.type === "entrega" ? <View style={s.item}><T v="muted" style={{ flex: 1 }}>Entrega</T><T v="body">{order.delivery_fee_cents ? formatBRL(order.delivery_fee_cents) : "Grátis"}</T></View> : null}
           {order.discount_cents > 0 ? <View style={s.item}><T v="muted" style={{ flex: 1 }}>Desconto</T><T v="body">− {formatBRL(order.discount_cents)}</T></View> : null}
+          {order.cashback_used_cents > 0 ? <View style={s.item}><T v="muted" style={{ flex: 1 }}>Saldo do cliente no app</T><T v="body">− {formatBRL(order.cashback_used_cents)}</T></View> : null}
           <View style={s.item}><T v="title" style={{ flex: 1 }}>Total</T><T v="title">{formatBRL(order.total_cents)}</T></View>
           <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long}</T>
         </Card>

@@ -8,7 +8,7 @@ import { supabase } from "./supabase";
 export function storeOrderReceipt(o: StoreOrder, storeName: string, customerName: string, p: Pick<SavedPrinter, "width" | "codePage">, reprint = false): Uint8Array {
   return buildReceipt({
     number: o.number, storeName, createdAt: o.created_at, type: o.type, paymentMethod: o.payment_method,
-    subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, discountCents: o.discount_cents, totalCents: o.total_cents,
+    subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents, discountCents: o.discount_cents + o.cashback_used_cents, totalCents: o.total_cents,
     changeForCents: o.change_for_cents, notes: o.notes, customerName, customerPhone: null, address: o.address_snapshot, reprint,
     items: o.order_items.map((i) => ({
       quantity: i.quantity, name: i.product_snapshot?.name ?? "Item", totalCents: i.total_cents,
