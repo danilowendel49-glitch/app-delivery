@@ -48,10 +48,13 @@ export function farFrom(address: Address | null, me: LatLng | null): number | nu
 export function AddressMapPreview({ address, me, scheduled }: { address: Address; me: LatLng | null; scheduled: boolean }) {
   const p = addressPoint(address);
   const far = scheduled ? null : farFrom(address, me);
+  // sem mapa (sem chave ou sem internet), a caixa cinza só ocupava espaço: o endereço escrito já basta
+  const [noMap, setNoMap] = useState(false);
+  if (p && noMap && !far) return null;
   return (
     <View style={{ gap: 8 }}>
       {p ? (
-        <PinMap center={p} pin={p} extra={me} height={120} label={`Ponto da entrega: ${addressLine(address)}`} />
+        noMap ? null : <PinMap center={p} pin={p} extra={me} height={120} label={`Ponto da entrega: ${addressLine(address)}`} onUnavailable={() => setNoMap(true)} />
       ) : (
         <Pressable style={s.noPin} onPress={() => router.push("/enderecos")} accessibilityRole="button">
           <Icon name="location-outline" color={theme.accent} />
