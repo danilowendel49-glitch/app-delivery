@@ -30,6 +30,11 @@ create table public.city_controls (
   blocked_by uuid references public.profiles (id) on delete set null,
   -- a rede liberou na mão com royalties em aberto: o bloqueio automático espera até esse dia
   hold_until date,
+  -- mensalidade de suporte (Danilo, 22/12: R$ 200 por cidade, editável), cobrada junto com os royalties
+  support_fee_cents bigint not null default 20000 check (support_fee_cents between 0 and 100000000),
+  -- mínimo para abrir (passos para abrir), editável pela rede
+  open_min_stores integer not null default 5 check (open_min_stores between 0 and 500),
+  open_min_partners integer not null default 3 check (open_min_partners between 0 and 500),
   -- ficha
   population integer check (population is null or population >= 0),
   contract_start date,
@@ -200,7 +205,10 @@ create table public.city_royalties (
   month date not null check (month = date_trunc('month', month)::date),
   sold_cents bigint not null check (sold_cents >= 0),
   royalty_bp integer not null check (royalty_bp between 0 and 10000),
+  royalty_cents bigint not null default 0 check (royalty_cents >= 0),
+  support_cents bigint not null default 0 check (support_cents >= 0),
   amount_cents bigint not null check (amount_cents >= 0),
+  check (amount_cents = royalty_cents + support_cents),
   due_date date not null,
   status text not null default 'aberta' check (status in ('aberta', 'paga', 'perdoada')),
   paid_at timestamptz,
@@ -221,7 +229,8 @@ create function app.sp_today() returns date language sql stable set search_path 
   select (now() at time zone 'America/Sao_Paulo')::date;
 $$;
 
--- Fecha um mês (primeiro dia do mês): uma cobrança por cidade que vendeu. Devolve quantas criou.
+-- Fecha um mês (primeiro dia do mês): uma cobrança por cidade com royalties do vendido + a mensalidade
+-- de suporte (só cidade aberta para clientes). Cidade sem valor nenhum não recebe cobrança. Devolve quantas criou.
 create function app.close_royalties(p_month date)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
@@ -231,15 +240,18 @@ declare
   n integer;
 begin
   if m >= date_trunc('month', app.sp_today())::date then raise exception 'Só dá para fechar mês que já acabou'; end if;
-  insert into public.city_royalties (city_id, month, sold_cents, royalty_bp, amount_cents, due_date)
-  select x.id, m, x.sold, x.bp, round(x.sold * x.bp / 10000.0)::bigint, (m + interval '1 month')::date + (x.due_day - 1)
+  insert into public.city_royalties (city_id, month, sold_cents, royalty_bp, royalty_cents, support_cents, amount_cents, due_date)
+  select y.id, m, y.sold, y.bp, y.roy, y.sup, y.roy + y.sup, (m + interval '1 month')::date + (y.due_day - 1)
   from (
-    select c.id, app.city_rule(c.id, 'royalty_bp', 100)::int as bp, app.city_rule(c.id, 'royalty_due_day', 10)::int as due_day,
-      (select coalesce(sum(o.total_cents), 0) from public.orders o
-        where o.city_id = c.id and app.is_sale(o.status) and o.created_at >= ms and o.created_at < me) as sold
-    from public.cities c
-  ) x
-  where x.sold > 0 and round(x.sold * x.bp / 10000.0) > 0
+    select x.*, round(x.sold * x.bp / 10000.0)::bigint as roy from (
+      select c.id, app.city_rule(c.id, 'royalty_bp', 100)::int as bp, app.city_rule(c.id, 'royalty_due_day', 10)::int as due_day,
+        (select coalesce(sum(o.total_cents), 0) from public.orders o
+          where o.city_id = c.id and app.is_sale(o.status) and o.created_at >= ms and o.created_at < me) as sold,
+        case when c.status = 'ativa' then coalesce(k.support_fee_cents, 0) else 0 end as sup
+      from public.cities c left join public.city_controls k on k.city_id = c.id
+    ) x
+  ) y
+  where y.roy + y.sup > 0
   on conflict (city_id, month) do nothing;
   get diagnostics n = row_count;
   return n;
@@ -350,7 +362,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   allowed text[] := array['name', 'state', 'population', 'contract_start', 'contract_end', 'goal_month_cents', 'notes',
     'can_add_stores', 'max_stores', 'can_coupons', 'coupon_max_bp', 'can_campaigns', 'can_banners', 'can_team',
-    'commission_min_bp', 'commission_max_bp', 'block_mode', 'grace_days'];
+    'commission_min_bp', 'commission_max_bp', 'block_mode', 'grace_days', 'support_fee_cents', 'open_min_stores', 'open_min_partners'];
   key text;
   k public.city_controls;
 begin
@@ -384,6 +396,9 @@ begin
     commission_max_bp = case when data ? 'commission_max_bp' then (data->>'commission_max_bp')::int else commission_max_bp end,
     block_mode = case when data ? 'block_mode' then data->>'block_mode' else block_mode end,
     grace_days = case when data ? 'grace_days' then (data->>'grace_days')::int else grace_days end,
+    support_fee_cents = case when data ? 'support_fee_cents' then (data->>'support_fee_cents')::bigint else support_fee_cents end,
+    open_min_stores = case when data ? 'open_min_stores' then (data->>'open_min_stores')::int else open_min_stores end,
+    open_min_partners = case when data ? 'open_min_partners' then (data->>'open_min_partners')::int else open_min_partners end,
     updated_at = now(), updated_by = (select auth.uid())
   where city_id = city;
   if (select contract_start > contract_end from public.city_controls where city_id = city) then
@@ -401,16 +416,18 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     jsonb_build_object('key', 'bairros', 'label', 'Bairros com taxa de entrega',
       'done', exists (select 1 from public.neighborhoods n where n.city_id = c),
       'detail', (select count(*) || ' bairros' from public.neighborhoods n where n.city_id = c)),
-    jsonb_build_object('key', 'lojas', 'label', 'Pelo menos 5 lojas ativas',
-      'done', (select count(*) from public.stores s where s.city_id = c and s.status = 'ativa') >= 5,
+    jsonb_build_object('key', 'lojas', 'label', 'Pelo menos ' || (select k.open_min_stores from public.city_controls k where k.city_id = c) || ' lojas ativas',
+      'done', (select count(*) from public.stores s where s.city_id = c and s.status = 'ativa')
+              >= coalesce((select k.open_min_stores from public.city_controls k where k.city_id = c), 5),
       'detail', (select count(*) || ' ativas' from public.stores s where s.city_id = c and s.status = 'ativa')),
     jsonb_build_object('key', 'cardapio', 'label', 'Toda loja ativa com cardápio e horário',
       'done', exists (select 1 from public.stores s where s.city_id = c and s.status = 'ativa')
               and not exists (select 1 from public.stores s where s.city_id = c and s.status = 'ativa'
                 and (not exists (select 1 from public.products p where p.store_id = s.id)
                      or not exists (select 1 from public.store_hours h where h.store_id = s.id)))),
-    jsonb_build_object('key', 'entregadores', 'label', 'Pelo menos 3 entregadores aprovados',
-      'done', (select count(*) from public.partners p where p.city_id = c and p.status = 'aprovado') >= 3,
+    jsonb_build_object('key', 'entregadores', 'label', 'Pelo menos ' || (select k.open_min_partners from public.city_controls k where k.city_id = c) || ' entregadores aprovados',
+      'done', (select count(*) from public.partners p where p.city_id = c and p.status = 'aprovado')
+              >= coalesce((select k.open_min_partners from public.city_controls k where k.city_id = c), 3),
       'detail', (select count(*) || ' aprovados' from public.partners p where p.city_id = c and p.status = 'aprovado')),
     jsonb_build_object('key', 'contrato', 'label', 'Contrato com data de início na ficha',
       'done', exists (select 1 from public.city_controls k where k.city_id = c and k.contract_start is not null)),
@@ -441,7 +458,7 @@ begin
       from public.user_roles r join public.profiles p on p.id = r.profile_id
       where r.city_id = c.id and r.role in ('cidade_admin', 'cidade_operador')),
     'royalties', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'month', to_char(r.month, 'YYYY-MM'), 'sold_cents', r.sold_cents,
-        'royalty_bp', r.royalty_bp, 'amount_cents', r.amount_cents, 'due_date', r.due_date, 'status', r.status,
+        'royalty_bp', r.royalty_bp, 'royalty_cents', r.royalty_cents, 'support_cents', r.support_cents, 'amount_cents', r.amount_cents, 'due_date', r.due_date, 'status', r.status,
         'overdue', r.status = 'aberta' and r.due_date < app.sp_today(), 'paid_at', r.paid_at, 'note', r.note) order by r.month desc), '[]')
       from (select * from public.city_royalties x where x.city_id = c.id order by x.month desc limit 12) r),
     'history', (select coalesce(jsonb_agg(jsonb_build_object('at', a.at, 'who', coalesce(pp.full_name, 'Sistema'), 'table', a.table_name,

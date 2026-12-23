@@ -337,14 +337,14 @@ isOneToOne: true
                   ]
                 },"city_controls": {
                   Row: {
-                    "block_mode": string,"blocked_at": string | null,"blocked_by": string | null,"blocked_note": string | null,"blocked_reason": string | null,"can_add_stores": boolean,"can_banners": boolean,"can_campaigns": boolean,"can_coupons": boolean,"can_team": boolean,"city_id": string,"commission_max_bp": number | null,"commission_min_bp": number | null,"contract_end": string | null,"contract_start": string | null,"coupon_max_bp": number | null,"goal_month_cents": number | null,"grace_days": number,"hold_until": string | null,"max_stores": number | null,"notes": string | null,"population": number | null,"updated_at": string,"updated_by": string | null
+                    "block_mode": string,"blocked_at": string | null,"blocked_by": string | null,"blocked_note": string | null,"blocked_reason": string | null,"can_add_stores": boolean,"can_banners": boolean,"can_campaigns": boolean,"can_coupons": boolean,"can_team": boolean,"city_id": string,"commission_max_bp": number | null,"commission_min_bp": number | null,"contract_end": string | null,"contract_start": string | null,"coupon_max_bp": number | null,"goal_month_cents": number | null,"grace_days": number,"hold_until": string | null,"max_stores": number | null,"notes": string | null,"open_min_partners": number,"open_min_stores": number,"population": number | null,"support_fee_cents": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "block_mode"?: string,"blocked_at"?: string | null,"blocked_by"?: string | null,"blocked_note"?: string | null,"blocked_reason"?: string | null,"can_add_stores"?: boolean,"can_banners"?: boolean,"can_campaigns"?: boolean,"can_coupons"?: boolean,"can_team"?: boolean,"city_id": string,"commission_max_bp"?: number | null,"commission_min_bp"?: number | null,"contract_end"?: string | null,"contract_start"?: string | null,"coupon_max_bp"?: number | null,"goal_month_cents"?: number | null,"grace_days"?: number,"hold_until"?: string | null,"max_stores"?: number | null,"notes"?: string | null,"population"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "block_mode"?: string,"blocked_at"?: string | null,"blocked_by"?: string | null,"blocked_note"?: string | null,"blocked_reason"?: string | null,"can_add_stores"?: boolean,"can_banners"?: boolean,"can_campaigns"?: boolean,"can_coupons"?: boolean,"can_team"?: boolean,"city_id": string,"commission_max_bp"?: number | null,"commission_min_bp"?: number | null,"contract_end"?: string | null,"contract_start"?: string | null,"coupon_max_bp"?: number | null,"goal_month_cents"?: number | null,"grace_days"?: number,"hold_until"?: string | null,"max_stores"?: number | null,"notes"?: string | null,"open_min_partners"?: number,"open_min_stores"?: number,"population"?: number | null,"support_fee_cents"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "block_mode"?: string,"blocked_at"?: string | null,"blocked_by"?: string | null,"blocked_note"?: string | null,"blocked_reason"?: string | null,"can_add_stores"?: boolean,"can_banners"?: boolean,"can_campaigns"?: boolean,"can_coupons"?: boolean,"can_team"?: boolean,"city_id"?: string,"commission_max_bp"?: number | null,"commission_min_bp"?: number | null,"contract_end"?: string | null,"contract_start"?: string | null,"coupon_max_bp"?: number | null,"goal_month_cents"?: number | null,"grace_days"?: number,"hold_until"?: string | null,"max_stores"?: number | null,"notes"?: string | null,"population"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                    "block_mode"?: string,"blocked_at"?: string | null,"blocked_by"?: string | null,"blocked_note"?: string | null,"blocked_reason"?: string | null,"can_add_stores"?: boolean,"can_banners"?: boolean,"can_campaigns"?: boolean,"can_coupons"?: boolean,"can_team"?: boolean,"city_id"?: string,"commission_max_bp"?: number | null,"commission_min_bp"?: number | null,"contract_end"?: string | null,"contract_start"?: string | null,"coupon_max_bp"?: number | null,"goal_month_cents"?: number | null,"grace_days"?: number,"hold_until"?: string | null,"max_stores"?: number | null,"notes"?: string | null,"open_min_partners"?: number,"open_min_stores"?: number,"population"?: number | null,"support_fee_cents"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -369,14 +369,14 @@ isOneToOne: false
                   ]
                 },"city_royalties": {
                   Row: {
-                    "amount_cents": number,"city_id": string,"created_at": string,"due_date": string,"id": string,"month": string,"note": string | null,"paid_at": string | null,"paid_by": string | null,"royalty_bp": number,"sold_cents": number,"status": string
+                    "amount_cents": number,"city_id": string,"created_at": string,"due_date": string,"id": string,"month": string,"note": string | null,"paid_at": string | null,"paid_by": string | null,"royalty_bp": number,"royalty_cents": number,"sold_cents": number,"status": string,"support_cents": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"city_id": string,"created_at"?: string,"due_date": string,"id"?: string,"month": string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"royalty_bp": number,"sold_cents": number,"status"?: string
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"due_date": string,"id"?: string,"month": string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"royalty_bp": number,"royalty_cents"?: number,"sold_cents": number,"status"?: string,"support_cents"?: number
                   }
                   Update: {
-                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"due_date"?: string,"id"?: string,"month"?: string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"royalty_bp"?: number,"sold_cents"?: number,"status"?: string
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"due_date"?: string,"id"?: string,"month"?: string,"note"?: string | null,"paid_at"?: string | null,"paid_by"?: string | null,"royalty_bp"?: number,"royalty_cents"?: number,"sold_cents"?: number,"status"?: string,"support_cents"?: number
                   }
                   Relationships: [
                     {

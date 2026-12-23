@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(43);
+select plan(46);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -82,8 +82,10 @@ select pg_temp.login(:franq);
 select throws_ok($$select network_close_royalties((date_trunc('month', current_date) - interval '1 month')::date)$$, null, null, 'franqueado não gera cobrança');
 select pg_temp.login(:rede);
 select throws_ok($$select network_close_royalties(date_trunc('month', current_date)::date)$$, 'Só dá para fechar mês que já acabou', 'mês aberto não fecha');
-select is(network_close_royalties((date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month')::date), 1, 'fecha o mês passado só para quem vendeu');
-select is((select amount_cents from city_royalties where city_id = :orizona), 40::bigint, '1% de R$ 39,90 = R$ 0,40 (arredondado)');
+select network_save_city(:bulhoes, '{"support_fee_cents": 0}');
+select is(network_close_royalties((date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month')::date), 1, 'fecha o mês passado só para quem tem valor a pagar');
+select is((select royalty_cents from city_royalties where city_id = :orizona), 40::bigint, '1% de R$ 39,90 = R$ 0,40 (arredondado)');
+select is((select amount_cents from city_royalties where city_id = :orizona), 20040::bigint, 'mais R$ 200,00 de suporte no mesmo boleto');
 select is(network_close_royalties((date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month')::date), 0, 'fechar de novo não duplica');
 
 -- Venceu ontem: o fechamento diário trava a gestão
@@ -129,6 +131,11 @@ select is((select blocked_at from city_controls where city_id = :orizona), null,
 select pg_temp.login(:rede);
 select is(jsonb_array_length(network_city_profile(:orizona) -> 'checklist'), 8, 'a ficha traz os 8 passos para abrir');
 select ok(jsonb_array_length(network_city_profile(:orizona) -> 'history') > 0, 'e o histórico das mudanças');
+select network_save_city(:orizona, '{"open_min_stores": 2, "open_min_partners": 1}');
+select is((select e ->> 'label' from jsonb_array_elements(network_city_profile(:orizona) -> 'checklist') e where e ->> 'key' = 'lojas'),
+  'Pelo menos 2 lojas ativas', 'o mínimo de lojas para abrir é editável');
+select is((select (e ->> 'done')::boolean from jsonb_array_elements(network_city_profile(:orizona) -> 'checklist') e where e ->> 'key' = 'entregadores'),
+  true, 'com mínimo de 1 entregador, o passo fica feito');
 select is((select (c ->> 'sold_cents')::bigint from jsonb_array_elements(network_compare(
   (date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 month')::date,
   (date_trunc('month', now() at time zone 'America/Sao_Paulo') - interval '1 day')::date) -> 'cities') c where c ->> 'id' = :orizona), 3990::bigint,

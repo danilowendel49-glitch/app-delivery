@@ -11,9 +11,9 @@ type Controls = {
   can_campaigns: boolean; can_banners: boolean; can_team: boolean; commission_min_bp: number | null; commission_max_bp: number | null;
   block_mode: "limitar" | "avisar"; grace_days: number; blocked_at: string | null; blocked_reason: "royalties" | "manual" | null;
   blocked_note: string | null; hold_until: string | null; population: number | null; contract_start: string | null; contract_end: string | null;
-  goal_month_cents: number | null; notes: string | null; updated_at: string;
+  goal_month_cents: number | null; notes: string | null; updated_at: string; open_min_stores: number; open_min_partners: number; support_fee_cents: number;
 };
-type Charge = { id: string; month: string; sold_cents: number; royalty_bp: number; amount_cents: number; due_date: string; status: "aberta" | "paga" | "perdoada"; overdue: boolean; paid_at: string | null; note: string | null };
+type Charge = { id: string; month: string; sold_cents: number; royalty_bp: number; royalty_cents: number; support_cents: number; amount_cents: number; due_date: string; status: "aberta" | "paga" | "perdoada"; overdue: boolean; paid_at: string | null; note: string | null };
 type History = { at: string; who: string; table: string; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
 type Profile = {
   id: string; name: string; state: string; status: string; created_at: string; royalty_bp: number; royalty_due_day: number;
@@ -33,7 +33,7 @@ const STATUS: Record<Charge["status"], { label: string; fg: string; bg: string }
 const FIELD_LABEL: Record<string, string> = {
   can_add_stores: "cadastrar loja", max_stores: "máximo de lojas", can_coupons: "cupons", coupon_max_bp: "teto do cupom", can_campaigns: "campanhas",
   can_banners: "banners", can_team: "equipe", commission_min_bp: "comissão mínima", commission_max_bp: "comissão máxima", block_mode: "trava por royalties",
-  grace_days: "dias de tolerância", blocked_at: "trava", population: "população", contract_start: "início do contrato", contract_end: "fim do contrato",
+  grace_days: "dias de tolerância", support_fee_cents: "mensalidade de suporte", open_min_stores: "mínimo de lojas para abrir", open_min_partners: "mínimo de entregadores para abrir", blocked_at: "trava", population: "população", contract_start: "início do contrato", contract_end: "fim do contrato",
   goal_month_cents: "meta do mês", notes: "observações", name: "nome", state: "estado", status: "situação", rules: "regras",
 };
 
@@ -55,7 +55,7 @@ function changeText(h: History): string {
 type Form = {
   name: string; state: string; population: string; contract_start: string; contract_end: string; goal: string; notes: string;
   can_add_stores: boolean; max_stores: string; can_coupons: boolean; coupon_max: string; can_campaigns: boolean; can_banners: boolean; can_team: boolean;
-  commission_min: string; commission_max: string; block_mode: "limitar" | "avisar"; grace_days: string;
+  commission_min: string; commission_max: string; block_mode: "limitar" | "avisar"; grace_days: string; min_stores: string; min_partners: string; support: string;
 };
 const toForm = (p: Profile): Form => {
   const k = p.controls;
@@ -65,6 +65,7 @@ const toForm = (p: Profile): Form => {
     can_coupons: k.can_coupons, coupon_max: k.coupon_max_bp == null ? "" : bpToInput(k.coupon_max_bp), can_campaigns: k.can_campaigns,
     can_banners: k.can_banners, can_team: k.can_team, commission_min: k.commission_min_bp == null ? "" : bpToInput(k.commission_min_bp),
     commission_max: k.commission_max_bp == null ? "" : bpToInput(k.commission_max_bp), block_mode: k.block_mode, grace_days: String(k.grace_days),
+    min_stores: String(k.open_min_stores), min_partners: String(k.open_min_partners), support: moneyInput(k.support_fee_cents),
   };
 };
 
@@ -101,6 +102,11 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
     const int = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\D/g, "")));
     const grace = Number(form.grace_days);
     if (!Number.isInteger(grace) || grace < 0 || grace > 30) return setMsg({ ok: false, text: "Tolerância de 0 a 30 dias." });
+    let support: number;
+    try { support = form.support.trim() ? parseBRL(form.support) : 0; } catch { return setMsg({ ok: false, text: "Mensalidade de suporte em reais, por exemplo 200,00." }); }
+    if (support < 0) return setMsg({ ok: false, text: "A mensalidade não pode ser negativa." });
+    const minStores = Number(form.min_stores), minPartners = Number(form.min_partners);
+    if (![minStores, minPartners].every((n) => Number.isInteger(n) && n >= 0 && n <= 500)) return setMsg({ ok: false, text: "Mínimo para abrir: número inteiro de 0 a 500." });
     setBusy(true);
     const { error } = await db.rpc("network_save_city", {
       city: cityId, data: {
@@ -108,6 +114,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
         goal_month_cents: goal, notes: form.notes, can_add_stores: form.can_add_stores, max_stores: int(form.max_stores), can_coupons: form.can_coupons,
         coupon_max_bp: cupom, can_campaigns: form.can_campaigns, can_banners: form.can_banners, can_team: form.can_team,
         commission_min_bp: cmin, commission_max_bp: cmax, block_mode: form.block_mode, grace_days: grace,
+        open_min_stores: minStores, open_min_partners: minPartners, support_fee_cents: support,
       },
     });
     done(error ? error.message : "Ficha e limites salvos. Valem na hora para o franqueado.", !error);
@@ -181,6 +188,11 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                   </li>
                 ))}
               </ul>
+              <div className="form-grid">
+                <label>Mínimo de lojas ativas para abrir<input className="input" inputMode="numeric" value={form.min_stores} onChange={(e) => set({ min_stores: e.target.value })} /></label>
+                <label>Mínimo de entregadores para abrir<input className="input" inputMode="numeric" value={form.min_partners} onChange={(e) => set({ min_partners: e.target.value })} /></label>
+              </div>
+              <p className="muted small-up">Os mínimos salvam junto com a ficha, no botão lá embaixo.</p>
               <p className="muted small-up">Cadastrada em {dayBr(p.created_at)} · primeiro pedido {p.first_order_at ? `em ${dayBr(p.first_order_at)}` : "ainda não"}</p>
             </section>
 
@@ -220,8 +232,9 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                   </select>
                 </label>
                 <label>Dias de tolerância depois do vencimento<input className="input" inputMode="numeric" value={form.grace_days} onChange={(e) => set({ grace_days: e.target.value })} /></label>
+                <label>Mensalidade de suporte (R$)<input className="input" inputMode="decimal" value={form.support} onChange={(e) => set({ support: e.target.value })} placeholder="200,00" /></label>
               </div>
-              <p className="muted small-up">Royalties: {pctText(p.royalty_bp)} do vendido, vencem todo dia {p.royalty_due_day} do mês seguinte (muda em Cidade › Taxas e regras). Com 0 dias de tolerância, trava no dia seguinte ao vencimento.</p>
+              <p className="muted small-up">Royalties: {pctText(p.royalty_bp)} do vendido, mais a mensalidade de suporte enquanto a cidade estiver aberta, no mesmo boleto. Vencem todo dia {p.royalty_due_day} do mês seguinte (muda em Cidade › Taxas e regras). Com 0 dias de tolerância, trava no dia seguinte ao vencimento.</p>
               <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar ficha e limites"}</button>
             </section>
 
@@ -229,11 +242,11 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
               <div className="row"><h3>Royalties</h3><button className="btn sm" disabled={busy} onClick={closeLastMonth}>Gerar cobrança do mês passado</button></div>
               {p.royalties.length === 0 ? <p className="muted small-up">Nenhuma cobrança ainda. Todo dia 1º o sistema fecha o mês anterior sozinho.</p> : (
                 <div className="table-wrap"><table className="table" aria-label="Royalties da cidade" style={{ fontSize: 13 }}>
-                  <thead><tr><th>Mês</th><th>Vendido</th><th>Royalties</th><th>Vence</th><th>Situação</th><th /></tr></thead>
+                  <thead><tr><th>Mês</th><th>Vendido</th><th>A pagar</th><th>Vence</th><th>Situação</th><th /></tr></thead>
                   <tbody>
                     {p.royalties.map((r) => (
                       <tr key={r.id}>
-                        <td>{monthBr(r.month)}</td><td>{formatBRL(r.sold_cents)}</td><td><strong>{formatBRL(r.amount_cents)}</strong><div className="muted small-up">{pctText(r.royalty_bp)}</div></td>
+                        <td>{monthBr(r.month)}</td><td>{formatBRL(r.sold_cents)}</td><td><strong>{formatBRL(r.amount_cents)}</strong><div className="muted small-up">{formatBRL(r.royalty_cents)} de {pctText(r.royalty_bp)}{r.support_cents ? ` + ${formatBRL(r.support_cents)} de suporte` : ""}</div></td>
                         <td>{dayBr(r.due_date)}{r.overdue ? <div className="error small-up" style={{ margin: 0 }}>vencida</div> : null}</td>
                         <td><span className="tag" style={{ color: STATUS[r.status].fg, background: STATUS[r.status].bg }}>{STATUS[r.status].label}</span>{r.note ? <div className="muted small-up">{r.note}</div> : null}</td>
                         <td>
