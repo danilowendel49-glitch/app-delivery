@@ -30,10 +30,11 @@ end $$;
 
 select is(app.city_payment_gateway(:leopoldo), 'asaas', 'sem escolha, a cidade usa o Asaas');
 
--- Só a rede troca
+-- O franqueado escolhe o gateway da cidade dele (desde 23/12; antes só a rede)
 select pg_temp.login(:franq_leo);
-select throws_ok(format($$update cities set rules = rules || '{"payment_gateway": "mercado_pago"}' where id = '%s'$$, :leopoldo),
-  'Só a rede escolhe o gateway de pagamento da cidade', 'o franqueado não troca o gateway');
+select lives_ok(format($$update cities set rules = rules || '{"payment_gateway": "mercado_pago"}' where id = '%s'$$, :leopoldo),
+  'o franqueado escolhe o gateway da cidade dele');
+update cities set rules = rules - 'payment_gateway' where id = :leopoldo;
 select lives_ok(format($$update cities set rules = rules || '{"accept_minutes": 4}' where id = '%s'$$, :leopoldo), 'as outras regras ele continua alterando');
 
 -- Pedido antes da troca: nasce no Asaas

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectInstruction, formatKm, formatOnlineTime, goalPercent, routeStep, secondsLeft } from "./partner";
+import { cashDestination, collectInstruction, formatKm, formatOnlineTime, goalPercent, routeStep, secondsLeft } from "./partner";
 
 describe("app do entregador", () => {
   it("distância e tempo online", () => {
@@ -30,5 +30,17 @@ describe("app do entregador", () => {
     expect(goalPercent(40, 30)).toBe(100);
     expect(secondsLeft("2026-12-09T12:00:30Z", Date.parse("2026-12-09T12:00:00.500Z"))).toBe(30);
     expect(secondsLeft("2026-12-09T12:00:30Z", Date.parse("2026-12-09T12:01:00Z"))).toBe(0);
+  });
+});
+
+describe("maquininha e destino do dinheiro", () => {
+  it("diz a forma da maquininha quando o cliente escolheu", () => {
+    expect(collectInstruction("cartao_entrega", 3100, null, "debito")).toMatch(/^Cobre R\$\s31,00 na maquininha no débito$/);
+    expect(collectInstruction("cartao_entrega", 3100)).toMatch(/^Cobre R\$\s31,00 na maquininha$/);
+  });
+  it("diz com quem fica o dinheiro", () => {
+    expect(cashDestination("dinheiro_entrega", "operacao")).toMatch(/franqueado/);
+    expect(cashDestination("dinheiro_entrega", "loja")).toMatch(/loja/);
+    expect(cashDestination("cartao_entrega", "operacao")).toBeNull();
   });
 });

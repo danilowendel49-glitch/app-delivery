@@ -1,19 +1,20 @@
 "use client";
 
-// Roleta e pedido premiado. A roleta dá cupom a quem gira (1 giro por pedido entregue) e a cidade escolhe quando ela
-// fica aberta, os prêmios e a chance de cada um. No pedido premiado, cada pedido entregue no período vale um número
+// Roleta e pedido premiado. A roleta dá cupom a quem gira (giros por pedido entregue) e a cidade escolhe quando ela
+// fica aberta, os prêmios, a chance de cada um em porcentagem e o limite por dia. No pedido premiado, cada pedido entregue no período vale um número
 // e o sistema sorteia sozinho no fim. Só o franqueado altera; o operador acompanha.
 import { useEffect, useState } from "react";
 import {
-  RAFFLE_DRAW_STATUS, RAFFLE_STATUS, WHEEL_MAX_SLICES, WHEEL_PRIZE_KIND, formatBp, wheelChancesBp, wheelPrizeText,
-  type RaffleDrawStatus, type RaffleStatus, type WheelPrizeKind,
+  RAFFLE_DRAW_STATUS, RAFFLE_STATUS, WHEEL_MAX_SLICES, WHEEL_PRESET, WHEEL_PRIZE_KIND, bpToInput, formatBp, parsePercentBp,
+  wheelChanceTotal, wheelColors, wheelCostPerSpinCents, wheelLabelPlacement, wheelShortText, wheelSlicePath,
+  type RaffleDrawStatus, type RaffleStatus, type WheelPrizeKind, type WheelSliceDraft,
 } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 
 type Prize = {
   id: string; label: string; kind: WheelPrizeKind; value: number; weight: number; min_order_cents: number;
-  max_discount_cents: number | null; active: boolean; won: number;
+  max_discount_cents: number | null; daily_limit: number | null; active: boolean; won: number; today: number;
 };
 type Draw = {
   id: string; position: number; number: number; customer_name: string | null; order_number: number; status: RaffleDrawStatus;
@@ -25,8 +26,12 @@ type Raffle = {
 };
 type Data = {
   is_admin: boolean;
-  wheel: { active: boolean; open: boolean; starts_at: string | null; ends_at: string | null; min_order_cents: number; prize_valid_days: number };
+  wheel: {
+    active: boolean; open: boolean; starts_at: string | null; ends_at: string | null; min_order_cents: number; prize_valid_days: number;
+    spins_per_order: number;
+  };
   prizes: Prize[];
+  averages: { subtotal_cents: number; delivery_fee_cents: number; orders: number };
   wheel_stats: { earned: number; spun: number; coupons: number; coupons_used: number; discount_cents: number };
   raffles: Raffle[];
 };
@@ -56,7 +61,7 @@ export function PrizesPage() {
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [wheelSaved, setWheelSaved] = useState(false);
-  const [editing, setEditing] = useState<{ kind: "fatia"; item: Partial<Prize> } | { kind: "sorteio"; item: Partial<Raffle> } | null>(null);
+  const [editing, setEditing] = useState<{ kind: "sorteio"; item: Partial<Raffle> } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -81,11 +86,8 @@ export function PrizesPage() {
           <p className="muted">{city.name} · brincadeiras para o cliente pedir mais</p>
           <h1 className="h1">Roleta e sorteios</h1>
         </div>
-        {admin ? (
-          <button className="btn primary" disabled={tab === "roleta" && data.prizes.length >= WHEEL_MAX_SLICES}
-            onClick={() => setEditing(tab === "roleta" ? { kind: "fatia", item: { kind: "frete_gratis", weight: 1, active: true } } : { kind: "sorteio", item: {} })}>
-            {tab === "roleta" ? "Nova fatia da roleta" : "Novo sorteio"}
-          </button>
+        {admin && tab === "sorteios" ? (
+          <button className="btn primary" onClick={() => setEditing({ kind: "sorteio", item: {} })}>Novo sorteio</button>
         ) : null}
       </div>
 
@@ -112,15 +114,13 @@ export function PrizesPage() {
       {!admin ? <p className="muted small-up">Só o franqueado cria e altera. Você pode acompanhar os resultados.</p> : null}
 
       {tab === "roleta"
-        ? <WheelTab key={String(data.wheel.active)} data={data} admin={admin} onChange={reload} saved={wheelSaved} setSaved={setWheelSaved} onEdit={(p) => setEditing({ kind: "fatia", item: p })} />
+        ? <WheelTab key={String(data.wheel.active)} data={data} admin={admin} onChange={reload} saved={wheelSaved} setSaved={setWheelSaved} />
         : <RafflesTab raffles={data.raffles} admin={admin} onChange={reload} onEdit={(r) => setEditing({ kind: "sorteio", item: r })} />}
 
       {editing ? (
         <div className="drawer-bg" onClick={() => setEditing(null)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
-            {editing.kind === "fatia"
-              ? <PrizeForm item={editing.item} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} />
-              : <RaffleForm item={editing.item} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} />}
+            <RaffleForm item={editing.item} onDone={() => { setEditing(null); reload(); }} onClose={() => setEditing(null)} />
           </aside>
         </div>
       ) : null}
@@ -146,8 +146,8 @@ function useSave(rpc: string, onDone: () => void) {
 // ---------------------------------------------------------------------------
 // Roleta
 // ---------------------------------------------------------------------------
-function WheelTab({ data, admin, onChange, onEdit, saved, setSaved }: {
-  data: Data; admin: boolean; onChange: () => void; onEdit: (p: Prize) => void; saved: boolean; setSaved: (v: boolean) => void;
+function WheelTab({ data, admin, onChange, saved, setSaved }: {
+  data: Data; admin: boolean; onChange: () => void; saved: boolean; setSaved: (v: boolean) => void;
 }) {
   const w = data.wheel;
   const { save, busy, error } = useSave("city_save_wheel", () => { setSaved(true); onChange(); });
@@ -156,125 +156,240 @@ function WheelTab({ data, admin, onChange, onEdit, saved, setSaved }: {
   const [to, setTo] = useState(toLocalInput(w.ends_at));
   const [minOrder, setMinOrder] = useState(fromCents(w.min_order_cents));
   const [days, setDays] = useState(String(w.prize_valid_days));
-  const [removeError, setRemoveError] = useState<string | null>(null);
-  const chances = wheelChancesBp(data.prizes);
-
-  const remove = async (p: Prize) => {
-    setRemoveError(null);
-    const { error: err } = await getSupabase().rpc("city_remove_wheel_prize", { prize: p.id });
-    if (err) setRemoveError(err.message);
-    else onChange();
-  };
+  const [perOrder, setPerOrder] = useState(String(w.spins_per_order));
 
   return (
     <>
       <section className="card form-card">
-        <h2 className="h2">Quando a roleta fica aberta</h2>
-        <p className="muted small-up">Com a roleta aberta, cada pedido do app entregue dá 1 giro ao cliente. Fora do período ela some do app e ninguém ganha giro.</p>
+        <h2 className="h2">Quem ganha o giro e quando a roleta fica aberta</h2>
+        <p className="muted small-up">
+          Com a roleta aberta, cada pedido do app entregue a partir do valor mínimo dá giros ao cliente. Na próxima vez que ele abrir o app,
+          a roleta aparece sozinha para ele girar. Fora do período ela some do app e ninguém ganha giro.
+        </p>
         <label className="check"><input type="checkbox" checked={active} disabled={!admin} onChange={(e) => { setActive(e.target.checked); setSaved(false); }} /> Roleta ligada</label>
+        <div className="fields-2">
+          <label className="field">Pedido mínimo para ganhar o giro (R$)<input value={minOrder} inputMode="decimal" disabled={!admin} placeholder="sem mínimo"
+            onChange={(e) => { setMinOrder(e.target.value); setSaved(false); }} aria-label="Pedido mínimo para ganhar o giro" /></label>
+          <label className="field">Giros por pedido
+            <select value={perOrder} disabled={!admin} onChange={(e) => { setPerOrder(e.target.value); setSaved(false); }} aria-label="Giros por pedido">
+              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{plural(n, "giro", "giros")}</option>)}
+            </select>
+          </label>
+        </div>
         <div className="fields-2">
           <label className="field">Abre em<input type="datetime-local" value={from} disabled={!admin} onChange={(e) => { setFrom(e.target.value); setSaved(false); }} aria-label="Roleta abre em" /></label>
           <label className="field">Fecha em<input type="datetime-local" value={to} disabled={!admin} onChange={(e) => { setTo(e.target.value); setSaved(false); }} aria-label="Roleta fecha em" /></label>
         </div>
         <p className="muted small-up">Deixe as duas datas em branco para a roleta ficar aberta enquanto estiver ligada.</p>
-        <div className="fields-2">
-          <label className="field">Pedido mínimo para ganhar o giro (R$)<input value={minOrder} inputMode="decimal" disabled={!admin} placeholder="sem mínimo"
-            onChange={(e) => { setMinOrder(e.target.value); setSaved(false); }} aria-label="Pedido mínimo para ganhar o giro" /></label>
-          <label className="field">Validade do prêmio (dias)<input value={days} inputMode="numeric" disabled={!admin}
-            onChange={(e) => { setDays(e.target.value.replace(/\D/g, "")); setSaved(false); }} aria-label="Validade do prêmio em dias" /></label>
-        </div>
+        <label className="field" style={{ maxWidth: 320 }}>Validade do prêmio (dias)<input value={days} inputMode="numeric" disabled={!admin}
+          onChange={(e) => { setDays(e.target.value.replace(/\D/g, "")); setSaved(false); }} aria-label="Validade do prêmio em dias" /></label>
         {error ? <p className="error">{error}</p> : null}
         {saved ? <p className="muted small-up" role="status">Roleta salva.</p> : null}
         {admin ? (
           <button className="btn primary" disabled={busy} style={{ justifySelf: "start" }}
-            onClick={() => save({ active, starts_at: fromLocalInput(from), ends_at: fromLocalInput(to), min_order_cents: toCents(minOrder), prize_valid_days: Number(days) || 7 })}>
+            onClick={() => save({ active, starts_at: fromLocalInput(from), ends_at: fromLocalInput(to), min_order_cents: toCents(minOrder),
+              prize_valid_days: Number(days) || 7, spins_per_order: Number(perOrder) || 1 })}>
             {busy ? "Salvando…" : "Salvar roleta"}
           </button>
         ) : null}
       </section>
 
-      <section className="card">
-        <h2 className="h2">Fatias da roleta</h2>
-        <p className="muted small-up">O prêmio vira um cupom só do cliente, pago pela operação. A chance sai do peso: uma fatia de peso 3 sai três vezes mais que uma de peso 1.</p>
-        {removeError ? <p className="error">{removeError}</p> : null}
-        <table className="table">
-          <thead><tr><th>Fatia</th><th>Prêmio</th><th>Peso</th><th>Chance</th><th>Para usar</th><th>Já saiu</th><th /></tr></thead>
-          <tbody>
-            {data.prizes.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma fatia ainda. Cadastre os prêmios antes de ligar a roleta.</td></tr> : null}
-            {data.prizes.map((p) => (
-              <tr key={p.id} className={p.active ? "" : "faded"}>
-                <td><strong>{p.label}</strong>{!p.active ? <div><span className="tag pay-due">Pausada</span></div> : null}</td>
-                <td>{wheelPrizeText(p.kind, p.value)}{p.kind === "percentual" && p.max_discount_cents ? <div className="muted small-up">até {brl(p.max_discount_cents)}</div> : null}</td>
-                <td>{p.weight}</td>
-                <td>{formatBp(chances[p.id] ?? 0)}</td>
-                <td className="small-up">{p.kind === "nada" ? <span className="muted">não se aplica</span> : p.min_order_cents ? `pedido a partir de ${brl(p.min_order_cents)}` : "qualquer pedido"}</td>
-                <td>{p.won}</td>
-                <td>{admin ? (
-                  <div className="actions">
-                    <button className="btn sm" onClick={() => onEdit(p)}>Editar</button>
-                    <button className="btn sm" onClick={() => remove(p)} aria-label={`Remover a fatia ${p.label}`}>Remover</button>
-                  </div>
-                ) : null}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <SlicesEditor key={data.prizes.map((p) => `${p.id}:${p.weight}:${p.active}`).join("|")} data={data} admin={admin} onChange={onChange} />
     </>
+  );
+}
+
+// Uma linha do editor: os números ficam como texto enquanto a pessoa digita.
+type Row = {
+  key: string; id?: string; label: string; kind: WheelPrizeKind; value: string; chance: string; minOrder: string; maxDiscount: string;
+  limit: string; active: boolean; won: number; today: number;
+};
+let rowSeq = 0;
+const toRow = (p: WheelSliceDraft & { won?: number; today?: number }): Row => ({
+  key: p.id ?? `novo-${rowSeq++}`, id: p.id, label: p.label, kind: p.kind,
+  value: p.kind === "percentual" ? bpToInput(p.value) : p.kind === "valor" ? fromCents(p.value) : "",
+  chance: bpToInput(p.weight), minOrder: fromCents(p.min_order_cents), maxDiscount: fromCents(p.max_discount_cents),
+  limit: p.daily_limit ? String(p.daily_limit) : "", active: p.active, won: p.won ?? 0, today: p.today ?? 0,
+});
+const rowValue = (r: Row) => (r.kind === "percentual" ? parsePercentBp(r.value) ?? 0 : r.kind === "valor" ? toCents(r.value) : 0);
+const rowWeight = (r: Row) => parsePercentBp(r.chance) ?? 0;
+const toDraft = (r: Row): WheelSliceDraft => ({
+  id: r.id, label: r.label.trim(), kind: r.kind, value: rowValue(r), weight: rowWeight(r), active: r.active,
+  min_order_cents: r.kind === "nada" ? 0 : toCents(r.minOrder),
+  max_discount_cents: r.kind === "percentual" && r.maxDiscount ? toCents(r.maxDiscount) : null,
+  daily_limit: r.kind === "nada" ? null : Number(r.limit) || null,
+});
+const defaultLabel = (kind: WheelPrizeKind, value: number) =>
+  kind === "frete_gratis" ? "Entrega grátis" : kind === "nada" ? "Não foi dessa vez"
+    : kind === "valor" ? `R$ ${value % 100 === 0 ? value / 100 : (value / 100).toFixed(2).replace(".", ",")} de desconto`
+      : `${bpToInput(value)}% de desconto`;
+
+function SlicesEditor({ data, admin, onChange }: { data: Data; admin: boolean; onChange: () => void }) {
+  const { city } = useCity();
+  const [rows, setRows] = useState<Row[]>(() => data.prizes.map(toRow));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const drafts = rows.map(toDraft);
+  const total = wheelChanceTotal(drafts);
+  const cost = wheelCostPerSpinCents(drafts, data.averages);
+  const live = drafts.filter((d) => d.active);
+  const change = (key: string, patch: Partial<Row>) => {
+    setRows((rs) => rs.map((r) => {
+      if (r.key !== key) return r;
+      const next = { ...r, ...patch };
+      // o nome acompanha o prêmio enquanto a pessoa não escreveu um nome próprio
+      if ((patch.kind || patch.value !== undefined) && r.label === defaultLabel(r.kind, rowValue(r))) {
+        next.label = defaultLabel(next.kind, rowValue(next));
+      }
+      return next;
+    }));
+    setDirty(true); setDone(false);
+  };
+  const add = () => {
+    setRows((rs) => [...rs, toRow({ label: "Entrega grátis", kind: "frete_gratis", value: 0, weight: 0, min_order_cents: 0, max_discount_cents: null, daily_limit: null, active: true })]);
+    setDirty(true); setDone(false);
+  };
+  const remove = (key: string) => { setRows((rs) => rs.filter((r) => r.key !== key)); setDirty(true); setDone(false); };
+  const preset = () => {
+    // as fatias que já existem são reaproveitadas, para o histórico de "já saiu" continuar
+    setRows(WHEEL_PRESET.map((p, i) => toRow({ ...p, id: data.prizes[i]?.id })));
+    setDirty(true); setDone(false);
+  };
+  const reset = () => { setRows(data.prizes.map(toRow)); setDirty(false); setError(null); };
+  const submit = async () => {
+    setBusy(true); setError(null);
+    const { error: err } = await getSupabase().rpc("city_save_wheel_slices", { city: city.id, slices: drafts as never });
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    setDirty(false); setDone(true); onChange();
+  };
+
+  return (
+    <section className="card">
+      <div className="row">
+        <div>
+          <h2 className="h2">Prêmios da roleta</h2>
+          <p className="muted small-up">
+            Cada prêmio vira um cupom só do cliente, pago pela operação. Escolha a chance de cada um em porcentagem: a soma precisa dar 100%.
+            O limite por dia segura o gasto: quando ele acaba, a chance daquele prêmio passa para &quot;Não foi dessa vez&quot; até o dia seguinte.
+          </p>
+        </div>
+        {admin ? (
+          <div className="actions">
+            <button className="btn sm" onClick={preset}>Usar roleta pronta</button>
+            <button className="btn sm" disabled={rows.length >= WHEEL_MAX_SLICES} onClick={add}>Adicionar prêmio</button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="wheel-summary">
+        <WheelPreview slices={live} />
+        <div>
+          <span className={`tag ${total === 10000 ? "pay-paid" : "pay-due"}`} role="status">
+            {total === 10000 ? "As chances somam 100%" : `As chances somam ${formatBp(total)}. Precisam dar 100%.`}
+          </span>
+          <div><span className="muted small-up">Cada giro custa em média</span><div className="h1">{brl(cost)}</div></div>
+          <p className="muted small-up">
+            Se todo cliente usar o cupom. Conta feita com o pedido médio de {brl(data.averages.subtotal_cents)}
+            {data.averages.delivery_fee_cents ? ` e a entrega média de ${brl(data.averages.delivery_fee_cents)}` : " (ainda sem entrega paga para tirar a média da entrega grátis)"}
+            {data.averages.orders ? ` dos últimos 30 dias, ${plural(data.averages.orders, "pedido entregue", "pedidos entregues")}.` : ". Ainda não há pedidos entregues para tirar a média."}
+          </p>
+          <p className="muted small-up">A roda mostra todos os prêmios do mesmo tamanho, como nos apps grandes. A chance de verdade é a da tabela.</p>
+        </div>
+      </div>
+      <div className="wheel-table">
+          <table className="table">
+            <thead><tr><th>Nome na roleta</th><th>Prêmio</th><th>Chance (%)</th><th>Limite por dia</th><th>Para usar</th><th>Saiu</th><th /></tr></thead>
+            <tbody>
+              {rows.length === 0 ? <tr><td colSpan={7} className="muted">Nenhum prêmio ainda. Toque em &quot;Usar roleta pronta&quot; para começar com um modelo.</td></tr> : null}
+              {rows.map((r) => (
+                <tr key={r.key} className={r.active ? "" : "faded"}>
+                  <td>
+                    <input value={r.label} maxLength={40} disabled={!admin} onChange={(e) => change(r.key, { label: e.target.value })} aria-label="Nome do prêmio na roleta" style={{ minWidth: 150 }} />
+                    <label className="check small-up"><input type="checkbox" checked={r.active} disabled={!admin} onChange={(e) => change(r.key, { active: e.target.checked })} /> Ativo</label>
+                  </td>
+                  <td>
+                    <select value={r.kind} disabled={!admin} onChange={(e) => change(r.key, { kind: e.target.value as WheelPrizeKind })} aria-label={`Tipo do prêmio ${r.label}`}>
+                      {Object.entries(WHEEL_PRIZE_KIND).map(([k, v]) => <option key={k} value={k}>{k === "nada" ? "Não foi dessa vez" : v}</option>)}
+                    </select>
+                    {r.kind === "valor" || r.kind === "percentual" ? (
+                      <input value={r.value} inputMode="decimal" disabled={!admin} placeholder={r.kind === "valor" ? "R$ 5,00" : "10"}
+                        onChange={(e) => change(r.key, { value: e.target.value })} aria-label={r.kind === "valor" ? "Desconto em reais" : "Desconto em porcentagem"} style={{ width: 90, marginTop: 6 }} />
+                    ) : null}
+                    {r.kind === "percentual" ? (
+                      <input value={r.maxDiscount} inputMode="decimal" disabled={!admin} placeholder="teto R$"
+                        onChange={(e) => change(r.key, { maxDiscount: e.target.value })} aria-label="Desconto máximo em reais" style={{ width: 90, marginTop: 6, marginLeft: 6 }} />
+                    ) : null}
+                  </td>
+                  <td><input value={r.chance} inputMode="decimal" disabled={!admin} onChange={(e) => change(r.key, { chance: e.target.value })}
+                    aria-label={`Chance de ${r.label} em porcentagem`} style={{ width: 70 }} /></td>
+                  <td>{r.kind === "nada" ? <span className="muted small-up">não se aplica</span> : (
+                    <input value={r.limit} inputMode="numeric" disabled={!admin} placeholder="sem limite"
+                      onChange={(e) => change(r.key, { limit: e.target.value.replace(/\D/g, "") })} aria-label={`Limite por dia de ${r.label}`} style={{ width: 90 }} />
+                  )}</td>
+                  <td>{r.kind === "nada" ? <span className="muted small-up">não se aplica</span> : (
+                    <input value={r.minOrder} inputMode="decimal" disabled={!admin} placeholder="qualquer pedido"
+                      onChange={(e) => change(r.key, { minOrder: e.target.value })} aria-label={`Pedido mínimo para usar ${r.label}`} style={{ width: 120 }} />
+                  )}</td>
+                  <td className="small-up">{r.id ? <>{r.today} hoje<div className="muted">{r.won} no total</div></> : <span className="muted">novo</span>}</td>
+                  <td>{admin ? <button className="btn sm" onClick={() => remove(r.key)} aria-label={`Tirar ${r.label} da roleta`}>Tirar</button> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+      </div>
+
+
+      {error ? <p className="error">{error}</p> : null}
+      {done ? <p className="muted small-up" role="status">Prêmios salvos. O cliente já vê a roleta nova.</p> : null}
+      {admin ? (
+        <div className="actions">
+          <button className="btn primary" disabled={busy || !dirty || total !== 10000} onClick={submit}>{busy ? "Salvando…" : "Salvar prêmios"}</button>
+          {dirty ? <button className="btn" disabled={busy} onClick={reset}>Desfazer</button> : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+// A roda como o cliente vê no app: fatias do mesmo tamanho, com o nome curto do prêmio.
+function WheelPreview({ slices }: { slices: WheelSliceDraft[] }) {
+  const size = 240;
+  const r = size / 2;
+  if (slices.length < 2) {
+    return <div className="muted small-up" style={{ width: size, height: size, borderRadius: "50%", border: "2px dashed #D4D4D8", display: "grid", placeItems: "center", textAlign: "center", padding: 24 }}>
+      A roda aparece aqui com pelo menos 2 prêmios ativos.</div>;
+  }
+  const colors = wheelColors(slices.map((x) => x.kind));
+  return (
+    <svg width={size} height={size + 14} viewBox={`0 -14 ${size} ${size + 14}`} role="img" aria-label={`Prévia da roleta: ${slices.map((x) => x.label).join(", ")}`}>
+      <g>
+        {slices.map((x, i) => {
+          const at = wheelLabelPlacement(i, slices.length, r);
+          const text = wheelShortText(x.kind, x.value);
+          return (
+            <g key={`${x.id ?? i}-${i}`}>
+              <path d={wheelSlicePath(i, slices.length, r)} fill={colors[i]} stroke="#fff" strokeWidth={2} />
+              <text x={at.x} y={at.y} transform={`rotate(${at.angle} ${at.x} ${at.y})`} textAnchor="middle" dominantBaseline="central"
+                fontSize={slices.length > 8 ? 9 : 11} fontWeight={700} fill={x.kind === "nada" ? "#1B1B1F" : "#fff"} fontFamily="Plus Jakarta Sans, sans-serif">
+                {text}
+              </text>
+            </g>
+          );
+        })}
+        <circle cx={r} cy={r} r={22} fill="#fff" stroke="#1B1B1F" strokeWidth={2} />
+        <text x={r} y={r + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill="#1B1B1F">GIRAR</text>
+      </g>
+      <path d={`M ${r - 10} -12 L ${r + 10} -12 L ${r} 10 Z`} fill="#1B1B1F" />
+    </svg>
   );
 }
 
 function FormHead({ title, onClose }: { title: string; onClose: () => void }) {
   return <div className="row"><h2 className="h1">{title}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>;
-}
-
-function PrizeForm({ item, onDone, onClose }: { item: Partial<Prize>; onDone: () => void; onClose: () => void }) {
-  const { save, busy, error } = useSave("city_save_wheel_prize", onDone);
-  const [label, setLabel] = useState(item.label ?? "");
-  const [kind, setKind] = useState<WheelPrizeKind>(item.kind ?? "frete_gratis");
-  const [value, setValue] = useState(item.kind === "percentual" ? String((item.value ?? 0) / 100).replace(".", ",") : fromCents(item.value));
-  const [weight, setWeight] = useState(String(item.weight ?? 1));
-  const [minOrder, setMinOrder] = useState(fromCents(item.min_order_cents));
-  const [maxDiscount, setMaxDiscount] = useState(fromCents(item.max_discount_cents));
-  const [active, setActive] = useState(item.active ?? true);
-
-  const submit = () => save({
-    id: item.id ?? null, label, kind, weight: Number(weight) || 0, active,
-    value: kind === "percentual" ? Math.round(Number(value.replace(",", ".")) * 100) || 0 : kind === "valor" ? toCents(value) : 0,
-    min_order_cents: kind === "nada" ? 0 : toCents(minOrder),
-    max_discount_cents: kind === "percentual" && maxDiscount ? toCents(maxDiscount) : null,
-  });
-
-  return (
-    <div className="card form-card">
-      <FormHead title={item.id ? "Editar fatia" : "Nova fatia da roleta"} onClose={onClose} />
-      <label className="field">Nome que aparece na roleta<input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} placeholder="Entrega grátis" /></label>
-      <div className="fields-2">
-        <label className="field">Prêmio
-          <select value={kind} onChange={(e) => setKind(e.target.value as WheelPrizeKind)}>
-            {Object.entries(WHEEL_PRIZE_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        {kind === "valor" ? <label className="field">Desconto (R$)<input value={value} inputMode="decimal" onChange={(e) => setValue(e.target.value)} placeholder="5,00" /></label> : null}
-        {kind === "percentual" ? <label className="field">Desconto (%)<input value={value} inputMode="decimal" onChange={(e) => setValue(e.target.value)} placeholder="10" /></label> : null}
-        {kind === "frete_gratis" ? <p className="muted small-up" style={{ alignSelf: "end" }}>O cliente não paga a entrega no próximo pedido.</p> : null}
-        {kind === "nada" ? <p className="muted small-up" style={{ alignSelf: "end" }}>Quem cair aqui não ganha nada.</p> : null}
-      </div>
-      <label className="field">Peso (de 1 a 1000)<input value={weight} inputMode="numeric" onChange={(e) => setWeight(e.target.value.replace(/\D/g, ""))} aria-label="Peso da fatia" /></label>
-      <p className="muted small-up">Quanto maior o peso, mais vezes a fatia sai. A chance em % aparece na lista depois de salvar.</p>
-      {kind !== "nada" ? (
-        <div className="fields-2">
-          <label className="field">Pedido mínimo para usar (R$)<input value={minOrder} inputMode="decimal" onChange={(e) => setMinOrder(e.target.value)} placeholder="sem mínimo" /></label>
-          {kind === "percentual"
-            ? <label className="field">Desconto máximo (R$)<input value={maxDiscount} inputMode="decimal" onChange={(e) => setMaxDiscount(e.target.value)} placeholder="sem teto" /></label>
-            : <span />}
-        </div>
-      ) : null}
-      <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Fatia ativa</label>
-      {error ? <p className="error">{error}</p> : null}
-      <button className="btn primary" disabled={busy} onClick={submit}>{busy ? "Salvando…" : "Salvar fatia"}</button>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------
