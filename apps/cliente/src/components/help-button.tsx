@@ -23,8 +23,8 @@ export function HelpButton() {
   if (HIDDEN.some((re) => re.test(path))) return null;
   return (
     <>
-      <Pressable style={s.tab} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Precisa de ajuda?">
-        <Icon name="help" size={18} color="#fff" />
+      <Pressable style={s.tab} onPress={() => setOpen(true)} hitSlop={{ left: 14, top: 6, bottom: 6 }} accessibilityRole="button" accessibilityLabel="Precisa de ajuda?">
+        <Icon name="help" size={16} color="#fff" />
       </Pressable>
       {open ? <HelpSheet screen={path} onClose={() => setOpen(false)} /> : null}
     </>
@@ -164,8 +164,9 @@ function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void })
 }
 
 const s = StyleSheet.create({
-  // Aba estreita colada na borda: atrapalha o mínimo possível o conteúdo da tela
-  tab: { position: "absolute", right: 0, top: "58%", width: 30, height: 44, alignItems: "center", justifyContent: "center",
+  // Aba estreita colada na borda. Com 22 px ela cabe na margem da tela (16 px) mais a folga de dentro dos
+  // cartões, então não cobre mais valor nem botão; a área de toque continua larga pelo hitSlop.
+  tab: { position: "absolute", right: 0, top: "58%", width: 22, height: 44, alignItems: "center", justifyContent: "center",
     backgroundColor: theme.inverse, borderTopLeftRadius: 12, borderBottomLeftRadius: 12, opacity: 0.85 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { maxHeight: "86%", backgroundColor: theme.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
