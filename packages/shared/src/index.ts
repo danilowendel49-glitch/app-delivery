@@ -3,6 +3,7 @@ export * from "./order-status";
 export * from "./locale";
 export * from "./roles";
 export * from "./phone";
+export * from "./customer-preregister";
 export * from "./csv";
 export * from "./menu";
 export * from "./hours";
