@@ -18,10 +18,13 @@ export function formatOnlineTime(minutes: number): string {
 }
 
 /** O que o entregador faz com o pagamento ao chegar no cliente. */
-export function collectInstruction(method: PaymentMethod, totalCents: number, changeForCents?: number | null): string {
+export function collectInstruction(method: PaymentMethod, totalCents: number, changeForCents?: number | null, cardKind?: string | null): string {
   if (method === "pix_online" || method === "cartao_online") return "Pago pelo app: não cobre nada do cliente";
   if (method === "pix_loja") return "Já pago à loja por Pix: não cobre nada do cliente";
-  if (method === "cartao_entrega") return `Cobre ${formatBRL(totalCents)} na maquininha`;
+  if (method === "cartao_entrega") {
+    const kind = cardKind === "credito" ? " no crédito" : cardKind === "debito" ? " no débito" : cardKind === "pix" ? " no Pix da maquininha" : "";
+    return `Cobre ${formatBRL(totalCents)} na maquininha${kind}`;
+  }
   if (changeForCents && changeForCents > totalCents) {
     return `Cobre ${formatBRL(totalCents)} em dinheiro. Troco para ${formatBRL(changeForCents)}: leve ${formatBRL(changeForCents - totalCents)}`;
   }
@@ -58,4 +61,10 @@ export function goalPercent(done: number, target: number): number {
 /** Segundos que faltam para a oferta vencer. */
 export function secondsLeft(expiresAt: string, now = Date.now()): number {
   return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 1000));
+}
+
+/** Para onde vai o dinheiro em espécie recebido do cliente (regra da loja copiada no pedido). */
+export function cashDestination(method: PaymentMethod, holder: string | null | undefined): string | null {
+  if (method !== "dinheiro_entrega") return null;
+  return holder === "operacao" ? "Este dinheiro fica com o franqueado: acerte com a central" : "Este dinheiro fica com a loja: deixe na loja";
 }

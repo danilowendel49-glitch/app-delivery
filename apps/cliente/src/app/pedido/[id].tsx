@@ -1,5 +1,5 @@
 import {
-  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
+  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentWithKind, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
   type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
@@ -23,7 +23,7 @@ import { theme } from "../../theme";
 
 type Payment = { refunds: { id: string; amount_cents: number; status: "aguardando_aprovacao" | "pendente" | "feito" | "falhou"; updated_at: string }[] };
 type OrderRow = {
-  id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod;
+  id: string; number: number; status: OrderStatus; type: "entrega" | "retirada"; payment_method: PaymentMethod; card_kind?: string | null;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
   change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null;
   address_snapshot: { street?: string; number?: string; neighborhood?: string } | null;
@@ -37,7 +37,7 @@ type OrderRow = {
   order_issues: OrderIssue[];
 };
 
-const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
+const SELECT = `id, number, status, type, payment_method, card_kind, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, cashback_used_cents, cashback_earn_cents,
   payments(refunds(id, amount_cents, status, updated_at)), stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
@@ -218,7 +218,7 @@ function PedidoScreen() {
           {order.cashback_used_cents > 0 && <Line label="Cashback usado" value={`− ${formatBRL(order.cashback_used_cents)}`} />}
           <View style={s.lineRow}><T v="title">Total</T><T v="title">{formatBRL(order.total_cents)}</T></View>
           <T v="small">
-            {PAYMENT_METHOD_LABEL[order.payment_method]}
+            {paymentWithKind(PAYMENT_METHOD_LABEL[order.payment_method], order.card_kind)}
             {order.change_for_cents ? ` · troco para ${formatBRL(order.change_for_cents)}` : ""}
           </T>
           {order.address_snapshot ? (
