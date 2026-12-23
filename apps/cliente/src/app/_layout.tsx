@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { startAnalytics } from "../lib/analytics";
 import { CartProvider } from "../lib/cart";
 import { CityProvider } from "../lib/city";
+import { LiveOrderSync } from "../lib/live-order";
 import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
 import { APP_MAX_WIDTH, theme } from "../theme";
@@ -22,6 +23,7 @@ function RootLayout() {
   return (
     <SessionProvider>
       <PushRegistrar />
+      <LiveOrderSync />
       <CityProvider>
         <CartProvider>
           {/* No celular ocupa a tela toda; no computador fica do tamanho de um celular, no meio */}

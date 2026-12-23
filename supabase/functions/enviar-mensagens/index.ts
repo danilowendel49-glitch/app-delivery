@@ -26,6 +26,12 @@ const EMAIL_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const EMAIL_FROM = Deno.env.get("EMAIL_FROM") ?? "";
 const SITE_URL = (Deno.env.get("PUBLIC_SITE_URL") ?? "").replace(/\/+$/, "");
 
+/** "/pedido/<id>" vira "pedido-<id>": a etiqueta que junta os avisos do mesmo pedido no Android. */
+const orderTag = (url: string | null) => {
+  const m = /^\/pedido\/([0-9a-f-]{36})$/.exec(url ?? "");
+  return m ? `pedido-${m[1]}` : undefined;
+};
+
 async function sendPush(p: Pending): Promise<string> {
   if (!p.tokens.length) return "sem_contato";
   if (SIMULATED) return "simulado";
@@ -39,6 +45,8 @@ async function sendPush(p: Pending): Promise<string> {
       ...(p.image_url ? { richContent: { image: p.image_url }, mutableContent: true } : {}),
       // Propaganda leva o botão "Pedir agora"; aviso do pedido vai no canal de pedidos, sem botão
       ...(p.is_order ? { channelId: "pedido" } : { categoryId: "pedir", channelId: "promocoes" }),
+      // Android: os avisos do mesmo pedido ocupam um lugar só e vão se atualizando (como iFood e Mercado Livre)
+      ...(p.is_order && orderTag(p.url) ? { tag: orderTag(p.url), collapseId: orderTag(p.url) } : {}),
     }))),
   });
   if (!res.ok) throw new Error(`Expo respondeu ${res.status}`);

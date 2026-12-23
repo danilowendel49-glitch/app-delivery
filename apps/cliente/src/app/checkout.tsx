@@ -71,18 +71,21 @@ function CheckoutScreen() {
   const [busy, setBusy] = useState(false);
   const [clientKey] = useState(newClientKey);
   const [storeInfo, setStoreInfo] = useState<{
-    prep_minutes: number; store_hours: StoreHourRow[]; payment_methods: PaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; require_cpf: boolean;
+    prep_minutes: number; store_hours: StoreHourRow[]; payment_methods: PaymentMethod[]; accepts_delivery: boolean; accepts_pickup: boolean; accepts_scheduled: boolean; require_cpf: boolean;
   } | null>(null);
   const [surcharge, setSurcharge] = useState(0);
   // A loja escolhe o que aceita: tipo de pedido e formas de pagamento (enquanto carrega, mostra tudo)
   const types = (["entrega", "retirada"] as const).filter((t) => !storeInfo || (t === "entrega" ? storeInfo.accepts_delivery : storeInfo.accepts_pickup));
   const type = types.includes(typeChoice) ? typeChoice : types[0] ?? "entrega";
   const accepted = storeInfo?.payment_methods ?? null;
+  // Cada loja escolhe se aceita pedido agendado; sem agendamento, o pedido é sempre para agora
+  const canSchedule = storeInfo?.accepts_scheduled !== false;
+  const [schedulingChoice, setScheduling] = useState(false);
+  const scheduling = schedulingChoice && canSchedule;
   const deliveryMethods = (["dinheiro_entrega", "cartao_entrega"] as const).filter((m) => !accepted || accepted.includes(m));
   const payOptions = PAY_OPTIONS.filter((o) => !accepted || (o.id === "na_entrega" ? deliveryMethods.length > 0 : accepted.includes(o.id)));
   const pay = payOptions.some((o) => o.id === payChoice) ? payChoice : payOptions[0]?.id ?? "pix_online";
   const onDelivery = deliveryMethods.includes(onDeliveryChoice) ? onDeliveryChoice : deliveryMethods[0] ?? "dinheiro_entrega";
-  const [scheduling, setScheduling] = useState(false);
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
 
@@ -124,7 +127,7 @@ function CheckoutScreen() {
   const storeId = cart?.storeId;
   useEffect(() => {
     if (!storeId) return;
-    supabase.from("stores").select("prep_minutes, payment_methods, accepts_delivery, accepts_pickup, require_cpf, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
+    supabase.from("stores").select("prep_minutes, payment_methods, accepts_delivery, accepts_pickup, accepts_scheduled, require_cpf, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
       .then(({ data }) => setStoreInfo(data ?? null));
     supabase.rpc("card_kinds_for_store", { store: storeId }).then(({ data }) => setCardKinds(Array.isArray(data) ? data : []));
   }, [storeId]);
@@ -264,14 +267,15 @@ function CheckoutScreen() {
 
         <View style={s.card}>
           <Section icon="time-outline" title="Quando" />
-          <View style={s.segment}>
+          {!canSchedule ? <T v="small">Para agora. Esta loja não aceita pedido agendado.</T> : null}
+          {canSchedule ? <View style={s.segment}>
             {([false, true] as const).map((v) => (
               <Pressable key={String(v)} onPress={() => setScheduling(v)} style={[s.segBtn, scheduling === v && s.segOn]} accessibilityRole="radio"
                 accessibilityState={{ selected: scheduling === v }}>
                 <T v="title" style={scheduling === v ? { color: "#fff" } : undefined}>{v ? "Agendar" : "Agora"}</T>
               </Pressable>
             ))}
-          </View>
+          </View> : null}
           {scheduling && (days.length === 0 ? (
             <T v="small">{storeInfo ? "Esta loja não tem horário para agendar nos próximos dias." : "Carregando horários…"}</T>
           ) : (
@@ -442,7 +446,7 @@ function CheckoutScreen() {
 
       <SafeAreaView edges={["bottom"]} style={s.footer}>
         {problems.map((p) => <T key={p} v="accent">{p}</T>)}
-        {!scheduling && problems.includes("A loja está fechada agora") ? (
+        {!scheduling && canSchedule && problems.includes("A loja está fechada agora") ? (
           <Pressable onPress={() => setScheduling(true)} accessibilityRole="button"><T v="accent">Agendar para quando a loja abrir</T></Pressable>
         ) : null}
         {error ? <T v="accent">{error}</T> : null}
