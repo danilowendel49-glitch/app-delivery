@@ -8,6 +8,7 @@ import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, T } from "../../components/ui";
 import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
 import { Ionicons } from "@expo/vector-icons";
+import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
@@ -46,6 +47,8 @@ export default function Loja() {
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const { session } = useSession();
   const [favorite, setFavorite] = useState(false);
+  const group = useActiveGroup();
+  const [groupBusy, setGroupBusy] = useState(false);
   const listRef = useRef<SectionList<Product>>(null);
   const [heart] = useState(() => new Animated.Value(1));
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -106,6 +109,19 @@ export default function Loja() {
     return out.filter((s) => s.data.length > 0);
   }, [store]);
 
+  // Pedido em grupo: abre o grupo nesta loja (ou volta para o que já está aberto) e mostra a tela do grupo
+  const startGroup = () => {
+    if (!session) return router.push({ pathname: "/entrar", params: { next: `/loja/${id}` } });
+    if (group && group.storeId === id) return router.push({ pathname: "/grupo/[id]", params: { id: group.id } });
+    setGroupBusy(true);
+    void supabase.rpc("group_order_create", { store: id }).then(({ data, error }) => {
+      setGroupBusy(false);
+      if (error || !data) return;
+      setActiveGroup({ id: data as string, storeId: id, hostName: "você", isHost: true });
+      router.push({ pathname: "/grupo/[id]", params: { id: data as string } });
+    });
+  };
+
   if (store === undefined) return <Loading />;
   if (store === null) {
     return (
@@ -163,6 +179,16 @@ export default function Loja() {
                 {fee != null && <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : `Entrega ${formatBRL(fee)}`} />}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
+              <Pressable onPress={startGroup} disabled={groupBusy} accessibilityRole="button" style={s.group}
+                accessibilityLabel={group && group.storeId === id ? "Ver o pedido em grupo" : "Pedir em grupo"}>
+                <Icon name="people-outline" size={18} color={theme.accent} />
+                <T v="small" style={{ flex: 1, color: theme.text }}>
+                  {group && group.storeId === id
+                    ? (group.isHost ? "Você está com um pedido em grupo aberto aqui. Toque para ver." : `Você está escolhendo para o grupo de ${group.hostName}. Toque para ver.`)
+                    : "Pedir em grupo: mande o link, cada um escolhe o seu e você paga tudo."}
+                </T>
+                <Icon name="chevron-forward" size={16} color={theme.muted} />
+              </Pressable>
               {!open && <View style={s.notice}><Icon name="calendar-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{store.accepts_scheduled ? "A loja está fechada agora. Você pode agendar o pedido para quando ela abrir." : "A loja está fechada agora e não aceita pedido agendado."}</T></View>}
             </View>
             <View style={s.storeTabs} accessibilityRole="tablist" onLayout={(e) => setTabsW(e.nativeEvent.layout.width)}>
@@ -323,6 +349,7 @@ const s = StyleSheet.create({
   logoWrap: { position: "absolute", top: -38, left: 16, padding: 3, borderRadius: 22, backgroundColor: theme.surface },
   pill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   notice: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.tint, borderRadius: 12, padding: 10 },
+  group: { flexDirection: "row", gap: 8, alignItems: "center", borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 10, minHeight: 44 },
   logo: { width: 56, height: 56, borderRadius: 14 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   storeTabs: { flexDirection: "row", backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border },

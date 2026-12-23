@@ -983,6 +983,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"group_order_items": {
+                  Row: {
+                    "created_at": string,"group_id": string,"id": number,"item": NonNullable<Json>,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"id"?: never,"item": NonNullable<Json>,"profile_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"id"?: never,"item"?: NonNullable<Json>,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_order_items_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "group_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_order_items_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"group_orders": {
+                  Row: {
+                    "city_id": string,"created_at": string,"expires_at": string,"host_id": string,"id": string,"status": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"expires_at"?: string,"host_id": string,"id"?: string,"status"?: string,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"expires_at"?: string,"host_id"?: string,"id"?: string,"status"?: string,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_orders_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_orders_host_id_fkey"
+      columns: ["host_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_orders_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"holidays": {
                   Row: {
                     "block": string,"city_id": string,"day": string,"id": string,"name": string
@@ -3358,6 +3416,21 @@ isOneToOne: false
                            },
 "finish_live_activity":
 { Args: { "drop_token"?: boolean,"err"?: string,"item": string,"result": string }; Returns: undefined
+                           },
+"group_order_add":
+{ Args: { "grp": string,"items": Json }; Returns: number
+                           },
+"group_order_create":
+{ Args: { "store": string }; Returns: string
+                           },
+"group_order_remove":
+{ Args: { "item_id": number }; Returns: undefined
+                           },
+"group_order_set":
+{ Args: { "action": string,"grp": string }; Returns: string
+                           },
+"group_order_view":
+{ Args: { "grp": string }; Returns: Json
                            },
 "home_list_used":
 { Args: { "list": string }; Returns: undefined
