@@ -14,6 +14,7 @@ import { RainCard } from "./rain";
 import { Surcharges } from "./surcharges";
 import { brl, useCity } from "./city-context";
 import { ChangePhone } from "./security-page";
+import { PendingInvites, PreregisterForm } from "./customer-preregister";
 import { CustomerCodeRule } from "./customer-code-rule";
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -40,6 +41,8 @@ export function CustomersPage() {
   const [data, setData] = useState<CustomerList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Customer | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -48,7 +51,7 @@ export function CustomersPage() {
       if (err) setError(err.message); else setData(d as unknown as CustomerList);
     });
     return () => { active = false; };
-  }, [city.id, query, filter, page]);
+  }, [city.id, query, filter, page, version]);
 
   const csv = () => {
     if (!data) return;
@@ -65,8 +68,12 @@ export function CustomersPage() {
     <>
       <div className="row">
         <div><p className="muted">{city.name} · quem já comprou ou se cadastrou</p><h1 className="h1">Clientes</h1></div>
-        <button className="btn" onClick={csv} disabled={!data || data.rows.length === 0}>Baixar planilha</button>
+        <div className="row-left">
+          <button className="btn" onClick={csv} disabled={!data || data.rows.length === 0}>Baixar planilha</button>
+          <button className="btn primary" onClick={() => setAdding(true)}>Cadastrar cliente</button>
+        </div>
       </div>
+      <PendingInvites version={version} onChange={() => setVersion((v) => v + 1)} />
       {data ? (
         <div className="kpis">
           <div className="card kpi"><p>Clientes</p><strong>{data.counts.todos}</strong><p>na cidade</p></div>
@@ -114,42 +121,178 @@ export function CustomersPage() {
           ) : null}
         </>
       )}
+      {adding ? <Drawer onClose={() => setAdding(false)}><PreregisterForm onDone={() => setVersion((v) => v + 1)} onClose={() => setAdding(false)} /></Drawer> : null}
       {open ? <Drawer onClose={() => setOpen(null)}><CustomerDetail c={open} onClose={() => setOpen(null)} /></Drawer> : null}
     </>
   );
 }
 
+type CustomerFile = {
+  full_name: string | null; phone: string | null; email: string | null; created_at: string;
+  terms_ok: boolean; terms_accepted_at: string | null; marketing_email: boolean;
+  referred_by: string | null; friends_referred: number; balance_cents: number;
+  stats: { delivered: number; spent_cents: number; avg_cents: number; cancelled: number; first_at: string | null; last_at: string | null;
+    coupons_used: number; discount_cents: number; cashback_used_cents: number; pickup: number };
+  payments: { method: string; count: number }[];
+  top_stores: { name: string; count: number; spent_cents: number }[];
+  favorites: string[];
+  addresses: { label: string | null; street: string; number: string | null; complement: string | null; reference: string | null; neighborhood: string | null; has_pin: boolean }[];
+  reviews: { store: string; store_rating: number | null; partner_rating: number | null; comment: string | null; at: string }[];
+  tickets: { subject: string; status: string; category: string; at: string }[];
+  notes: { id: string; body: string; at: string; author: string }[];
+};
+const PAYMENT_LABEL: Record<string, string> = {
+  pix_online: "Pix no app", cartao_online: "Cartão no app", dinheiro_entrega: "Dinheiro na entrega",
+  cartao_entrega: "Cartão na entrega", pix_loja: "Pix direto na loja",
+};
+
 function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
   const { city, isAdmin } = useCity();
+  const [tab, setTab] = useState<"resumo" | "pedidos" | "anotacoes">("resumo");
+  const [file, setFile] = useState<CustomerFile | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [orders, setOrders] = useState<{ id: string; number: number; status: string; total_cents: number; created_at: string; stores: { name: string } | null }[] | null>(null);
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = () => {
+    getSupabase().rpc("city_customer_detail", { city: city.id, customer: c.id }).then(({ data, error }) => {
+      if (error) setFileError(error.message); else setFile(data as unknown as CustomerFile);
+    });
+  };
+  useEffect(load, [c.id, city.id]);
   useEffect(() => {
     getSupabase().from("orders").select("id, number, status, total_cents, created_at, stores(name)").eq("customer_id", c.id).eq("city_id", city.id)
       .order("created_at", { ascending: false }).limit(30).then(({ data }) => setOrders((data ?? []) as never));
   }, [c.id, city.id]);
+
+  const addNote = async () => {
+    if (!note.trim()) return;
+    setSaving(true);
+    const { error } = await getSupabase().rpc("city_customer_note", { city: city.id, customer: c.id, body: note });
+    setSaving(false);
+    if (error) { setFileError(error.message); return; }
+    setNote("");
+    load();
+  };
+  const removeNote = async (id: string) => {
+    const { error } = await getSupabase().rpc("city_customer_note_delete", { note: id });
+    if (error) setFileError(error.message); else load();
+  };
+
+  const st = file?.stats;
   return (
     <>
       <div className="row"><h2 className="h1">{cleanName(c.full_name)}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
-      <div className="kpis">
-        <div className="card kpi"><p>Total gasto</p><strong>{brl(c.spent_cents)}</strong><p>{c.orders} pedidos entregues</p></div>
-        <div className="card kpi"><p>Cancelados</p><strong>{c.cancelled}</strong><p><span className="muted">cliente desde {dateBR(c.created_at)}</span></p></div>
+      <p className="muted">
+        Cliente desde {dateBR(c.created_at)}
+        {file ? <> · {file.terms_ok ? <>aceitou os termos{file.terms_accepted_at ? ` em ${dateBR(file.terms_accepted_at)}` : ""}</> : <strong>ainda não aceitou os termos</strong>}</> : null}
+      </p>
+      <div className="tabs">
+        <button className={tab === "resumo" ? "on" : ""} onClick={() => setTab("resumo")}>Resumo</button>
+        <button className={tab === "pedidos" ? "on" : ""} onClick={() => setTab("pedidos")}>Pedidos</button>
+        <button className={tab === "anotacoes" ? "on" : ""} onClick={() => setTab("anotacoes")}>
+          Anotações{file && file.notes.length ? <span className="count">{file.notes.length}</span> : null}
+        </button>
       </div>
-      <PrivatePhone key={c.id} masked={c.phone} person={c.id} whatsappLabel="Chamar no WhatsApp" />
-      {isAdmin ? <ChangePhone person={c.id} name={cleanName(c.full_name)} /> : null}
-      <CustomerCodeRule cityId={city.id} customerId={c.id} />
-      <section className="card stack">
-        <h2>Últimos pedidos</h2>
-        {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
-          <ul className="people">
-            {orders.map((o) => {
-              const st = statusInfo(o.status);
-              return (
-                <li key={o.id}><span className="grow"><strong>#{o.number}</strong> · {o.stores?.name ?? "Loja"}<div className="muted small-up">{dateBR(o.created_at)}</div></span>
-                  <span className="tag" style={{ color: st.fg, background: st.bg }}>{st.label}</span><strong>{brl(o.total_cents)}</strong></li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {fileError ? <p className="error">{fileError}</p> : null}
+
+      {tab === "resumo" ? (
+        !file || !st ? <p className="muted">Carregando a ficha…</p> : (
+          <>
+            <div className="kpis">
+              <div className="card kpi"><p>Total gasto</p><strong>{brl(st.spent_cents)}</strong><p>{st.delivered} pedidos entregues</p></div>
+              <div className="card kpi"><p>Ticket médio</p><strong>{brl(st.avg_cents)}</strong><p><span className="muted">por pedido entregue</span></p></div>
+              <div className="card kpi"><p>Cancelados</p><strong>{st.cancelled}</strong><p><span className="muted">{st.pickup} retiradas na loja</span></p></div>
+              <div className="card kpi"><p>Cashback</p><strong>{brl(file.balance_cents)}</strong><p><span className="muted">saldo para usar</span></p></div>
+            </div>
+            <section className="card stack">
+              <h2>Contato</h2>
+              <PrivatePhone key={c.id} masked={file.phone} person={c.id} whatsappLabel="Chamar no WhatsApp" />
+              <p>E-mail: {file.email ?? <span className="muted">não informado</span>}
+                {file.email ? <span className="muted"> · {file.marketing_email ? "aceita receber promoções" : "não quer promoções"}</span> : null}</p>
+              {isAdmin ? <ChangePhone person={c.id} name={cleanName(c.full_name)} /> : null}
+            </section>
+            <CustomerCodeRule cityId={city.id} customerId={c.id} />
+            <section className="card stack">
+              <h2>Endereços</h2>
+              {file.addresses.length === 0 ? <p className="muted">Nenhum endereço salvo nesta cidade.</p> : (
+                <ul className="people">
+                  {file.addresses.map((a, i) => (
+                    <li key={i}><span className="grow"><strong>{a.label || "Endereço"}</strong> · {a.street}{a.number ? `, ${a.number}` : ""}{a.neighborhood ? ` · ${a.neighborhood}` : ""}
+                      <div className="muted small-up">{[a.complement, a.reference].filter(Boolean).join(" · ") || "sem complemento"}</div></span>
+                      <span className="tag" style={a.has_pin ? { color: "#166534", background: "#dcfce7" } : { color: "#92400e", background: "#fef3c7" }}>{a.has_pin ? "com ponto no mapa" : "sem ponto no mapa"}</span></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="card stack">
+              <h2>Como compra</h2>
+              <p>Primeiro pedido: {st.first_at ? dateBR(st.first_at) : "—"} · Último: {st.last_at ? dateBR(st.last_at) : "—"}</p>
+              <p>Lojas que mais pede: {file.top_stores.length ? file.top_stores.map((s) => `${s.name} (${s.count})`).join(", ") : <span className="muted">ainda nenhuma</span>}</p>
+              {file.favorites.length ? <p>Favoritas: {file.favorites.join(", ")}</p> : null}
+              <p>Pagamento: {file.payments.length ? file.payments.map((p) => `${PAYMENT_LABEL[p.method] ?? p.method} (${p.count})`).join(", ") : <span className="muted">—</span>}</p>
+              <p>Cupons usados: {st.coupons_used} · Descontos: {brl(st.discount_cents)} · Cashback usado: {brl(st.cashback_used_cents)}</p>
+              <p>Indicação: {file.referred_by ? `entrou indicado por ${cleanName(file.referred_by)}` : "não veio por indicação"} · indicou {file.friends_referred}</p>
+            </section>
+            <section className="card stack">
+              <h2>Avaliações que deu</h2>
+              {file.reviews.length === 0 ? <p className="muted">Ainda não avaliou.</p> : (
+                <ul className="people">
+                  {file.reviews.map((r, i) => (
+                    <li key={i}><span className="grow"><strong>{r.store}</strong> · {dateBR(r.at)}<div className="muted small-up">{r.comment || "sem comentário"}</div></span>
+                      <Stars n={r.store_rating} /></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="card stack">
+              <h2>Chamados no suporte</h2>
+              {file.tickets.length === 0 ? <p className="muted">Nenhum chamado.</p> : (
+                <ul className="people">
+                  {file.tickets.map((t, i) => (
+                    <li key={i}><span className="grow"><strong>{t.subject}</strong><div className="muted small-up">{dateBR(t.at)}</div></span><span className="tag">{t.status}</span></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )
+      ) : null}
+
+      {tab === "pedidos" ? (
+        <section className="card stack">
+          <h2>Últimos pedidos</h2>
+          {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
+            <ul className="people">
+              {orders.map((o) => {
+                const s = statusInfo(o.status);
+                return (
+                  <li key={o.id}><span className="grow"><strong>#{o.number}</strong> · {o.stores?.name ?? "Loja"}<div className="muted small-up">{dateBR(o.created_at)}</div></span>
+                    <span className="tag" style={{ color: s.fg, background: s.bg }}>{s.label}</span><strong>{brl(o.total_cents)}</strong></li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {tab === "anotacoes" ? (
+        <section className="card stack">
+          <h2>Anotações da central</h2>
+          <p className="muted">Só a equipe da cidade vê. O cliente e a loja não veem.</p>
+          <textarea className="input" rows={3} maxLength={500} placeholder="Ex.: prefere que liguem antes de entregar" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Nova anotação" />
+          <div className="row-left"><button className="btn primary sm" disabled={saving || !note.trim()} onClick={addNote}>{saving ? "Salvando…" : "Salvar anotação"}</button></div>
+          {!file ? null : file.notes.length === 0 ? <p className="muted">Nenhuma anotação ainda.</p> : (
+            <ul className="people">
+              {file.notes.map((n) => (
+                <li key={n.id}><span className="grow">{n.body}<div className="muted small-up">{cleanName(n.author)} · {dateBR(n.at)}</div></span>
+                  <button className="btn sm" onClick={() => removeNote(n.id)}>Apagar</button></li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </>
   );
 }
@@ -163,13 +306,20 @@ const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quin
 type Holiday = { id: string; day: string; name: string; block: HolidayBlock };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta", fallback: 3 },
-  { key: "code_free_up_to_cents", label: "Código de entrega: dispensar até (R$)", hint: "Pedidos de até esse valor saem sem código. 0 pede o código em todos. Em Clientes, a central marca quem sempre pede ou quem não precisa", fallback: 0, money: true },
   { key: "cash_limit_cents", label: "Entregador: limite de dinheiro na mão (R$)", hint: "Passou disso, ele deixa de receber pedidos em dinheiro até acertar. 0 desliga", fallback: 30000, money: true },
   { key: "courier_late_minutes", label: "Motoboy não chegou: minutos de espera", hint: "Pedido pronto há esse tempo sem entregador: a loja pode avisar a central", fallback: 20 },
+  { key: "watch_prep_warn_pct", label: "Atenção: preparo fica amarelo em (%)", hint: "Porcentagem do prazo de preparo da loja. Passou do prazo, fica vermelho", fallback: 80 },
+  { key: "watch_ready_warn", label: "Atenção: pronto esperando coleta, amarelo (min)", hint: "Pedido pronto e o entregador ainda não pegou", fallback: 5 },
+  { key: "watch_ready_late", label: "Atenção: pronto esperando coleta, vermelho (min)", hint: "Pedido pronto e o entregador ainda não pegou", fallback: 10 },
+  { key: "watch_pickup_warn", label: "Atenção: entregador indo buscar, amarelo (min)", hint: "Aceitou o pedido e ainda não chegou na loja", fallback: 10 },
+  { key: "watch_pickup_late", label: "Atenção: entregador indo buscar, vermelho (min)", hint: "Aceitou o pedido e ainda não chegou na loja", fallback: 20 },
+  { key: "watch_route_warn", label: "Atenção: em rota, amarelo (min)", hint: "Entregador com o pedido, a caminho do cliente", fallback: 25 },
+  { key: "watch_route_late", label: "Atenção: em rota, vermelho (min)", hint: "Entregador com o pedido, a caminho do cliente", fallback: 40 },
+  { key: "watch_gps_minutes", label: "Atenção: GPS sem sinal (min)", hint: "Entregador com pedido sem mandar a localização há esse tempo", fallback: 5 },
   { key: "partner_base_cents", label: "Entregador: valor base (R$)", hint: "Pago por entrega até a distância base", fallback: 500, money: true },
   { key: "partner_base_km", label: "Entregador: distância base (km)", hint: "Até aqui vale só o valor base", fallback: 3 },
   { key: "partner_per_km_cents", label: "Entregador: por km a mais (R$)", hint: "Somado a cada km além da base", fallback: 100, money: true },
-  { key: "partner_max_orders", label: "Entregas ao mesmo tempo", hint: "Com esse número, a oferta passa ao próximo", fallback: 2 },
+  { key: "partner_max_orders", label: "Entregas ao mesmo tempo (1 a 5)", hint: "Quantos pedidos o entregador leva de uma vez. Com esse número, a oferta passa ao próximo", fallback: 2 },
   { key: "dispatch_start_radius_km", label: "Raio inicial da oferta (km)", hint: "Começa pelos entregadores mais perto", fallback: 2 },
   { key: "dispatch_radius_km", label: "Raio máximo da oferta (km)", hint: "Até onde a busca cresce", fallback: 5 },
   { key: "offer_seconds", label: "Segundos para o entregador aceitar", hint: "Tempo que a oferta fica na tela dele antes de passar ao próximo", fallback: 30 },
@@ -312,7 +462,7 @@ export function FeesPage() {
             <label className="check"><input type="checkbox" checked={Number(rules.auto_dispatch ?? 0) === 1} onChange={(e) => saveRule("auto_dispatch", e.target.checked ? 1 : null)} aria-label="Despacho automático" />{Number(rules.auto_dispatch ?? 0) === 1 ? "Ligado" : "Desligado"}</label>
           </div>
           <div className="row">
-            <div><strong>Gateway de pagamento</strong><div className="muted small-up">Por onde passam o Pix e o cartão pagos no app nesta cidade. Todo o valor entra na conta da operação e a loja recebe no repasse. Vale para os pedidos novos. Só a rede altera.</div></div>
+            <div><strong>Gateway de pagamento</strong><div className="muted small-up">Por onde passam o Pix e o cartão pagos no app nesta cidade. Todo o valor entra na conta da operação e a loja recebe no repasse. Vale para os pedidos novos. O franqueado e a rede alteram (também na aba Pagamentos).</div></div>
             <select className="input" value={rules.payment_gateway === "mercado_pago" ? "mercado_pago" : "asaas"} aria-label="Gateway de pagamento" onChange={(e) => saveRule("payment_gateway", e.target.value === "asaas" ? null : e.target.value)}>
               <option value="asaas">Asaas</option>
               <option value="mercado_pago">Mercado Pago</option>

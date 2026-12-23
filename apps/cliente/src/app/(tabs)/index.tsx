@@ -1,4 +1,4 @@
-import { formatBRL } from "@app/shared";
+import { CUSTOMER_SORTS, formatBRL, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState, type ComponentProps } from "react";
@@ -7,12 +7,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
 import { PrizesCallout } from "../../components/prizes-callout";
+import { NoticesBell } from "../../components/notices-bell";
+import { WheelPopup } from "../../components/wheel-popup";
 import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
+import { HScroll } from "../../components/hscroll";
 import { PagedRow } from "../../components/paged-row";
 import { CategoryRail, DealCard, FeaturedStore, StorePicker, Pulse, type PickerTab, SectionTitle, StoreBigCard, StoreListSkeleton, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
+import { ADDRESS_SELECT, addressPoint, getChosenAddress, type Address } from "../../lib/address";
 import { useCart } from "../../lib/cart";
 import { useCity } from "../../lib/city";
 import { reorderToCart } from "../../lib/reorder";
@@ -42,6 +46,7 @@ export default function Inicio() {
   const [dealStores, setDealStores] = useState<Map<string, number>>(new Map());
   const countdown = useEndOfDayCountdown();
   const [segment, setSegment] = useState<string | null>(null);
+  const [sort, setSort] = useState<CustomerSort>("padrao");
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [version, setVersion] = useState(0);
   // Busca flutuante: aparece no alto quando o cliente rola a tela, para buscar sem voltar ao topo
@@ -52,8 +57,18 @@ export default function Inicio() {
     if (!city) return;
     let active = true;
     const now = new Date().toISOString();
+    // Ponto do endereço escolhido (marcado no mapa): ordena pelas lojas mais perto dele
+    const point = session
+      ? getChosenAddress(city.id).then(async (id) => {
+        let q = supabase.from("addresses").select(ADDRESS_SELECT).eq("city_id", city.id);
+        q = id ? q.eq("id", id) : q.order("created_at", { ascending: false });
+        const { data } = await q.limit(1);
+        const a = data?.[0] as Address | undefined;
+        return a ? addressPoint(a) : null;
+      })
+      : Promise.resolve(null);
     Promise.all([
-      fetchStores(),
+      point.then(fetchStores),
       supabase.from("segments").select("id, name, icon").order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
       supabase.from("products").select("id, name, price_cents, original_price_cents, photo_url, store_id, stores!inner(name, status)")
@@ -101,16 +116,20 @@ export default function Inicio() {
     router.push({ pathname: "/sacola", params: r.notice ? { aviso: r.notice } : {} });
   };
 
-  // Favoritas primeiro, sem mudar a ordem do resto
-  const shown = (stores ?? []).filter((s) => !segment || (s.segmentIds ?? [s.segmentId]).includes(segment))
+  // Ordem da cidade (Gerenciar lojas) ou a que o cliente escolheu em "Ordenar por". Abertas sempre antes.
+  const mode = storeOrderMode(cityInfo?.store_order_mode);
+  const ordered = sortStoresForApp(stores ?? [], mode, sort);
+  const hasDistance = (stores ?? []).some((st) => st.distanceM != null);
+  // Em "Recomendadas", favoritas abertas sobem, sem mudar a ordem do resto
+  const shown = ordered.filter((s) => !segment || (s.segmentIds ?? [s.segmentId]).includes(segment))
     .filter((s) => !filter || passes(filter, s))
     .map((s) => ({ ...s, favorite: favorites.has(s.id) }))
-    .sort((a, b) => Number(b.favorite) - Number(a.favorite) || Number(b.open) - Number(a.open));
+    .sort((a, b) => Number(b.open) - Number(a.open) || (sort === "padrao" ? Number(b.favorite) - Number(a.favorite) : 0));
   const usedSegments = segments.filter((sg) => stores?.some((s) => (s.segmentIds ?? [s.segmentId]).includes(sg.id)));
 
-  // "Onde pedir agora": abertas primeiro, favoritas e as mais bem avaliadas na frente
-  const ranked = (stores ?? []).map((st) => ({ ...st, favorite: favorites.has(st.id) }))
-    .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.favorite) - Number(a.favorite) || (b.rating ?? 0) - (a.rating ?? 0));
+  // "Onde pedir agora": abertas primeiro, favoritas na frente, depois a ordem da cidade
+  const ranked = sortStoresForApp(stores ?? [], mode).map((st) => ({ ...st, favorite: favorites.has(st.id) }))
+    .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.favorite) - Number(a.favorite));
   const pickerTabs: PickerTab[] = [
     { key: "abertas", label: "Abertas", icon: "time-outline", stores: ranked.filter((st) => st.open), hint: () => null },
     { key: "desconto", label: "Desconto", icon: "pricetag-outline", stores: ranked.filter((st) => dealStores.has(st.id)), hint: (st) => `Produtos com até ${dealStores.get(st.id) ?? 0}% de desconto` },
@@ -148,6 +167,7 @@ export default function Inicio() {
                     <Pressable onPress={() => router.push("/buscar")} style={[s.iconBtn, s.glass]} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
                       <Icon name="search" size={17} color="#fff" />
                     </Pressable>
+                    <NoticesBell style={[s.iconBtn, s.glass]} />
                     <Pressable onPress={() => router.push("/perfil")} style={[s.iconBtn, s.glass]} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
                       <Icon name={session ? "person" : "person-outline"} size={17} color="#fff" />
                     </Pressable>
@@ -158,6 +178,7 @@ export default function Inicio() {
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
             <HolidayCallout info={cityInfo} />
             <PrizesCallout />
+            <WheelPopup />
             <WhatsappGroupCallout info={cityInfo} />
             {browsing && deals.length > 0 && (
               <View style={{ gap: 12 }}>
@@ -206,6 +227,16 @@ export default function Inicio() {
                     <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
                   ))}
               </View>
+              {stores && stores.length > 1 ? (
+                <HScroll showsHorizontalScrollIndicator={false} contentContainerStyle={s.sortRow} accessibilityRole="radiogroup" accessibilityLabel="Ordenar lojas por">
+                  {CUSTOMER_SORTS.filter((o) => o.key !== "perto" || hasDistance).map((o) => (
+                    <Pressable key={o.key} onPress={() => setSort(o.key)} style={[s.sortOpt, sort === o.key && s.sortOn]}
+                      accessibilityRole="radio" accessibilityState={{ selected: sort === o.key }}>
+                      <T v="small" style={{ fontWeight: "700", color: sort === o.key ? theme.accent : theme.muted }}>{o.label}</T>
+                    </Pressable>
+                  ))}
+                </HScroll>
+              ) : null}
             </View>
           </View>
         }
@@ -255,6 +286,9 @@ function FloatingSearch({ scrollY, showAt }: { scrollY: Animated.Value; showAt: 
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
+  sortRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  sortOpt: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 999 },
+  sortOn: { backgroundColor: theme.soft },
   floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
   floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 999, paddingLeft: 16, paddingRight: 6, minHeight: 50,
     borderWidth: 1, borderColor: theme.line, shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },

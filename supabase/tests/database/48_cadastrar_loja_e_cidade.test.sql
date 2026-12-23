@@ -30,7 +30,7 @@ select id as seg_leo from segments where city_id = :leopoldo and name = 'Pizza' 
 
 -- ---------------------------------------------------------------- quem pode
 select pg_temp.login(:operador);
--- (desde 22/12 o operador com a tela "Lojas e entregadores" cadastra loja: teste 72)
+-- (desde 22/12 o operador com a tela "Lojas e entregadores" cadastra loja: teste 80)
 select pg_temp.login(:franq_leo);
 select throws_ok(format($$select city_create_store(%L, 'Loja X', null, null, '62999990001')$$, :orizona),
   'Sem acesso a esta cidade', 'franqueado de outra cidade não cadastra loja aqui');

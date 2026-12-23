@@ -43,6 +43,8 @@ export type PlaceArgs = {
   cart: NonNullable<Cart>; type: "entrega" | "retirada"; address: string | null; method: PaymentMethod;
   coupon: string | null; changeForCents: number | null; notes: string; clientKey: string; fullName?: string; cpf?: string;
   useCashback?: boolean; scheduledFor?: string | null;
+  /** Maquininha na entrega: crédito, débito ou Pix na maquininha */
+  cardKind?: string | null;
 };
 
 export async function placeOrder(a: PlaceArgs) {
@@ -53,7 +55,12 @@ export async function placeOrder(a: PlaceArgs) {
     use_cashback: a.useCashback ?? false, scheduled_for: a.scheduledFor ?? undefined,
   });
   if (error) throw new Error(friendly(error.message));
-  return data as unknown as { order_id: string; number: number; status: OrderStatus; needs_payment: boolean };
+  const r = data as unknown as { order_id: string; number: number; status: OrderStatus; needs_payment: boolean };
+  // A forma da maquininha é só informação para o entregador e a central: se falhar, o pedido segue
+  if (a.method === "cartao_entrega" && a.cardKind) {
+    await supabase.rpc("set_order_card_kind", { order_id: r.order_id, kind: a.cardKind }).then(() => undefined, () => undefined);
+  }
+  return r;
 }
 
 export type PaymentInfo = {

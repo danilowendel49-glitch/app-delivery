@@ -1,5 +1,5 @@
 import {
-  PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, scheduleDays, scheduleText,
+  CARD_KINDS, PAYMENT_METHOD_LABEL, formatBRL, isValidCPF, isValidEmail, maskCPF, parseBRL, scheduleDays, scheduleText,
   type PaymentMethod, type StoreHourRow,
 } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
 import { Button, Field, Icon, T } from "../components/ui";
+import { takePendingCoupon } from "../lib/pending-coupon";
 import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../lib/address";
 import { useCart } from "../lib/cart";
 import { useCity } from "../lib/city";
@@ -49,9 +50,14 @@ function CheckoutScreen() {
   const [confirming, setConfirming] = useState(false);
   const [payChoice, setPay] = useState<Pay>("pix_online");
   const [onDeliveryChoice, setOnDelivery] = useState<"dinheiro_entrega" | "cartao_entrega">("dinheiro_entrega");
+  // Formas da maquininha que a cidade cadastrou (vazio: o cliente não escolhe)
+  const [cardKinds, setCardKinds] = useState<string[]>([]);
+  const [cardKind, setCardKind] = useState<string | null>(null);
   const [changeFor, setChangeFor] = useState("");
-  const [couponText, setCouponText] = useState("");
-  const [coupon, setCoupon] = useState<string | null>(null);
+  // Cupom que veio de uma notificação já chega preenchido
+  const [fromNotice] = useState(takePendingCoupon);
+  const [couponText, setCouponText] = useState(fromNotice ?? "");
+  const [coupon, setCoupon] = useState<string | null>(fromNotice);
   const [notes, setNotes] = useState("");
   const [useCashback, setUseCashback] = useState(true);
   const [profile, setProfile] = useState<{ full_name: string | null; cpf: string | null; email: string | null } | null>(null);
@@ -106,12 +112,24 @@ function CheckoutScreen() {
       .then(({ data }) => setProfile(data ?? { full_name: null, cpf: null, email: null }));
   }, [session]);
 
+  // Cupons só do cliente (roleta, indicação, aniversário): aparecem no pagamento para usar com um toque
+  const [myCoupons, setMyCoupons] = useState<{ code: string; title: string; min_order_cents: number | null; valid_to: string | null }[]>([]);
+  useEffect(() => {
+    if (!session) return;
+    void supabase.rpc("my_wallet").then(({ data }) => {
+      const list = ((data as unknown as { coupons?: { code: string; title: string; min_order_cents: number | null; valid_to: string | null; personal: boolean }[] } | null)?.coupons ?? [])
+        .filter((c) => c.personal);
+      setMyCoupons(list);
+    });
+  }, [session]);
+
   // Horário da loja, para montar os dias e horas do pedido agendado
   const storeId = cart?.storeId;
   useEffect(() => {
     if (!storeId) return;
     supabase.from("stores").select("prep_minutes, payment_methods, accepts_delivery, accepts_pickup, accepts_scheduled, require_cpf, store_hours(weekday, opens_at, closes_at)").eq("id", storeId).maybeSingle()
       .then(({ data }) => setStoreInfo(data ?? null));
+    supabase.rpc("card_kinds_for_store", { store: storeId }).then(({ data }) => setCardKinds(Array.isArray(data) ? data : []));
   }, [storeId]);
   // Bandeira 2: avisa quando a taxa de entrega está com acréscimo de horário
   const cityId = city?.id;
@@ -183,6 +201,9 @@ function CheckoutScreen() {
       try { changeForCents = parseBRL(changeFor); } catch { changeForCents = -1; }
       if (changeForCents < total) { setError("O troco precisa ser para um valor maior que o total"); return; }
     }
+    if (method === "cartao_entrega" && cardKinds.length > 0 && !(cardKind && cardKinds.includes(cardKind))) {
+      setError("Escolha crédito, débito ou Pix na maquininha"); return;
+    }
     setBusy(true);
     try {
       if (needEmail && session) {
@@ -193,6 +214,7 @@ function CheckoutScreen() {
         cart, type, address: type === "entrega" ? address!.id : null, method, coupon, changeForCents, notes, clientKey,
         fullName: needName ? name.trim() : undefined, cpf: needCpf ? cpf : undefined,
         useCashback: useCashback && (quote?.cashback_usable_cents ?? 0) > 0, scheduledFor: when,
+        cardKind: method === "cartao_entrega" ? cardKind : null,
       });
       track("purchase", { value: total / 100, currency: "BRL", transaction_id: r.order_id });
       clear();
@@ -307,6 +329,19 @@ function CheckoutScreen() {
                 <Field label="Troco para quanto? (deixe vazio se não precisar)" value={changeFor} onChange={setChangeFor}
                   placeholder="Ex.: 50,00" keyboard="numeric" />
               )}
+              {onDelivery === "cartao_entrega" && cardKinds.length > 0 && (
+                <View style={{ gap: 6 }}>
+                  <T v="small">Como vai pagar na maquininha?</T>
+                  <View style={s.segment} accessibilityRole="radiogroup">
+                    {CARD_KINDS.filter(([k]) => cardKinds.includes(k)).map(([k, label]) => (
+                      <Pressable key={k} onPress={() => setCardKind(k)} style={[s.segBtn, cardKind === k && s.segOn]} accessibilityRole="radio"
+                        accessibilityState={{ selected: cardKind === k }} accessibilityLabel={label}>
+                        <T v="body" style={cardKind === k ? { color: "#fff" } : undefined}>{k === "pix" ? "Pix" : label}</T>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
               {onDelivery === "cartao_entrega" && type === "entrega" && total > 0 ? <CardOnDeliveryAlert totalCents={total} /> : null}
             </View>
           )}
@@ -346,6 +381,25 @@ function CheckoutScreen() {
                 <Button secondary label="Aplicar" onPress={() => setCoupon(couponText.trim() || null)} style={{ minHeight: 46 }} />
               </View>
               {coupon && quote?.coupon_error ? <T v="accent">{quote.coupon_error}</T> : null}
+              {myCoupons.length > 0 ? (
+                <View style={{ gap: 6, marginTop: 4 }}>
+                  <T v="small">Seus cupons</T>
+                  {myCoupons.slice(0, 4).map((c) => (
+                    <Pressable key={c.code} style={s.myCoupon} onPress={() => { setCouponText(c.code); setCoupon(c.code); }}
+                      accessibilityRole="button" accessibilityLabel={`Usar o cupom ${c.title}`}>
+                      <Icon name="gift-outline" color={theme.accent} size={20} />
+                      <View style={{ flex: 1 }}>
+                        <T v="title" style={{ fontSize: 14 }}>{c.title}</T>
+                        <T v="small">
+                          {c.min_order_cents ? `Pedido a partir de ${formatBRL(c.min_order_cents)}` : "Qualquer pedido"}
+                          {c.valid_to ? ` · até ${new Date(c.valid_to).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}` : ""}
+                        </T>
+                      </View>
+                      <T v="accent">Usar</T>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
             </View>
           )}
         </View>
@@ -432,6 +486,7 @@ function Header({ storeName }: { storeName?: string }) {
 }
 
 const s = StyleSheet.create({
+  myCoupon: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1, borderColor: "#FBD3C2", backgroundColor: theme.tint, padding: 10, minHeight: 52 },
   screen: { flex: 1, backgroundColor: theme.background },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
   card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: theme.line },

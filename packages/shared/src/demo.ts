@@ -21,8 +21,8 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { email: "entregador@demo.app.br", label: "Entregador", hint: "Gabriel, de moto", app: "parceiro" },
   { email: "entregador2@demo.app.br", label: "Outro entregador", hint: "Para testar o despacho", app: "parceiro" },
   // A mesma conta da loja entra no app empresarial e cai na área da loja (pedidos, cardápio, promoções)
-  { email: "loja@demo.app.br", label: "Loja", hint: "Burger da Praça e Açaí do Cerrado, no celular", app: "parceiro" },
-  { email: "loja@demo.app.br", label: "Loja", hint: "Burger da Praça e Açaí do Cerrado", app: "paineis", home: "/loja" },
+  { email: "loja@demo.app.br", label: "Loja", hint: "Burger, Açaí, Container e Rústica, no celular", app: "parceiro" },
+  { email: "loja@demo.app.br", label: "Loja", hint: "Burger, Açaí, Container e Rústica", app: "paineis", home: "/loja" },
   { email: "cidade@demo.app.br", label: "Franqueado da cidade", hint: "Orizona", app: "paineis", home: "/cidade" },
   { email: "operador@demo.app.br", label: "Operador da central", hint: "Orizona", app: "paineis", home: "/cidade" },
   { email: "rede@demo.app.br", label: "Dono da rede", hint: "Todas as cidades", app: "paineis", home: "/rede" },

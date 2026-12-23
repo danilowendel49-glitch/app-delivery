@@ -128,3 +128,40 @@ returns text language sql stable security definer set search_path = '' as $$
   select o.delivery_code::text from public.orders o
   where o.id = my_order_code.order_id and o.customer_id = (select auth.uid()) and o.delivery_code_required;
 $$;
+
+-- A lista de várias entregas também precisa saber se o pedido pede código.
+create or replace function public.partner_route()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  p public.partners := app.me_partner();
+begin
+  return jsonb_build_object(
+    'here', case when p.position is null then null else jsonb_build_object(
+      'lat', extensions.st_y(p.position::extensions.geometry), 'lng', extensions.st_x(p.position::extensions.geometry)) end,
+    'city', (select c.name || ' - ' || c.state from public.cities c where c.id = p.city_id),
+    'orders', (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', o.id, 'number', o.number, 'status', o.status,
+        'partner_at_store_at', o.partner_at_store_at, 'partner_at_customer_at', o.partner_at_customer_at,
+        'store_id', s.id, 'store_name', s.name, 'store_address', s.address,
+        'store_point', case when s.location is null then null else jsonb_build_object(
+          'lat', extensions.st_y(s.location::extensions.geometry), 'lng', extensions.st_x(s.location::extensions.geometry)) end,
+        'customer_name', split_part(coalesce(pf.full_name, 'Cliente'), ' ', 1)
+          || coalesce(' ' || left(nullif(split_part(pf.full_name, ' ', 2), ''), 1) || '.', ''),
+        'street', nullif(concat_ws(', ', o.address_snapshot->>'street', o.address_snapshot->>'number'), ''),
+        'neighborhood', o.address_snapshot->>'neighborhood',
+        'complement', o.address_snapshot->>'complement',
+        'reference', o.address_snapshot->>'reference',
+        'dest_point', case when d.pt is null then null else jsonb_build_object(
+          'lat', extensions.st_y(d.pt::extensions.geometry), 'lng', extensions.st_x(d.pt::extensions.geometry)) end,
+        'payment_method', o.payment_method, 'total_cents', o.total_cents, 'change_for_cents', o.change_for_cents,
+        'partner_amount_cents', o.partner_amount_cents, 'delivery_code_required', o.delivery_code_required)
+        order by o.partner_accepted_at, o.number), '[]')
+      from public.orders o
+      join public.stores s on s.id = o.store_id
+      left join public.profiles pf on pf.id = o.customer_id
+      cross join lateral (select app.order_destination(o) as pt) d
+      where o.partner_id = p.id and o.status in ('aceito', 'em_preparo', 'pronto', 'coletado'))
+  );
+end $$;
+revoke all on function public.partner_route() from public, anon;
+grant execute on function public.partner_route() to authenticated;

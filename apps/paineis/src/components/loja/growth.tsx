@@ -154,9 +154,11 @@ export function LostCustomers({ onCreated }: { onCreated?: () => void }) {
 const WHERE: Record<string, string> = { "Horários e loja": "/loja/dados", "Cardápio": "/loja/cardapio", "Pedidos": "/loja" };
 
 /** Primeiros passos da loja nova. Some sozinho quando tudo está feito. */
-export function FirstStepsCard() {
+/** compact: uma linha só (na tela de pedidos, para não empurrar o quadro para baixo), que abre a lista no clique. */
+export function FirstStepsCard({ compact = false }: { compact?: boolean }) {
   const { store } = useStore();
   const [steps, setSteps] = useState<FirstSteps | null>(null);
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     let active = true;
     getSupabase().rpc("store_first_steps", { store: store.id }).then(({ data }) => { if (active && data) setSteps(data as unknown as FirstSteps); });
@@ -166,6 +168,17 @@ export function FirstStepsCard() {
   const list = firstStepsList(steps);
   const done = list.filter((s) => s.done).length;
   if (done === list.length) return null;
+  if (compact && !expanded) {
+    const next = list.find((s) => !s.done);
+    return (
+      <button className="steps-chip" onClick={() => setExpanded(true)} aria-label="Primeiros passos da loja">
+        <span className="steps-ring" style={{ background: `conic-gradient(var(--accent) ${(done / list.length) * 360}deg, #e7e5e0 0)` }}><i /></span>
+        <strong>Primeiros passos: {done} de {list.length}</strong>
+        {next ? <span className="muted">· Próximo: {next.label}</span> : null}
+        <span className="steps-more">ver todos</span>
+      </button>
+    );
+  }
   return (
     <section className="card" aria-label="Primeiros passos da loja">
       <div className="row">

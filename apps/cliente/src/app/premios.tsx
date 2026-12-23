@@ -1,30 +1,29 @@
 // Roleta e pedido premiado do cliente. A roleta só aparece quando a cidade deixa aberta; cada pedido entregue vale um giro.
 // O resultado do giro vem do servidor: a animação só mostra onde parou. No pedido premiado o cliente vê os números dele
 // e, se for sorteado, pede o prêmio dentro do prazo.
-import { formatBRL, wheelPrizeText, type RaffleDrawStatus, type WheelPrizeKind } from "@app/shared";
+import { formatBRL, type RaffleDrawStatus, type WheelPrizeKind } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Confetti, Gradient } from "../components/game-fx";
+import { PrizeWheel, SpinResultCard, useWheelSpin, type WheelSlice } from "../components/prize-wheel";
 import { Button, Icon, Loading, T } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
-type Slice = { id: string; label: string; kind: WheelPrizeKind };
 type Last = { label: string; kind: WheelPrizeKind; at: string; coupon_code: string | null; valid_to: string | null };
 type Raffle = { id: string; title: string; prize: string; starts_at: string; ends_at: string; draw_at: string; min_order_cents: number; running: boolean; my_numbers: number[] };
 type Win = { draw_id: string; title: string; prize: string; number: number; status: RaffleDrawStatus; claim_until: string; drawn_at: string };
 type Prizes = {
-  wheel: { open: boolean; ends_at: string | null; min_order_cents: number | null; spins: number; slices: Slice[]; last: Last[] };
+  wheel: {
+    open: boolean; ends_at: string | null; min_order_cents: number | null; spins_per_order: number | null; spins: number;
+    slices: WheelSlice[]; last: Last[];
+  };
   raffles: Raffle[];
   wins: Win[];
 };
-type SpinResult = {
-  prize_id: string; label: string; kind: WheelPrizeKind; value: number; coupon_code: string | null; valid_to: string | null;
-  min_order_cents: number; spins_left: number;
-};
-
 const dayTime = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -39,11 +38,7 @@ export default function Premios() {
   const { session } = useSession();
   const [p, setP] = useState<Prizes | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [spinning, setSpinning] = useState(false);
-  const [lit, setLit] = useState<string | null>(null);
-  const [result, setResult] = useState<SpinResult | null>(null);
   const [claiming, setClaiming] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(() => {
     void supabase.rpc("my_prizes").then(({ data, error: err }) => {
@@ -52,7 +47,7 @@ export default function Premios() {
     });
   }, []);
   useFocusEffect(useCallback(() => { if (session) load(); }, [session, load]));
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const wheelSpin = useWheelSpin(p?.wheel.slices ?? [], load);
 
   if (!session) {
     return (
@@ -66,29 +61,6 @@ export default function Premios() {
     );
   }
   if (!p) return error ? <SafeAreaView style={s.screen}><Header /><View style={{ padding: 16 }}><T v="accent">{error}</T></View></SafeAreaView> : <Loading />;
-
-  const spin = async () => {
-    if (spinning) return;
-    setSpinning(true); setError(null); setResult(null);
-    const { data, error: err } = await supabase.rpc("wheel_spin");
-    if (err) { setSpinning(false); setError(err.message); load(); return; }
-    const r = data as unknown as SpinResult;
-    const slices = p.wheel.slices;
-    const stop = Math.max(0, slices.findIndex((x) => x.id === r.prize_id));
-    const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
-    const finish = () => { setLit(r.prize_id); setResult(r); setSpinning(false); load(); };
-    if (reduce || slices.length < 2) { finish(); return; }
-    // a luz dá duas voltas e para na fatia sorteada, cada passo um pouco mais devagar
-    const steps = slices.length * 2 + stop;
-    let i = 0;
-    const tick = () => {
-      setLit(slices[i % slices.length].id);
-      if (i >= steps) { finish(); return; }
-      i += 1;
-      timer.current = setTimeout(tick, 70 + Math.round((i / steps) ** 2 * 230));
-    };
-    tick();
-  };
 
   const claim = async (w: Win) => {
     setClaiming(w.draw_id); setError(null);
@@ -128,44 +100,23 @@ export default function Premios() {
         ))}
 
         {wheel.open ? (
-          <View style={s.card}>
-            <T v="h2">Roleta de prêmios</T>
-            <T v="muted">
-              Cada pedido entregue{wheel.min_order_cents ? ` a partir de ${formatBRL(wheel.min_order_cents)}` : ""} vale 1 giro.
-              {wheel.ends_at ? ` A roleta fica aberta até ${dayTime(wheel.ends_at)}.` : ""}
-            </T>
-            <View style={s.slices} accessibilityLabel="Prêmios da roleta">
-              {wheel.slices.map((x) => (
-                <View key={x.id} style={[s.slice, lit === x.id && s.sliceOn]}>
-                  <Icon name={x.kind === "nada" ? "close-circle-outline" : x.kind === "frete_gratis" ? "bicycle-outline" : "pricetag-outline"}
-                    size={18} color={lit === x.id ? "#fff" : theme.accent} />
-                  <T v="title" style={[{ flex: 1, fontSize: 13 }, lit === x.id && { color: "#fff" }]} lines={2}>{x.label}</T>
-                </View>
-              ))}
-            </View>
-            {result ? (
-              <View style={s.result} accessibilityLiveRegion="polite">
-                {result.kind === "nada" ? (
-                  <>
-                    <T v="title">Não foi dessa vez</T>
-                    <T v="muted">Seu próximo pedido entregue vale outro giro.</T>
-                  </>
-                ) : (
-                  <>
-                    <T v="title">Você ganhou: {wheelPrizeText(result.kind, result.value)}</T>
-                    <T v="muted">
-                      O cupom {result.coupon_code} já está na sua carteira
-                      {result.valid_to ? ` e vale até ${day(result.valid_to)}` : ""}
-                      {result.min_order_cents ? `, em pedidos a partir de ${formatBRL(result.min_order_cents)}` : ""}.
-                    </T>
-                    <Button secondary label="Ver na carteira" onPress={() => router.push("/carteira")} />
-                  </>
-                )}
-              </View>
-            ) : null}
-            <Button label={spinning ? "Girando…" : wheel.spins > 0 ? (wheel.spins === 1 ? "Girar (1 giro)" : `Girar (${wheel.spins} giros)`) : "Sem giro agora"}
-              disabled={spinning || wheel.spins === 0} onPress={spin} />
-            {wheel.spins === 0 && !result ? <T v="small">Faça um pedido pelo app. Quando ele for entregue, o giro aparece aqui.</T> : null}
+          <View style={s.stage}>
+            <Gradient from="#2A1060" to="#B8320E" radius={22} />
+            <View style={s.pill}><Text style={s.pillText}>{wheel.spins > 0 ? (wheel.spins === 1 ? "VOCÊ TEM 1 GIRO" : `VOCÊ TEM ${wheel.spins} GIROS`) : "ROLETA DE PRÊMIOS"}</Text></View>
+            <Text style={s.stageTitle}>Gire e ganhe desconto</Text>
+            <Text style={s.stageText}>
+              Cada pedido entregue{wheel.min_order_cents ? ` a partir de ${formatBRL(wheel.min_order_cents)}` : ""} vale{" "}
+              {(wheel.spins_per_order ?? 1) === 1 ? "1 giro" : `${wheel.spins_per_order} giros`}.
+              {wheel.ends_at ? ` Aberta até ${dayTime(wheel.ends_at)}.` : ""}
+            </Text>
+            <PrizeWheel slices={wheel.slices} rotation={wheelSpin.rotation} size={290}
+              spinning={wheelSpin.spinning} canSpin={wheel.spins > 0} onSpin={wheelSpin.spin} />
+            {wheelSpin.error ? <Text style={s.stageText}>{wheelSpin.error}</Text> : null}
+            {wheelSpin.result && !wheelSpin.spinning ? <SpinResultCard result={wheelSpin.result} /> : null}
+            <Button label={wheelSpin.spinning ? "Girando…" : wheel.spins > 0 ? (wheel.spins === 1 ? "Girar (1 giro)" : `Girar (${wheel.spins} giros)`) : "Sem giro agora"}
+              disabled={wheelSpin.spinning || wheel.spins === 0} onPress={wheelSpin.spin} style={{ alignSelf: "stretch" }} />
+            {wheel.spins === 0 && !wheelSpin.result ? <Text style={s.stageText}>Faça um pedido pelo app. Quando ele for entregue, o giro aparece aqui.</Text> : null}
+            <Confetti burst={wheelSpin.win} />
           </View>
         ) : wheel.spins > 0 ? (
           <View style={s.card}>
@@ -228,12 +179,12 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
   win: { borderWidth: 2, borderColor: theme.accent },
+  stage: { borderRadius: 22, padding: 16, gap: 10, alignItems: "center", overflow: "hidden", borderWidth: 2, borderColor: "#FFC93C" },
+  pill: { backgroundColor: "#FFC93C", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  pillText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 12, color: "#3B1408", letterSpacing: 0.8 },
+  stageTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 24, color: "#FFFFFF", textAlign: "center", letterSpacing: -0.4 },
+  stageText: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: "#FDE7DF", textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  slices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  slice: { flexDirection: "row", alignItems: "center", gap: 8, width: "48%", minHeight: 52, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8,
-    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.background },
-  sliceOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  result: { backgroundColor: theme.tint, borderRadius: 14, padding: 12, gap: 6 },
   numbers: { gap: 6 },
   number: { minWidth: 36, alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", paddingHorizontal: 8, paddingVertical: 4 },
 });

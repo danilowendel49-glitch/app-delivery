@@ -12,6 +12,10 @@ export type StoreSummary = {
   freeAboveCents?: number | null;
   /** ordem definida pela cidade (null = depois, por nome) */
   position?: number | null;
+  /** fixada no alto pela cidade */
+  featured?: boolean;
+  /** metros até o endereço do cliente (null quando não sabemos) */
+  distanceM?: number | null;
 };
 
 /** Cartão de loja da vitrine (protótipo 1-app-cliente/Main). */

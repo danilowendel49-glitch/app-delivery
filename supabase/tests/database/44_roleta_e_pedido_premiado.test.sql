@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(46);
+select plan(47);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -63,12 +63,12 @@ select pg_temp.login(:franq_leo);
 select throws_ok(format($$ select city_prizes(%L) $$, :orizona), 'Sem acesso a esta cidade', 'o franqueado de outra cidade não vê');
 select pg_temp.login(:franq);
 select throws_ok(format($$ select city_save_wheel(%L, '{"active": true}') $$, :orizona), 'Cadastre pelo menos um prêmio antes de ligar a roleta', 'sem prêmio a roleta não liga');
-select city_save_wheel_prize(:orizona, '{"label": "Não foi dessa vez", "kind": "nada", "weight": 5}') as p_nada \gset
-select throws_ok(format($$ select city_save_wheel(%L, '{"active": true}') $$, :orizona), 'Cadastre pelo menos um prêmio antes de ligar a roleta', 'só com fatia vazia também não liga');
-select throws_ok(format($$ select city_save_wheel_prize(%L, '{"label": "Errado", "kind": "valor", "value": 0, "weight": 1}') $$, :orizona), 'Informe o valor do desconto', 'prêmio em valor precisa de valor');
-select throws_ok(format($$ select city_save_wheel_prize(%L, '{"label": "Errado", "kind": "frete_gratis", "weight": 0}') $$, :orizona), 'A chance precisa ser um número de 1 a 1000', 'e toda fatia precisa de chance');
-select city_save_wheel_prize(:orizona, '{"label": "R$ 5 de desconto", "kind": "valor", "value": 500, "weight": 1, "min_order_cents": 1000}') as p_valor \gset
-select city_remove_wheel_prize(:'p_nada');
+select throws_ok(format($$ select city_save_wheel_slices(%L, '[{"label": "Não foi dessa vez", "kind": "nada", "weight": 5000}, {"label": "Tente de novo", "kind": "nada", "weight": 5000}]') $$, :orizona), 'Cadastre pelo menos um prêmio de verdade', 'só com fatia vazia a roleta não salva');
+select throws_ok(format($$ select city_save_wheel_slices(%L, '[{"label": "Errado", "kind": "valor", "value": 0, "weight": 5000}, {"label": "Nada", "kind": "nada", "weight": 5000}]') $$, :orizona), 'Informe o valor do desconto de "Errado"', 'prêmio em valor precisa de valor');
+select throws_ok(format($$ select city_save_wheel_slices(%L, '[{"label": "Errado", "kind": "frete_gratis", "weight": 0}, {"label": "Nada", "kind": "nada", "weight": 10000}]') $$, :orizona), 'A chance de "Errado" precisa ser de 0,01% a 100%', 'e toda fatia precisa de chance');
+select throws_ok(format($$ select city_save_wheel_slices(%L, '[{"label": "Frete", "kind": "frete_gratis", "weight": 4000}, {"label": "Nada", "kind": "nada", "weight": 5000}]') $$, :orizona), 'As chances precisam somar 100% (agora somam 90%)', 'as chances precisam somar 100%');
+select city_save_wheel_slices(:orizona, '[{"label": "R$ 5 de desconto", "kind": "valor", "value": 500, "weight": 10000, "min_order_cents": 1000}, {"label": "Não foi dessa vez", "kind": "nada", "weight": 1, "active": false}]');
+select p ->> 'id' as p_valor from jsonb_array_elements(city_prizes(:orizona) -> 'prizes') p where p ->> 'kind' = 'valor' \gset
 select lives_ok(format($$ select city_save_wheel(%L, '{"active": true, "min_order_cents": 2000, "prize_valid_days": 7}') $$, :orizona), 'com prêmio, o franqueado liga a roleta');
 select ok((city_prizes(:orizona) #>> '{wheel,open}')::boolean, 'e o painel mostra a roleta aberta');
 select pg_temp.logout();
@@ -111,8 +111,7 @@ select pg_temp.pedido(:cli, :'itens') as o4 \gset
 select is((select count(*) from wheel_spins), 1::bigint, 'fora do período escolhido pela cidade, pedido não dá giro');
 select pg_temp.login(:franq);
 select city_save_wheel(:orizona, '{"active": true, "min_order_cents": 1000, "prize_valid_days": 7}');
-select city_remove_wheel_prize(:'p_valor');
-select ok(not (city_prizes(:orizona) #>> '{wheel,active}')::boolean, 'tirando o último prêmio, a roleta desliga sozinha');
+select throws_ok(format($$ select city_save_wheel_slices(%L, jsonb_build_array(jsonb_build_object('id', %L, 'label', 'R$ 5 de desconto', 'kind', 'valor', 'value', 500, 'weight', 10000, 'active', false), jsonb_build_object('label', 'Não foi dessa vez', 'kind', 'nada', 'weight', 10000))) $$, :orizona, :'p_valor'), 'Cadastre pelo menos um prêmio de verdade', 'a roleta não fica sem nenhum prêmio de verdade');
 
 -- 6) Pedido premiado: criar, editar, ativar
 select throws_ok(format($$ select city_save_raffle(%L, '{"title": "Pedido premiado", "prize": "Uma pizza"}') $$, :orizona), 'Informe o início e o fim do período', 'sorteio precisa de período');

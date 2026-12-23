@@ -9,6 +9,7 @@ import { Button, Field, Icon, Loading, T } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
+import { LoyaltyProgress } from "../components/loyalty-progress";
 
 type Entry = { kind: string; amount_cents: number; at: string; order_number: number | null };
 type WalletCoupon = { code: string; title: string | null; type: string; value: number; min_order_cents: number | null; valid_to: string | null; store_name: string | null; personal: boolean };
@@ -99,6 +100,8 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
 
         {msg ? <T v="title" style={{ color: theme.success }}>{msg}</T> : null}
         {error ? <T v="accent">{error}</T> : null}
+
+        <LoyaltyProgress />
 
         <View style={s.card}>
           <View style={s.row}>
