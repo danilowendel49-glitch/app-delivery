@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   check: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
   box: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, borderColor: theme.border, textAlign: "center", lineHeight: 22, color: "#fff", fontFamily: "PlusJakartaSans_700Bold" },
   boxOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  link: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accent, textAlign: "center" },
+  link: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accentText, textAlign: "center" },
   error: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: "#D92D20" },
   demo: {
     borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,

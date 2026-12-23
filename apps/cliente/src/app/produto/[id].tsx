@@ -143,7 +143,7 @@ export default function Produto() {
         <View style={[s.block, s.sheet]}>
           <Pressable onPress={() => router.replace({ pathname: "/loja/[id]", params: { id: data.stores.id } })} style={s.storeChip} accessibilityRole="link">
             <Icon name="storefront" size={13} color={theme.accent} />
-            <T v="title" style={{ fontSize: 12, color: theme.accent }}>{data.stores.name}</T>
+            <T v="title" style={{ fontSize: 12, color: theme.accentText }}>{data.stores.name}</T>
           </Pressable>
           <T v="h1" style={{ fontSize: 26 }}>{data.name}</T>
           {data.description ? <T v="muted">{data.description}</T> : null}

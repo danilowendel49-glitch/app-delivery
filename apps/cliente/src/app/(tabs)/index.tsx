@@ -235,7 +235,7 @@ export default function Inicio() {
                   {CUSTOMER_SORTS.filter((o) => o.key !== "perto" || hasDistance).map((o) => (
                     <Pressable key={o.key} onPress={() => setSort(o.key)} style={[s.sortOpt, sort === o.key && s.sortOn]}
                       accessibilityRole="radio" accessibilityState={{ selected: sort === o.key }}>
-                      <T v="small" style={{ fontWeight: "700", color: sort === o.key ? theme.accent : theme.muted }}>{o.label}</T>
+                      <T v="small" style={{ fontWeight: "700", color: sort === o.key ? theme.accentText : theme.muted }}>{o.label}</T>
                     </Pressable>
                   ))}
                 </HScroll>

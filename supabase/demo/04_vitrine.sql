@@ -48,7 +48,7 @@ begin
     (bella, 'Item simples', 'Pizza brotinho marguerita', 'Molho de tomate, muçarela, tomate e manjericão.', 'pizza-marguerita.jpg'),
     (mercado, 'Combo clássico', 'Cesta de hortifrúti', 'Seleção do dia com frutas, verduras e legumes.', 'mercado.jpg'),
     (mercado, 'Item simples', 'Suco de laranja 1 L', 'Suco natural, sem açúcar.', 'suco-laranja.jpg'),
-    (container, 'Combo clássico', 'Combo Container: grande + refri', 'Pizza grande de calabresa com cebola roxa e azeitonas, com bebida.', 'pizza-calabresa.jpg'),
+    (container, 'Combo clássico', 'Combo Container: média + refri', 'Pizza média de calabresa com cebola roxa e azeitonas, com bebida.', 'pizza-calabresa.jpg'),
     (container, 'Item simples', 'Marguerita brotinho', 'Muçarela de búfala, tomate e manjericão fresco.', 'pizza-marguerita.jpg'),
     (rustica, 'Combo clássico', 'Combo Rústico: X-Bacon + bebida', 'Blend de 150 g, bacon crocante, cheddar e maionese da casa, com bebida.', 'burger-bacon.jpg'),
     (rustica, 'Item simples', 'X-Salada', 'Carne de 120 g, queijo, alface, tomate e maionese da casa.', 'burger-salada.jpg'),
@@ -57,6 +57,11 @@ begin
   ) as v (store, old, name, descr, photo)
   where p.store_id = v.store and p.name = v.old;
   update public.products set photo_url = null where photo_url = f;
+  -- "De/por" das ofertas relâmpago: cada loja com o seu preço "de" (antes todas eram R$ 48,00 → R$ 34,90).
+  -- Só muda o preço riscado da vitrine; o preço de venda e os pedidos antigos ficam iguais.
+  update public.products p set original_price_cents = v.orig
+  from (values (burger, 3990), (acai, 3990), (bella, null), (mercado, null), (container, 3990), (rustica, 4290), (farmacia, null)) as v (store, orig)
+  where p.store_id = v.store and p.price_cents = 3490 and p.original_price_cents = 4800;
 
   update public.order_items oi set product_snapshot = jsonb_set(oi.product_snapshot, '{name}', to_jsonb(p.name))
   from public.products p where p.id = oi.product_id;

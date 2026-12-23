@@ -3,7 +3,7 @@ import { colors } from "@app/ui";
 import { isDarkNow } from "./lib/appearance";
 
 type Palette = {
-  accent: string; background: string; surface: string; text: string; muted: string; border: string;
+  accent: string; accentText: string; background: string; surface: string; text: string; muted: string; border: string;
   line: string; soft: string; tint: string; tintStrong: string; tintIcon: string; success: string;
   successSoft: string; dangerSoft: string; warnSoft: string; control: string; inverse: string; page: string;
   statusBar: "dark" | "light";
@@ -12,6 +12,8 @@ type Palette = {
 /** Cores do app claro. */
 const light: Palette = {
   accent: colors.accent,
+  /** Laranja para letra pequena: o da marca fica fraco em texto pequeno no fundo claro (decisão do Danilo, 23/12) */
+  accentText: "#CC3B12",
   background: colors.background,
   surface: colors.surface,
   text: colors.text,
@@ -41,6 +43,8 @@ const light: Palette = {
 /** Cores do modo escuro: mesma marca, fundos escuros e textos claros. */
 const dark: Palette = {
   accent: colors.accent,
+  /** No escuro a letra pequena laranja fica mais clara, para ler bem no fundo escuro */
+  accentText: "#FF6A3D",
   background: "#121316",
   surface: "#1C1D22",
   text: "#F4F4F6",

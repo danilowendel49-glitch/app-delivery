@@ -24,7 +24,7 @@ import { AddressMapPreview, ConfirmPlace, useMyPosition } from "../components/ad
 type Pay = "pix_online" | "cartao_online" | "na_entrega";
 const PAY_OPTIONS: { id: Pay; name: string; info: string; icon: "qr-code-outline" | "card-outline" | "cash-outline" }[] = [
   { id: "pix_online", name: "Pix pelo app", info: "Aprovação na hora, sem sair do app", icon: "qr-code-outline" },
-  { id: "cartao_online", name: "Cartão pelo app", info: "Crédito, na página segura do Asaas", icon: "card-outline" },
+  { id: "cartao_online", name: "Cartão pelo app", info: "Crédito, na página segura de pagamento", icon: "card-outline" },
   { id: "na_entrega", name: "Pagar na entrega", info: "Dinheiro ou maquininha com o entregador", icon: "cash-outline" },
 ];
 

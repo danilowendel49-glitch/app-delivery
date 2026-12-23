@@ -1,5 +1,5 @@
 import {
-  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentWithKind, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderTracking, scheduleText,
+  ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentWithKind, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderEtaWindow, orderTracking, scheduleText,
   type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, realtimeTopic, dedupeOrderEvents,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
@@ -136,12 +136,15 @@ function PedidoScreen() {
   const tracking = orderTracking(order);
   const accepted = at("aceito");
   const prep = order.stores?.prep_minutes ?? 30;
-  const etaBase = new Date(accepted ?? order.created_at).getTime();
-  const extra = order.type === "entrega" ? [10, 20] : [0, 5];
   // Pedido agendado: vale a hora que o cliente marcou
+  // A janela anda junto com o pedido: depois de pronto ou coletado, conta a partir dessa hora (não mais da aceitação)
+  const etaWin = orderEtaWindow({
+    type: order.type, status: order.status, prepMinutes: prep,
+    acceptedAt: accepted ?? order.created_at, readyAt: at("pronto") ?? null, pickedUpAt: at("coletado") ?? null,
+  });
   const eta = order.scheduled_for
     ? hm.format(new Date(order.scheduled_for))
-    : `${hm.format(etaBase + (prep + extra[0]) * 60_000)} – ${hm.format(etaBase + (prep + extra[1]) * 60_000)}`;
+    : `${hm.format(etaWin.from)} – ${hm.format(etaWin.to)}`;
   const held = order.status === "aguardando_pagamento" || order.status === "agendado";
   const lastNote = [...events].reverse().find((e) => e.note)?.note;
   // Cada pedido tem um pagamento só, então o banco devolve um objeto (não uma lista)
@@ -216,7 +219,7 @@ function PedidoScreen() {
           </View>
         ))}
 
-        {noCourier ? (
+        {noCourier && ["aceito", "em_preparo", "pronto"].includes(order.status) ? (
           <View style={[s.hero, { gap: 4 }]}>
             <T v="title">Procurando entregador</T>
             <T v="muted">No momento não há entregador disponível na cidade. A entrega pode demorar um pouco mais. Avisamos você assim que alguém aceitar.</T>
@@ -364,7 +367,7 @@ function PaymentBox({ orderId, onChange }: { orderId: string; onChange: () => vo
       ) : (
         <>
           <T v="title">Pague com cartão: {formatBRL(info.amount_cents)}</T>
-          <T v="small">Você vai para a página segura do Asaas. Depois de pagar, volte aqui: o pedido segue sozinho.</T>
+          <T v="small">Você vai para a página segura de pagamento. Depois de pagar, volte aqui: o pedido segue sozinho.</T>
           {info.invoice_url ? <Button label="Pagar com cartão" onPress={() => Linking.openURL(info.invoice_url!)} /> : null}
         </>
       )}

@@ -124,7 +124,7 @@ export default function Grupo() {
             </View>
           </View>
           {open && g.is_host ? <Button secondary label={copied ? "Convite copiado" : Platform.OS === "web" ? "Copiar o convite" : "Convidar pelo WhatsApp"} onPress={() => void share()} /> : null}
-          {open && !g.store.open ? <T v="small" style={{ color: theme.accent }}>A loja está fechada agora. Dá para ir escolhendo.</T> : null}
+          {open && !g.store.open ? <T v="small" style={{ color: theme.accentText }}>A loja está fechada agora. Dá para ir escolhendo.</T> : null}
         </View>
 
         {g.people.map((p, n) => (
@@ -139,7 +139,7 @@ export default function Grupo() {
                   <T v="body" style={!i.available ? { textDecorationLine: "line-through", color: theme.muted } : undefined}>{i.quantity}x {i.name}</T>
                   {i.options_text ? <T v="small">{i.options_text}</T> : null}
                   {i.notes ? <T v="small">Obs.: {i.notes}</T> : null}
-                  {!i.available ? <T v="small" style={{ color: theme.accent }}>Não está mais disponível; fica de fora.</T> : null}
+                  {!i.available ? <T v="small" style={{ color: theme.accentText }}>Não está mais disponível; fica de fora.</T> : null}
                 </View>
                 {i.available ? <T v="small">{formatBRL(i.total_cents)}</T> : null}
                 {open && (p.me || g.is_host) ? (

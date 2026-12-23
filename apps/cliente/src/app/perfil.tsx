@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChangePhone } from "../components/change-phone";
+import { HelpSheet } from "../components/help-button";
 import { Button, Icon, LoginPrompt, T, ScreenHeader } from "../components/ui";
 import { currentMode, saveMode, type AppearanceMode } from "../lib/appearance";
 import { useCart } from "../lib/cart";
@@ -19,6 +20,7 @@ export default function Perfil() {
   const { session, signup } = useSession();
   const { city } = useCity();
   const { clear } = useCart();
+  const [help, setHelp] = useState(false);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
@@ -52,6 +54,7 @@ export default function Perfil() {
         {session ? (
           <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
         ) : null}
+        <Row icon="help-circle-outline" title="Precisa de ajuda?" text="Dúvidas, problema com um pedido ou falar com a central" onPress={() => setHelp(true)} />
         <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />
         <AppearancePicker />
         {session ? (
@@ -63,6 +66,7 @@ export default function Perfil() {
         {session ? <DeleteAccount onDone={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
         <T v="small" style={{ textAlign: "center" }}>{BRAND_NAME}</T>
       </ScrollView>
+      {help ? <HelpSheet screen="/perfil" onClose={() => setHelp(false)} /> : null}
     </SafeAreaView>
   );
 }

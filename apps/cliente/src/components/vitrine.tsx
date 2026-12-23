@@ -92,7 +92,7 @@ export function CategoryRail({ items, selected, onSelect, onAccent }: {
                 ? <Image source={it.icon} style={s.railImg} contentFit="cover" transition={150} />
                 : <Ionicons name={SEGMENT_ICONS[it.icon ?? ""] ?? "storefront"} size={26} color={theme.accent} />}
             </View>
-            <T v="small" lines={1} style={[s.railLabel, onAccent && { color: "#fff" }, on && !onAccent && { color: theme.accent }]}>{it.name}</T>
+            <T v="small" lines={1} style={[s.railLabel, onAccent && { color: "#fff" }, on && !onAccent && { color: theme.accentText }]}>{it.name}</T>
           </Pressable>
         );
       })}
@@ -242,7 +242,7 @@ export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (
       </View>
       {tab.stores.length > list.length ? (
         <Tap onPress={() => onSeeAll(tab.key)} style={s.openAll} label={`Ver todas: ${tab.label}`}>
-          <T v="title" style={{ color: theme.accent }}>Ver todas ({tab.stores.length})</T>
+          <T v="title" style={{ color: theme.accentText }}>Ver todas ({tab.stores.length})</T>
           <Ionicons name="arrow-forward" size={16} color={theme.accent} />
         </Tap>
       ) : null}

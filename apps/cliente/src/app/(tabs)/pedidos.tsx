@@ -139,7 +139,7 @@ export default function Pedidos() {
                     <Pressable onPress={() => void again(item)} disabled={busy === item.id} style={[s.btn, s.btnSoft]}
                       accessibilityRole="button" accessibilityLabel={`Pedir de novo o pedido ${item.number}`}>
                       <Icon name="refresh" size={16} color={theme.accent} />
-                      <T v="title" style={{ color: theme.accent, fontSize: 14 }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
+                      <T v="title" style={{ color: theme.accentText, fontSize: 14 }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
                     </Pressable>
                     <Pressable onPress={open} style={s.btn} accessibilityRole="button" accessibilityLabel={`Ver detalhes do pedido ${item.number}`}>
                       <T v="title" style={{ fontSize: 14 }}>Ver detalhes</T>
@@ -160,7 +160,7 @@ export default function Pedidos() {
 function tone(status: string): { bg: string; fg: string; icon: "checkmark-circle" | "close-circle" | "time" } {
   if (status === "entregue") return { bg: theme.successSoft, fg: theme.success, icon: "checkmark-circle" };
   if (status.startsWith("cancel") || status === "recusado") return { bg: theme.soft, fg: theme.muted, icon: "close-circle" };
-  return { bg: theme.tint, fg: theme.accent, icon: "time" };
+  return { bg: theme.tint, fg: theme.accentText, icon: "time" };
 }
 
 const s = StyleSheet.create({

@@ -14,7 +14,7 @@ const variants: Record<Variant, TextStyle> = {
   muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: theme.muted },
   small: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: theme.muted },
   price: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
-  accent: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accent },
+  accent: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accentText },
 };
 
 export function T({ v = "body", style, children, lines }: { v?: Variant; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number }) {

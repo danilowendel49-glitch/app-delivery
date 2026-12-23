@@ -258,7 +258,7 @@ const s = StyleSheet.create({
   lose: { backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#EDE9FE" },
   loseTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 22, color: "#7C3AED" },
   win: { backgroundColor: "#FFF4D6", borderWidth: 2, borderColor: GOLD },
-  winKicker: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 13, color: "#E8461A", letterSpacing: 1.5 },
+  winKicker: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 13, color: "#CC3B12", letterSpacing: 1.5 },
   winPrize: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 28, color: "#1B1B1F", textAlign: "center", letterSpacing: -0.5 },
   ticket: {
     flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 10,
