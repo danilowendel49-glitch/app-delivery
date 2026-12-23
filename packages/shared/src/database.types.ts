@@ -361,6 +361,82 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customer_invites": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"city_id": string,"complement": string | null,"created_at": string,"created_by": string | null,"full_name": string,"id": string,"neighborhood_id": string | null,"number": string | null,"phone_key": string,"reference": string | null,"street": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"city_id": string,"complement"?: string | null,"created_at"?: string,"created_by"?: string | null,"full_name": string,"id"?: string,"neighborhood_id"?: string | null,"number"?: string | null,"phone_key": string,"reference"?: string | null,"street"?: string | null
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"city_id"?: string,"complement"?: string | null,"created_at"?: string,"created_by"?: string | null,"full_name"?: string,"id"?: string,"neighborhood_id"?: string | null,"number"?: string | null,"phone_key"?: string,"reference"?: string | null,"street"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_invites_accepted_by_fkey"
+      columns: ["accepted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_invites_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_invites_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_invites_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_invites_neighborhood_id_fkey"
+      columns: ["neighborhood_id"]
+isOneToOne: false
+      referencedRelation: "neighborhoods"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"customer_notes": {
+                  Row: {
+                    "author_id": string | null,"body": string,"city_id": string,"created_at": string,"id": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"city_id": string,"created_at"?: string,"id"?: string,"profile_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"city_id"?: string,"created_at"?: string,"id"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_notes_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_notes_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"delivery_fee_rules": {
                   Row: {
                     "city_id": string,"id": string,"rain_extra_cents": number,"rain_extra_on": boolean,"ranges": NonNullable<Json>,"type": Database["public"]['Enums']["fee_rule_type"],"updated_at": string
@@ -2440,17 +2516,17 @@ isOneToOne: false
 "city_customer_detail":
 { Args: { "city": string,"customer": string }; Returns: Json
                            },
-"city_customer_note":
-{ Args: { "body": string,"city": string,"customer": string }; Returns: string
-                           },
-"city_customer_note_delete":
-{ Args: { "note": string }; Returns: undefined
-                           },
 "city_customer_invite_cancel":
 { Args: { "invite": string }; Returns: undefined
                            },
 "city_customer_invites":
 { Args: { "city": string }; Returns: Json
+                           },
+"city_customer_note":
+{ Args: { "body": string,"city": string,"customer": string }; Returns: string
+                           },
+"city_customer_note_delete":
+{ Args: { "note": string }; Returns: undefined
                            },
 "city_customer_preregister":
 { Args: { "city": string,"client_asked": boolean,"complement"?: string,"full_name": string,"neighborhood"?: string,"number"?: string,"phone": string,"reference"?: string,"street"?: string }; Returns: string
