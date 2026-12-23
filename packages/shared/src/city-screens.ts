@@ -21,6 +21,7 @@ export const CITY_SCREENS = [
   { key: "fidelidade", label: "Extrato da fidelidade", path: "/cidade/fidelidade" },
   { key: "pico", label: "Horários de pico", path: "/cidade/pico" },
   { key: "taxas", label: "Taxas e regras", path: "/cidade/taxas" },
+  { key: "pagamentos", label: "Pagamentos", path: "/cidade/pagamentos" },
 ] as const;
 export type CityScreen = (typeof CITY_SCREENS)[number]["key"];
 

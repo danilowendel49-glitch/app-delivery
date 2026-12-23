@@ -3,7 +3,7 @@
 // Detalhe completo do pedido (central e loja), inspirado na tela "Visualizar" do painel antigo:
 // itens com adicionais, conta (subtotal, entrega, descontos, total), pagamento, cliente,
 // loja e entregador com WhatsApp, impressão completa ou só da cozinha e o histórico com quem fez.
-import { formatBRL, plural } from "@app/shared";
+import { HOLDER_LABEL, formatBRL, paymentWithKind, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { PrivatePhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
@@ -17,6 +17,8 @@ export type OrderFull = {
   cashback_used_cents: number; total_cents: number; commission_cents: number | null; payment_method: string;
   change_for_cents: number | null; notes: string | null; cancel_reason: string | null; has_drink: boolean; first_order: boolean;
   coupon_code: string | null; launched_by: string | null;
+  // lidos à parte da tabela (aba Pagamentos, 23/12)
+  card_kind?: string | null; on_delivery_holder?: "loja" | "operacao" | null;
   // Os telefones chegam escondidos ("(62) 9••••-1234"). O número inteiro sai pelo botão Ver número, com registro.
   store: { id: string; name: string; address: string | null; phone: string | null; owner_id: string | null };
   customer: { id: string | null; name: string; phone: string | null; orders_in_city: number } | null;
@@ -45,8 +47,12 @@ export function useOrderFull(orderId: string, version = 0) {
   const [data, setData] = useState<{ id: string; order: OrderFull | null; error: string | null } | null>(null);
   useEffect(() => {
     let active = true;
-    getSupabase().rpc("order_full", { order_id: orderId }).then(({ data: d, error }) => {
-      if (active) setData({ id: orderId, order: (d as unknown as OrderFull) ?? null, error: error?.message ?? null });
+    Promise.all([
+      getSupabase().rpc("order_full", { order_id: orderId }),
+      getSupabase().from("orders").select("card_kind, on_delivery_holder").eq("id", orderId).maybeSingle(),
+    ]).then(([{ data: d, error }, { data: extra }]) => {
+      const order = d ? ({ ...(d as unknown as OrderFull), ...(extra ?? {}) } as OrderFull) : null;
+      if (active) setData({ id: orderId, order, error: error?.message ?? null });
     });
     return () => { active = false; };
   }, [orderId, version]);
@@ -67,7 +73,7 @@ function printOrder(o: OrderFull, kitchen: boolean) {
     ${o.type === "entrega" ? `<div class="it"><span>Entrega</span><span>${formatBRL(o.delivery_fee_cents)}</span></div>` : ""}
     ${o.discount_cents + o.cashback_used_cents > 0 ? `<div class="it"><span>Descontos</span><span>- ${formatBRL(o.discount_cents + o.cashback_used_cents)}</span></div>` : ""}
     <div class="it big"><span>TOTAL</span><span>${formatBRL(o.total_cents)}</span></div>
-    <div>${esc(payLabel(o.payment_method))}${o.change_for_cents ? ` · troco para ${formatBRL(o.change_for_cents)}` : ""}</div>
+    <div>${esc(paymentWithKind(payLabel(o.payment_method), o.card_kind))}${o.change_for_cents ? ` · troco para ${formatBRL(o.change_for_cents)}` : ""}</div>
     <hr><div><b>${esc(o.customer?.name ?? "Cliente")}</b>${o.customer?.phone ? ` · ${esc(o.customer.phone)}` : ""}</div>
     <div>${esc(addressLine(o.address))}</div>`;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Pedido #${o.number}</title><style>
@@ -170,7 +176,9 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
 
       <div className="card">
         <h2>Pagamento</h2>
-        <p><strong>{payLabel(o.payment_method)}</strong>{o.payment ? ` · ${PAY_STATUS[o.payment.status] ?? o.payment.status}` : ""}</p>
+        <p><strong>{paymentWithKind(payLabel(o.payment_method), o.card_kind)}</strong>{o.payment ? ` · ${PAY_STATUS[o.payment.status] ?? o.payment.status}` : ""}</p>
+        {o.on_delivery_holder && o.type === "entrega" && (o.payment_method === "dinheiro_entrega" || o.payment_method === "cartao_entrega")
+          ? <p className="muted small-up">{HOLDER_LABEL[o.on_delivery_holder]}</p> : null}
         {o.change_for_cents ? <p>Troco para {formatBRL(o.change_for_cents)}: levar {formatBRL(o.change_for_cents - o.total_cents)}</p> : null}
         {o.payment?.gateway_id ? <p className="muted small-up">Código no {o.payment.gateway === "asaas" ? "Asaas" : o.payment.gateway}: {o.payment.gateway_id}</p> : null}
         {o.payment?.invoice_url ? <a className="linkbtn small-up" href={o.payment.invoice_url} target="_blank" rel="noreferrer">Abrir cobrança</a> : null}

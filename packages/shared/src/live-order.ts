@@ -7,8 +7,8 @@ import { orderTracking, type TrackingStageKey } from "./tracking";
  *
  * O que aparece lá é montado aqui, já em texto pronto, porque a tela da ilha roda fora do app e não
  * deve fazer conta de hora nem de fuso. O banco monta o mesmo texto em app.order_live_props
- * (supabase/migrations/20261223180000_pedido_ao_vivo.sql) para as atualizações que chegam com o app
- * fechado. Mudou aqui, mude lá (o teste 77 do banco confere os mesmos casos do teste deste arquivo).
+ * (supabase/migrations/20261223500000_pedido_ao_vivo.sql) para as atualizações que chegam com o app
+ * fechado. Mudou aqui, mude lá (o teste 79 do banco confere os mesmos casos do teste deste arquivo).
  *
  * Não leva endereço, telefone nem código de entrega: a tela de bloqueio aparece para quem pegar o celular.
  */
