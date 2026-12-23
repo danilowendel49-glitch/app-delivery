@@ -25,6 +25,10 @@ end $$;
 insert into addresses (id, profile_id, city_id, neighborhood_id, street, number)
 select :ad1, :cli, :orizona, n.id, 'Rua 5', '30' from neighborhoods n where n.city_id = :orizona and n.name = 'Campo Formoso';
 update stores set prep_minutes = 30 where id = :burger;
+-- loja aberta o dia todo, para o teste não depender da hora em que roda
+delete from store_hours where store_id = :burger;
+insert into store_hours (store_id, weekday, opens_at, closes_at) select :burger, d, '00:00', '00:00' from generate_series(0, 6) d;
+update stores set is_open = true, paused_until = null where id = :burger;
 
 select pg_temp.login(:cli);
 select (place_order(:burger, 'entrega', :ad1,

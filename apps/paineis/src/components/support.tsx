@@ -7,7 +7,7 @@ import { useStore } from "@/components/loja/store-context";
 
 type Ticket = {
   id: string; category: string; subject: string; body: string; status: string; reply: string | null;
-  created_at: string; replied_at: string | null; stores: { name: string } | null;
+  created_at: string; replied_at: string | null; stores: { name: string } | null; assistant_chat_id: string | null;
 };
 // Respostas prontas da central: um toque preenche o campo, e dá para ajustar antes de enviar
 const QUICK_REPLIES: [string, string][] = [
@@ -18,7 +18,7 @@ const QUICK_REPLIES: [string, string][] = [
   ["Falamos com a loja", "Já falamos com a loja e ela está cuidando do seu pedido."],
   ["Preciso de mais dados", "Para ajudar, precisamos de mais detalhes. Pode contar o que aconteceu e, se for de um pedido, o número dele?"],
 ];
-const SELECT = "id, category, subject, body, status, reply, created_at, replied_at, stores(name)";
+const SELECT = "id, category, subject, body, status, reply, created_at, replied_at, assistant_chat_id, stores(name)";
 export const SUPPORT_CATEGORY: Record<string, string> = { duvida: "Dúvida", sugestao: "Sugestão", problema: "Problema" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   aberto: { label: "Aguardando resposta", cls: "sla warn" },
@@ -26,6 +26,38 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   fechado: { label: "Encerrado", cls: "sla" },
 };
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Chamado aberto pela assistente virtual: a central lê a conversa inteira antes de responder. */
+function AssistantTranscript({ chatId }: { chatId: string }) {
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<{ id: number; role: string; body: string; created_at: string }[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    getSupabase().from("assistant_messages").select("id, role, body, created_at").eq("chat_id", chatId).order("id").limit(200)
+      .then(({ data }) => {
+        if (active) setRows(data ?? []);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, chatId]);
+  return (
+    <div className="stack">
+      <div><button className="linkbtn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Fechar a conversa com a assistente" : "Ver a conversa com a assistente virtual"}</button></div>
+      {open ? (!rows ? <p className="muted">Carregando…</p> : (
+        <div className="stack" aria-label="Conversa do cliente com a assistente virtual">
+          {rows.map((m) => (
+            <div key={m.id} className="tip">
+              <strong>{m.role === "user" ? "Cliente" : "Assistente virtual"} · {when(m.created_at)}</strong>
+              <span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span>
+            </div>
+          ))}
+        </div>
+      )) : null}
+    </div>
+  );
+}
 
 function TicketCard({ t, showStore, children }: { t: Ticket; showStore?: boolean; children?: React.ReactNode }) {
   return (
@@ -36,6 +68,7 @@ function TicketCard({ t, showStore, children }: { t: Ticket; showStore?: boolean
         <span className={STATUS[t.status]?.cls ?? "sla"}>{STATUS[t.status]?.label ?? t.status}</span>
       </div>
       {t.body ? <div style={{ whiteSpace: "pre-wrap" }}>{t.body}</div> : null}
+      {showStore && t.assistant_chat_id ? <AssistantTranscript chatId={t.assistant_chat_id} /> : null}
       {t.reply ? <div className="tip"><strong>Resposta da central{t.replied_at ? ` · ${when(t.replied_at)}` : ""}</strong><span style={{ whiteSpace: "pre-wrap" }}>{t.reply}</span></div> : null}
       {children}
     </div>
@@ -109,6 +142,29 @@ export function CitySupportPage() {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  // Copiloto: resumo e rascunho de resposta feitos pela inteligência artificial (a central confere e envia)
+  const [copilotOn, setCopilotOn] = useState(false);
+  const [ai, setAi] = useState<Record<string, { busy?: boolean; summary?: string; error?: string; simulated?: boolean }>>({});
+
+  useEffect(() => {
+    let active = true;
+    getSupabase().from("cities").select("rules").eq("id", city.id).maybeSingle().then(({ data }) => {
+      if (active) setCopilotOn(Number((data?.rules as Record<string, unknown> | null)?.ai_copilot_enabled ?? 0) === 1);
+    });
+    return () => { active = false; };
+  }, [city.id]);
+
+  const suggest = async (t: Ticket) => {
+    setAi((a) => ({ ...a, [t.id]: { busy: true } }));
+    const { data, error: err } = await getSupabase().functions.invoke("copiloto", { body: { ticket_id: t.id } });
+    if (err) {
+      const body = await (err as { context?: Response }).context?.json?.().catch(() => null);
+      return setAi((a) => ({ ...a, [t.id]: { error: body?.error ?? "Não deu para preparar o rascunho agora." } }));
+    }
+    const r = data as { summary: string; reply: string; simulated: boolean };
+    setAi((a) => ({ ...a, [t.id]: { summary: r.summary, simulated: r.simulated } }));
+    setDraft((d) => ({ ...d, [t.id]: r.reply }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -141,8 +197,21 @@ export function CitySupportPage() {
           {shown.length === 0 ? <p>{filter === "aberto" ? "Nenhum chamado esperando resposta." : "Nenhum chamado aqui."}</p> : null}
           {shown.map((t) => (
             <TicketCard key={t.id} t={t} showStore>
+              {ai[t.id]?.summary ? (
+                <div className="tip" aria-live="polite">
+                  <strong>Resumo da inteligência artificial{ai[t.id]?.simulated ? " (demonstração)" : ""}</strong>
+                  <span>{ai[t.id]?.summary}</span>
+                  <span className="muted small-up" style={{ display: "block", marginTop: 4 }}>O rascunho da resposta está no campo abaixo. Confira e ajuste antes de enviar.</span>
+                </div>
+              ) : null}
+              {ai[t.id]?.error ? <p className="error-text">{ai[t.id]?.error}</p> : null}
               {t.status !== "fechado" ? (
                 <div className="row-left" style={{ flexWrap: "wrap" }} aria-label="Respostas prontas">
+                  {copilotOn ? (
+                    <button className="btn sm" disabled={ai[t.id]?.busy} onClick={() => void suggest(t)}>
+                      {ai[t.id]?.busy ? "Preparando…" : "✨ Sugerir resposta com IA"}
+                    </button>
+                  ) : null}
                   {QUICK_REPLIES.map(([label, text]) => (
                     <button key={label} className="tag" style={{ cursor: "pointer", border: 0 }} title={text}
                       onClick={() => setDraft((d) => ({ ...d, [t.id]: text }))}>{label}</button>

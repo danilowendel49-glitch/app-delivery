@@ -6,6 +6,7 @@ import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Vi
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
+import { Greeting, YearReviewCallout } from "../../components/home-delight";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { NoticesBell } from "../../components/notices-bell";
 import { WheelPopup } from "../../components/wheel-popup";
@@ -174,8 +175,10 @@ export default function Inicio() {
                   </View>
                 </View>
               </View>
+            {browsing ? <Greeting /> : null}
             {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
+            {browsing ? <YearReviewCallout /> : null}
             <HolidayCallout info={cityInfo} />
             <PrizesCallout />
             <WheelPopup />

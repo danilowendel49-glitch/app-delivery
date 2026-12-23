@@ -312,6 +312,21 @@ No painel da loja, em Cardápio, o botão **Cadastrar com IA** lê o cardápio d
 
 **Na nuvem:** `npx supabase secrets set ANTHROPIC_API_KEY=...` (direto no terminal ou no cofre, nunca em conversa) e `npx supabase functions deploy`.
 
+### Assistente virtual do cliente (inteligência artificial no "Precisa de ajuda?")
+
+- Faz o primeiro atendimento: vê os pedidos da própria pessoa, diz o que está aberto e tira dúvidas do app. **Não cancela pedido nem devolve dinheiro** (decisão do dono em 23/12): quando precisa de gente, abre um chamado no Suporte da cidade com o resumo, e a central lê a conversa inteira no chamado.
+- Liga por cidade: painel da cidade > Taxas e regras > Regras > "Assistente virtual no app do cliente" (regra `ai_assistant_enabled`). Nasce desligada.
+- Função do servidor `assistente` + funções do banco `assistant_*` (só o servidor chama). O que a IA enxerga é decidido no banco: só pedidos da pessoa, na cidade da conversa, sem endereço, telefone, CPF, e-mail nem código de entrega. CPF, telefone, e-mail e cartão que a pessoa digitar são trocados por `[CPF]` etc. antes de guardar e antes de ir para a IA.
+- Limite: 30 mensagens por pessoa a cada 24 horas (regra `ai_assistant_daily_limit` da cidade).
+- Usa a mesma `ANTHROPIC_API_KEY`. Modelo padrão econômico (`claude-haiku-5-5`); para trocar, `ASSISTANT_AI_MODEL`. `BRAND_NAME` é o nome que ela usa para se apresentar.
+- Sem a chave, com `IA_SIMULADA=1`, ela responde com frases prontas (reconhece poucas perguntas). É assim no computador e na demonstração.
+
+### Copiloto da central (inteligência artificial no Suporte da cidade)
+
+- Em cada chamado, o botão "Sugerir resposta com IA" traz um resumo do caso e um rascunho de resposta no campo. **A IA não envia nada**: a pessoa da central confere, ajusta e responde.
+- Liga por cidade: Taxas e regras > Regras > "Copiloto da central no Suporte" (regra `ai_copilot_enabled`). Limite de 300 usos por cidade a cada 24 horas (`ai_copilot_daily_limit`). O uso fica em `ai_usage`.
+- Função do servidor `copiloto`. A permissão é conferida pelo banco com o login de quem chamou (`support_ai_context`, só equipe da cidade com segundo fator). Vai para a IA: texto do chamado, primeiro nome, pedido sem endereço nem código de entrega, conversa com a assistente.
+
 ## Conferir que está tudo certo
 
 ```

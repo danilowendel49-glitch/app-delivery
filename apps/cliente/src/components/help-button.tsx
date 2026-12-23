@@ -15,7 +15,7 @@ import { theme } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 // Telas em que a aba atrapalharia (o pedido já tem a própria ajuda; login e termos são curtos)
-const HIDDEN = [/^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//];
+const HIDDEN = [/^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/, /^\/assistente/];
 
 export function HelpButton() {
   const path = usePathname();
@@ -43,6 +43,17 @@ function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void })
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // a assistente virtual só aparece quando a cidade ligou
+  const [assistant, setAssistant] = useState(false);
+  const cityId = city?.id;
+  useEffect(() => {
+    if (!cityId) return;
+    let on = true;
+    void supabase.rpc("city_app_info", { city: cityId }).then(({ data }) => {
+      if (on) setAssistant((data as { ai_assistant?: boolean } | null)?.ai_assistant === true);
+    });
+    return () => { on = false; };
+  }, [cityId]);
 
   const load = useCallback(() => {
     if (!uid) return;
@@ -50,7 +61,7 @@ function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void })
       .order("created_at", { ascending: false }).limit(5)
       .then(({ data }) => setActive(((data ?? []) as { id: string; number: number; status: OrderStatus }[])
         .find((o) => isActive(o.status) && o.status !== "criado") ?? null));
-    void supabase.from("support_tickets").select(HELP_TICKET_SELECT).eq("author_id", uid).is("order_id", null)
+    void supabase.from("support_tickets").select(HELP_TICKET_SELECT).eq("author_id", uid).or("order_id.is.null,assistant_chat_id.not.is.null")
       .order("created_at", { ascending: false }).limit(5).then(({ data }) => setTickets((data ?? []) as HelpTicket[]));
   }, [uid]);
   useEffect(load, [load]);
@@ -92,6 +103,17 @@ function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void })
             </Pressable>
           ) : null}
 
+          {assistant ? (
+            <Pressable style={s.assistant} onPress={() => go("/assistente")} accessibilityRole="button" accessibilityLabel="Conversar com a assistente virtual">
+              <View style={s.assistantIcon}><Icon name="sparkles" size={20} color="#fff" /></View>
+              <View style={{ flex: 1 }}>
+                <T v="title" style={{ color: "#fff" }}>Conversar com a assistente</T>
+                <T v="small" style={{ color: "#fff", opacity: 0.85 }}>Resposta na hora, a qualquer horário</T>
+              </View>
+              <Icon name="chevron-forward" size={18} color="#fff" />
+            </Pressable>
+          ) : null}
+
           <T v="muted">Perguntas rápidas</T>
           {CUSTOMER_FAQ.map((f, i) => (
             <Pressable key={f.q} style={s.faq} onPress={() => setFaq(faq === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: faq === i }}>
@@ -113,7 +135,7 @@ function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void })
             <>
               {tickets.map((t) => (
                 <View key={t.id} style={s.ticket}>
-                  <T v="body">{helpSubjectShort(t.subject).replace(/\s*\(tela [^)]*\)$/, "")}</T>
+                  <T v="body">{helpSubjectShort(t.subject).replace(/\s*\(tela [^)]*\)$/, "").replace(/^Cliente · /, "")}</T>
                   {t.body ? <T v="small" lines={2}>{t.body}</T> : null}
                   <T v="small" style={{ color: t.reply ? theme.accent : theme.muted }}>{helpStatusText(t)}</T>
                 </View>
@@ -149,6 +171,8 @@ const s = StyleSheet.create({
   sheet: { maxHeight: "86%", backgroundColor: theme.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   order: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.tint, borderRadius: 16, padding: 14 },
+  assistant: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.inverse, borderRadius: 16, padding: 14 },
+  assistantIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   faq: { backgroundColor: theme.surface, borderRadius: 14, padding: 12, gap: 6 },
   ticket: { backgroundColor: theme.surface, borderRadius: 14, padding: 12, gap: 4 },
   option: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, backgroundColor: theme.surface },

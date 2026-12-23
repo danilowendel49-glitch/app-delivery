@@ -1,0 +1,77 @@
+"use client";
+
+// Assistente virtual do cliente (Taxas e regras > Regras): chave de ligar na cidade e o resultado
+// dos últimos 7 dias (quantas conversas ela resolveu sozinha e quantas passou para a central).
+import { plural } from "@app/shared";
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
+
+type Week = { key: string; chats: number; handed: number } | null;
+
+export function AssistantCard({ cityId, enabled, canEdit, onToggle }: {
+  cityId: string; enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void;
+}) {
+  const [week, setWeek] = useState<Week>(null);
+  const key = `${cityId}:${enabled}`;
+
+  useEffect(() => {
+    let active = true;
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    getSupabase().from("assistant_chats").select("status").eq("city_id", cityId).gte("created_at", since).limit(2000).then(({ data }) => {
+      if (!active) return;
+      const rows = data ?? [];
+      setWeek({ key, chats: rows.length, handed: rows.filter((r) => r.status === "encaminhada").length });
+    });
+    return () => {
+      active = false;
+    };
+  }, [cityId, key]);
+
+  const w = week?.key === key ? week : null;
+  const alone = w ? w.chats - w.handed : 0;
+  return (
+    <div className="row">
+      <div>
+        <strong>Assistente virtual no app do cliente</strong>
+        <div className="muted small-up">
+          Uma inteligência artificial faz o primeiro atendimento em “Precisa de ajuda?”, a qualquer hora: vê como está o pedido do
+          próprio cliente, diz o que está aberto e tira dúvidas do app. Ela não cancela pedido nem devolve dinheiro: quando o caso
+          precisa de gente, abre um chamado no Suporte já com o resumo. Cada cliente pode mandar até 30 mensagens por dia.
+        </div>
+        {w && w.chats > 0 ? (
+          <div className="small-up" style={{ marginTop: 6 }}>
+            Últimos 7 dias: <strong>{plural(w.chats, "conversa", "conversas")}</strong>, {plural(alone, "resolvida", "resolvidas")} sem
+            precisar de gente e {plural(w.handed, "passada", "passadas")} para a central.
+          </div>
+        ) : null}
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Assistente virtual no app do cliente" />
+          {enabled ? "Ligada" : "Desligada"}
+        </label>
+      </div>
+    </div>
+  );
+}
+
+/** Copiloto da central: no Suporte, a IA resume o chamado e escreve um rascunho de resposta. */
+export function CopilotCard({ enabled, canEdit, onToggle }: { enabled: boolean; canEdit: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <div className="row">
+      <div>
+        <strong>Copiloto da central no Suporte</strong>
+        <div className="muted small-up">
+          Em cada chamado aparece o botão “Sugerir resposta com IA”: a inteligência artificial lê o chamado e o pedido, faz um resumo
+          e escreve um rascunho de resposta. Ela não envia nada sozinha: quem confere, ajusta e responde é a pessoa da central.
+        </div>
+      </div>
+      <div className="row-left">
+        <label className="check">
+          <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => onToggle(e.target.checked)} aria-label="Copiloto da central no Suporte" />
+          {enabled ? "Ligado" : "Desligado"}
+        </label>
+      </div>
+    </div>
+  );
+}

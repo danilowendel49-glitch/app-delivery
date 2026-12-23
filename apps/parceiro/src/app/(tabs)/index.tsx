@@ -177,6 +177,7 @@ export default function Home() {
                     <Icon name="trophy" size={16} color={theme.gold} />
                     <T v="small" style={{ flex: 1, color: theme.text }}>
                       {goal.paid ? `Meta batida! + ${formatBRL(goal.bonus_cents)} na carteira` :
+                        left <= 0 ? `Meta alcançada: + ${formatBRL(goal.bonus_cents)}` :
                         `Faltam ${left} ${left === 1 ? "entrega" : "entregas"} para ganhar + ${formatBRL(goal.bonus_cents)}${goal.until_time ? ` até ${goal.until_time.replace(":00", "h")}` : ""}`}
                     </T>
                     <Icon name="chevron-forward" size={16} color={theme.muted} />

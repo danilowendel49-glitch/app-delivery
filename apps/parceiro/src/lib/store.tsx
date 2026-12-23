@@ -57,7 +57,7 @@ export const useStore = () => useContext(Ctx);
 
 export type StoreOrder = {
   id: string; number: number; status: OrderStatus; type: OrderType; payment_method: PaymentMethod;
-  subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number;
+  subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; cashback_used_cents: number; total_cents: number;
   change_for_cents: number | null; notes: string | null; created_at: string; scheduled_for: string | null;
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
@@ -65,7 +65,7 @@ export type StoreOrder = {
   source: string; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
 };
 
-export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
+export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, address_snapshot, source, own_delivery, delivery_code_required,
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 

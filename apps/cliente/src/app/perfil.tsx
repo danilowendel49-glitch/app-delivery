@@ -43,6 +43,9 @@ export default function Perfil() {
           <LoginPrompt title="Você ainda não entrou" text="Dá para ver as lojas e montar a sacola sem conta. Para pagar e acompanhar o pedido, entre com seu celular." next="/" />
         )}
         {session ? (
+          <Row icon="sparkles-outline" title="Minha retrospectiva" text="Seu ano de pedidos: loja preferida, o que mais pediu e mais" onPress={() => router.push("/retrospectiva")} />
+        ) : null}
+        {session ? (
           <Row icon="gift-outline" title="Roleta e sorteios" text="Seus giros, seus números e os prêmios que você ganhou" onPress={() => router.push("/premios")} />
         ) : null}
         {session ? (

@@ -62,3 +62,4 @@ export * from "./city-score";
 export * from "./card-machines";
 export * from "./order-watch";
 export * from "./store-mobile";
+export * from "./customer-delight";
