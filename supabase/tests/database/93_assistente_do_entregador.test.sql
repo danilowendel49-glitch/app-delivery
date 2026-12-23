@@ -77,9 +77,9 @@ select ok((assistant_partner_deliveries(:'chat')::text || assistant_partner_summ
 -- 4. Encaminhar para a central
 select is(assistant_handoff(:'chat', 'problema', 'O valor da corrida veio menor do que o combinado.',
   (select number from orders where id = '0d000000-0000-0000-0000-000000000932')) ->> 'error',
-  'Esta pessoa não tem pedido com esse número nesta cidade.', 'não liga o chamado à entrega de outro entregador');
+  'Este entregador não tem entrega com esse número nesta cidade.', 'não liga o chamado à entrega de outro entregador');
 select assistant_handoff(:'chat', 'problema', 'O valor da corrida veio menor do que o combinado.', null) as h \gset
-select is((select subject from support_tickets where id = (:'h'::jsonb ->> 'ticket_id')::uuid), 'Entregador · Gabriel: Conversa com a assistente virtual', 'o chamado chega na central como de entregador');
+select is((select subject from support_tickets where id = (:'h'::jsonb ->> 'ticket_id')::uuid), 'Entregador · ' || (select split_part(trim(full_name), ' ', 1) from profiles where id = :gabriel) || ': Conversa com a assistente virtual', 'o chamado chega na central como de entregador');
 
 -- 5. Só o servidor chama
 select pg_temp.login(:gabriel);

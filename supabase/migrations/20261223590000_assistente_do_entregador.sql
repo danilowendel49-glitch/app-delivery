@@ -144,7 +144,8 @@ begin
     select * into v_order from public.orders
       where number = p_order_number and city_id = v_chat.city_id
         and case when v_chat.audience = 'parceiro' then partner_id = v_chat.profile_id else customer_id = v_chat.profile_id end;
-    if not found then return jsonb_build_object('error', 'Esta pessoa não tem pedido com esse número nesta cidade.'); end if;
+    if not found then return jsonb_build_object('error', case when v_chat.audience = 'parceiro'
+      then 'Este entregador não tem entrega com esse número nesta cidade.' else 'Este cliente não tem pedido com esse número nesta cidade.' end); end if;
   end if;
   v_who := case when v_chat.audience = 'parceiro'
     then 'Entregador · ' || coalesce((select nullif(split_part(trim(p.full_name), ' ', 1), '') from public.profiles p where p.id = v_chat.profile_id), 'Entregador')
