@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"campaign_sends": {
                   Row: {
-                    "campaign_id": string | null,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at": string,"error": string | null,"id": string,"message": string,"profile_id": string,"ref": string,"sent_at": string | null,"status": string
+                    "campaign_id": string | null,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at": string,"deliver_after": string,"error": string | null,"id": string,"image_url": string | null,"message": string,"opened_at": string | null,"profile_id": string,"read_at": string | null,"ref": string,"sent_at": string | null,"status": string,"title": string | null,"url": string | null,"variant": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "campaign_id"?: string | null,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at"?: string,"error"?: string | null,"id"?: string,"message": string,"profile_id": string,"ref": string,"sent_at"?: string | null,"status"?: string
+                    "campaign_id"?: string | null,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"created_at"?: string,"deliver_after"?: string,"error"?: string | null,"id"?: string,"image_url"?: string | null,"message": string,"opened_at"?: string | null,"profile_id": string,"read_at"?: string | null,"ref": string,"sent_at"?: string | null,"status"?: string,"title"?: string | null,"url"?: string | null,"variant"?: string | null
                   }
                   Update: {
-                    "campaign_id"?: string | null,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"created_at"?: string,"error"?: string | null,"id"?: string,"message"?: string,"profile_id"?: string,"ref"?: string,"sent_at"?: string | null,"status"?: string
+                    "campaign_id"?: string | null,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"created_at"?: string,"deliver_after"?: string,"error"?: string | null,"id"?: string,"image_url"?: string | null,"message"?: string,"opened_at"?: string | null,"profile_id"?: string,"read_at"?: string | null,"ref"?: string,"sent_at"?: string | null,"status"?: string,"title"?: string | null,"url"?: string | null,"variant"?: string | null
                   }
                   Relationships: [
                     {
@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"campaigns": {
                   Row: {
-                    "active": boolean,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"coupon_id": string | null,"created_at": string,"id": string,"last_run_at": string | null,"message": string,"schedule": NonNullable<Json>,"title": string | null,"trigger": string
+                    "active": boolean,"audience": NonNullable<Json>,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"coupon_id": string | null,"created_at": string,"id": string,"image_url": string | null,"last_run_at": string | null,"link": NonNullable<Json>,"message": string,"message_b": string | null,"push_title": string | null,"schedule": NonNullable<Json>,"title": string | null,"trigger": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"coupon_id"?: string | null,"created_at"?: string,"id"?: string,"last_run_at"?: string | null,"message": string,"schedule"?: NonNullable<Json>,"title"?: string | null,"trigger": string
+                    "active"?: boolean,"audience"?: NonNullable<Json>,"channel": Database["public"]['Enums']["campaign_channel"],"city_id": string,"coupon_id"?: string | null,"created_at"?: string,"id"?: string,"image_url"?: string | null,"last_run_at"?: string | null,"link"?: NonNullable<Json>,"message": string,"message_b"?: string | null,"push_title"?: string | null,"schedule"?: NonNullable<Json>,"title"?: string | null,"trigger": string
                   }
                   Update: {
-                    "active"?: boolean,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"coupon_id"?: string | null,"created_at"?: string,"id"?: string,"last_run_at"?: string | null,"message"?: string,"schedule"?: NonNullable<Json>,"title"?: string | null,"trigger"?: string
+                    "active"?: boolean,"audience"?: NonNullable<Json>,"channel"?: Database["public"]['Enums']["campaign_channel"],"city_id"?: string,"coupon_id"?: string | null,"created_at"?: string,"id"?: string,"image_url"?: string | null,"last_run_at"?: string | null,"link"?: NonNullable<Json>,"message"?: string,"message_b"?: string | null,"push_title"?: string | null,"schedule"?: NonNullable<Json>,"title"?: string | null,"trigger"?: string
                   }
                   Relationships: [
                     {
@@ -1659,14 +1659,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"email": string | null,"full_name": string | null,"gateway_customer_id": string | null,"id": string,"marketing_consent": boolean,"marketing_email_consent": boolean,"marketing_email_consent_at": string | null,"phone": string | null,"referral_code": string | null,"referred_by": string | null,"terms_accepted_at": string | null,"terms_version": string | null,"updated_at": string
+                    "birth_date": string | null,"city_id": string | null,"cpf": string | null,"created_at": string,"email": string | null,"full_name": string | null,"gateway_customer_id": string | null,"id": string,"marketing_consent": boolean,"marketing_email_consent": boolean,"marketing_email_consent_at": string | null,"notify_prefs": NonNullable<Json>,"phone": string | null,"referral_code": string | null,"referred_by": string | null,"terms_accepted_at": string | null,"terms_version": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id": string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id": string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"notify_prefs"?: NonNullable<Json>,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id"?: string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"city_id"?: string | null,"cpf"?: string | null,"created_at"?: string,"email"?: string | null,"full_name"?: string | null,"gateway_customer_id"?: string | null,"id"?: string,"marketing_consent"?: boolean,"marketing_email_consent"?: boolean,"marketing_email_consent_at"?: string | null,"notify_prefs"?: NonNullable<Json>,"phone"?: string | null,"referral_code"?: string | null,"referred_by"?: string | null,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2596,6 +2596,9 @@ isOneToOne: false
 "city_marketing":
 { Args: { "city": string }; Returns: Json
                            },
+"city_message_extras":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_neighborhoods":
 { Args: { "city": string }; Returns: Json
                            },
@@ -2679,6 +2682,9 @@ isOneToOne: false
                            },
 "city_save_coupon":
 { Args: { "city": string,"data": Json }; Returns: string
+                           },
+"city_save_message_rules":
+{ Args: { "city": string,"quiet_end": number,"quiet_start": number,"week_cap": number }; Returns: undefined
                            },
 "city_save_notice":
 { Args: { "body": string,"city": string,"must_accept"?: boolean,"title": string }; Returns: string
@@ -2815,7 +2821,19 @@ isOneToOne: false
 "login_status":
 { Args: { "phone": string }; Returns: Json
                            },
+"mark_notices_read":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "my_data_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_notices":
+{ Args: { "max"?: number }; Returns: Json
+                           },
+"my_notices_unread":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"my_notify_prefs":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_order_code":
@@ -2910,6 +2928,9 @@ isOneToOne: false
                            },
 "network_two_factor":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"notice_opened":
+{ Args: { "send_id": string }; Returns: undefined
                            },
 "order_customer":
 { Args: { "order_id": string }; Returns: Json
@@ -3018,7 +3039,7 @@ isOneToOne: false
                            },
 "pending_sends":
 { Args: { "max"?: number }; Returns: {
-              "channel": Database["public"]['Enums']["campaign_channel"],"email": string,"id": string,"message": string,"phone": string,"subject": string,"tokens": (string)[],"unsubscribe": string
+              "channel": Database["public"]['Enums']["campaign_channel"],"email": string,"id": string,"image_url": string,"is_order": boolean,"message": string,"phone": string,"subject": string,"title": string,"tokens": (string)[],"unsubscribe": string,"url": string
             }[]
                            },
 "phone_change_start":
@@ -3056,6 +3077,9 @@ isOneToOne: false
                            },
 "set_my_city":
 { Args: { "city": string }; Returns: undefined
+                           },
+"set_notify_prefs":
+{ Args: { "prefs": Json }; Returns: Json
                            },
 "set_order_card_kind":
 { Args: { "kind": string,"order_id": string }; Returns: undefined

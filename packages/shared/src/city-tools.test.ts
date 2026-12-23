@@ -1,23 +1,44 @@
 import { describe, expect, it } from "vitest";
 import {
-  compareStoresForApp, holidayNotice, MESSAGE_TEMPLATES, moveItem, storeShareLink, unknownVariables, visibleColumns, whatsappGroupLink,
+  compareStoresForApp, holidayNotice, MESSAGE_TEMPLATES, moveItem, noticeRoute, TRIGGERS_WITH_STORE, storeShareLink, unknownVariables, visibleColumns, whatsappGroupLink,
 } from "./city-tools";
 
 describe("textos prontos de notificação", () => {
   const all = Object.values(MESSAGE_TEMPLATES).flat();
-  it("são 60, sem repetir, até 500 caracteres", () => {
-    expect(all).toHaveLength(60);
-    expect(new Set(all).size).toBe(60);
+  it("são 90, sem repetir, até 500 caracteres", () => {
+    expect(all).toHaveLength(90);
+    expect(new Set(all).size).toBe(90);
     for (const t of all) expect(t.length).toBeLessThanOrEqual(500);
   });
-  it("só usam variáveis que o envio conhece, e {loja} só no carrinho", () => {
+  it("só usam variáveis que o envio conhece, e {loja} só onde há loja", () => {
     for (const t of all) expect(unknownVariables(t)).toEqual([]);
     for (const [trigger, list] of Object.entries(MESSAGE_TEMPLATES)) {
-      if (trigger !== "carrinho") for (const t of list) expect(t).not.toContain("{loja}");
+      if (!TRIGGERS_WITH_STORE.includes(trigger as never)) for (const t of list) expect(t).not.toContain("{loja}");
     }
+  });
+  it("o cupom vencendo sempre fala do cupom", () => {
+    for (const t of MESSAGE_TEMPLATES.cupom_vencendo) expect(t).toContain("{cupom}");
   });
   it("acha variável desconhecida", () => {
     expect(unknownVariables("Oi {nome}, use {codigo}")).toEqual(["{codigo}"]);
+  });
+});
+
+describe("caminho que a notificação abre", () => {
+  const id = "5a000000-0000-0000-0000-000000000001";
+  it("abre a loja, o pedido, a sacola e os cupons", () => {
+    expect(noticeRoute(`/loja/${id}`)).toEqual({ path: `/loja/${id}`, coupon: null });
+    expect(noticeRoute(`/pedido/${id}`).path).toBe(`/pedido/${id}`);
+    expect(noticeRoute("/sacola?cupom=sexta10")).toEqual({ path: "/sacola", coupon: "SEXTA10" });
+    expect(noticeRoute("/carteira").path).toBe("/carteira");
+    expect(noticeRoute("/").path).toBe("/");
+  });
+  it("nunca leva para site de fora nem para caminho estranho", () => {
+    expect(noticeRoute("https://golpe.com/loja").path).toBe("/");
+    expect(noticeRoute("//golpe.com").path).toBe("/");
+    expect(noticeRoute("/loja/../../entrar").path).toBe("/");
+    expect(noticeRoute(null).path).toBe("/");
+    expect(noticeRoute("/sacola?cupom=<script>").coupon).toBeNull();
   });
 });
 
