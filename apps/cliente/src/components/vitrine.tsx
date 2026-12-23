@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { distanceText } from "../lib/geo";
 import { theme } from "../theme";
 import type { StoreSummary } from "./store-card";
 import { T } from "./ui";
@@ -298,6 +299,7 @@ const s = StyleSheet.create({
   bigImg: { width: "100%", height: 150 },
   bigLogo: { position: "absolute", left: 14, bottom: -24, borderRadius: 17, padding: 3, backgroundColor: theme.surface },
   bigClosed: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(27,27,31,0.55)", flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  featTag: { position: "absolute", top: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   bigTag: { position: "absolute", top: 12, left: 12, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.success, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   ratePill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#1B1B1F", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   deal: { flex: 1, backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
@@ -321,6 +323,9 @@ export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?
           {!store.open && (
             <View style={s.bigClosed}><Ionicons name="moon" size={14} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 13 }}>{store.openingText ?? "Fechada agora"}</T></View>
           )}
+          {store.featured && store.open ? (
+            <View style={s.featTag}><Ionicons name="ribbon" size={12} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 12 }}>Destaque</T></View>
+          ) : null}
           {store.cashbackBp ? (
             <View style={s.bigTag}><Ionicons name="wallet" size={12} color="#fff" /><T v="title" style={{ color: "#fff", fontSize: 12 }}>{(store.cashbackBp / 100).toLocaleString("pt-BR")}% de volta</T></View>
           ) : null}
@@ -337,6 +342,7 @@ export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?
             <Ionicons name="time-outline" size={13} color={theme.muted} />
             <T v="small">{store.prep_minutes}–{store.prep_minutes + 10} min</T>
             {fee ? <><T v="small">·</T><T v="small" style={store.minFeeCents === 0 ? s.free : undefined}>{fee}</T></> : null}
+            {store.distanceM != null ? <><T v="small">·</T><T v="small">{distanceText(store.distanceM)}</T></> : null}
           </View>
         </View>
       </Tap>

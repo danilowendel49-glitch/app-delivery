@@ -32,7 +32,9 @@ insert into store_hours (store_id, weekday, opens_at, closes_at) select :burger,
 update stores set is_open = true, status = 'ativa', min_order_cents = 0 where id = :burger;
 insert into addresses (id, profile_id, city_id, neighborhood_id, street, number)
 select :end1, :cli, :orizona, n.id, 'Rua 6', '66' from neighborhoods n where n.city_id = :orizona and n.name = 'Centro';
-select id as de_outra from products where store_id = :leopoldo limit 1 \gset
+-- um produto da outra loja que já tem bloco de opções (sem ordem, o banco podia trazer um sem bloco)
+select p.id as de_outra from products p where p.store_id = :leopoldo
+  order by exists (select 1 from option_groups g where g.product_id = p.id) desc, p.name limit 1 \gset
 
 -- ---------------------------------------------------------------- Complementos prontos
 select pg_temp.login(:loja);

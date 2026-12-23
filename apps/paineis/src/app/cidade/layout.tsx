@@ -29,6 +29,7 @@ const NAV = [
   { href: "/cidade/repasses", label: "Repasses", group: "Dinheiro" },
   { href: "/cidade/notas", label: "Notas", group: "Dinheiro" },
   { href: "/cidade/contas", label: "Contas a pagar", group: "Dinheiro" },
+  { href: "/cidade/pagamentos", label: "Pagamentos", group: "Dinheiro" },
   { href: "/cidade/marketing", label: "Cupons e avisos", group: "Marketing" },
   { href: "/cidade/premios", label: "Roleta e sorteios", group: "Marketing" },
   { href: "/cidade/fidelidade", label: "Extrato da fidelidade", group: "Marketing" },
