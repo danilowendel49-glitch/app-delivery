@@ -38,6 +38,7 @@ function RootLayout() {
             <Stack.Screen name="carteira" options={{ presentation: "modal" }} />
             <Stack.Screen name="premios" options={{ presentation: "modal" }} />
             <Stack.Screen name="sugestao" options={{ presentation: "modal" }} />
+            <Stack.Screen name="assistente" />
             <Stack.Screen name="retrospectiva" options={{ presentation: "fullScreenModal", animation: "fade" }} />
           </Stack>
           {/* "Precisa de ajuda?" em todas as telas */}

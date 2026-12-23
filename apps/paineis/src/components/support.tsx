@@ -7,7 +7,7 @@ import { useStore } from "@/components/loja/store-context";
 
 type Ticket = {
   id: string; category: string; subject: string; body: string; status: string; reply: string | null;
-  created_at: string; replied_at: string | null; stores: { name: string } | null;
+  created_at: string; replied_at: string | null; stores: { name: string } | null; assistant_chat_id: string | null;
 };
 // Respostas prontas da central: um toque preenche o campo, e dá para ajustar antes de enviar
 const QUICK_REPLIES: [string, string][] = [
@@ -18,7 +18,7 @@ const QUICK_REPLIES: [string, string][] = [
   ["Falamos com a loja", "Já falamos com a loja e ela está cuidando do seu pedido."],
   ["Preciso de mais dados", "Para ajudar, precisamos de mais detalhes. Pode contar o que aconteceu e, se for de um pedido, o número dele?"],
 ];
-const SELECT = "id, category, subject, body, status, reply, created_at, replied_at, stores(name)";
+const SELECT = "id, category, subject, body, status, reply, created_at, replied_at, assistant_chat_id, stores(name)";
 export const SUPPORT_CATEGORY: Record<string, string> = { duvida: "Dúvida", sugestao: "Sugestão", problema: "Problema" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   aberto: { label: "Aguardando resposta", cls: "sla warn" },
@@ -26,6 +26,38 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   fechado: { label: "Encerrado", cls: "sla" },
 };
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Chamado aberto pela assistente virtual: a central lê a conversa inteira antes de responder. */
+function AssistantTranscript({ chatId }: { chatId: string }) {
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<{ id: number; role: string; body: string; created_at: string }[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    getSupabase().from("assistant_messages").select("id, role, body, created_at").eq("chat_id", chatId).order("id").limit(200)
+      .then(({ data }) => {
+        if (active) setRows(data ?? []);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, chatId]);
+  return (
+    <div className="stack">
+      <div><button className="linkbtn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Fechar a conversa com a assistente" : "Ver a conversa com a assistente virtual"}</button></div>
+      {open ? (!rows ? <p className="muted">Carregando…</p> : (
+        <div className="stack" aria-label="Conversa do cliente com a assistente virtual">
+          {rows.map((m) => (
+            <div key={m.id} className="tip">
+              <strong>{m.role === "user" ? "Cliente" : "Assistente virtual"} · {when(m.created_at)}</strong>
+              <span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span>
+            </div>
+          ))}
+        </div>
+      )) : null}
+    </div>
+  );
+}
 
 function TicketCard({ t, showStore, children }: { t: Ticket; showStore?: boolean; children?: React.ReactNode }) {
   return (
@@ -36,6 +68,7 @@ function TicketCard({ t, showStore, children }: { t: Ticket; showStore?: boolean
         <span className={STATUS[t.status]?.cls ?? "sla"}>{STATUS[t.status]?.label ?? t.status}</span>
       </div>
       {t.body ? <div style={{ whiteSpace: "pre-wrap" }}>{t.body}</div> : null}
+      {showStore && t.assistant_chat_id ? <AssistantTranscript chatId={t.assistant_chat_id} /> : null}
       {t.reply ? <div className="tip"><strong>Resposta da central{t.replied_at ? ` · ${when(t.replied_at)}` : ""}</strong><span style={{ whiteSpace: "pre-wrap" }}>{t.reply}</span></div> : null}
       {children}
     </div>

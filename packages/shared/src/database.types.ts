@@ -37,6 +37,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"assistant_chats": {
+                  Row: {
+                    "audience": string,"city_id": string,"created_at": string,"id": string,"profile_id": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience"?: string,"city_id": string,"created_at"?: string,"id"?: string,"profile_id": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "audience"?: string,"city_id"?: string,"created_at"?: string,"id"?: string,"profile_id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_chats_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assistant_chats_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assistant_messages": {
+                  Row: {
+                    "body": string,"chat_id": string,"created_at": string,"id": number,"input_tokens": number,"model": string | null,"output_tokens": number,"role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"chat_id": string,"created_at"?: string,"id"?: never,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"role": string
+                  }
+                  Update: {
+                    "body"?: string,"chat_id"?: string,"created_at"?: string,"id"?: never,"input_tokens"?: number,"model"?: string | null,"output_tokens"?: number,"role"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_messages_chat_id_fkey"
+      columns: ["chat_id"]
+isOneToOne: false
+      referencedRelation: "assistant_chats"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"after": Json | null,"at": string,"before": Json | null,"city_id": string | null,"id": number,"record_id": string | null,"table_name": string
@@ -2593,17 +2639,23 @@ isOneToOne: false
                   ]
                 },"support_tickets": {
                   Row: {
-                    "author_id": string,"body": string,"category": string,"city_id": string,"closed_at": string | null,"created_at": string,"id": string,"order_id": string | null,"photos": (string)[],"replied_at": string | null,"replied_by": string | null,"reply": string | null,"status": string,"store_id": string | null,"subject": string
+                    "assistant_chat_id": string | null,"author_id": string,"body": string,"category": string,"city_id": string,"closed_at": string | null,"created_at": string,"id": string,"order_id": string | null,"photos": (string)[],"replied_at": string | null,"replied_by": string | null,"reply": string | null,"status": string,"store_id": string | null,"subject": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body"?: string,"category"?: string,"city_id": string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"status"?: string,"store_id"?: string | null,"subject": string
+                    "assistant_chat_id"?: string | null,"author_id": string,"body"?: string,"category"?: string,"city_id": string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"status"?: string,"store_id"?: string | null,"subject": string
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string,"category"?: string,"city_id"?: string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"status"?: string,"store_id"?: string | null,"subject"?: string
+                    "assistant_chat_id"?: string | null,"author_id"?: string,"body"?: string,"category"?: string,"city_id"?: string,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"order_id"?: string | null,"photos"?: (string)[],"replied_at"?: string | null,"replied_by"?: string | null,"reply"?: string | null,"status"?: string,"store_id"?: string | null,"subject"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "support_tickets_assistant_chat_id_fkey"
+      columns: ["assistant_chat_id"]
+isOneToOne: false
+      referencedRelation: "assistant_chats"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "support_tickets_author_id_fkey"
       columns: ["author_id"]
 isOneToOne: false
@@ -2773,6 +2825,21 @@ isOneToOne: false
                            },
 "approve_refund":
 { Args: { "refund": string }; Returns: undefined
+                           },
+"assistant_answer":
+{ Args: { "p_body": string,"p_chat": string,"p_input_tokens": number,"p_model": string,"p_output_tokens": number }; Returns: number
+                           },
+"assistant_handoff":
+{ Args: { "p_category": string,"p_chat": string,"p_order_number"?: number,"p_summary": string }; Returns: Json
+                           },
+"assistant_orders":
+{ Args: { "p_chat": string,"p_number"?: number }; Returns: Json
+                           },
+"assistant_receive":
+{ Args: { "p_body": string,"p_chat": string,"p_city": string,"p_profile": string }; Returns: Json
+                           },
+"assistant_stores":
+{ Args: { "p_chat": string }; Returns: Json
                            },
 "cancel_invite":
 { Args: { "invite": string }; Returns: undefined
