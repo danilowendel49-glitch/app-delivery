@@ -8,6 +8,8 @@ import { supabase } from "./supabase";
 export type StoreInfo = {
   id: string; name: string; city_id: string; is_open: boolean; paused_until: string | null; prep_minutes: number;
   busy_extra_minutes: number; busy_until: string | null;
+  /** A loja aceita pedido agendado (a própria loja liga e desliga) */
+  accepts_scheduled: boolean;
   /** O dono liberou a tela de Pedidos para este acesso? (o dono sempre pode) */
   canOrders: boolean;
   /** Telas que este acesso pode usar (o dono usa todas; o funcionário, as que o dono liberou em Equipe) */
@@ -35,7 +37,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => { if (active) setState({ uid: null, store: null }); });
       return () => { active = false; };
     }
-    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until, prep_minutes, busy_extra_minutes, busy_until)")
+    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until, prep_minutes, busy_extra_minutes, busy_until, accepts_scheduled)")
       .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
       .then(({ data }) => {
         if (!active) return;
@@ -60,11 +62,11 @@ export type StoreOrder = {
   address_snapshot: { street?: string; number?: string; complement?: string; reference?: string; neighborhood?: string } | null;
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
-  source: string; own_delivery: boolean; order_issues: OrderIssue[];
+  source: string; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
 };
 
 export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, address_snapshot, source, own_delivery,
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, source, own_delivery, delivery_code_required,
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
 export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(", ");

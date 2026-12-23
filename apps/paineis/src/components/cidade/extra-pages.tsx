@@ -15,6 +15,7 @@ import { Surcharges } from "./surcharges";
 import { brl, useCity } from "./city-context";
 import { ChangePhone } from "./security-page";
 import { PendingInvites, PreregisterForm } from "./customer-preregister";
+import { CustomerCodeRule } from "./customer-code-rule";
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim() || "Cliente";
@@ -212,6 +213,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
                 {file.email ? <span className="muted"> · {file.marketing_email ? "aceita receber promoções" : "não quer promoções"}</span> : null}</p>
               {isAdmin ? <ChangePhone person={c.id} name={cleanName(c.full_name)} /> : null}
             </section>
+            <CustomerCodeRule cityId={city.id} customerId={c.id} />
             <section className="card stack">
               <h2>Endereços</h2>
               {file.addresses.length === 0 ? <p className="muted">Nenhum endereço salvo nesta cidade.</p> : (

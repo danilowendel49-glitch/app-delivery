@@ -27,6 +27,8 @@ export type BatchOrder = {
   total_cents: number;
   change_for_cents: number | null;
   partner_amount_cents: number | null;
+  /** Falso quando a regra da cidade dispensa o código neste pedido. */
+  delivery_code_required?: boolean;
 };
 
 export type PickupStop = {

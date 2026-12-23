@@ -53,7 +53,7 @@ export function NewStoreForm({ cityId, onDone, onClose }: { cityId: string; onDo
         <label>Nome do dono<input className="input" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} /></label>
         <label>Celular do dono (com DDD)<input className="input" value={form.phone} inputMode="tel" onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(62) 99999-0000" /></label>
       </div>
-      <p className="muted small-up">A loja entra fechada e “Em análise”. Comissão, cashback e taxa “Não atendido” vêm do padrão da rede e podem ser mudados em Taxas e regras. Quando o cardápio estiver pronto, aprove a loja em “Esperando sua aprovação”.</p>
+      <p className="muted small-up">A loja entra fechada e “Em análise”. Comissão, cashback e taxa “Não atendido” vêm do padrão da rede e podem ser mudados em Taxas e regras. Quando o cardápio estiver pronto, o franqueado aprova a loja em “Esperando sua aprovação”.</p>
       {error ? <p className="error">{error}</p> : null}
       <button className="btn primary" disabled={!ready || busy} onClick={save}>{busy ? "Salvando…" : "Cadastrar loja"}</button>
     </div>

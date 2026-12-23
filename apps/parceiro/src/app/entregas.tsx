@@ -94,8 +94,9 @@ export default function Entregas() {
   });
 
   const finish = (o: BatchOrder) => run(`fim-${o.id}`, async () => {
-    const code = codes[o.id] ?? "";
-    if (!/^\d{4}$/.test(code)) throw new Error("Digite os 4 números que aparecem no app do cliente");
+    const needCode = o.delivery_code_required !== false;
+    const code = needCode ? codes[o.id] ?? "" : "";
+    if (needCode && !/^\d{4}$/.test(code)) throw new Error("Digite os 4 números que aparecem no app do cliente");
     const res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: o.id, code }));
     if (res.error) throw new Error(friendly(res.error));
     buzz("sucesso");
@@ -235,6 +236,13 @@ export default function Entregas() {
                       <Button style={{ flex: 1 }} label="Cheguei no cliente" busy={busy === `cliente-${o.id}`} onPress={() => void arrivedClient(o.id)} />
                     </View>
                   ) : (
+                    o.delivery_code_required === false ? (
+                    <View style={s.actions}>
+                      <T v="small" style={{ flex: 1 }}>Este pedido não precisa de código.</T>
+                      <Button style={{ flex: 1 }} kind="green" label="Finalizar"
+                        busy={busy === `fim-${o.id}`} onPress={() => void finish(o)} />
+                    </View>
+                    ) : (
                     <View style={s.actions}>
                       <TextInput value={code} onChangeText={(v) => setCodes((c) => ({ ...c, [o.id]: v.replace(/\D/g, "").slice(0, 4) }))}
                         keyboardType="number-pad" maxLength={4} placeholder="Código" placeholderTextColor={theme.muted}
@@ -242,6 +250,7 @@ export default function Entregas() {
                       <Button style={{ flex: 1 }} kind="green" label="Finalizar" disabled={code.length < 4}
                         busy={busy === `fim-${o.id}`} onPress={() => void finish(o)} />
                     </View>
+                    )
                   )}
 
                   <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/rota/[id]", params: { id: o.id } })} style={s.more}>

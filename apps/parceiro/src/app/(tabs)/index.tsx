@@ -3,7 +3,7 @@
 // nível com o que falta para subir, movimento e pico agora, a semana em barras e os pedidos em andamento.
 import { formatBRL, formatKm } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerNotices } from "../../components/partner-notices";
@@ -45,6 +45,14 @@ export default function Home() {
   const [goal, setGoal] = useState<Goal | null>(null);
   const [peak, setPeak] = useState<Peak | null>(null);
   const [week, setWeek] = useState<number[] | null>(null);
+  // Cadastro feito pela central para o meu celular (só procura quando ainda não sou parceiro)
+  const [invite, setInvite] = useState<{ city: string } | null>(null);
+  useEffect(() => {
+    if (home !== null) return;
+    let active = true;
+    void supabase.rpc("my_partner_invite").then(({ data }) => { if (active) setInvite((data as { city: string } | null) ?? null); });
+    return () => { active = false; };
+  }, [home]);
 
   useFocusEffect(useCallback(() => {
     void refresh();
@@ -61,11 +69,18 @@ export default function Home() {
     return (
       <SafeAreaView style={s.empty}>
         <T v="h1" style={{ marginTop: 12 }}>Olá{name ? `, ${firstName(name)}` : ""}!</T>
-        <Card style={{ gap: 10 }}>
+        {invite ? (
+          <Card style={{ gap: 10 }}>
+            <T v="title">A central já fez seu cadastro</T>
+            <T v="muted">A central de {invite.city} cadastrou você como entregador. Falta só conferir seus dados e a chave Pix e aceitar o contrato.</T>
+            <Button label="Conferir e aceitar" onPress={() => router.push("/convite")} />
+          </Card>
+        ) : null}
+        {invite ? null : <Card style={{ gap: 10 }}>
           <T v="title">Você ainda não é parceiro</T>
           <T v="muted">Faça seu cadastro de entregador aqui mesmo: seus dados, o veículo e as fotos dos documentos. A central da cidade confere e libera.</T>
           <Button label="Quero ser entregador" onPress={() => router.push("/cadastro")} />
-        </Card>
+        </Card>}
       </SafeAreaView>
     );
   }
