@@ -225,7 +225,7 @@ export default function Inicio() {
             <View style={{ gap: 12 }}>
               <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {([["abertas", "Abertas agora", "time-outline"], ["desconto", "Com desconto", "pricetag-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
+                {([["abertas", "Abertas", "time-outline"], ["desconto", "Desconto", "pricetag-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
                   .filter(([k]) => counts[k] > 0 || filter === k).map(([k, label, icon]) => (
                     <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
                   ))}
@@ -307,7 +307,7 @@ const s = StyleSheet.create({
   recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   recentPhoto: { width: "100%", height: 90 },
   againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
   sep: { height: 1, backgroundColor: theme.line, marginLeft: 78 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },

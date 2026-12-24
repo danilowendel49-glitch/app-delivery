@@ -29,11 +29,11 @@ export default function Perfil() {
         {session ? (
           <View style={s.hero}>
             <View style={s.avatar}>
-              <T v="h1" style={{ color: theme.accent, fontSize: 26 }}>{initials(signup?.full_name)}</T>
+              <T v="h1" style={{ color: "#fff", fontSize: 24 }}>{initials(signup?.full_name)}</T>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <T v="h2" style={{ color: "#fff", fontSize: 20 }} lines={1}>{signup?.full_name ?? "Sem nome"}</T>
-              <T v="body" style={{ color: "rgba(255,255,255,0.85)" }}>{session.user.phone ? formatPhoneBR(`+${session.user.phone}`) : "Sem telefone"}</T>
+              <T v="h2" style={{ fontSize: 20 }} lines={1}>{signup?.full_name ?? "Sem nome"}</T>
+              <T v="muted" style={{ fontSize: 14 }}>{session.user.phone ? formatPhoneBR(`+${session.user.phone}`) : "Sem telefone"}</T>
             </View>
           </View>
         ) : (
@@ -168,8 +168,8 @@ const s = StyleSheet.create({
   card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.accent, borderRadius: 22, padding: 18 },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: 18, padding: 16 },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   modes: { flexDirection: "row", gap: 8, marginTop: 6 },
   mode: { flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4 },
   modeOn: { borderColor: theme.accent, backgroundColor: theme.tint },
