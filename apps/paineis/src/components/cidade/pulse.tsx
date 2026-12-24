@@ -33,11 +33,13 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [shortR, setShortR] = useState<{ auto: boolean; km: number; active: boolean; off_until: string | null } | null>(null);
   const [call, setCall] = useState<{ at: string; called: number; next_at: string; came: number } | null>(null);
 
   useEffect(() => {
     let active = true;
     getSupabase().rpc("city_pulse", { city: cityId }).then(({ data }) => { if (active && data) setPulse(data as unknown as Pulse); });
+    getSupabase().rpc("city_short_radius", { city: cityId }).then(({ data }) => { if (active) setShortR((data as unknown as typeof shortR) ?? null); });
     getSupabase().rpc("city_last_call", { city: cityId }).then(({ data }) => { if (active) setCall((data as unknown as typeof call) ?? null); });
     return () => { active = false; };
   }, [cityId, version, tick]);
@@ -54,6 +56,7 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
   }));
   const boost = (on: boolean) => run("boost", () => getSupabase().rpc("city_peak_boost", { city: cityId, turn_on: on }));
   const callPartners = () => run("call", () => getSupabase().rpc("city_call_partners", { city: cityId }));
+  const shortNormal = (normal: boolean) => run("short", () => getSupabase().rpc("city_short_radius_normal", { city: cityId, normal }));
   const normal = (id: string) => run(id, () => getSupabase().rpc("store_set_busy", { store: id, extra_minutes: 0, hours: 1 }));
 
   const short = capacityShort(capacity);
@@ -132,6 +135,17 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
             ) : null}
           </>
         )}
+        {shortR?.active ? (
+          <span className="pulse-chip warn">
+            Entrega curta: lojas só até {String(shortR.km).replace(".", ",")} km
+            <button className="link small-up" disabled={busy === "short"} onClick={() => void shortNormal(true)}>voltar ao normal por 30 min</button>
+          </span>
+        ) : shortR?.off_until ? (
+          <span className="pulse-chip">
+            Entrega normal até {hm.format(new Date(shortR.off_until))}
+            <button className="link small-up" disabled={busy === "short"} onClick={() => void shortNormal(false)}>encurtar de novo</button>
+          </span>
+        ) : null}
         <Link href="/cidade/taxas" className={`pulse-chip ${pulse.rain ? "on" : ""}`}>{pulse.rain ? "Chuva ligada" : "Chuva desligada"}</Link>
       </div>
       {pulse.kitchens.length ? (

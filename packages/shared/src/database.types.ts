@@ -3608,6 +3608,12 @@ isOneToOne: false
 "city_shifts":
 { Args: { "city": string,"days"?: number,"from_day": string }; Returns: Json
                            },
+"city_short_radius":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_short_radius_normal":
+{ Args: { "city": string,"normal": boolean }; Returns: Json
+                           },
 "city_store_charges":
 { Args: { "city": string }; Returns: Json
                            },

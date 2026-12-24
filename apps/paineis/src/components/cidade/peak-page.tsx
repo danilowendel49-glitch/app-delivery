@@ -40,6 +40,19 @@ export function PeakPage() {
     setOk(err ? null : text);
     setVersion((v) => v + 1);
   };
+  const [shortKm, setShortKm] = useState<string | null>(null);
+  const [rules, setRules] = useState<Record<string, unknown>>({});
+  useEffect(() => {
+    void getSupabase().from("cities").select("rules").eq("id", city.id).single().then(({ data: c }) => setRules(((c?.rules ?? {}) as Record<string, unknown>)));
+  }, [city.id, version]);
+  const shortAuto = Number(rules.short_radius_auto ?? 1) === 1;
+  const shortValue = Number(rules.short_radius_km ?? 3);
+  const saveShortKm = () => {
+    const v = Number((shortKm ?? "").replace(",", "."));
+    if (!Number.isFinite(v) || v < 1 || v > 20) return done({ message: "Escolha de 1 a 20 km." }, "");
+    void saveRules({ short_radius_km: Math.round(v * 10) / 10 }, "Distância da entrega curta salva.");
+    setShortKm(null);
+  };
   const boost = async (on: boolean) => {
     const { error: err } = await getSupabase().rpc("city_peak_boost", { city: city.id, turn_on: on });
     done(err, on ? "Bônus ligado por 1 hora." : "Bônus desligado.");
@@ -113,6 +126,16 @@ export function PeakPage() {
                 onChange={(e) => void saveRules({ peak_bonus_enabled: e.target.checked ? 1 : 0 }, e.target.checked ? "Bônus de pico ligado." : "Bônus de pico desligado.")} />{data.bonus_enabled ? "Ligado" : "Desligado"}</label>
               <label className="stack">Valor por entrega (R$)<input className="input" inputMode="decimal" aria-label="Valor do bônus por entrega" style={{ width: 130 }}
                 value={bonus ?? (data.bonus_cents / 100).toFixed(2).replace(".", ",")} onChange={(e) => setBonus(e.target.value)} onBlur={() => { if (bonus !== null) saveBonus(); }} /></label>
+            </div>
+          </section>
+          <section className="card stack" style={{ marginTop: 16 }}>
+            <strong>Entrega curta quando falta entregador</strong>
+            <span className="muted small-up">Com o movimento alto ligado (sozinho ou pela Central), as lojas só aceitam endereços até a distância abaixo da loja, em linha reta. Volta ao normal quando o movimento alto acaba, e na Central dá para desfazer por 30 minutos. Loja com motoboy próprio e retirada não mudam.</span>
+            <div className="row-left">
+              <label className="check"><input type="checkbox" aria-label="Entrega curta automática" checked={shortAuto}
+                onChange={(e) => void saveRules({ short_radius_auto: e.target.checked ? 1 : 0 }, e.target.checked ? "Entrega curta ligada." : "Entrega curta desligada.")} />{shortAuto ? "Ligada" : "Desligada"}</label>
+              <label className="stack">Até quantos km<input className="input" inputMode="decimal" aria-label="Distância da entrega curta" style={{ width: 110 }}
+                value={shortKm ?? String(shortValue).replace(".", ",")} onChange={(e) => setShortKm(e.target.value)} onBlur={() => { if (shortKm !== null) saveShortKm(); }} /></label>
             </div>
           </section>
           <Goals />
