@@ -41,7 +41,7 @@ function nextPeak(p: Peak): string | null {
 type Goal = { id: string; title: string; period: string; target: number; bonus_cents: number; until_time: string | null; done: number; paid: boolean };
 
 export default function Home() {
-  const { home, name, setOnline, busy, error, refresh } = usePartner();
+  const { home, rides, name, setOnline, busy, error, refresh } = usePartner();
   const low = useWindowDimensions().height < 480;
   const [goal, setGoal] = useState<Goal | null>(null);
   const [peak, setPeak] = useState<Peak | null>(null);
@@ -131,6 +131,22 @@ export default function Home() {
                   <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{o.store_name} → {o.neighborhood ?? "cliente"}</T>
                 </View>
                 <T v="title" style={{ color: "#fff" }}>Abrir rota</T>
+                <Icon name="chevron-forward" color="#fff" />
+              </Pressable>
+            </FadeIn>
+          ))}
+
+          {/* Encomendas em andamento */}
+          {rides.map((r, i) => (
+            <FadeIn key={r.id} delay={i * 60}>
+              <Pressable accessibilityRole="button" style={s.active}
+                onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: r.id } })}>
+                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name="cube" color="#fff" size={22} /></View></Breathe>
+                <View style={{ flex: 1 }}>
+                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>Encomenda #{r.number} · {r.status === "a_caminho" ? "Indo coletar" : "Levando"}</T>
+                  <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{r.pickup ?? "coleta"} → {r.dropoff ?? "entrega"}</T>
+                </View>
+                <T v="title" style={{ color: "#fff" }}>Abrir</T>
                 <Icon name="chevron-forward" color="#fff" />
               </Pressable>
             </FadeIn>

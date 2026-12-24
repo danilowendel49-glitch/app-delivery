@@ -1,4 +1,4 @@
-import { ORDER_STATUS_LABEL, formatBRL, isActive, scheduleText, type OrderStatus } from "@app/shared";
+import { ORDER_STATUS_LABEL, formatBRL, rideActive, rideStatusLabel, isActive, scheduleText, type OrderStatus } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, SectionList, StyleSheet, View } from "react-native";
@@ -16,6 +16,7 @@ type Row = {
   stores: { name: string; logo_url: string | null } | null;
   order_items: { quantity: number; product_snapshot: { name?: string } }[];
 };
+type RideRow = { id: string; number: number; mode: string; status: string; price_cents: number; pickup: string | null; dropoff: string | null; description: string | null; created_at: string };
 type Filter = "todos" | "andamento" | "concluidos";
 const FILTERS: [Filter, string][] = [["todos", "Todos"], ["andamento", "Em andamento"], ["concluidos", "Concluídos"]];
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -26,6 +27,7 @@ const itemsText = (r: Row) => r.order_items.map((i) => `${i.quantity}× ${i.prod
 export default function Pedidos() {
   const { session } = useSession();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [rides, setRides] = useState<RideRow[]>([]);
   const [filter, setFilter] = useState<Filter>("todos");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
@@ -47,6 +49,7 @@ export default function Pedidos() {
       supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name, logo_url), order_items(quantity, product_snapshot)")
         .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(60)
         .then(({ data }) => { if (active) setRows((data as Row[] | null) ?? []); });
+      void supabase.rpc("my_rides").then(({ data }) => { if (active) setRides((data ?? []) as unknown as RideRow[]); });
       return () => {
         active = false;
       };
@@ -98,6 +101,26 @@ export default function Pedidos() {
                 </Pressable>
               ))}
             </View>
+            {rides.filter((r) => filter === "todos" || (filter === "andamento") === rideActive(r.status)).length > 0 ? (
+              <View style={{ gap: 8 }}>
+                <T v="small" style={s.section}>ENCOMENDAS</T>
+                {rides.filter((r) => filter === "todos" || (filter === "andamento") === rideActive(r.status)).slice(0, 5).map((r) => (
+                  <Pressable key={r.id} style={s.card} onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: r.id } })} accessibilityRole="button">
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                      <Icon name="cube-outline" color={theme.accent} />
+                      <View style={{ flex: 1 }}>
+                        <T v="title">#{r.number} · {r.description ?? "Encomenda"}</T>
+                        <T v="small">{r.pickup ?? "—"} → {r.dropoff ?? "—"} · {dateFmt.format(new Date(r.created_at))}</T>
+                      </View>
+                      <View style={{ alignItems: "flex-end" }}>
+                        <T v="title">{formatBRL(r.price_cents)}</T>
+                        <T v="small" style={{ color: rideActive(r.status) ? theme.accentText : theme.muted }}>{rideStatusLabel(r.status)}</T>
+                      </View>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
         }
         renderSectionHeader={({ section }) => <T v="small" style={s.section}>{section.title.toUpperCase()}</T>}

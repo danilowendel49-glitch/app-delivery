@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { usePartner, type OfferDetails } from "../lib/partner";
+import { usePartner, type OfferDetails, type RideOfferDetails } from "../lib/partner";
 import { theme } from "../theme";
 import { SlideUp, SwipeButton, TimerRing, buzz } from "./motion";
 import { Chip, ErrorText, Icon, T } from "./ui";
@@ -36,6 +36,10 @@ export function OfferSheet() {
   const left = secondsLeft(first.expires_at, now);
   if (left <= 0 && !busy) return null;
 
+  if (first.ride_id) {
+    return <RideOffer d={first.details as unknown as RideOfferDetails} amount={first.amount_cents} left={left} total={total} ring={ring}
+      busy={busy} error={error} onAccept={() => void onAccept()} onDecline={() => void onDecline()} />;
+  }
   const details = offers.map((o) => o.details as unknown as OfferDetails);
   const d = details[0]!;
   const amount = offers.reduce((s, o) => s + o.amount_cents, 0);
@@ -46,9 +50,9 @@ export function OfferSheet() {
 
   async function onAccept() {
     setBusy("aceitar");
-    const orderId = await accept(first!.id);
+    const next = await accept(first!.id);
     setBusy(null);
-    if (orderId) router.navigate({ pathname: "/rota/[id]", params: { id: orderId } });
+    if (next) router.navigate(next as never);
   }
   async function onDecline() {
     setBusy("recusar");
@@ -132,6 +136,84 @@ export function OfferSheet() {
             <SwipeButton label="Deslize para aceitar" color={theme.green} onConfirm={() => void onAccept()} busy={busy === "aceitar"} disabled={busy === "recusar"} />
             <Pressable onPress={() => void onDecline()} disabled={busy !== null} accessibilityRole="button" style={s.decline}>
               <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : "Recusar esta corrida"}</T>
+            </Pressable>
+          </View>
+        </SlideUp>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const SIZE_LABEL = { P: "Pequeno (cabe na mão)", M: "Médio (caixa de sapato)", G: "Grande (ocupa a bag)" } as const;
+
+/** Oferta de encomenda: coleta e entrega em bairros, o que vai, quanto cobrar e onde. */
+function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecline }: {
+  d: RideOfferDetails; amount: number; left: number; total: number; ring: number; busy: "aceitar" | "recusar" | null;
+  error: string | null; onAccept: () => void; onDecline: () => void;
+}) {
+  const km = Number(d.total_km ?? 0);
+  const perKm = km > 0 ? Math.round(amount / km) : 0;
+  const collect = d.payment_method === "pix_direto" ? `Receber ${formatBRL(d.collect_cents)} por Pix na ${d.collect_at}` : `Receber ${formatBRL(d.collect_cents)} em dinheiro na ${d.collect_at}`;
+  return (
+    <View style={[StyleSheet.absoluteFill, s.backdrop]} accessibilityViewIsModal>
+      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+        <SlideUp style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={s.content} bounces={false}>
+            <View style={s.head}>
+              <View style={s.tag}>
+                <Icon name="cube" size={14} color={theme.accentSoft} />
+                <T v="title" style={{ fontSize: 13 }}>{d.mode === "buscar" ? "Nova encomenda · buscar" : "Nova encomenda · levar"}</T>
+              </View>
+            </View>
+            <View style={{ alignItems: "center", marginTop: 4 }}>
+              <TimerRing size={ring} stroke={10} left={left} total={total}>
+                <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>VOCÊ GANHA</T>
+                <T v="big" style={{ fontSize: ring < 230 ? 38 : 44, lineHeight: ring < 230 ? 44 : 50 }}>{formatBRL(amount)}</T>
+                <View style={[s.secs, left <= 10 && { backgroundColor: theme.dangerBg }]}>
+                  <Icon name="timer-outline" size={14} color={left <= 10 ? theme.danger : theme.muted} />
+                  <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>{left} s</T>
+                </View>
+              </TimerRing>
+            </View>
+            <View style={s.facts}>
+              <Fact icon="navigate-outline" value={formatKm(km)} label="no total" />
+              <Fact icon="time-outline" value={`${d.minutes} min`} label="mais ou menos" />
+              <Fact icon="speedometer-outline" value={perKm ? formatBRL(perKm) : "—"} label="por km" />
+            </View>
+            <View style={s.stops}>
+              <View style={s.stop}>
+                <View style={s.rail}>
+                  <View style={[s.pin, { backgroundColor: "#fff" }]}><Icon name="cube" size={14} color={theme.accent} /></View>
+                  <View style={s.line} />
+                </View>
+                <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
+                  <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
+                  <T v="title">Bairro {d.pickup_neighborhood ?? "—"}</T>
+                  {d.description ? <T v="small">{d.description}</T> : null}
+                </View>
+              </View>
+              <View style={s.stop}>
+                <View style={s.rail}>
+                  <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color="#fff" /></View>
+                </View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <T v="small">Entrega · {formatKm(d.delivery_km)} da coleta</T>
+                  <T v="title">Bairro {d.dropoff_neighborhood ?? "—"}</T>
+                  <T v="small">O endereço completo aparece quando você aceitar</T>
+                </View>
+              </View>
+            </View>
+            <View style={s.chips}>
+              <Chip tone="gold" icon="cash-outline" label={collect} />
+              {d.size ? <Chip icon="cube-outline" label={SIZE_LABEL[d.size]} /> : null}
+              <Chip icon="pricetag-outline" label={`Parte do app ${formatBRL(d.commission_cents)} sai do repasse`} />
+            </View>
+            <ErrorText>{error}</ErrorText>
+          </ScrollView>
+          <View style={s.actions}>
+            <SwipeButton label="Deslize para aceitar" color={theme.green} onConfirm={onAccept} busy={busy === "aceitar"} disabled={busy === "recusar"} />
+            <Pressable onPress={onDecline} disabled={busy !== null} accessibilityRole="button" style={s.decline}>
+              <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : "Recusar esta encomenda"}</T>
             </Pressable>
           </View>
         </SlideUp>
