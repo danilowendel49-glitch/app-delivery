@@ -14,6 +14,8 @@ import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
+import { CartPanel } from "../../components/cart-panel";
+import { useWide } from "../../lib/wide";
 import { theme } from "../../theme";
 import { HScroll } from "../../components/hscroll";
 
@@ -35,7 +37,10 @@ const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "
 const hhmm = (t: string) => t.slice(0, 5);
 const dmy = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
 
-const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<Product>);
+/** Linha do cardápio: um produto (celular) ou dois lado a lado (computador). */
+type Row = Product | Product[];
+const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<Row>);
+const pairs = (list: Product[]) => list.reduce<Product[][]>((acc, p, i) => (i % 2 ? acc[acc.length - 1].push(p) : acc.push([p]), acc), []);
 
 const soldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out_until) > new Date()) || p.stock === 0;
 
@@ -55,7 +60,8 @@ export default function Loja() {
   const [favorite, setFavorite] = useState(false);
   const group = useActiveGroup();
   const [groupBusy, setGroupBusy] = useState(false);
-  const listRef = useRef<SectionList<Product>>(null);
+  const listRef = useRef<SectionList<Row>>(null);
+  const wide = useWide();
   const [heart] = useState(() => new Animated.Value(1));
   const [scrollY] = useState(() => new Animated.Value(0));
   const [tabX] = useState(() => new Animated.Value(0));
@@ -161,14 +167,17 @@ export default function Loja() {
 
   const open = isStoreOpenNow(store.store_hours, store.is_open);
 
+  const rows: { key: string; title: string; data: Row[] }[] = wide ? sections.map((sec) => ({ ...sec, data: pairs(sec.data) })) : sections;
+
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <View style={[{ flex: 1, backgroundColor: theme.background }, wide && s.wideWrap]}>
+      <View style={wide ? s.wideMenu : { flex: 1 }}>
       <AnimatedSectionList
         ref={listRef}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
-        sections={tab === "produtos" ? sections : []}
-        keyExtractor={(p) => p.id}
+        sections={tab === "produtos" ? rows : []}
+        keyExtractor={(r) => (Array.isArray(r) ? r.map((p) => p.id).join("+") : r.id)}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: 110 }}
         ListHeaderComponent={
@@ -176,7 +185,7 @@ export default function Loja() {
             <View>
               <Animated.View style={{ overflow: "hidden", transform: [{ translateY: scrollY.interpolate({ inputRange: [-200, 0, 200], outputRange: [-100, 0, 80], extrapolate: "clamp" }) },
                 { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1.6, 1], extrapolate: "clamp" }) }] }}>
-                {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" transition={200} /> : <View style={[s.cover, { backgroundColor: theme.tintStrong }]} />}
+                {store.cover_url ? <Image source={store.cover_url} style={[s.cover, wide && s.coverWide]} contentFit="cover" transition={200} /> : <View style={[s.cover, wide && s.coverWide, { backgroundColor: theme.tintStrong }]} />}
               </Animated.View>
               <View style={s.coverShade} pointerEvents="none" />
               <SafeAreaView edges={["top"]} style={s.back}>
@@ -238,7 +247,9 @@ export default function Loja() {
           </View>
         }
         renderSectionHeader={({ section }) => <T v="h2" style={s.sectionTitle}>{section.title}</T>}
-        renderItem={({ item }) => <ProductRow p={item} />}
+        renderItem={({ item }) => (Array.isArray(item)
+          ? <View style={s.pair}>{item.map((p) => <View key={p.id} style={{ flex: 1 }}><ProductRow p={p} card /></View>)}{item.length === 1 ? <View style={{ flex: 1 }} /> : null}</View>
+          : <ProductRow p={item} />)}
         ListEmptyComponent={tab === "produtos" ? <T v="muted" style={{ padding: 16 }}>O cardápio desta loja ainda está vazio.</T> : undefined}
         ListFooterComponent={tab === "avaliacoes" ? <Reviews reviews={reviews} rating={store.rating} />
           : tab === "info" ? <Info store={store} hoods={hoods} /> : undefined}
@@ -256,18 +267,19 @@ export default function Loja() {
           {store.rating ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Ionicons name="star" size={13} color="#F5A524" /><T v="title" style={{ fontSize: 13 }}>{store.rating.toFixed(1).replace(".", ",")}</T></View> : null}
         </SafeAreaView>
       </Animated.View>
-      <CartBar storeId={store.id} />
+      </View>
+      {wide ? <View style={s.wideCart}><CartPanel storeId={store.id} minOrderCents={store.min_order_cents} storeName={store.name.replace(/\s*\(teste\)$/, "")} /></View> : <CartBar storeId={store.id} />}
     </View>
   );
 }
 
-function ProductRow({ p }: { p: Product }) {
+function ProductRow({ p, card }: { p: Product; card?: boolean }) {
   const off = soldOut(p);
   const from = startingPriceCents({ priceCents: p.price_cents, groups: toMenuGroups(p.option_groups) });
   const discount = p.original_price_cents && p.original_price_cents > from ? Math.round((1 - from / p.original_price_cents) * 100) : 0;
   return (
     <FadeIn>
-      <Tap role="link" label={p.name} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })} disabled={off} style={[s.product, off && { opacity: 0.5 }]}>
+      <Tap role="link" label={p.name} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })} disabled={off} style={[s.product, card && s.productCard, off && { opacity: 0.5 }]}>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="title" style={{ fontSize: 15 }}>{p.name}</T>
           {p.description ? <T v="small" lines={2} style={{ lineHeight: 17 }}>{p.description}</T> : null}
@@ -365,6 +377,12 @@ function Pill({ icon, iconColor, text, strong }: { icon: React.ComponentProps<ty
 
 const s = StyleSheet.create({
   cover: { width: "100%", height: 220 },
+  coverWide: { height: 260 },
+  wideWrap: { flexDirection: "row", gap: 24, paddingHorizontal: 24, paddingTop: 20 },
+  wideMenu: { flex: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden", backgroundColor: theme.surface },
+  wideCart: { width: 360, paddingBottom: 20 },
+  pair: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: theme.surface },
+  productCard: { flex: 1, borderWidth: 1, borderColor: theme.line, borderRadius: 16, minHeight: 132 },
   bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.line },
   barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
   barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },

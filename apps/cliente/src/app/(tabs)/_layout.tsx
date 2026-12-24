@@ -4,7 +4,9 @@ import { Tabs } from "expo-router/js-tabs";
 import { Loading } from "../../components/ui";
 import { useCity } from "../../lib/city";
 import { useSession } from "../../lib/session";
+import { NARROW_PAGE, useWide } from "../../lib/wide";
 import { theme } from "../../theme";
+import { View } from "react-native";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const icon = (name: IconName) => function TabIcon({ color }: { color: import("react-native").ColorValue }) {
@@ -15,6 +17,7 @@ const icon = (name: IconName) => function TabIcon({ color }: { color: import("re
 export default function TabsLayout() {
   const { loading, needsSignup } = useSession();
   const { status } = useCity();
+  const wide = useWide();
   if (loading) return <Loading />;
   if (needsSignup) return <Redirect href="/entrar" />;
   if (status === "choose") return <Redirect href="/cidade" />;
@@ -26,11 +29,16 @@ export default function TabsLayout() {
       backBehavior="history"
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: theme.background },
         tabBarActiveTintColor: theme.accentText,
         tabBarInactiveTintColor: theme.muted,
         tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12 },
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border, minHeight: 60 },
+        tabBarStyle: wide ? { display: "none" } : { backgroundColor: theme.surface, borderTopColor: theme.border, minHeight: 60 },
       }}
+      // No computador o menu fica em cima (WebTopBar); Fidelidade e Pedidos ficam numa coluna no meio
+      screenLayout={wide ? ({ route, children }) => (route.name === "fidelidade" || route.name === "pedidos"
+        ? <View style={{ flex: 1, width: "100%", maxWidth: NARROW_PAGE, alignSelf: "center" }}>{children}</View>
+        : children) : undefined}
     >
       <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icon("home-outline") }} />
       <Tabs.Screen name="promocoes" options={{ title: "Promoções", tabBarIcon: icon("pricetags-outline") }} />

@@ -24,6 +24,7 @@ import { reorderToCart } from "../../lib/reorder";
 import { useSession } from "../../lib/session";
 import { fetchStores } from "../../lib/stores";
 import { supabase } from "../../lib/supabase";
+import { useWide } from "../../lib/wide";
 import { theme } from "../../theme";
 
 type Segment = { id: string; name: string; icon: string | null };
@@ -53,6 +54,9 @@ export default function Inicio() {
   // Busca flutuante: aparece no alto quando o cliente rola a tela, para buscar sem voltar ao topo
   const [scrollY] = useState(() => new Animated.Value(0));
   const [refreshing, setRefreshing] = useState(false);
+  // No computador: lojas em 3 colunas, menu em cima (sem a fileira do topo) e sacola no menu
+  const wide = useWide();
+  const cols = wide ? 3 : 1;
 
   useEffect(() => {
     if (!city) return;
@@ -148,16 +152,19 @@ export default function Inicio() {
       <AnimatedList
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
+        key={`cols-${cols}`}
+        numColumns={cols}
+        columnWrapperStyle={wide ? s.cols : undefined}
         data={stores ? shown : []}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={s.list}
+        contentContainerStyle={[s.list, wide && s.listWide]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setVersion((v) => v + 1); }} />}
         ListHeaderComponent={
           <View style={{ gap: 20 }}>
             {/* Topo: o banner ocupa o topo de ponta a ponta; endereço, busca e perfil ficam por cima dele */}
-              <View style={s.heroB}>
+              <View style={[s.heroB, wide && s.heroWide]}>
                 {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: 150, backgroundColor: theme.inverse, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />}
-                <View style={s.overlay} pointerEvents="box-none">
+                {wide ? null : <View style={s.overlay} pointerEvents="box-none">
                   <View style={s.topRow}>
                     <Pressable onPress={() => router.push("/cidade")} style={[s.whereB, s.glass]} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
                       <Icon name="location" size={13} color="#fff" />
@@ -173,7 +180,7 @@ export default function Inicio() {
                       <Icon name={session ? "person" : "person-outline"} size={17} color="#fff" />
                     </Pressable>
                   </View>
-                </View>
+                </View>}
               </View>
             {browsing ? <Greeting /> : null}
             {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
@@ -197,13 +204,13 @@ export default function Inicio() {
                     </View>
                   </Pulse>
                 </View>
-                <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} render={(d) => <DealCard deal={d} />} />
+                <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} perView={wide ? 4 : 2} render={(d) => <DealCard deal={d} />} />
               </View>
             )}
             {recent.length > 0 && browsing ? (
               <View style={{ gap: 12 }}>
                 <SectionTitle title="Pedir de novo" />
-                <PagedRow label="Pedir de novo" items={recent} keyOf={(o) => o.id} render={(o) => (
+                <PagedRow label="Pedir de novo" perView={wide ? 3 : 2} items={recent} keyOf={(o) => o.id} render={(o) => (
                     <Tap style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id} label={`Pedir de novo em ${o.stores?.name}`}>
                       {o.stores?.cover_url ? <Image source={o.stores.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: theme.soft }]} />}
                       <View style={{ padding: 10, gap: 2 }}>
@@ -219,7 +226,7 @@ export default function Inicio() {
             {favoriteStores.length > 0 && browsing ? (
               <View style={{ gap: 12 }}>
                 <SectionTitle title="Suas favoritas" />
-                <PagedRow label="Favoritas" items={favoriteStores} keyOf={(st) => st.id} render={(st) => <FeaturedStore store={st} />} />
+                <PagedRow label="Favoritas" perView={wide ? 4 : 2} items={favoriteStores} keyOf={(st) => st.id} render={(st) => <FeaturedStore store={st} />} />
               </View>
             ) : null}
             <View style={{ gap: 12 }}>
@@ -244,7 +251,7 @@ export default function Inicio() {
           </View>
         }
         ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
-        renderItem={({ item, index }) => <StoreBigCard store={item} index={index} />}
+        renderItem={({ item, index }) => (wide ? <View style={s.col}><StoreBigCard store={item} index={index} /></View> : <StoreBigCard store={item} index={index} />)}
         ListEmptyComponent={stores ? (
           <View style={s.empty}>
             <Icon name="storefront-outline" size={36} color={theme.muted} />
@@ -253,9 +260,9 @@ export default function Inicio() {
           </View>
         ) : <StoreListSkeleton />}
       />
-      <FloatingSearch scrollY={scrollY} showAt={170} />
+      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={170} />}
       <ActiveOrderBar />
-      <CartBar />
+      {wide ? null : <CartBar />}
     </SafeAreaView>
   );
 }
@@ -297,6 +304,10 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: theme.line, shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   floatGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   heroB: { marginHorizontal: -16, marginTop: -16 },
+  heroWide: { marginHorizontal: 0, marginTop: 0, borderRadius: 28, overflow: "hidden" },
+  listWide: { padding: 24, paddingBottom: 60 },
+  cols: { gap: 16 },
+  col: { flex: 1, maxWidth: "33.33%" },
   overlay: { position: "absolute", top: 0, left: 0, right: 0, padding: 16, paddingTop: 12 },
   whereB: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34, borderRadius: 17, paddingHorizontal: 10, maxWidth: "60%" },
   glass: { backgroundColor: "rgba(27,27,31,0.45)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },

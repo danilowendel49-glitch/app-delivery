@@ -7,7 +7,7 @@ import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { Icon } from "./ui";
 
-export function NoticesBell({ style }: { style?: StyleProp<ViewStyle> }) {
+export function NoticesBell({ style, color = "#fff" }: { style?: StyleProp<ViewStyle>; color?: string }) {
   const { session } = useSession();
   const [unread, setUnread] = useState(0);
   useFocusEffect(useCallback(() => {
@@ -20,7 +20,7 @@ export function NoticesBell({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable onPress={() => router.push("/avisos")} style={style} accessibilityRole="button"
       accessibilityLabel={unread ? `Avisos, ${unread} não ${unread === 1 ? "lido" : "lidos"}` : "Avisos"}>
-      <Icon name={unread ? "notifications" : "notifications-outline"} size={17} color="#fff" />
+      <Icon name={unread ? "notifications" : "notifications-outline"} size={17} color={color} />
       {unread ? <View style={s.badge}><Text style={s.badgeText}>{unread > 9 ? "9+" : unread}</Text></View> : null}
     </Pressable>
   );
