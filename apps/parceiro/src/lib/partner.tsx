@@ -19,6 +19,16 @@ export type OfferDetails = {
   is_ready?: boolean;
   paid_online: boolean; payment_method: string; collect_cents: number; items: number;
 };
+/** Oferta de encomenda (ou corrida): coleta e entrega são endereços de pessoas, não lojas. */
+export type RideOfferDetails = {
+  kind: "encomenda" | "moto"; mode: "enviar" | "buscar" | "corrida"; ride_number: number;
+  pickup_neighborhood: string | null; dropoff_neighborhood: string | null;
+  pickup_km: number | null; delivery_km: number; total_km: number; minutes: number;
+  size: "P" | "M" | "G" | null; description: string | null;
+  payment_method: "dinheiro" | "pix_direto"; collect_cents: number; collect_at: "coleta" | "entrega";
+  price_cents: number; commission_cents: number;
+};
+export type ActiveRide = { id: string; number: number; kind: "encomenda" | "moto"; mode: string; status: string; pickup: string | null; dropoff: string | null; partner_cents: number };
 export type ActiveOrder = { id: string; number: number; status: string; store_name: string; neighborhood: string | null };
 export type Home = {
   online: boolean; status: string; review_note: string | null; vehicle: string; level: string; rating: number | null; accept_rate: number | null; city: string;
@@ -39,12 +49,15 @@ export function isFarFromStores(home: Pick<Home, "nearest_store_km" | "radius_km
 type PartnerCtx = {
   /** undefined = carregando; null = este telefone não é parceiro */
   home: Home | null | undefined;
+  /** Encomendas em andamento (as entregas de loja vêm em home.active_orders) */
+  rides: ActiveRide[];
   name: string | null;
   offers: Offer[];
   error: string | null;
   busy: boolean;
   refresh: () => Promise<void>;
   setOnline: (online: boolean) => Promise<void>;
+  /** Devolve a tela para abrir depois de aceitar (rota do pedido ou da encomenda) */
   accept: (offerId: string) => Promise<string | null>;
   decline: (offerId: string) => Promise<void>;
   clearError: () => void;
@@ -71,6 +84,7 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   const [home, setHome] = useState<Home | null | undefined>(undefined);
   const [name, setName] = useState<string | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [rides, setRides] = useState<ActiveRide[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lastGroup = useRef<string | null>(null);
@@ -83,6 +97,8 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
       return;
     }
     setHome(data as unknown as Home);
+    const r = await supabase.rpc("partner_active_rides");
+    if (!r.error) setRides((r.data ?? []) as unknown as ActiveRide[]);
   }, [uid]);
 
   const loadOffers = useCallback(async () => {
@@ -163,12 +179,15 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
 
   const accept = useCallback(async (offerId: string) => {
     setError(null);
-    const { data, error: err } = await supabase.rpc("partner_accept_offer", { offer_id: offerId });
+    const ride = offers.find((o) => o.id === offerId)?.ride_id != null;
+    const { data, error: err } = ride
+      ? await supabase.rpc("partner_accept_ride", { offer_id: offerId })
+      : await supabase.rpc("partner_accept_offer", { offer_id: offerId });
     await loadOffers();
     await refresh();
     if (err) { setError(friendly(err)); return null; }
-    return data as string;
-  }, [loadOffers, refresh]);
+    return ride ? `/encomenda/${data as string}` : `/rota/${data as string}`;
+  }, [offers, loadOffers, refresh]);
 
   const decline = useCallback(async (offerId: string) => {
     await supabase.rpc("partner_decline_offer", { offer_id: offerId });
@@ -177,8 +196,8 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   }, [loadOffers, refresh]);
 
   const value = useMemo<PartnerCtx>(() => ({
-    home, name, offers, error, busy, refresh, setOnline, accept, decline, clearError: () => setError(null),
-  }), [home, name, offers, error, busy, refresh, setOnline, accept, decline]);
+    home, rides, name, offers, error, busy, refresh, setOnline, accept, decline, clearError: () => setError(null),
+  }), [home, rides, name, offers, error, busy, refresh, setOnline, accept, decline]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
