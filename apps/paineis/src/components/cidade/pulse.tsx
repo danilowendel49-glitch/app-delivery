@@ -33,10 +33,12 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [call, setCall] = useState<{ at: string; called: number; next_at: string; came: number } | null>(null);
 
   useEffect(() => {
     let active = true;
     getSupabase().rpc("city_pulse", { city: cityId }).then(({ data }) => { if (active && data) setPulse(data as unknown as Pulse); });
+    getSupabase().rpc("city_last_call", { city: cityId }).then(({ data }) => { if (active) setCall((data as unknown as typeof call) ?? null); });
     return () => { active = false; };
   }, [cityId, version, tick]);
 
@@ -51,6 +53,7 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
     city: cityId, kind, changes: { paused, pause_note: paused ? "Muito movimento agora. Volte daqui a pouco." : "" } as never,
   }));
   const boost = (on: boolean) => run("boost", () => getSupabase().rpc("city_peak_boost", { city: cityId, turn_on: on }));
+  const callPartners = () => run("call", () => getSupabase().rpc("city_call_partners", { city: cityId }));
   const normal = (id: string) => run(id, () => getSupabase().rpc("store_set_busy", { store: id, extra_minutes: 0, hours: 1 }));
 
   const short = capacityShort(capacity);
@@ -81,6 +84,16 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
           <div className="pulse-head"><strong>Comida</strong></div>
           <div className="pulse-main">{food.main}</div>
           <div className="small-up muted">{food.sub}</div>
+          {call ? (
+            <div className="small-up muted">
+              Chamados às {hm.format(new Date(call.at))}: {plural(call.called, "entregador avisado", "entregadores avisados")}, {call.came} ficaram online.
+              {" "}De novo a partir das {hm.format(new Date(call.next_at))}.
+            </div>
+          ) : (
+            <button className={`btn sm ${short ? "primary" : ""}`} disabled={busy === "call"} onClick={() => void callPartners()}>
+              Chamar entregadores desligados
+            </button>
+          )}
         </div>
         {lanes.map((x) => (
           <div key={x.kind} className={`pulse-lane ${x.tone}`}>

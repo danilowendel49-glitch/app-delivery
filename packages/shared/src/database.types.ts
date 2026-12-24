@@ -1789,6 +1789,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_calls": {
+                  Row: {
+                    "bonus_cents": number,"called": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bonus_cents"?: number,"called"?: number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string
+                  }
+                  Update: {
+                    "bonus_cents"?: number,"called"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_calls_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_calls_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_goals": {
                   Row: {
                     "active": boolean,"bonus_cents": number,"city_id": string,"created_at": string,"id": string,"period": string,"target": number,"title": string,"until_time": string | null,"weekdays": (number)[] | null
@@ -3258,6 +3284,9 @@ isOneToOne: false
 "city_busy_now":
 { Args: { "city": string }; Returns: number
                            },
+"city_call_partners":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_cancel_adjustment":
 { Args: { "adjustment": string }; Returns: number
                            },
@@ -3359,6 +3388,9 @@ isOneToOne: false
                            },
 "city_invoices_month":
 { Args: { "city": string,"month"?: string }; Returns: Json
+                           },
+"city_last_call":
+{ Args: { "city": string }; Returns: Json
                            },
 "city_leave_store":
 { Args: Record<PropertyKey, never>; Returns: undefined
