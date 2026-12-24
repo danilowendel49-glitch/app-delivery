@@ -125,7 +125,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
           sub={worst ? `saúde ${worst.health.score}/100${worst.health.reasons[0] ? ` · ${worst.health.reasons[0]}` : ""}` : `Nota aparece com ${10} pedidos ou mais no período`} />
       </div>
 
-      <div className="table-wrap" style={{ marginTop: 16 }}>
+      <div className="table-wrap">
       <table className="table" aria-label="Ranking das cidades" style={{ fontSize: 14 }}>
         <thead><tr>
           <th>#</th><th>Cidade</th><th>Faturamento</th><th>Pedidos</th><th>Por mil hab.</th>

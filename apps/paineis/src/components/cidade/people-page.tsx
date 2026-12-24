@@ -169,10 +169,14 @@ export function PeoplePage() {
   const [partnerNotice, setPartnerNotice] = useState<string | null>(null);
   const [entering, setEntering] = useState<string | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [logos, setLogos] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
     getSupabase().rpc("city_people", { city: city.id }).then(({ data: d }) => { if (active) setData(d as unknown as People); });
+    getSupabase().from("stores").select("id, logo_url").eq("city_id", city.id).then(({ data: d }) => {
+      if (active) setLogos(Object.fromEntries((d ?? []).filter((r) => r.logo_url).map((r) => [r.id, r.logo_url as string])));
+    });
     return () => { active = false; };
   }, [city.id, version]);
 
@@ -220,7 +224,7 @@ export function PeoplePage() {
               const warn = s.status === "ativa" && s.sales_cents === 0 ? "sem vender 7 dias" : s.cancels_30d >= 5 ? "cancela muito" : s.no_photo > 0 ? `${s.no_photo} sem foto` : "";
               return (
                 <li key={s.id}>
-                  <span className="avatar">{clean(s.name).split(" ").filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join("")}</span>
+                  {logos[s.id] ? <img className="avatar logo" src={logos[s.id]} alt="" /> : <span className="avatar">{clean(s.name).split(" ").filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join("")}</span>}
                   <div className="grow"><strong>{clean(s.name)}</strong><div className="muted small-up">{s.segment ?? "—"}{warn ? <> · <span className="warn-text">{warn}</span></> : null}</div></div>
                   <StatusTag tone={s.status !== "ativa" ? "bad" : s.open_now ? "ok" : "off"}>{s.status !== "ativa" ? STORE_STATUS[s.status] : s.open_now ? "Aberta" : "Fechada"}</StatusTag>
                   <strong className="num people-value">{brl(s.sales_cents)}</strong>

@@ -48,8 +48,8 @@ export default function StorePayouts() {
         <Header title="Repasses" subtitle="O fechamento segue o prazo escolhido pela loja (semanal, quinzenal ou mensal)" />
         <ErrorText>{error}</ErrorText>
         <Card style={s.hero}>
-          <T v="small" style={{ color: "#fff" }}>{openSum >= 0 ? "A receber" : "A pagar para a cidade"} · fechamentos ainda não conferidos</T>
-          <T v="big" style={{ color: "#fff" }}>{formatBRL(Math.abs(openSum))}</T>
+          <T v="small">{openSum >= 0 ? "A receber" : "A pagar para a cidade"} · fechamentos ainda não conferidos</T>
+          <T v="big" style={{ color: openSum >= 0 ? theme.text : theme.danger }}>{formatBRL(Math.abs(openSum))}</T>
         </Card>
 
         {rows.map((r) => {
@@ -97,7 +97,7 @@ export default function StorePayouts() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
-  hero: { backgroundColor: theme.accent, gap: 4 },
+  hero: { gap: 4 },
   charge: { borderWidth: 1, borderColor: theme.danger },
   line: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

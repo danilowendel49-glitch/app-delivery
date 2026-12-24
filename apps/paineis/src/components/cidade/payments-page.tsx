@@ -178,7 +178,7 @@ export function PaymentsPage() {
           A troca vale para os pedidos novos. {admin ? "" : "Só o franqueado altera."}
         </p>
         {admin && data.stores.length > 1 ? (
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <div className="row-left">
             <span className="muted small-up">Para todas as lojas:</span>
             <button className="btn sm" disabled={busy} onClick={() => setAll("cash", "loja")}>Dinheiro com a loja</button>
             <button className="btn sm" disabled={busy} onClick={() => setAll("cash", "operacao")}>Dinheiro com o franqueado</button>

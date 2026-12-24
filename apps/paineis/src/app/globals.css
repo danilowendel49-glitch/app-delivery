@@ -1044,12 +1044,12 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 }
 
 /* Cabeçalho da página: título grande primeiro, a linha cinza embaixo, botões alinhados ao título */
-.content > .row:first-child { align-items: center; row-gap: 12px; }
+.screen > .row:first-child { align-items: center; row-gap: 12px; }
 .row > div:has(> .h1) { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .row > div:has(> .h1) > .h1 { order: -1; }
 .row > div:has(> .h1) > p.muted { margin: 0; font-size: 14px; }
 .h1 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
-.content > .row:first-child > div:last-child:not(:has(> .h1)) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.screen > .row:first-child > div:last-child:not(:has(> .h1)) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .content { gap: 20px; }
 
 /* Cartões: borda fina, sem sombra, cantos de 14 px */
@@ -1108,11 +1108,11 @@ a.card:hover, .city-card:hover, button.card:hover { outline: 0; border-color: co
 .tip { border-radius: var(--radius); border: 1px solid #f5dfb0; }
 
 /* Entrada da página: os blocos aparecem em sequência, bem rápido */
-.content > * { animation: pagein .32s cubic-bezier(.2,.8,.2,1); }
-.content > *:nth-child(2) { animation-delay: .03s; } .content > *:nth-child(3) { animation-delay: .06s; }
-.content > *:nth-child(4) { animation-delay: .09s; } .content > *:nth-child(n+5) { animation-delay: .12s; }
+.screen > * { animation: pagein .32s cubic-bezier(.2,.8,.2,1); }
+.screen > *:nth-child(2) { animation-delay: .03s; } .screen > *:nth-child(3) { animation-delay: .06s; }
+.screen > *:nth-child(4) { animation-delay: .09s; } .screen > *:nth-child(n+5) { animation-delay: .12s; }
 @keyframes pagein { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .content > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .screen > * { animation: none; } }
 
 /* ---- Modo escuro, opção C ---- */
 @media screen {
@@ -1182,3 +1182,143 @@ a.card:hover, .city-card:hover, button.card:hover { outline: 0; border-color: co
   html[data-theme="dark"] .watch-chip.risk.on { background: rgb(245 158 11 / 14%); border-color: rgb(245 158 11 / 35%); }
   html[data-theme="dark"] .watch-item { background: var(--surface); }
 }
+
+/* ===================================================================================
+   Remodelagem dos painéis (24/12, segunda rodada). Uma grade só para todas as telas:
+   - ritmo vertical: 20 px entre blocos da página, 16 px dentro do cartão, 8 px entre rótulo e campo;
+   - alturas: campo e botão 40 px, botão pequeno 32 px, linha de tabela 52 px;
+   - títulos: página 26 px, bloco 16 px, rótulo 12,5 px; texto 14 px; nota 13 px;
+   - cor de destaque só em ação principal e no item ativo; o resto é neutro.
+   =================================================================================== */
+.screen { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.screen > .row:first-child { margin-bottom: 2px; }
+.h1 { font-size: 26px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; }
+/* subtítulo sempre embaixo do título, mesmo quando vem antes no código */
+div:not(.screen):has(> h1.h1):has(> p) { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+div:not(.screen):has(> h1.h1) > h1.h1 { order: -1; margin: 0; }
+div:has(> h1.h1) > p { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* Cartões: 20 px de respiro, o título do bloco com 16 px, o que vem dentro com 16 px de distância */
+.card { padding: 20px; }
+.card.stack, .card > .stack { gap: 16px; }
+.card h2, .card h3, .card > strong:first-child { font-size: 16px; font-weight: 750; letter-spacing: -.01em; margin: 0; }
+.card h2 + p, .card h3 + p, .card h2 + .muted, .card h3 + .muted { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.card.stack > h2 + p, .card.stack > h3 + p, .card.stack > h2 + .muted, .card.stack > h3 + .muted { margin-top: -10px; }
+.card .card { padding: 16px; border-radius: var(--radius-sm); }
+.card > .table, .card .table { box-shadow: none; }
+
+/* Números do topo: todos iguais, sem faixa laranja; o valor em destaque é o número, não a cor */
+.kpis { gap: 14px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.kpis > .kpi, .kpis > .kpi:first-child, .card.hero { padding: 16px 18px; border-radius: var(--radius); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; animation: none; }
+.kpis > .kpi:first-child::before, .card.hero::before { display: none; }
+.kpis > .kpi p:first-child, .kpis > .kpi:first-child p:first-child { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
+.kpis > .kpi strong, .kpis > .kpi:first-child strong, .card.hero strong { display: block; font-size: 26px; font-weight: 750; letter-spacing: -.02em; margin: 8px 0 2px; color: var(--text); line-height: 1.1; }
+.kpis > .kpi p:last-child:not(:first-child), .kpis > .kpi:first-child p:last-child:not(:first-child) { font-size: 12.5px; color: var(--muted); margin: 0; }
+
+/* Notas "Como funciona": discretas, cinza, com um fio na esquerda. Amarelo só para alerta de verdade (.tip.row com ação) */
+.tip { background: var(--soft); border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--muted) 55%, transparent); border-radius: var(--radius-sm); padding: 12px 16px; }
+.tip strong { color: var(--text); font-size: 13.5px; display: block; margin-bottom: 2px; }
+.tip span, .tip p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.tip.row { background: #fff8eb; border-color: #f6dfb2; border-left-color: #f59e0b; align-items: center; }
+.tip.row strong { color: #8a4b08; } .tip.row span { color: #8a5a1c; }
+
+/* Botões: sem brilho, o principal é chapado */
+.btn { height: 40px; padding: 0 16px; font-size: 14px; }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn.primary, .btn.primary:hover:not(:disabled) { box-shadow: none; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Campos: todos os campos das telas com o mesmo formato, inclusive os que estão soltos em tabelas */
+:where(.content) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea) {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 12px; min-height: 40px; box-sizing: border-box; }
+:where(.content) :where(textarea) { padding: 10px 12px; min-height: 80px; line-height: 1.45; }
+:where(.content) :where(input, select, textarea):focus { outline: 0; border-color: var(--accent); box-shadow: var(--ring); }
+:where(.content) :where(input, select, textarea)::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+.field input, .field select, .input { min-height: 40px; height: 40px; padding: 0 12px; font-size: 14px; }
+.field textarea { padding: 10px 12px; font-size: 14px; }
+.input.sm, .table .input, .table input:not([type=checkbox]), .table select { height: 34px; min-height: 34px; font-size: 13px; padding: 0 10px; }
+.field { gap: 8px; font-size: 12.5px; font-weight: 650; color: var(--muted); }
+.field > span, .field > small { font-weight: 500; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Linhas de formulário e filtros: tudo alinhado pela base, botão na mesma linha dos campos */
+.row:has(> .field), .filters, .card > .row:has(> .field) { align-items: flex-end; }
+.row:has(> .field) > .btn, .filters > .btn { align-self: flex-end; }
+.filters { gap: 12px; }
+/* Escolhas em pílula (dias da semana, opções): a caixa de marcar vira um botão */
+.row > label.check, .days label, .row > label:has(> input[type=checkbox]:only-of-type) { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; transition: background .12s, border-color .12s; }
+.row > label.check:has(input:checked), .days label:has(input:checked), .row > label:has(> input[type=checkbox]:only-of-type:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+
+/* Tabelas: cabeçalho numa linha só, ações à direita numa linha só */
+.table th { white-space: nowrap; }
+.table td { height: 52px; }
+.table td:last-child:has(.btn), .table td:has(> .btn + .btn), .table td:has(> .cell-actions) { white-space: nowrap; text-align: right; }
+.table td > .btn + .btn { margin-left: 6px; }
+.table td:last-child:has(.btn) { width: 1%; }
+.table:has(tbody td:last-child .btn) thead th:last-child { text-align: right; }
+
+/* Etiquetas de situação no escuro: fundo translúcido e letra clara (vale para as que têm cor no código) */
+@media screen {
+  html[data-theme="dark"] .tag { background-color: rgb(255 255 255 / 7%) !important; filter: brightness(2.2) saturate(1.25); }
+  html[data-theme="dark"] .tip { background: rgb(255 255 255 / 3%); border-color: var(--line); border-left-color: #4a4b55; }
+  html[data-theme="dark"] .tip.row { background: rgb(245 158 11 / 10%); border-color: rgb(245 158 11 / 22%); border-left-color: #f59e0b; }
+  html[data-theme="dark"] .tip.row strong { color: #fbbf24; } html[data-theme="dark"] .tip.row span { color: #fcd9a0; }
+  html[data-theme="dark"] :where(.content) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea) { background: #121317; border-color: var(--line); color: var(--text); color-scheme: dark; }
+  html[data-theme="dark"] .btn.primary { box-shadow: none; }
+  html[data-theme="dark"] .row > label.check, html[data-theme="dark"] .days label, html[data-theme="dark"] .row > label:has(> input[type=checkbox]:only-of-type) { background: var(--soft); }
+  html[data-theme="dark"] .card .card { background: rgb(255 255 255 / 2%); }
+}
+
+.table td .row-left { flex-wrap: nowrap; gap: 6px; }
+.table td:last-child .row-left { justify-content: flex-end; }
+.wheel-table, .table-wrap { overflow-x: auto; max-width: 100%; }
+@media screen {
+  html[data-theme="dark"] .tip strong { color: var(--text); }
+  html[data-theme="dark"] .tip span, html[data-theme="dark"] .tip p { color: var(--muted); }
+}
+/* Cabeçalho de bloco: título e explicação à esquerda, botão sempre na mesma linha, à direita */
+.row:has(> div:first-child > :is(h2, h3)) { flex-wrap: nowrap; align-items: flex-start; }
+.row:has(> div:first-child > :is(h2, h3)) > div:first-child { flex: 1; min-width: 0; }
+.row:has(> div:first-child > :is(h2, h3)) > :is(.btn, .row-left, div:last-child:not(:first-child)) { flex: none; }
+/* Campos montados como "label.stack" (rótulo em cima do campo): mesmo formato do .field */
+:is(label, div).stack:has(> :is(input, select, textarea, .input-wrap, .row-left)) { display: grid; gap: 8px; align-content: start; font-size: 12.5px; font-weight: 650; color: var(--muted); }
+.row-left:has(> :is(label, div).stack, > .field) { align-items: flex-end; gap: 12px; }
+.row-left > label.check, .stack > .row-left > label.check { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+.row-left > label.check:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.stack > .row-left:has(> label.check) { gap: 6px; }
+.input-wrap input { height: 40px; }
+@media screen { html[data-theme="dark"] .row-left > label.check { background: var(--soft); } }
+.btn.icon-only, .btn.sm.icon-only { width: 32px; padding: 0; flex: none; }
+.card > * + .section-note, .card > .row + p.muted { margin-top: 8px; }
+/* Filtro de datas no cabeçalho: "De [data]" na mesma linha dos botões */
+.screen > .row:first-child .field { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.screen > .row:first-child .field input { width: auto; }
+.people .avatar.logo { object-fit: cover; border: 1px solid var(--line); background: var(--surface); }
+/* Números com ícone (Central, Rede): ícone pequeno e neutro ao lado do rótulo, sem quadrado colorido; cor só no perigo */
+.stats { margin: 0; }
+.card.stat { padding: 16px 18px; animation: none; gap: 4px; }
+.stat-ico, .tone-accent .stat-ico, .tone-green .stat-ico, .tone-gold .stat-ico, .tone-danger .stat-ico { width: 18px; height: 18px; border-radius: 0; background: none; color: var(--muted); }
+.stat-ico svg { width: 16px; height: 16px; }
+.stat-head { gap: 8px; }
+.stat-value, .tone-accent .stat-value { font-size: 26px; font-weight: 750; color: var(--text); margin-top: 4px; }
+.field { align-content: start; }
+:where(.content) input[type=time] { min-width: 116px; padding: 0 10px; }
+:where(.content) input[type=date] { min-width: 150px; padding: 0 10px; }
+/* Foto com "Trocar" e "Remover": foto à esquerda, os dois botões empilhados ao lado */
+.field > .row-left:has(> img, > .store-logo) { display: grid; grid-template-columns: auto max-content; gap: 8px 12px; justify-content: start; align-items: center; }
+.field > .row-left:has(> img, > .store-logo) > :is(img, .store-logo) { grid-row: span 2; }
+.field > .row-left:has(> img, > .store-logo) > .btn { justify-self: start; }
+/* Cardápio: lista com respiro, barra de "marcar vários" neutra (laranja só quando tem produto marcado) */
+.products { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.bulk-bar { background: var(--soft); border-color: var(--line); padding: 8px 12px; }
+.bulk-bar:has(input:checked) { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.cat-nav { padding: 10px; gap: 6px; }
+@media screen { html[data-theme="dark"] .bulk-bar { background: rgb(255 255 255 / 3%); border-color: var(--line); } }
+.bar-li { overflow: hidden; } .bar-li::before { max-width: 100%; }
+.table-wrap .table th, .table-wrap .table td { padding-left: 12px; padding-right: 12px; }
+/* Telas que põem título e subtítulo soltos na página: subtítulo junto do título, resto na grade de 20 px */
+.screen > h1.h1 { margin: 0; }
+.screen > h1.h1 + p { margin-top: -16px; font-size: 14px; color: var(--muted); }
+.card > .table:first-child, .card > .table-wrap:first-child { margin-top: 0; }

@@ -1,6 +1,7 @@
 "use client";
 
 // Rede: cadastrar cidade com o telefone do franqueado, dar acesso a mais um franqueado e abrir/pausar a cidade.
+import { RowMenu } from "@/components/ui";
 import { useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -40,7 +41,7 @@ export function NewCityForm({ onDone, onClose }: { onDone: (text: string) => voi
   );
 }
 
-export function CityActions({ city, onDone }: { city: CityLite; onDone: (text: string, ok?: boolean) => void }) {
+export function CityActions({ city, onDone, onProfile }: { city: CityLite; onDone: (text: string, ok?: boolean) => void; onProfile?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -57,20 +58,30 @@ export function CityActions({ city, onDone }: { city: CityLite; onDone: (text: s
   };
   if (adding) {
     return (
-      <span className="city-actions">
-        <input className="input" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do franqueado" />
-        <input className="input" placeholder="Celular com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Celular do franqueado" />
+      <span className="cell-actions">
+        <input className="input sm" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do franqueado" />
+        <input className="input sm" placeholder="Celular com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Celular do franqueado" />
         <button className="btn sm primary" disabled={phone.replace(/\D/g, "").length < 10} onClick={addAdmin}>Dar acesso</button>
-        <button className="linkbtn small-up" onClick={() => setAdding(false)}>cancelar</button>
+        <button className="btn sm" onClick={() => setAdding(false)}>Cancelar</button>
+      </span>
+    );
+  }
+  if (confirm) {
+    return (
+      <span className="cell-actions">
+        <button className="btn sm danger" onClick={() => { setConfirm(false); void setStatus("pausada"); }}>Pausar: some para os clientes</button>
+        <button className="btn sm" onClick={() => setConfirm(false)}>Não</button>
       </span>
     );
   }
   return (
-    <span className="city-actions">
-      {city.status !== "ativa" ? <button className="btn sm primary" onClick={() => setStatus("ativa")}>Abrir para clientes</button> : confirm
-        ? <><button className="btn sm danger" onClick={() => { setConfirm(false); void setStatus("pausada"); }}>Confirmar: some para os clientes</button><button className="linkbtn small-up" onClick={() => setConfirm(false)}>não</button></>
-        : <button className="btn sm" onClick={() => setConfirm(true)}>Pausar</button>}
-      <button className="linkbtn small-up" onClick={() => setAdding(true)}>+ franqueado</button>
+    <span className="cell-actions">
+      {city.status !== "ativa" ? <button className="btn sm primary" onClick={() => setStatus("ativa")}>Abrir para clientes</button> : null}
+      <RowMenu label={city.name} items={[
+        { label: "Ficha e limites", onClick: () => onProfile?.(), hidden: !onProfile },
+        { label: "Adicionar franqueado", onClick: () => setAdding(true) },
+        { label: "Pausar a cidade", onClick: () => setConfirm(true), danger: true, hidden: city.status !== "ativa" },
+      ]} />
     </span>
   );
 }

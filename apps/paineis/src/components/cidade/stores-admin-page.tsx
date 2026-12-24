@@ -159,7 +159,7 @@ export function StoresAdminPage() {
                         </span>
                       </td>
                     ) : mode === "misturada" ? (
-                      <td className="num">
+                      <td>
                         <span className="row-left" style={{ gap: 4 }}>
                           <label className="check" title={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES ? `No máximo ${MAX_FEATURED_STORES} destaques` : undefined}>
                             <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES}

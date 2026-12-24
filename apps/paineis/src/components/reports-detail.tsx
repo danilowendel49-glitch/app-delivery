@@ -176,6 +176,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
           </table>
         ) : null}
         {tab === "coupons" ? (
+          <div className="table-wrap">
           <table className="table" aria-label="Cupons comparados com o período anterior">
             <thead><tr><th>Cupom</th><th>De quem</th><th className="num">Pedidos</th><th className="num">Antes</th><th className="num">Variação</th><th className="num">Desconto</th><th className="num">Vendido</th><th className="num">Vendido antes</th></tr></thead>
             <tbody>
@@ -188,6 +189,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
               ))}
             </tbody>
           </table>
+          </div>
         ) : null}
       </div>
       {tab === "coupons" ? <p className="muted small-up">&quot;Antes&quot; é o período do mesmo tamanho logo antes do escolhido.</p> : null}
