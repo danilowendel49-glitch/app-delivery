@@ -9,7 +9,7 @@ import { useCity } from "./city-context";
 import { Goals } from "./goals";
 
 type Window = { id: string; weekday: number; start_time: string; end_time: string; max_partners: number | null };
-type Online = { id: string; name: string; since: string; active_orders: number; waiting: boolean };
+type Online = { id: string; name: string; since: string; active_orders: number; waiting: boolean; work_mode?: "entregas" | "moto" };
 type Peak = { bonus_enabled: boolean; bonus_cents: number; now: { id: string; end_time: string; max_partners: number | null } | null; windows: Window[]; online: Online[] };
 const DAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const hm = (t: string) => t.slice(0, 5);
@@ -68,7 +68,10 @@ export function PeakPage() {
   };
   const remove = async (w: Window) => done((await getSupabase().from("peak_windows").delete().eq("id", w.id)).error, "Horário de pico removido.");
 
-  const waiting = data?.online.filter((p) => p.waiting).length ?? 0;
+  // Mototaxista não leva comida nem encomenda: fica numa lista à parte e não entra na conta do pico
+  const couriers = data?.online.filter((p) => p.work_mode !== "moto") ?? [];
+  const pilots = data?.online.filter((p) => p.work_mode === "moto") ?? [];
+  const waiting = couriers.filter((p) => p.waiting).length;
   return (
     <>
       <div className="row">
@@ -84,7 +87,7 @@ export function PeakPage() {
         <>
           <div className="kpis">
             <div className="card kpi"><p>Agora</p><strong>{data.now ? "Em pico" : "Fora do pico"}</strong><p>{data.now ? `até ${hm(data.now.end_time)}${data.now.max_partners ? ` · limite de ${data.now.max_partners}` : " · sem limite"}` : "nenhum horário de pico valendo"}</p></div>
-            <div className="card kpi"><p>Entregadores online</p><strong>{data.online.length}</strong><p>{waiting ? `${waiting} esperando a vez` : "ninguém esperando a vez"}</p></div>
+            <div className="card kpi"><p>Entregadores online</p><strong>{couriers.length}</strong><p>{pilots.length ? `${pilots.length} mototaxista${pilots.length === 1 ? "" : "s"} à parte · ` : ""}{waiting ? `${waiting} esperando a vez` : "ninguém esperando a vez"}</p></div>
             <div className="card kpi"><p>Bônus por entrega no pico</p><strong>{data.bonus_enabled ? formatBRL(data.bonus_cents) : "Desligado"}</strong><p>{data.bonus_enabled ? "pago pela operação" : `ao ligar, paga ${formatBRL(data.bonus_cents)}`}</p></div>
           </div>
           <section className="card stack" style={{ marginTop: 16 }}>
@@ -130,13 +133,24 @@ export function PeakPage() {
           <table className="table" aria-label="Entregadores online">
             <thead><tr><th>Entregador online</th><th>Online desde</th><th>Entregas em andamento</th><th>Situação</th></tr></thead>
             <tbody>
-              {data.online.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum entregador online agora.</td></tr> : null}
-              {data.online.map((p) => (
+              {couriers.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum entregador online agora.</td></tr> : null}
+              {couriers.map((p) => (
                 <tr key={p.id}><td><strong>{p.name}</strong></td><td>{since(p.since)}</td><td>{p.active_orders}</td>
                   <td>{p.waiting ? <span className="sla warn">esperando a vez</span> : <span className="sla ok">recebendo pedidos</span>}</td></tr>
               ))}
             </tbody>
           </table>
+          {pilots.length ? (
+            <table className="table" aria-label="Mototaxistas online">
+              <thead><tr><th>Mototaxista online</th><th>Online desde</th><th>Corridas em andamento</th><th>Situação</th></tr></thead>
+              <tbody>
+                {pilots.map((p) => (
+                  <tr key={p.id}><td><strong>{p.name}</strong></td><td>{since(p.since)}</td><td>{p.active_orders}</td>
+                    <td>{p.active_orders ? <span className="sla warn">em corrida</span> : <span className="sla ok">livre</span>}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
         </>
       )}
     </>

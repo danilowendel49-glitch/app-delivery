@@ -3432,6 +3432,9 @@ isOneToOne: false
 "city_prizes":
 { Args: { "city": string }; Returns: Json
                            },
+"city_pulse":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_raffle_action":
 { Args: { "action": string,"raffle": string }; Returns: undefined
                            },

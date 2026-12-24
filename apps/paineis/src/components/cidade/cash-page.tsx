@@ -88,7 +88,9 @@ function MoneyTab() {
 
   const all = data.partners.flatMap((p) => p.orders);
   const totals = cashTotals(all);
-  const partners = data.partners.filter((p) => !onlyOpen || cashTotals(p.orders).open > 0);
+  // No pico a lista passa de 20 pessoas: quem está com mais dinheiro em aberto aparece primeiro
+  const partners = data.partners.filter((p) => !onlyOpen || cashTotals(p.orders).open > 0)
+    .sort((a, b) => cashTotals(b.orders).open - cashTotals(a.orders).open || a.name.localeCompare(b.name));
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
     setBusy(true);

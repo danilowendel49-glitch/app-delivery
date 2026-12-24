@@ -100,7 +100,8 @@ export function PointsMap({ points, height = 420, label }: { points: MapPoint[];
           <g key={p.id}>
             <title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
             <circle cx={x(p.lng)} cy={y(p.lat)} r={p.big ? 13 : 9} fill={p.color} stroke="#fff" strokeWidth="3" />
-            <text x={x(p.lng) + 16} y={y(p.lat) + 5} fontSize="15" fill="#1B1B1F">{p.label}</text>
+            {/* No pico os nomes se sobrepõem: com muitos pontos o nome aparece ao passar o mouse */}
+            {points.length <= 15 ? <text x={x(p.lng) + 16} y={y(p.lat) + 5} fontSize="15" fill="#1B1B1F">{p.label}</text> : null}
           </g>
         ))}
       </svg>

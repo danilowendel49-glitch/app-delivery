@@ -5,6 +5,7 @@
 import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, realtimeTopic } from "@app/shared";
 import { CapacityBanner, type Capacity } from "./capacity-banner";
+import { CityPulse } from "./pulse";
 import { AttentionView, type CentralAlert, type StoreToday, type WatchItem, type WatchRow } from "./attention-view";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -238,6 +239,7 @@ export function CentralPage() {
       </div>
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
       <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
+      <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
 
       <div className="stats">
         <Stat icon="pedidos" tone="accent" label="Em andamento" value={active.length} sub={<>em {plural(dash?.stores_open ?? 0, "loja aberta", "lojas abertas")} · <Live /></>} />
