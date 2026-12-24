@@ -153,7 +153,8 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
 }) {
   const km = Number(d.total_km ?? 0);
   const perKm = km > 0 ? Math.round(amount / km) : 0;
-  const collect = d.payment_method === "pix_direto" ? `Receber ${formatBRL(d.collect_cents)} por Pix na ${d.collect_at}` : `Receber ${formatBRL(d.collect_cents)} em dinheiro na ${d.collect_at}`;
+  const at = d.kind === "moto" ? "no fim da corrida" : `na ${d.collect_at}`;
+  const collect = d.payment_method === "pix_direto" ? `Receber ${formatBRL(d.collect_cents)} por Pix ${at}` : `Receber ${formatBRL(d.collect_cents)} em dinheiro ${at}`;
   return (
     <View style={[StyleSheet.absoluteFill, s.backdrop]} accessibilityViewIsModal>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
@@ -161,8 +162,8 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
           <ScrollView contentContainerStyle={s.content} bounces={false}>
             <View style={s.head}>
               <View style={s.tag}>
-                <Icon name="cube" size={14} color={theme.accentSoft} />
-                <T v="title" style={{ fontSize: 13 }}>{d.mode === "buscar" ? "Nova encomenda · buscar" : "Nova encomenda · levar"}</T>
+                <Icon name={d.kind === "moto" ? "person" : "cube"} size={14} color={theme.accentSoft} />
+                <T v="title" style={{ fontSize: 13 }}>{d.kind === "moto" ? "Nova corrida · passageiro" : d.mode === "buscar" ? "Nova encomenda · buscar" : "Nova encomenda · levar"}</T>
               </View>
             </View>
             <View style={{ alignItems: "center", marginTop: 4 }}>
@@ -187,7 +188,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
                   <View style={s.line} />
                 </View>
                 <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
-                  <T v="small">Coleta · {formatKm(d.pickup_km)} de você</T>
+                  <T v="small">{d.kind === "moto" ? "Passageiro" : "Coleta"} · {formatKm(d.pickup_km)} de você</T>
                   <T v="title">Bairro {d.pickup_neighborhood ?? "—"}</T>
                   {d.description ? <T v="small">{d.description}</T> : null}
                 </View>
@@ -197,7 +198,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
                   <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color="#fff" /></View>
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
-                  <T v="small">Entrega · {formatKm(d.delivery_km)} da coleta</T>
+                  <T v="small">{d.kind === "moto" ? "Destino" : "Entrega"} · {formatKm(d.delivery_km)} {d.kind === "moto" ? "de viagem" : "da coleta"}</T>
                   <T v="title">Bairro {d.dropoff_neighborhood ?? "—"}</T>
                   <T v="small">O endereço completo aparece quando você aceitar</T>
                 </View>
@@ -213,7 +214,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
           <View style={s.actions}>
             <SwipeButton label="Deslize para aceitar" color={theme.green} onConfirm={onAccept} busy={busy === "aceitar"} disabled={busy === "recusar"} />
             <Pressable onPress={onDecline} disabled={busy !== null} accessibilityRole="button" style={s.decline}>
-              <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : "Recusar esta encomenda"}</T>
+              <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : d.kind === "moto" ? "Recusar esta corrida" : "Recusar esta encomenda"}</T>
             </Pressable>
           </View>
         </SlideUp>

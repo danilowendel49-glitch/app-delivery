@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatBRL, rideStatusLabel } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
+import { useAccess } from "@/lib/use-access";
 import { useCity } from "./city-context";
 import { MotoPilots } from "./moto-pilots";
 
@@ -13,15 +14,18 @@ type Ride = {
   payment_method: string; pickup: string | null; dropoff: string | null; distance_km: number; description: string | null;
   size: string | null; declared_cents: number | null; customer: string | null; partner: string | null; dispatch_alert: boolean;
   created_at: string; accepted_at: string | null; finished_at: string | null; cancel_reason: string | null;
+  sos_at?: string | null; women_only?: boolean;
 };
 type Partner = { id: string; name: string; online: boolean; busy: boolean; status: string };
 type Settings = Record<string, unknown> & {
   enabled: boolean; paused: boolean; pause_note: string | null; commission_mode: "pct" | "fixo"; loss_paid_by: "operacao" | "entregador";
 };
+type Kind = "encomenda" | "moto";
 type Report = {
   total: number; done: number; returned: number; cancelled: number; no_partner: number; problems: number; gross_cents: number;
   commission_cents: number; avg_km: number; avg_minutes: number; rating: number | null;
   top_routes: { from: string | null; to: string | null; count: number }[];
+  by_day: { day: string; count: number; commission_cents: number }[];
   partners: { name: string; count: number; earned_cents: number }[];
 };
 
@@ -44,12 +48,32 @@ const PCT: [string, string][] = [
 ];
 const INT: [string, string][] = [["wait_free_minutes", "Minutos de espera grátis"], ["max_km", "Distância máxima (km)"], ["search_minutes", "Procurar entregador por (min)"]];
 
+function downloadReport(cityName: string, kind: Kind, r: Report) {
+  const brl = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+  const rows = [
+    [`${kind === "moto" ? "Mototáxi" : "Encomendas"} - ${cityName} - últimos 30 dias`],
+    ["Total", String(r.total)], ["Finalizadas", String(r.done)], ["Canceladas", String(r.cancelled)], ["Sem piloto/entregador", String(r.no_partner)],
+    ["Com imprevisto", String(r.problems)], ["Valor das corridas (R$)", brl(r.gross_cents)], ["Parte do app (R$)", brl(r.commission_cents)],
+    ["Distância média (km)", String(r.avg_km).replace(".", ",")], ["Tempo médio (min)", String(r.avg_minutes)], [],
+    ["Dia", "Quantidade", "Parte do app (R$)"], ...r.by_day.map((d) => [d.day.split("-").reverse().join("/"), String(d.count), brl(d.commission_cents)]), [],
+    [kind === "moto" ? "Piloto" : "Entregador", "Quantidade", "Ganhou (R$)"], ...r.partners.map((p) => [p.name.replace(/\s*\(teste\)/i, ""), String(p.count), brl(p.earned_cents)]),
+  ];
+  const csv = "\uFEFF" + rows.map((row) => row.map((c) => `"${c.replace(/"/g, '""')}"`).join(";")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `${kind}-${cityName.toLowerCase().replace(/\s+/g, "-")}-30-dias.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function RidesPage() {
   const { city } = useCity();
   const [rides, setRides] = useState<Ride[] | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [settings, setSettings] = useState<Record<string, Settings>>({});
   const [report, setReport] = useState<Report | null>(null);
+  const [reportKind, setReportKind] = useState<Kind>("encomenda");
+  const network = useAccess().roles.some((r) => r.role === "rede_admin");
   const [tab, setTab] = useState<"agora" | "regras" | "resumo" | "pilotos">("agora");
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +88,7 @@ export function RidesPage() {
       db.rpc("city_rides", { city: city.id, only_open: true }),
       db.rpc("city_people", { city: city.id }),
       db.rpc("ride_settings_get", { city: city.id }),
-      db.rpc("city_ride_report", { city: city.id, kind: "encomenda", days: 30 }),
+      db.rpc("city_ride_report", { city: city.id, kind: reportKind, days: 30 }),
     ]).then(([r, p, s, rep]) => {
       if (!active) return;
       setNow(Date.now());
@@ -78,11 +102,11 @@ export function RidesPage() {
     void load();
     const t = setInterval(load, 20_000);
     return () => { active = false; clearInterval(t); };
-  }, [city.id, version]);
+  }, [city.id, version, reportKind]);
 
   const reload = () => setVersion((v) => v + 1);
-  const open = useMemo(() => (rides ?? []).filter((r) => r.kind === "encomenda" && OPEN.includes(r.status)), [rides]);
-  const closed = useMemo(() => (rides ?? []).filter((r) => r.kind === "encomenda" && !OPEN.includes(r.status)), [rides]);
+  const open = useMemo(() => (rides ?? []).filter((r) => OPEN.includes(r.status)), [rides]);
+  const closed = useMemo(() => (rides ?? []).filter((r) => !OPEN.includes(r.status)), [rides]);
   const current = (rides ?? []).find((r) => r.id === selected) ?? null;
   const enc = settings.encomenda;
   const moto = settings.moto;
@@ -114,9 +138,9 @@ export function RidesPage() {
                 {open.map((r) => (
                   <tr key={r.id}>
                     <td><strong>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
-                    <td>{r.dispatch_alert ? <span className="sla late">sem entregador</span> : <span className={`sla ${r.status === "devolvendo" ? "warn" : "ok"}`}>{rideStatusLabel(r.status)}</span>}</td>
+                    <td>{r.sos_at ? <span className="sla late">EMERGÊNCIA</span> : r.dispatch_alert ? <span className="sla late">{r.kind === "moto" ? "sem piloto" : "sem entregador"}</span> : <span className={`sla ${r.status === "devolvendo" ? "warn" : "ok"}`}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</span>}</td>
                     <td>{r.pickup ?? "—"} → {r.dropoff ?? "—"}<br /><span className="muted">{String(r.distance_km).replace(".", ",")} km · {r.mode === "buscar" ? "buscar" : "levar"}</span></td>
-                    <td>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</td>
+                    <td>{r.kind === "moto" ? <>Passageiro{r.women_only ? <span className="muted"> · piloto mulher</span> : null}</> : <>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</>}</td>
                     <td>{r.partner ? first(r.partner) : <span className="muted">procurando…</span>}</td>
                     <td>{formatBRL(r.price_cents)}<br /><span className="muted">{r.payment_method === "dinheiro" ? "dinheiro" : "Pix direto"}</span></td>
                     <td><button className="btn sm" onClick={() => setSelected(r.id)}>Abrir</button></td>
@@ -147,14 +171,12 @@ export function RidesPage() {
       {tab === "regras" ? (
         !enc ? <p className="muted">Carregando…</p> : (
           <>
-            <SettingsForm key={`${city.id}:${JSON.stringify(enc)}`} cityId={city.id} settings={enc}
+            <h2 className="h2">Encomendas</h2>
+            <SettingsForm key={`${city.id}:e:${JSON.stringify(enc)}`} kind="encomenda" network={network} cityId={city.id} settings={enc}
               onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} />
-            <section className="card stack">
-              <h2>Mototáxi</h2>
-              <p className="muted">
-                {moto?.enabled ? "Ligado nesta cidade pela rede." : "Desligado. Fica pronto no app, mas só a rede liga, depois da autorização da prefeitura, da conversa com o advogado e do seguro dos passageiros."}
-              </p>
-            </section>
+            <h2 className="h2" style={{ marginTop: 24 }}>Mototáxi</h2>
+            {moto ? <SettingsForm key={`${city.id}:m:${JSON.stringify(moto)}`} kind="moto" network={network} cityId={city.id} settings={moto}
+              onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} /> : null}
           </>
         )
       ) : null}
@@ -162,10 +184,16 @@ export function RidesPage() {
       {tab === "resumo" ? (
         !report ? <p className="muted">Carregando…</p> : (
           <>
+            <div className="row-left">
+              {(["encomenda", "moto"] as const).map((k) => (
+                <label key={k} className="check"><input type="radio" name="report_kind" checked={reportKind === k} onChange={() => setReportKind(k)} /> {k === "moto" ? "Mototáxi" : "Encomendas"}</label>
+              ))}
+              <button className="btn" onClick={() => downloadReport(city.name, reportKind, report)}>Baixar planilha (prefeitura e contador)</button>
+            </div>
             <div className="kpis">
-              <div className="card kpi"><p>Encomendas (30 dias)</p><strong>{report.total}</strong><p>{report.done} entregues · {report.returned} voltaram · {report.cancelled} canceladas</p></div>
+              <div className="card kpi"><p>{reportKind === "moto" ? "Corridas" : "Encomendas"} (30 dias)</p><strong>{report.total}</strong><p>{report.done} entregues · {report.returned} voltaram · {report.cancelled} canceladas</p></div>
               <div className="card kpi"><p>Valor das corridas</p><strong>{formatBRL(report.gross_cents)}</strong><p>com espera e volta</p></div>
-              <div className="card kpi"><p>Parte do app</p><strong>{formatBRL(report.commission_cents)}</strong><p>sai do repasse do entregador</p></div>
+              <div className="card kpi"><p>Parte do app</p><strong>{formatBRL(report.commission_cents)}</strong><p>sai do repasse {reportKind === "moto" ? "do piloto" : "do entregador"}</p></div>
               <div className="card kpi"><p>Sem entregador</p><strong>{report.no_partner}</strong><p>canceladas por ninguém aceitar</p></div>
               <div className="card kpi"><p>Distância e tempo</p><strong>{String(report.avg_km).replace(".", ",")} km</strong><p>{report.avg_minutes} min do pedido à entrega</p></div>
               <div className="card kpi"><p>Nota dos clientes</p><strong>{report.rating ? String(report.rating).replace(".", ",") : "—"}</strong><p>{report.problems} com imprevisto</p></div>
@@ -178,7 +206,7 @@ export function RidesPage() {
               </tbody>
             </table>
             <table className="table" aria-label="Entregadores nas encomendas">
-              <thead><tr><th>Entregador</th><th>Encomendas</th><th>Ganhou</th></tr></thead>
+              <thead><tr><th>{reportKind === "moto" ? "Piloto" : "Entregador"}</th><th>{reportKind === "moto" ? "Corridas" : "Encomendas"}</th><th>Ganhou</th></tr></thead>
               <tbody>
                 {report.partners.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum entregador fez encomenda ainda.</td></tr> : null}
                 {report.partners.map((p) => <tr key={p.name}><td>{first(p.name)}</td><td>{p.count}</td><td>{formatBRL(p.earned_cents)}</td></tr>)}
@@ -195,17 +223,22 @@ export function RidesPage() {
   );
 }
 
-function SettingsForm({ cityId, settings, onSaved, onError }: { cityId: string; settings: Settings; onSaved: (text: string) => void; onError: (m: string) => void }) {
+function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
+  kind: Kind; network: boolean; cityId: string; settings: Settings; onSaved: (text: string) => void; onError: (m: string) => void;
+}) {
+  const moto = kind === "moto";
+  const money = moto ? MONEY.filter(([k]) => !["extra_cents", "size_m_cents", "size_g_cents", "max_declared_cents"].includes(k)) : MONEY;
+  const pct = PCT.filter(([k]) => !moto || k !== "return_bp");
   const initial = useMemo(() => {
     const f: Record<string, string> = {};
-    for (const [k] of MONEY) f[k] = toReais(settings[k]);
-    for (const [k] of PCT) f[k] = toPct(settings[k]);
+    for (const [k] of money) f[k] = toReais(settings[k]);
+    for (const [k] of pct) f[k] = toPct(settings[k]);
     for (const [k] of INT) f[k] = String(settings[k] ?? "");
     f.commission_bp = toPct(settings.commission_bp);
     f.commission_fixed_cents = toReais(settings.commission_fixed_cents);
     f.pause_note = settings.pause_note ?? "";
     return f;
-  }, [settings]);
+  }, [settings]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState(initial);
   const [mode, setMode] = useState(settings.commission_mode);
   const [loss, setLoss] = useState(settings.loss_paid_by);
@@ -213,18 +246,19 @@ function SettingsForm({ cityId, settings, onSaved, onError }: { cityId: string; 
 
   const save = async (changes: Record<string, unknown>, text: string) => {
     setBusy(true);
-    const { error } = await getSupabase().rpc("ride_settings_save", { city: cityId, kind: "encomenda", changes: changes as never });
+    const { error } = await getSupabase().rpc("ride_settings_save", { city: cityId, kind, changes: changes as never });
     setBusy(false);
     if (error) onError(error.message); else onSaved(text);
   };
   const saveAll = () => {
-    const changes: Record<string, unknown> = { commission_mode: mode, loss_paid_by: loss, pause_note: form.pause_note };
-    for (const [k, label] of [...MONEY, ["commission_fixed_cents", "Parte do app (R$)"] as [string, string]]) {
+    const changes: Record<string, unknown> = { commission_mode: mode, pause_note: form.pause_note };
+    if (!moto) changes.loss_paid_by = loss;
+    for (const [k, label] of [...money, ["commission_fixed_cents", "Parte do app (R$)"] as [string, string]]) {
       const v = parseNum(form[k] ?? "");
       if (!Number.isFinite(v) || v < 0) return onError(`Confira o campo "${label}": use reais, por exemplo 4,00.`);
       changes[k] = Math.round(v * 100);
     }
-    for (const [k, label] of [...PCT, ["commission_bp", "Parte do app (%)"] as [string, string]]) {
+    for (const [k, label] of [...pct, ["commission_bp", "Parte do app (%)"] as [string, string]]) {
       const v = parseNum(form[k] ?? "");
       if (!Number.isFinite(v) || v < 0 || v > 100) return onError(`Confira o campo "${label}": use um número de 0 a 100.`);
       changes[k] = Math.round(v * 100);
@@ -234,7 +268,7 @@ function SettingsForm({ cityId, settings, onSaved, onError }: { cityId: string; 
       if (!Number.isInteger(v) || v < 0) return onError(`Confira o campo "${label}": use um número inteiro.`);
       changes[k] = v;
     }
-    void save(changes, "Preço e regras das encomendas salvos.");
+    void save(changes, moto ? "Preço e regras do mototáxi salvos." : "Preço e regras das encomendas salvos.");
   };
   const field = (k: string, label: string) => (
     <label key={k} className="stack">{label}<input className="input" inputMode="decimal" aria-label={label} style={{ width: 150 }} value={form[k] ?? ""}
@@ -245,11 +279,12 @@ function SettingsForm({ cityId, settings, onSaved, onError }: { cityId: string; 
     <>
       <section className="card stack">
         <h2>No app do cliente</h2>
+        {moto && !settings.enabled ? <p className="muted">Desligado. Fica pronto no app, mas só a rede liga, depois da autorização da prefeitura, da conversa com o advogado e do seguro dos passageiros.</p> : null}
         <div className="row-left">
-          <label className="check"><input type="checkbox" aria-label="Encomendas ligadas" checked={settings.enabled} disabled={busy}
-            onChange={(e) => void save({ enabled: e.target.checked }, e.target.checked ? "Encomendas ligadas: o botão aparece no app do cliente." : "Encomendas desligadas.")} /> Encomendas ligadas</label>
+          <label className="check"><input type="checkbox" aria-label={moto ? "Mototáxi ligado" : "Encomendas ligadas"} checked={settings.enabled} disabled={busy || (moto && !network && !settings.enabled)}
+            onChange={(e) => void save({ enabled: e.target.checked }, e.target.checked ? (moto ? "Mototáxi ligado: o botão aparece no app do cliente." : "Encomendas ligadas: o botão aparece no app do cliente.") : (moto ? "Mototáxi desligado." : "Encomendas desligadas."))} /> {moto ? "Mototáxi ligado" : "Encomendas ligadas"}{moto && !network ? " (só a rede liga)" : ""}</label>
           <label className="check"><input type="checkbox" aria-label="Pausar agora" checked={settings.paused} disabled={busy || !settings.enabled}
-            onChange={(e) => void save({ paused: e.target.checked, pause_note: form.pause_note }, e.target.checked ? "Encomendas pausadas. O cliente vê o aviso." : "Encomendas de volta.")} /> Pausar agora (chuva forte, falta de entregador)</label>
+            onChange={(e) => void save({ paused: e.target.checked, pause_note: form.pause_note }, e.target.checked ? "Encomendas pausadas. O cliente vê o aviso." : "Encomendas de volta.")} /> Pausar agora (chuva forte, falta de {moto ? "piloto" : "entregador"})</label>
         </div>
         <label className="stack">Aviso para o cliente quando pausado (opcional)
           <input className="input" aria-label="Aviso da pausa" placeholder="Ex.: voltamos às 18h" value={form.pause_note} onChange={(e) => setForm({ ...form, pause_note: e.target.value })} /></label>
@@ -258,33 +293,41 @@ function SettingsForm({ cityId, settings, onSaved, onError }: { cityId: string; 
       <section className="card stack">
         <h2>Preço da corrida</h2>
         <p className="muted">Preço = saída + km × valor por km, nunca abaixo do mínimo. Os adicionais de noite, feriado e chuva somam, até o teto.</p>
-        <div className="row-left">{MONEY.slice(0, 6).map(([k, l]) => field(k, l))}</div>
-        <div className="row-left">{PCT.slice(0, 4).map(([k, l]) => field(k, l))}</div>
+        <div className="row-left">{money.filter(([k]) => !["wait_per_minute_cents", "max_declared_cents"].includes(k)).map(([k, l]) => field(k, l))}</div>
+        <div className="row-left">{pct.filter(([k]) => k !== "return_bp").map(([k, l]) => field(k, l))}</div>
       </section>
 
       <section className="card stack">
         <h2>Parte do app</h2>
-        <p className="muted">O dinheiro fica com o entregador. A parte do app sai do que ele tem a receber no repasse.</p>
+        <p className="muted">O dinheiro fica com o {moto ? "piloto" : "entregador"}. A parte do app sai do que ele tem a receber no repasse.</p>
         <div className="row-left">
-          <label className="check"><input type="radio" name="commission_mode" checked={mode === "pct"} onChange={() => setMode("pct")} /> Porcentagem</label>
-          <label className="check"><input type="radio" name="commission_mode" checked={mode === "fixo"} onChange={() => setMode("fixo")} /> Valor fixo por encomenda</label>
+          <label className="check"><input type="radio" name={`commission_mode_${kind}`} checked={mode === "pct"} onChange={() => setMode("pct")} /> Porcentagem</label>
+          <label className="check"><input type="radio" name={`commission_mode_${kind}`} checked={mode === "fixo"} onChange={() => setMode("fixo")} /> Valor fixo por {moto ? "corrida" : "encomenda"}</label>
           {mode === "pct" ? field("commission_bp", "Parte do app (%)") : field("commission_fixed_cents", "Parte do app (R$)")}
         </div>
       </section>
 
       <section className="card stack">
-        <h2>Espera, volta e segurança</h2>
-        <div className="row-left">{INT.map(([k, l]) => field(k, l))}{field("wait_per_minute_cents", "Espera por minuto (R$)")}{field("return_bp", "Volta do item (% da corrida)")}</div>
-        <div className="row-left">
+        <h2>{moto ? "Espera e segurança" : "Espera, volta e segurança"}</h2>
+        <div className="row-left">{INT.map(([k, l]) => field(k, moto ? l.replace("entregador", "piloto") : l))}{field("wait_per_minute_cents", "Espera por minuto (R$)")}{moto ? null : field("return_bp", "Volta do item (% da corrida)")}</div>
+        {moto ? (
+          <div className="row-left">
+            <label className="check"><input type="checkbox" aria-label="Primeira corrida com piloto bem avaliado" checked={!!settings.first_ride_top_rated} disabled={busy}
+              onChange={(e) => void save({ first_ride_top_rated: e.target.checked }, "Regra da 1ª corrida salva.")} /> 1ª corrida do cliente só com piloto nota 4,7 ou mais</label>
+            <label className="check"><input type="checkbox" aria-label="Opção piloto mulher" checked={!!settings.women_option} disabled={busy}
+              onChange={(e) => void save({ women_option: e.target.checked }, e.target.checked ? "Opção piloto mulher ligada." : "Opção piloto mulher desligada.")} /> Passageira pode pedir piloto mulher</label>
+          </div>
+        ) : null}
+        {moto ? null : <div className="row-left">
           {field("max_declared_cents", "Valor máximo do item (R$)")}
           <label className="stack">Se o item sumir ou quebrar, quem devolve ao cliente
             <select className="input" aria-label="Quem paga o item perdido" value={loss} onChange={(e) => setLoss(e.target.value as Settings["loss_paid_by"])}>
               <option value="operacao">A operação (pode cobrar do entregador se foi culpa dele)</option>
               <option value="entregador">O entregador</option>
             </select></label>
-        </div>
+        </div>}
       </section>
-      <div className="row-left"><button className="btn primary" disabled={busy} onClick={saveAll}>Salvar preço e regras</button></div>
+      <div className="row-left"><button className="btn primary" disabled={busy} onClick={saveAll}>{moto ? "Salvar preço e regras do mototáxi" : "Salvar preço e regras"}</button></div>
     </>
   );
 }
@@ -308,7 +351,7 @@ function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partne
   return (
     <div className="drawer-bg" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={`Encomenda ${ride.number}`}>
-        <div className="row"><h2 className="h1">Encomenda #{ride.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
+        <div className="row"><h2 className="h1">{ride.kind === "moto" ? "Corrida" : "Encomenda"} #{ride.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         <div className="card stack">
           <p><strong>{rideStatusLabel(ride.status)}</strong> · {ride.mode === "buscar" ? "buscar para o cliente" : "levar do cliente"}</p>
           <p>{ride.pickup ?? "—"} → {ride.dropoff ?? "—"} · {String(ride.distance_km).replace(".", ",")} km</p>
@@ -334,7 +377,7 @@ function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partne
           <input className="input" aria-label="Motivo ou observação" placeholder="Motivo ou observação (obrigatório para cancelar)" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row-left">
             {beforePickup ? <button className="btn" disabled={busy || !note.trim()} onClick={() => run(() => db.rpc("city_cancel_ride", { ride: ride.id, reason: note.trim() }))}>Cancelar a encomenda</button> : null}
-            {["coletado", "em_viagem"].includes(ride.status) ? <button className="btn" disabled={busy} onClick={() => run(() => db.rpc("city_finish_ride", { ride: ride.id, note: note.trim() || "Confirmada pela central" }))}>Confirmar que foi entregue</button> : null}
+            {["coletado", "em_viagem"].includes(ride.status) ? <button className="btn" disabled={busy} onClick={() => run(() => db.rpc("city_finish_ride", { ride: ride.id, note: note.trim() || "Confirmada pela central" }))}>{ride.kind === "moto" ? "Encerrar a corrida" : "Confirmar que foi entregue"}</button> : null}
             {ride.status === "devolvendo" ? <button className="btn" disabled={busy} onClick={() => run(() => db.rpc("city_finish_return", { ride: ride.id, note: note.trim() || "Volta confirmada pela central" }))}>Confirmar que o item voltou</button> : null}
           </div>
         </div>

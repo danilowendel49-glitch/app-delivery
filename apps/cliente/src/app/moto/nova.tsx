@@ -1,0 +1,177 @@
+// Pedir mototáxi (como o 99Moto e o Uber Moto): de onde e para onde, preço fechado antes de pedir,
+// para mim ou para outra pessoa, pagamento direto ao piloto e as regras de segurança à vista.
+import { formatBRL, normalizeContactPhone, parseBRL, type RidePayment } from "@app/shared";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AddressPick } from "../../components/address-pick";
+import { RequireLogin } from "../../components/require-login";
+import { useRideServices } from "../../components/ride-services";
+import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
+import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
+import { useCity } from "../../lib/city";
+import { supabase } from "../../lib/supabase";
+import { theme } from "../../theme";
+
+type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number };
+
+const SAFETY = [
+  "Um passageiro por vez, sempre de capacete (o piloto leva um para você).",
+  "Confira a placa e a foto antes de subir. Mostre o PIN só para o piloto certo.",
+  "Na viagem, compartilhe o trajeto e use o botão de emergência se precisar.",
+];
+
+function NovaCorrida() {
+  const { city } = useCity();
+  const services = useRideServices(city?.id);
+  const moto = services.moto;
+  const [addresses, setAddresses] = useState<Address[] | null>(null);
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
+  const [forOther, setForOther] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [payment, setPayment] = useState<RidePayment>("dinheiro");
+  const [change, setChange] = useState("");
+  const [women, setWomen] = useState(false);
+  const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useFocusEffect(useCallback(() => {
+    if (!city) return;
+    let active = true;
+    void Promise.all([
+      supabase.from("addresses").select(ADDRESS_SELECT).eq("city_id", city.id).order("created_at", { ascending: false }),
+      getChosenAddress(city.id),
+    ]).then(([{ data }, chosen]) => {
+      if (!active) return;
+      const list = (data as Address[] | null) ?? [];
+      setAddresses(list);
+      setFrom((f) => f ?? list.find((a) => a.id === chosen)?.id ?? list[list.length - 1]?.id ?? null);
+    });
+    return () => { active = false; };
+  }, [city]));
+
+  const key = `${from}|${to}`;
+  useEffect(() => {
+    if (!from || !to) return;
+    let active = true;
+    void supabase.rpc("ride_quote", { kind: "moto", from_address: from, to_address: to }).then(({ data, error: err }) => {
+      if (active) setQuoted({ key: `${from}|${to}`, quote: err ? null : (data as unknown as Quote), error: err?.message ?? null });
+    });
+    return () => { active = false; };
+  }, [from, to]);
+  const quote = quoted?.key === key ? quoted.quote : null;
+  const quoteError = quoted?.key === key ? quoted.error : null;
+  const changeCents = change.trim() ? parseBRL(change) : null;
+
+  async function send() {
+    setError(null);
+    if (!quote || !from || !to) return setError("Escolha de onde e para onde");
+    const normalized = forOther ? normalizeContactPhone(phone) : null;
+    if (forOther && name.trim().length < 2) return setError("Informe o nome de quem vai viajar");
+    if (forOther && !normalized) return setError("Informe o celular de quem vai viajar, com DDD");
+    setBusy(true);
+    const { data, error: err } = await supabase.rpc("moto_request", {
+      from_address: from, to_address: to, payment_method: payment, expected_price_cents: quote.price_cents,
+      change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined, notes: notes.trim() || undefined,
+      passenger_name: forOther ? name.trim() : undefined, passenger_phone: forOther ? normalized ?? undefined : undefined,
+      women_only: women,
+    });
+    setBusy(false);
+    if (err) return setError(err.message);
+    router.replace({ pathname: "/encomenda/[id]", params: { id: data as string } });
+  }
+
+  return (
+    <SafeAreaView style={s.screen} edges={["top"]}>
+      <ScreenHeader title="Mototáxi" subtitle="Um piloto da cidade leva você" />
+      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        {moto?.paused ? <View style={s.warn}><Icon name="pause-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>{moto.pause_note ?? "Mototáxi pausado agora. Tente daqui a pouco."}</T></View> : null}
+
+        <AddressPick title="Buscar em" list={addresses} value={from} other={to} onChange={setFrom} />
+        <AddressPick title="Levar para" list={addresses} value={to} other={from} onChange={setTo} />
+        <Pressable onPress={() => router.push("/enderecos")} accessibilityRole="link" style={s.link}>
+          <Icon name="add-circle-outline" size={18} color={theme.accentText} />
+          <T v="accent">Cadastrar outro endereço</T>
+        </Pressable>
+
+        <View style={s.card}>
+          <T v="title">Quem vai viajar</T>
+          <View style={s.segment}>
+            {([[false, "Eu"], [true, "Outra pessoa"]] as const).map(([k, label]) => (
+              <Pressable key={label} style={[s.segBtn, forOther === k && s.segOn]} onPress={() => setForOther(k)} accessibilityRole="button" accessibilityState={{ selected: forOther === k }}>
+                <T v="title" style={{ color: forOther === k ? "#fff" : theme.text, fontSize: 14 }}>{label}</T>
+              </Pressable>
+            ))}
+          </View>
+          {forOther ? (
+            <>
+              <Field label="Nome" value={name} onChange={setName} placeholder="Nome de quem vai viajar" maxLength={60} />
+              <Field label="Celular" value={phone} onChange={setPhone} placeholder="(62) 99999-0000" keyboard="numeric" maxLength={16} />
+              <T v="small">Mandamos para essa pessoa o PIN e o nome do piloto.</T>
+            </>
+          ) : null}
+          <Field label="Recado para o piloto (opcional)" value={notes} onChange={setNotes} placeholder="Ex.: estou no portão azul" maxLength={200} />
+          {moto?.women_option ? (
+            <Pressable style={s.rules} onPress={() => setWomen((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: women }}>
+              <View style={[s.check, women && s.checkOn]}>{women ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
+              <T v="small" style={{ flex: 1, color: theme.text }}>Prefiro piloto mulher (pode demorar mais)</T>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={s.card}>
+          <T v="title">Pagamento direto ao piloto</T>
+          {([["dinheiro", "Dinheiro", "cash-outline"], ["pix_direto", "Pix na chave do piloto", "qr-code-outline"]] as const).map(([k, label, icon]) => (
+            <Pressable key={k} style={[s.option, payment === k && s.optionOn]} onPress={() => setPayment(k)} accessibilityRole="radio" accessibilityState={{ checked: payment === k }}>
+              <View style={[s.radio, payment === k && s.radioOn]} />
+              <Icon name={icon} size={18} />
+              <T v="title" style={{ fontSize: 14, flex: 1 }}>{label}</T>
+            </Pressable>
+          ))}
+          {payment === "dinheiro" ? <Field label="Troco para (opcional)" value={change} onChange={setChange} placeholder="0,00" keyboard="numeric" /> : null}
+        </View>
+
+        <View style={[s.card, { gap: 6 }]}>
+          <View style={s.link}><Icon name="shield-checkmark-outline" size={18} color={theme.accentText} /><T v="title">Sua segurança</T></View>
+          {SAFETY.map((x) => <T key={x} v="small">• {x}</T>)}
+        </View>
+      </ScrollView>
+
+      <View style={s.bottom}>
+        {quoteError ? <T v="small" style={{ color: "#B91C1C" }}>{quoteError}</T> : null}
+        {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+        {quote ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
+        <Button label={quote ? `Pedir mototáxi · ${formatBRL(quote.price_cents)}` : "Escolha de onde e para onde"} onPress={() => void send()}
+          disabled={!quote || moto?.paused} busy={busy} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function Tela() {
+  return <RequireLogin next="/moto/nova"><NovaCorrida /></RequireLogin>;
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.background },
+  content: { padding: 16, gap: 14, paddingBottom: 24 },
+  warn: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
+  segment: { flexDirection: "row", gap: 8 },
+  segBtn: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 44, borderRadius: 12, backgroundColor: theme.soft },
+  segOn: { backgroundColor: theme.inverse },
+  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  optionOn: { backgroundColor: theme.tint, borderWidth: 1.5, borderColor: theme.accent },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
+  radioOn: { borderColor: theme.accent, borderWidth: 6 },
+  link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
+  rules: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
+  check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
+  checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },
+  bottom: { padding: 16, gap: 8, backgroundColor: theme.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
+});
