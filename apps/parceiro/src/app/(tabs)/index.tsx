@@ -24,7 +24,7 @@ const ORDER_STEP: Record<string, string> = {
   aceito: "Indo para a loja", em_preparo: "Indo para a loja", pronto: "Pedido pronto na loja", coletado: "Levando ao cliente",
 };
 
-type Peak = { bonus_cents: number; active: boolean; until: string | null; waiting: boolean; ahead: number | null; windows: { weekday: number; start_time: string; end_time: string }[] };
+type Peak = { bonus_cents: number; active: boolean; until: string | null; call?: { at: string; bonus_cents: number } | null; waiting: boolean; ahead: number | null; windows: { weekday: number; start_time: string; end_time: string }[] };
 const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const hm = (t: string) => t.slice(0, 5);
 /** Próximo horário de pico de hoje ou dos próximos dias, em texto curto. */
@@ -233,6 +233,14 @@ export default function Home() {
                 </T>
               </View>
             </View>
+          ) : null}
+          {!on && approved && peak?.call ? (
+            <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <Icon name="megaphone-outline" color={theme.gold} />
+              <T v="small" style={{ flex: 1, color: theme.text }}>
+                A central está chamando: muito pedido agora.{peak.call.bonus_cents > 0 ? ` Cada entrega paga + ${formatBRL(peak.call.bonus_cents)}.` : ""} Se puder, fique online. Sem obrigação.
+              </T>
+            </Card>
           ) : null}
           {on && peak?.waiting ? (
             <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
