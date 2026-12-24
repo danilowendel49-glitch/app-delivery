@@ -3,7 +3,7 @@
 // existem (pausar serviço, cozinha cheia, dinheiro na mão, horário de pico, chuva) sem trocar de tela.
 // Referência: torre de controle do iFood/Uber (um quadro por serviço, exceções primeiro).
 import Link from "next/link";
-import { elapsedText, plural } from "@app/shared";
+import { elapsedText, formatBRL, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { capacityShort, type Capacity } from "./capacity-banner";
@@ -14,7 +14,7 @@ export type Pulse = {
   pilots: { online: number; free: number };
   kitchens: { id: string; name: string; extra_minutes: number; until: string | null; auto: string | null; paused_until: string | null }[];
   cash_limit_cents: number; cash_near_limit: number; cash_at_limit: number;
-  peak_now: boolean; peak_bonus: boolean; rain: boolean;
+  peak_now: boolean; peak_bonus: boolean; peak_bonus_cents?: number; boost_until?: string | null; rain: boolean;
 };
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -50,6 +50,7 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
   const pause = (kind: "encomenda" | "moto", paused: boolean) => run(kind, () => getSupabase().rpc("ride_settings_save", {
     city: cityId, kind, changes: { paused, pause_note: paused ? "Muito movimento agora. Volte daqui a pouco." : "" } as never,
   }));
+  const boost = (on: boolean) => run("boost", () => getSupabase().rpc("city_peak_boost", { city: cityId, turn_on: on }));
   const normal = (id: string) => run(id, () => getSupabase().rpc("store_set_busy", { store: id, extra_minutes: 0, hours: 1 }));
 
   const short = capacityShort(capacity);
@@ -101,9 +102,23 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
         <Link href="/cidade/caixa" className={`pulse-chip ${pulse.cash_at_limit ? "bad" : pulse.cash_near_limit ? "warn" : ""}`}>
           {cash ? `Dinheiro na mão: ${pulse.cash_at_limit} no limite, ${pulse.cash_near_limit} perto` : "Ninguém perto do limite de dinheiro"}
         </Link>
-        <Link href="/cidade/pico" className={`pulse-chip ${pulse.peak_now ? "on" : ""}`}>
-          {pulse.peak_now ? `Horário de pico agora · bônus ${pulse.peak_bonus ? "ligado" : "desligado"}` : "Fora do horário de pico"}
-        </Link>
+        {pulse.boost_until ? (
+          <span className="pulse-chip on">
+            Bônus do pico ligado até {hm.format(new Date(pulse.boost_until))}
+            <button className="link small-up" disabled={busy === "boost"} onClick={() => void boost(false)}>desligar</button>
+          </span>
+        ) : (
+          <>
+            <Link href="/cidade/pico" className={`pulse-chip ${pulse.peak_now ? "on" : ""}`}>
+              {pulse.peak_now ? `Horário de pico agora · bônus ${pulse.peak_bonus ? "ligado" : "desligado"}` : "Fora do horário de pico"}
+            </Link>
+            {!pulse.peak_bonus ? (
+              <button className={`pulse-chip action ${short ? "bad" : ""}`} disabled={busy === "boost"} onClick={() => void boost(true)}>
+                Ligar bônus por 1 hora{pulse.peak_bonus_cents ? ` (+${formatBRL(pulse.peak_bonus_cents)} por entrega)` : ""}
+              </button>
+            ) : null}
+          </>
+        )}
         <Link href="/cidade/taxas" className={`pulse-chip ${pulse.rain ? "on" : ""}`}>{pulse.rain ? "Chuva ligada" : "Chuva desligada"}</Link>
       </div>
       {pulse.kitchens.length ? (

@@ -55,7 +55,7 @@ export function CapacityBanner({ cityId, capacity, now, onChanged }: {
           {capacity.active
             ? <>Movimento alto <strong>ligado</strong>{capacity.mode === "auto" ? " sozinho" : capacity.until ? ` até ${hm.format(new Date(capacity.until))}` : ""}: os clientes veem +{capacity.extra_minutes} min no prazo.</>
             : <>Movimento alto desligado{capacity.mode === "desligado" && capacity.until ? ` até ${hm.format(new Date(capacity.until))}` : ""}: prazo normal para os clientes.</>}
-          {short ? " Chame mais entregadores pelo grupo ou ligue o bônus do pico." : ""}
+          {short ? " Chame mais entregadores pelo grupo ou ligue o bônus por 1 hora aqui embaixo." : ""}
         </div>
         {error ? <div className="error-text small-up">{error}</div> : null}
       </div>

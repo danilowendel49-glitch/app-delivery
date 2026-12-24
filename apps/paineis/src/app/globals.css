@@ -1380,6 +1380,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .pulse-chip.warn { background: #fef3c7; color: #92400e; }
 .pulse-chip.bad { background: #fdecea; color: #991b1b; }
 .pulse-chip.on { background: #eef4ff; color: #1e3a8a; }
+.pulse-chip.action { cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; border-color: var(--accent, #E8461A); color: var(--accent-text, #B8360F); background: transparent; }
+.pulse-chip.action.bad { background: var(--accent, #E8461A); color: #fff; }
+.pulse-chip .link { margin-left: 8px; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; color: inherit; font: inherit; }
 .pulse-kitchens summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .pulse-kitchens ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .pulse-kitchens li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

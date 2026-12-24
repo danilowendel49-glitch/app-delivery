@@ -10,7 +10,7 @@ import { Goals } from "./goals";
 
 type Window = { id: string; weekday: number; start_time: string; end_time: string; max_partners: number | null };
 type Online = { id: string; name: string; since: string; active_orders: number; waiting: boolean; work_mode?: "entregas" | "moto" };
-type Peak = { bonus_enabled: boolean; bonus_cents: number; now: { id: string; end_time: string; max_partners: number | null } | null; windows: Window[]; online: Online[] };
+type Peak = { bonus_enabled: boolean; bonus_cents: number; boost_until?: string | null; now: { id: string; end_time: string; max_partners: number | null } | null; windows: Window[]; online: Online[] };
 const DAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const hm = (t: string) => t.slice(0, 5);
 const since = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -39,6 +39,10 @@ export function PeakPage() {
     setError(err ? (err.code === "23505" ? "Já existe um horário de pico começando nessa hora nesse dia." : err.message) : null);
     setOk(err ? null : text);
     setVersion((v) => v + 1);
+  };
+  const boost = async (on: boolean) => {
+    const { error: err } = await getSupabase().rpc("city_peak_boost", { city: city.id, turn_on: on });
+    done(err, on ? "Bônus ligado por 1 hora." : "Bônus desligado.");
   };
   const saveRules = async (patch: Record<string, number>, text: string) => {
     const db = getSupabase();
@@ -88,10 +92,22 @@ export function PeakPage() {
           <div className="kpis">
             <div className="card kpi"><p>Agora</p><strong>{data.now ? "Em pico" : "Fora do pico"}</strong><p>{data.now ? `até ${hm(data.now.end_time)}${data.now.max_partners ? ` · limite de ${data.now.max_partners}` : " · sem limite"}` : "nenhum horário de pico valendo"}</p></div>
             <div className="card kpi"><p>Entregadores online</p><strong>{couriers.length}</strong><p>{pilots.length ? `${pilots.length} mototaxista${pilots.length === 1 ? "" : "s"} à parte · ` : ""}{waiting ? `${waiting} esperando a vez` : "ninguém esperando a vez"}</p></div>
-            <div className="card kpi"><p>Bônus por entrega no pico</p><strong>{data.bonus_enabled ? formatBRL(data.bonus_cents) : "Desligado"}</strong><p>{data.bonus_enabled ? "pago pela operação" : `ao ligar, paga ${formatBRL(data.bonus_cents)}`}</p></div>
+            <div className="card kpi"><p>Bônus por entrega no pico</p><strong>{data.bonus_enabled || data.boost_until ? formatBRL(data.bonus_cents) : "Desligado"}</strong><p>{data.boost_until ? `ligado na hora até ${since(data.boost_until)}` : data.bonus_enabled ? "pago pela operação" : `ao ligar, paga ${formatBRL(data.bonus_cents)}`}</p></div>
           </div>
           <section className="card stack" style={{ marginTop: 16 }}>
-            <strong>Bônus de pico</strong>
+            <strong>Bônus agora, por 1 hora</strong>
+            <span className="muted small-up">Para um pico sem hora marcada (jogo, feriado, chuva forte): paga {formatBRL(data.bonus_cents)} a mais por entrega aceita na próxima hora, mesmo fora dos horários abaixo. Desliga sozinho.</span>
+            <div className="row-left">
+              {data.boost_until ? (
+                <>
+                  <span className="ok-msg">Ligado até {since(data.boost_until)}</span>
+                  <button className="btn" onClick={() => void boost(false)}>Desligar agora</button>
+                </>
+              ) : <button className="btn primary" onClick={() => void boost(true)}>Ligar bônus por 1 hora</button>}
+            </div>
+          </section>
+          <section className="card stack" style={{ marginTop: 16 }}>
+            <strong>Bônus nos horários de pico</strong>
             <div className="row-left">
               <label className="check"><input type="checkbox" aria-label="Bônus de pico" checked={data.bonus_enabled}
                 onChange={(e) => void saveRules({ peak_bonus_enabled: e.target.checked ? 1 : 0 }, e.target.checked ? "Bônus de pico ligado." : "Bônus de pico desligado.")} />{data.bonus_enabled ? "Ligado" : "Desligado"}</label>
