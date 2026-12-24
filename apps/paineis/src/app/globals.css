@@ -1108,10 +1108,10 @@ a.card:hover, .city-card:hover, button.card:hover { outline: 0; border-color: co
 .tip { border-radius: var(--radius); border: 1px solid #f5dfb0; }
 
 /* Entrada da página: os blocos aparecem em sequência, bem rápido */
-.content > * { animation: pagein .32s cubic-bezier(.2,.8,.2,1) both; }
+.content > * { animation: pagein .32s cubic-bezier(.2,.8,.2,1); }
 .content > *:nth-child(2) { animation-delay: .03s; } .content > *:nth-child(3) { animation-delay: .06s; }
 .content > *:nth-child(4) { animation-delay: .09s; } .content > *:nth-child(n+5) { animation-delay: .12s; }
-@keyframes pagein { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pagein { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .content > * { animation: none; } }
 
 /* ---- Modo escuro, opção C ---- */
