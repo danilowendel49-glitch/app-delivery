@@ -1,6 +1,6 @@
 // Encomenda do entregador: para onde ir agora (coleta ou entrega), o que levar, quanto receber e onde,
 // as 4 etapas e o código de quem recebe em 4 quadradinhos. Mesmo jeito da rota do pedido de loja.
-import { RIDE_STEPS, formatBRL, rideCollectText, rideStep, type RideMode, type RidePayment } from "@app/shared";
+import { RIDE_PROBLEMS, RIDE_STEPS, formatBRL, rideCollectText, rideStep, type RideMode, type RidePayment } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -22,6 +22,7 @@ type Ride = {
   customer: { name: string; phone: string | null };
   partner: { pix_key: string | null } | null;
   arrived_pickup_at: string | null; arrived_dropoff_at: string | null;
+  wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number;
 };
 
 function mapsLinks(p: Place) {
@@ -42,6 +43,7 @@ export default function EncomendaDoEntregador() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [dropping, setDropping] = useState(false);
+  const [problem, setProblem] = useState(false);
   const codeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const load = useCallback(async () => {
@@ -65,9 +67,11 @@ export default function EncomendaDoEntregador() {
   }
 
   const cancelled = ride.status === "cancelada";
-  const finished = done || ride.status === "finalizada";
+  const returning = ride.status === "devolvendo";
+  const finished = done || ride.status === "finalizada" || ride.status === "devolvida";
   const step = rideStep(ride);
-  const atPickup = step < 2;
+  // Na volta o caminho é para a coleta (quem enviou)
+  const atPickup = step < 2 || returning;
   const place = atPickup ? ride.pickup : ride.dropoff;
   const maps = mapsLinks(place);
   const who = ride.mode === "enviar"
@@ -75,9 +79,29 @@ export default function EncomendaDoEntregador() {
     : (atPickup ? { name: ride.contact_name, phone: ride.contact_phone, role: "Quem entrega o item" } : { name: ride.customer.name, phone: ride.customer.phone, role: "Quem recebe" });
   const collectHere = (ride.mode === "enviar") === atPickup;
 
+  async function report(kind: string) {
+    setError(null);
+    setBusy(true);
+    const { error: err } = await supabase.rpc("partner_ride_problem", { ride: ride!.id, kind });
+    setBusy(false);
+    if (err) return setError(friendly(err));
+    setProblem(false);
+    await load();
+    await refreshHome();
+  }
+
   async function act() {
     setError(null);
     setBusy(true);
+    if (returning) {
+      const { error: err } = await supabase.rpc("partner_ride_step", { ride: ride!.id, step: ride!.arrived_dropoff_at ? "devolvi" : "cheguei_entrega" });
+      setBusy(false);
+      if (err) return setError(friendly(err));
+      if (ride!.arrived_dropoff_at) { setDone(true); buzz("sucesso"); }
+      await load();
+      await refreshHome();
+      return;
+    }
     const steps = ["cheguei_coleta", "coletei", "cheguei_entrega", "entreguei"] as const;
     if (step === 3 && !/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números do código de quem recebe"); }
     const { data, error: err } = await supabase.rpc("partner_ride_step", { ride: ride!.id, step: steps[step], code: step === 3 ? code : undefined });
@@ -110,12 +134,12 @@ export default function EncomendaDoEntregador() {
           <Ring size={150} stroke={10} progress={1} color={theme.greenText}>
             <Icon name="checkmark" size={64} color={theme.greenText} />
           </Ring>
-          <T v="h1">Encomenda entregue!</T>
+          <T v="h1">{ride.status === "devolvida" ? "Encomenda devolvida" : "Encomenda entregue!"}</T>
           <T v="muted">Encomenda #{ride.number}</T>
           <View style={s.earned}>
             <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>SEU GANHO</T>
-            <CountUp value={ride.partner_cents} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
-            <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.price_cents)} do cliente. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.</T>
+            <CountUp value={ride.partner_cents + ride.wait_cents + ride.return_cents} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
+            <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.total_cents)} do cliente{ride.wait_cents + ride.return_cents > 0 ? ` (com ${formatBRL(ride.wait_cents + ride.return_cents)} de espera e volta)` : ""}. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.</T>
           </View>
         </SlideUp>
         <View style={{ marginTop: 28 }}>
@@ -139,12 +163,12 @@ export default function EncomendaDoEntregador() {
               <View style={s.nowHead}>
                 <Breathe><View style={s.nowIcon}><Icon name={atPickup ? "cube" : "home"} size={24} color="#fff" /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{RIDE_STEPS[step].title.toUpperCase()}</T>
+                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{returning ? "VOLTAR COM O ITEM" : RIDE_STEPS[step].title.toUpperCase()}</T>
                   <T v="h2" lines={1}>{place.label || (atPickup ? "Coleta" : "Entrega")}</T>
                   <T v="small" lines={2}>{line(place)}</T>
                 </View>
               </View>
-              {step === 0 || step === 2 ? (
+              {step === 0 || step === 2 || (returning && !ride.arrived_dropoff_at) ? (
                 <View style={s.nav}>
                   <Pressable style={s.navBtn} onPress={() => Linking.openURL(maps.google)} accessibilityRole="link">
                     <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Google Maps</T>
@@ -168,7 +192,7 @@ export default function EncomendaDoEntregador() {
               <View style={s.pay}>
                 <Icon name="cash-outline" size={18} color={collectHere ? theme.gold : theme.muted} />
                 <T v="small" style={{ color: theme.text, flex: 1 }}>
-                  {rideCollectText(ride, formatBRL)}
+                  {returning ? `Receber a volta: ${formatBRL(ride.total_cents)} no total (encomenda, espera e volta)` : rideCollectText(ride, formatBRL)}
                   {ride.payment_method === "pix_direto" && ride.partner?.pix_key ? `. Sua chave: ${ride.partner.pix_key}` : ""}
                 </T>
               </View>
@@ -176,7 +200,14 @@ export default function EncomendaDoEntregador() {
           </FadeIn>
         )}
 
-        {step === 3 && !cancelled ? (
+        {returning ? (
+          <Card style={{ gap: 6 }}>
+            <T v="title">Devolva o item para quem enviou</T>
+            <T v="small">A volta soma {formatBRL(ride.return_cents)} ao valor. Entregue na mão de quem enviou e deslize para finalizar.</T>
+          </Card>
+        ) : null}
+
+        {step === 3 && !cancelled && !returning ? (
           <Card style={{ gap: 10 }}>
             <T v="title">Peça o código a quem recebe</T>
             <T v="small">São 4 números que {ride.mode === "enviar" ? "quem enviou passou para quem recebe" : "aparecem no app do cliente"}</T>
@@ -209,6 +240,24 @@ export default function EncomendaDoEntregador() {
           })}
         </Card>
 
+        {!cancelled && !returning && (step === 1 || step === 3) ? (
+          problem ? (
+            <Card style={{ gap: 8 }}>
+              <T v="title">O que aconteceu?</T>
+              {(step === 1 ? RIDE_PROBLEMS.coleta : RIDE_PROBLEMS.entrega).map((x) => (
+                <Pressable key={x.key} style={s.problem} onPress={() => void report(x.key)} disabled={busy} accessibilityRole="button">
+                  <T v="title" style={{ fontSize: 14 }}>{x.title}</T>
+                  <T v="small">{x.hint}</T>
+                </Pressable>
+              ))}
+              <T v="small">Espere pelo menos {ride.wait_free_minutes} minutos antes de marcar que não tem ninguém.</T>
+              <Button label="Voltar" kind="secondary" onPress={() => setProblem(false)} />
+            </Card>
+          ) : (
+            <Button label="Tive um imprevisto" kind="secondary" onPress={() => setProblem(true)} />
+          )
+        ) : null}
+
         {!cancelled && ride.status === "a_caminho" ? (
           dropping ? (
             <Card style={{ gap: 8 }}>
@@ -228,8 +277,13 @@ export default function EncomendaDoEntregador() {
       </ScrollView>
 
       {!cancelled ? (
-        <SwipeButton label={step === 3 ? (code.length === 4 ? "Deslize para entregar" : "Digite o código acima") : `Deslize: ${RIDE_STEPS[step].button.toLowerCase()}`}
-          color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && code.length < 4} />
+        returning ? (
+          <SwipeButton label={ride.arrived_dropoff_at ? "Deslize: devolvi o item" : "Deslize: cheguei para devolver"}
+            color={ride.arrived_dropoff_at ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} />
+        ) : (
+          <SwipeButton label={step === 3 ? (code.length === 4 ? "Deslize para entregar" : "Digite o código acima") : `Deslize: ${RIDE_STEPS[step].button.toLowerCase()}`}
+            color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && code.length < 4} />
+        )
       ) : (
         <Button label="Voltar ao início" kind="secondary" onPress={() => router.replace("/")} />
       )}
@@ -256,6 +310,7 @@ const s = StyleSheet.create({
   tlRail: { alignItems: "center", width: 20 },
   tlDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
   tlLine: { flex: 1, width: 2, backgroundColor: theme.border, marginVertical: 2 },
+  problem: { backgroundColor: theme.surface2, borderRadius: 14, padding: 12, gap: 2 },
   dropLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
 });

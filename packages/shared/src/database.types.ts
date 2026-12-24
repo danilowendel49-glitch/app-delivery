@@ -2519,16 +2519,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"rides": {
+                },"ride_track_links": {
                   Row: {
-                    "accepted_at": string | null,"arrived_dropoff_at": string | null,"arrived_pickup_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"change_for_cents": number | null,"city_id": string,"code_attempts": number,"commission_cents": number,"contact_name": string | null,"contact_phone": string | null,"created_at": string,"customer_id": string,"customer_rating": number | null,"delivery_code": string,"dispatch_alert": boolean,"dispatch_round": number,"dispatch_started_at": string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_point": unknown,"extra_cents": number,"finished_at": string | null,"id": string,"kind": string,"mode": string,"notes": string | null,"number": number,"package": NonNullable<Json>,"partner_cents": number,"partner_id": string | null,"payment_method": string,"picked_at": string | null,"pickup": NonNullable<Json>,"pickup_point": unknown,"price_cents": number,"proof_url": string | null,"quote": NonNullable<Json>,"rating_comment": string | null,"received_by": string | null,"status": string,"updated_at": string
+                    "created_at": string,"created_by": string | null,"ride_id": string,"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id": string,"code_attempts"?: number,"commission_cents": number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_point": unknown,"extra_cents"?: number,"finished_at"?: string | null,"id"?: string,"kind": string,"mode": string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents": number,"partner_id"?: string | null,"payment_method": string,"picked_at"?: string | null,"pickup": NonNullable<Json>,"pickup_point": unknown,"price_cents": number,"proof_url"?: string | null,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"ride_id": string,"token"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id"?: string,"code_attempts"?: number,"commission_cents"?: number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km"?: number,"dropoff"?: NonNullable<Json>,"dropoff_point"?: unknown,"extra_cents"?: number,"finished_at"?: string | null,"id"?: string,"kind"?: string,"mode"?: string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents"?: number,"partner_id"?: string | null,"payment_method"?: string,"picked_at"?: string | null,"pickup"?: NonNullable<Json>,"pickup_point"?: unknown,"price_cents"?: number,"proof_url"?: string | null,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"ride_id"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ride_track_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_track_links_ride_id_fkey"
+      columns: ["ride_id"]
+isOneToOne: true
+      referencedRelation: "rides"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rides": {
+                  Row: {
+                    "accepted_at": string | null,"arrived_dropoff_at": string | null,"arrived_pickup_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"change_for_cents": number | null,"city_id": string,"code_attempts": number,"commission_cents": number,"contact_name": string | null,"contact_phone": string | null,"created_at": string,"customer_id": string,"customer_rating": number | null,"delivery_code": string,"dispatch_alert": boolean,"dispatch_round": number,"dispatch_started_at": string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_point": unknown,"extra_cents": number,"finished_at": string | null,"id": string,"kind": string,"mode": string,"notes": string | null,"number": number,"package": NonNullable<Json>,"partner_cents": number,"partner_id": string | null,"payment_method": string,"picked_at": string | null,"pickup": NonNullable<Json>,"pickup_point": unknown,"price_cents": number,"problem": string | null,"proof_url": string | null,"quote": NonNullable<Json>,"rating_comment": string | null,"received_by": string | null,"return_cents": number,"returned_at": string | null,"status": string,"updated_at": string,"wait_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id": string,"code_attempts"?: number,"commission_cents": number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_point": unknown,"extra_cents"?: number,"finished_at"?: string | null,"id"?: string,"kind": string,"mode": string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents": number,"partner_id"?: string | null,"payment_method": string,"picked_at"?: string | null,"pickup": NonNullable<Json>,"pickup_point": unknown,"price_cents": number,"problem"?: string | null,"proof_url"?: string | null,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"return_cents"?: number,"returned_at"?: string | null,"status"?: string,"updated_at"?: string,"wait_cents"?: number
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id"?: string,"code_attempts"?: number,"commission_cents"?: number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km"?: number,"dropoff"?: NonNullable<Json>,"dropoff_point"?: unknown,"extra_cents"?: number,"finished_at"?: string | null,"id"?: string,"kind"?: string,"mode"?: string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents"?: number,"partner_id"?: string | null,"payment_method"?: string,"picked_at"?: string | null,"pickup"?: NonNullable<Json>,"pickup_point"?: unknown,"price_cents"?: number,"problem"?: string | null,"proof_url"?: string | null,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"return_cents"?: number,"returned_at"?: string | null,"status"?: string,"updated_at"?: string,"wait_cents"?: number
                   }
                   Relationships: [
                     {
@@ -3287,6 +3313,9 @@ isOneToOne: false
 "city_enter_store":
 { Args: { "store_id": string }; Returns: Json
                            },
+"city_finish_return":
+{ Args: { "note": string,"ride": string }; Returns: undefined
+                           },
 "city_finish_ride":
 { Args: { "note": string,"ride": string }; Returns: undefined
                            },
@@ -3844,6 +3873,9 @@ isOneToOne: false
 "partner_ride_drop":
 { Args: { "reason": string,"ride": string }; Returns: undefined
                            },
+"partner_ride_problem":
+{ Args: { "kind": string,"note"?: string,"ride": string }; Returns: Json
+                           },
 "partner_ride_step":
 { Args: { "code"?: string,"received_by"?: string,"ride": string,"step": string }; Returns: Json
                            },
@@ -3927,6 +3959,9 @@ isOneToOne: false
 "ride_detail":
 { Args: { "ride": string }; Returns: Json
                            },
+"ride_detail_base":
+{ Args: { "ride": string }; Returns: Json
+                           },
 "ride_quote":
 { Args: { "from_address": string,"kind": string,"size"?: string,"to_address": string }; Returns: Json
                            },
@@ -3944,6 +3979,9 @@ isOneToOne: false
                            },
 "ride_settings_save":
 { Args: { "changes": Json,"city": string,"kind": string }; Returns: undefined
+                           },
+"ride_track_link":
+{ Args: { "ride": string }; Returns: string
                            },
 "save_home_list":
 { Args: { "name": string,"order_id": string,"remind_days"?: number }; Returns: string
@@ -4115,6 +4153,9 @@ isOneToOne: false
 { Args: { "store": string }; Returns: boolean
                            },
 "track_order":
+{ Args: { "token": string }; Returns: Json
+                           },
+"track_ride":
 { Args: { "token": string }; Returns: Json
                            },
 "two_factor_prepare":
