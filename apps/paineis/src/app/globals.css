@@ -1340,3 +1340,27 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
   .board-title { flex: 1; min-width: 0; }
   .board-tools { flex: none; justify-content: flex-end; }
 }
+
+/* Revisão 2 (24/12): com 5 números no topo, ficavam 4 numa linha e 1 sozinho embaixo.
+   Em tela larga, 5 números dividem a linha em 5 partes iguais. */
+@media (min-width: 1200px) {
+  .kpis:has(> .kpi:nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* Revisão 2 (24/12): no celular o cartão "Dados da loja" passava da tela (campos e botões cortados à direita).
+   A coluna da grade crescia até o tamanho do maior conteúdo; agora ela nunca passa da largura disponível. */
+.stack { grid-template-columns: minmax(0, 1fr); }
+.two-col { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.stack input, .stack select, .stack textarea { max-width: 100%; min-width: 0; }
+@media (max-width: 600px) {
+  .fields-2 { grid-template-columns: minmax(0, 1fr); }
+  .row-left { flex-wrap: wrap; }
+  .period { flex-wrap: wrap; }
+}
+/* No celular as tabelas não espremem mais o texto em várias linhas ("R$ / 426,53 / a / receber"):
+   cada célula fica numa linha só e a tabela rola para o lado dentro do cartão. */
+@media (max-width: 600px) {
+  :has(> .table) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table td, .table th { white-space: nowrap; }
+  .table td[colspan] { white-space: normal; }
+}

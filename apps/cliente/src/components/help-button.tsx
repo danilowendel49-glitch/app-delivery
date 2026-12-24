@@ -1,11 +1,11 @@
-// "Precisa de ajuda?" (lote 9): uma aba pequena no canto direito, em todas as telas do app.
+// "Precisa de ajuda?" (lote 9): abre pelo Perfil e pelo pedido (o botão flutuante saiu em 24/12: cobria textos e botões).
 // Abre perguntas rápidas, o atalho para o pedido em andamento e o "Falar com a central"
 // (chamado no Suporte da cidade, respondido no painel). Sem login, pede para entrar.
 import {
   CUSTOMER_FAQ, CUSTOMER_GENERAL_HELP, customerHelpSubject, HELP_TICKET_SELECT, helpStatusText, helpSubjectShort, isActive,
   type HelpTicket, type OrderStatus,
 } from "@app/shared";
-import { router, usePathname } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useCity } from "../lib/city";
@@ -13,26 +13,6 @@ import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { Button, Icon, T } from "./ui";
-
-// O botão é redondo, inteiro, no canto de baixo à direita, acima do menu (antes era uma aba cortada na beira da tela).
-// Telas em que o botão atrapalharia (o pedido já tem a própria ajuda; login e termos são curtos;
-// loja, produto, sacola e pagamento têm botões e preços na borda direita que a aba cobria)
-// No Início a aba cobria os filtros e as fileiras de lojas: lá a ajuda fica no Perfil ("Precisa de ajuda?").
-const HIDDEN = [/^\/$/, /^\/loja\//, /^\/produto\//, /^\/sacola/, /^\/checkout/, /^\/grupo\//, /^\/pedido\//, /^\/entrar/, /^\/termos/, /^\/conversa\//, /^\/retrospectiva/, /^\/sugestao/, /^\/assistente/];
-
-export function HelpButton() {
-  const path = usePathname();
-  const [open, setOpen] = useState(false);
-  if (HIDDEN.some((re) => re.test(path))) return null;
-  return (
-    <>
-      <Pressable style={s.tab} onPress={() => setOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Precisa de ajuda?">
-        <Icon name="help" size={22} color={theme.text} />
-      </Pressable>
-      {open ? <HelpSheet screen={path} onClose={() => setOpen(false)} /> : null}
-    </>
-  );
-}
 
 export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void }) {
   const { session } = useSession();
@@ -167,9 +147,6 @@ export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => 
 }
 
 const s = StyleSheet.create({
-  tab: { position: "absolute", right: 16, bottom: 84, width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center",
-    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line,
-    shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { maxHeight: "86%", backgroundColor: theme.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

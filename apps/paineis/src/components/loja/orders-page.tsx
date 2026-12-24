@@ -16,7 +16,8 @@ import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { getSupabase } from "@/lib/supabase";
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const today = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
+// Data curta ("Hoje, 24/12"): a frase inteira cabe numa linha ao lado dos botões do topo
+const today = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 type View = "quadro" | "lista" | "encerrados";
@@ -130,7 +131,7 @@ export function OrdersPage() {
       <header className="board-head">
         <div className="board-title">
           <h1 className="h1">Pedidos</h1>
-          <span className="muted small-up">{capitalize(today.format(new Date(now)))} · {valid.length} {valid.length === 1 ? "pedido" : "pedidos"} · {formatBRL(sales)} em produtos</span>
+          <span className="muted small-up">Hoje, {today.format(new Date(now))} · {valid.length} {valid.length === 1 ? "pedido" : "pedidos"} · {formatBRL(sales)} em produtos</span>
         </div>
         <div className="board-tools">
           <button className="toggle" onClick={() => setOpen(!store.is_open)} aria-pressed={store.is_open}>

@@ -82,6 +82,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart((cur) => {
       const valid = cur && cur.cityId === store.cityId ? cur : null;
       const base = valid && valid.storeId === store.id ? valid : { storeId: store.id, storeName: store.name, cityId: store.cityId, items: [] };
+      // O mesmo produto, com as mesmas escolhas e a mesma observação, soma na linha que já existe (2× em vez de duas linhas)
+      const same = base.items.find((i) => i.productId === item.productId && i.unitCents === item.unitCents && i.notes === item.notes
+        && i.grams === item.grams && JSON.stringify(i.selection) === JSON.stringify(item.selection));
+      if (same) return { ...base, items: base.items.map((i) => (i === same ? { ...i, quantity: i.quantity + item.quantity } : i)) };
       return { ...base, items: [...base.items, { ...item, key: newKey() }] };
     });
     return "ok";
