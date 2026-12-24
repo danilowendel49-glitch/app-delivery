@@ -3423,6 +3423,9 @@ isOneToOne: false
 "city_peak":
 { Args: { "city": string }; Returns: Json
                            },
+"city_peak_boost":
+{ Args: { "city": string,"turn_on": boolean }; Returns: Json
+                           },
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
