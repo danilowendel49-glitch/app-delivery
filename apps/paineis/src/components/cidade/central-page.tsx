@@ -71,6 +71,23 @@ export function CentralPage() {
   const [launching, setLaunching] = useState(false);
   const [launched, setLaunched] = useState<string | null>(null);
   const [allStores, setAllStores] = useState<{ id: string; name: string }[]>([]);
+  // Avisar de uma vez os clientes que passaram da previsão (cada pedido recebe uma vez)
+  const [latePending, setLatePending] = useState(0);
+  const [lateSent, setLateSent] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void getSupabase().rpc("city_late_pending", { city: city.id }).then(({ data }) => { if (active) setLatePending(Number(data ?? 0)); });
+    return () => { active = false; };
+  }, [city.id, version]);
+  const notifyLate = async () => {
+    setBusy("late"); setError(null);
+    const { data, error: err } = await getSupabase().rpc("city_notify_late", { city: city.id });
+    setBusy(null);
+    if (err) { setError(err.message); return; }
+    const sent = Number((data as { sent?: number } | null)?.sent ?? 0);
+    setLateSent(sent ? `${plural(sent, "cliente avisado", "clientes avisados")} com a nova previsão.` : "Todos os atrasados já tinham sido avisados.");
+    setLatePending(0);
+  };
   const [capacity, setCapacity] = useState<Capacity | null>(null);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // No pico chegam dezenas de mudanças por minuto: junta as que vêm em 2 s numa recarga só
@@ -277,6 +294,12 @@ export function CentralPage() {
             <button className={`watch-chip late${lateCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{lateCount}</strong>{lateCount === 1 ? "atrasado" : "atrasados"}</button>
             <button className={`watch-chip risk${riskCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{riskCount}</strong>quase atrasando</button>
             <button className="watch-chip ok" onClick={() => setView("kanban")}><strong>{okCount}</strong>no prazo</button>
+            {latePending > 0 ? (
+              <button className="btn sm primary" disabled={busy === "late"} onClick={() => void notifyLate()}
+                title="Cada cliente recebe no celular a nova previsão do pedido. Um aviso por pedido.">
+                Avisar quem passou da previsão ({latePending})
+              </button>
+            ) : lateSent ? <span className="ok-msg small-up">{lateSent}</span> : null}
             {error ? <p className="error">{error}</p> : null}
           </div>
         </div>

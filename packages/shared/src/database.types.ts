@@ -3392,6 +3392,9 @@ isOneToOne: false
 "city_last_call":
 { Args: { "city": string }; Returns: Json
                            },
+"city_late_pending":
+{ Args: { "city": string }; Returns: number
+                           },
 "city_leave_store":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3423,6 +3426,9 @@ isOneToOne: false
 { Args: { "city": string }; Returns: Json
                            },
 "city_notices":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_notify_late":
 { Args: { "city": string }; Returns: Json
                            },
 "city_order_flags":
