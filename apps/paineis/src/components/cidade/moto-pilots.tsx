@@ -4,6 +4,7 @@
 // Só o franqueado decide (o banco confere). O telefone aparece mascarado.
 import { useEffect, useState } from "react";
 import { MOTO_PILOT_DOCS } from "@app/shared";
+import { StatusTag } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 
 type Pilot = {
@@ -13,7 +14,7 @@ type Pilot = {
   review_note: string | null; created_at: string;
 };
 const STATUS: Record<string, [string, string]> = {
-  em_analise: ["Em análise", "warn"], aprovado: ["Aprovado", "ok"], recusado: ["Recusado", "late"], suspenso: ["Suspenso", "late"],
+  em_analise: ["Em análise", "warn"], aprovado: ["Aprovado", "ok"], recusado: ["Recusado", "bad"], suspenso: ["Suspenso", "bad"],
 };
 
 export function MotoPilots({ cityId }: { cityId: string }) {
@@ -45,7 +46,7 @@ export function MotoPilots({ cityId }: { cityId: string }) {
           {pilots.map((p) => (
             <tr key={p.id}>
               <td><strong>{p.name}</strong><br /><span className="muted">{p.phone ?? ""} · {p.age} anos{p.is_woman ? " · mulher" : ""}</span></td>
-              <td><span className={`sla ${STATUS[p.status]?.[1] ?? "warn"}`}>{STATUS[p.status]?.[0] ?? p.status}</span>{p.online ? <><br /><span className="muted">online agora</span></> : null}</td>
+              <td><StatusTag tone={(STATUS[p.status]?.[1] ?? "warn") as "ok" | "warn" | "bad"}>{STATUS[p.status]?.[0] ?? p.status}</StatusTag>{p.online ? <><br /><span className="muted">online agora</span></> : null}</td>
               <td>{p.cnh_category} · {p.cnh_years} anos</td>
               <td>{p.vehicle_model ?? "—"}{p.vehicle_year ? ` ${p.vehicle_year}` : ""}<br /><span className="muted">{p.plate}</span></td>
               <td>{p.moto_only ? "Só mototáxi" : `Entregador ${p.delivery_status === "aprovado" ? "aprovado" : "em análise"}`}</td>
