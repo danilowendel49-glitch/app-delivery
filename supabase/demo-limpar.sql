@@ -3,6 +3,7 @@
 -- (sequência, regras do Storage, tarefas agendadas e pessoas de teste), e aí as
 -- migrations falham ao recriar. Aqui tiramos essas sobras.
 drop sequence if exists public.order_number_seq cascade;
+drop sequence if exists public.ride_number_seq cascade;
 
 do $$
 declare pol record;
