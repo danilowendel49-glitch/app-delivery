@@ -487,7 +487,7 @@ export function StorePayoutsPage() {
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
             <div className="card kpi"><p>Fechamentos</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
             <button className="card kpi plain as-button" onClick={() => setStatement({ from: runningFrom, to: today })}>
-              <p>Período em andamento</p><strong>Ver extrato</strong><p><span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje</span></p>
+              <p>Período em andamento</p><strong style={{ fontSize: 18, color: "var(--accent-text)" }}>Ver extrato ›</strong><p><span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje</span></p>
             </button>
           </div>
           {rows.filter((r) => r.amount_cents < 0 && r.status !== "recebido" && r.due_date).map((r) => {

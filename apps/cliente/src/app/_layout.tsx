@@ -12,7 +12,6 @@ import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
 import { APP_MAX_WIDTH, theme } from "../theme";
 import { withMonitoring } from "../lib/monitor";
-import { HelpButton } from "../components/help-button";
 import { WebTopBar } from "../components/web-top-bar";
 import { NARROW_PAGE, useWide, WIDE_PAGE } from "../lib/wide";
 
@@ -48,8 +47,8 @@ function RootLayout() {
             <Stack.Screen name="assistente" />
             <Stack.Screen name="retrospectiva" options={{ presentation: "fullScreenModal", animation: "fade" }} />
           </Stack>
-          {/* "Precisa de ajuda?" em todas as telas */}
-          <HelpButton />
+          {/* Sem botão de ajuda flutuante (cobria textos e botões em várias telas). Como nos apps grandes,
+              a ajuda fica no Perfil ("Precisa de ajuda?") e dentro de cada pedido. */}
           </View>
           </View>
         </CartProvider>

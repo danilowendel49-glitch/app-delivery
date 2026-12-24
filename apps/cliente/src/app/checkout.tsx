@@ -289,12 +289,21 @@ function CheckoutScreen() {
                   </Pressable>
                 ))}
               </HScroll>
+              {/* Horários em 4 colunas iguais, ocupando a largura toda (antes sobrava um vão à direita) */}
               <View style={s.slots}>
-                {day?.slots.map((x) => (
-                  <Pressable key={x.iso} onPress={() => setScheduledFor(x.iso)} style={[s.chip, when === x.iso && s.chipOn]}
-                    accessibilityRole="radio" accessibilityState={{ selected: when === x.iso }} accessibilityLabel={`${day.label} às ${x.label}`}>
-                    <T v="body" style={when === x.iso ? { color: "#fff" } : undefined}>{x.label}</T>
-                  </Pressable>
+                {Array.from({ length: Math.ceil((day?.slots.length ?? 0) / 4) }, (_, r) => day!.slots.slice(r * 4, r * 4 + 4)).map((row) => (
+                  <View key={row[0].iso} style={s.slotRow}>
+                    {[0, 1, 2, 3].map((k) => {
+                      const x = row[k];
+                      if (!x) return <View key={k} style={s.slot} />;
+                      return (
+                        <Pressable key={x.iso} onPress={() => setScheduledFor(x.iso)} style={[s.chip, s.slot, when === x.iso && s.chipOn]}
+                          accessibilityRole="radio" accessibilityState={{ selected: when === x.iso }} accessibilityLabel={`${day!.label} às ${x.label}`}>
+                          <T v="body" style={when === x.iso ? { color: "#fff" } : undefined}>{x.label}</T>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 ))}
               </View>
               <T v="small">{when
@@ -311,8 +320,8 @@ function CheckoutScreen() {
               accessibilityState={{ selected: pay === o.id }} accessibilityLabel={o.name}>
               <View style={[s.payIcon, pay === o.id && { backgroundColor: theme.accent }]}><Icon name={o.icon} size={20} color={pay === o.id ? "#fff" : theme.text} /></View>
               <View style={{ flex: 1 }}>
-                <T v="title">{o.name}</T>
-                <T v="small">{o.info}</T>
+                <T v="title">{o.id === "na_entrega" && type === "retirada" ? "Pagar na retirada" : o.name}</T>
+                <T v="small">{o.id === "na_entrega" && type === "retirada" ? "Dinheiro ou maquininha no balcão da loja" : o.info}</T>
               </View>
               <View style={[s.radio, pay === o.id && s.radioOn]} />
             </Pressable>
@@ -505,7 +514,9 @@ const s = StyleSheet.create({
   segOn: { backgroundColor: theme.accent },
   chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 999, backgroundColor: theme.soft },
   chipOn: { backgroundColor: theme.accent },
-  slots: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  slots: { gap: 8 },
+  slotRow: { flexDirection: "row", gap: 8 },
+  slot: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
   notes: { backgroundColor: theme.soft, borderRadius: 14, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
   sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control },
   swOn: { backgroundColor: "#16A34A" },
