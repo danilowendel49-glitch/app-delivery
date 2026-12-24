@@ -26,6 +26,10 @@ function NovaCorrida() {
   const { city } = useCity();
   const services = useRideServices(city?.id);
   const moto = services.moto;
+  const off = services.loaded && !moto?.enabled;
+  // Pede a cotação de novo quando o preço mudou no servidor (chuva, noite) ou o serviço pausou/voltou
+  const [quoteTick, setQuoteTick] = useState(0);
+  const svcState = `${moto?.enabled ?? false}|${moto?.paused ?? false}`;
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -57,13 +61,13 @@ function NovaCorrida() {
 
   const key = `${from}|${to}`;
   useEffect(() => {
-    if (!from || !to) return;
+    if (!from || !to || off) return;
     let active = true;
     void supabase.rpc("ride_quote", { kind: "moto", from_address: from, to_address: to }).then(({ data, error: err }) => {
       if (active) setQuoted({ key: `${from}|${to}`, quote: err ? null : (data as unknown as Quote), error: err?.message ?? null });
     });
     return () => { active = false; };
-  }, [from, to]);
+  }, [from, to, svcState, quoteTick, off]);
   const quote = quoted?.key === key ? quoted.quote : null;
   const quoteError = quoted?.key === key ? quoted.error : null;
   const changeCents = change.trim() ? parseBRL(change) : null;
@@ -82,7 +86,10 @@ function NovaCorrida() {
       women_only: women,
     });
     setBusy(false);
-    if (err) return setError(err.message);
+    if (err) {
+      setQuoteTick((t) => t + 1);
+      return setError(err.message);
+    }
     router.replace({ pathname: "/encomenda/[id]", params: { id: data as string } });
   }
 
@@ -90,7 +97,8 @@ function NovaCorrida() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScreenHeader title="Mototáxi" subtitle="Um piloto da cidade leva você" />
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        {moto?.paused ? <View style={s.warn}><Icon name="pause-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>{moto.pause_note ?? "Mototáxi pausado agora. Tente daqui a pouco."}</T></View> : null}
+        {off ? <View style={s.warn}><Icon name="close-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>O mototáxi está desligado agora na sua cidade. Se você já pediu uma corrida, ela continua normalmente em Pedidos.</T></View> : null}
+        {!off && moto?.paused ? <View style={s.warn}><Icon name="pause-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>{moto.pause_note ?? "Mototáxi pausado agora. Tente daqui a pouco."}</T></View> : null}
 
         <AddressPick title="Buscar em" list={addresses} value={from} other={to} onChange={setFrom} />
         <AddressPick title="Levar para" list={addresses} value={to} other={from} onChange={setTo} />
@@ -143,11 +151,11 @@ function NovaCorrida() {
       </ScrollView>
 
       <View style={s.bottom}>
-        {quoteError ? <T v="small" style={{ color: "#B91C1C" }}>{quoteError}</T> : null}
-        {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
-        {quote ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
-        <Button label={quote ? `Pedir mototáxi · ${formatBRL(quote.price_cents)}` : "Escolha de onde e para onde"} onPress={() => void send()}
-          disabled={!quote || moto?.paused} busy={busy} />
+        {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: "#B91C1C" }}>{quoteError}</T> : null}
+        {!off && error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+        {quote && !off ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
+        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? `Pedir mototáxi · ${formatBRL(quote.price_cents)}` : "Escolha de onde e para onde"}
+          onPress={() => void send()} disabled={!quote || moto?.paused || off} busy={busy} />
       </View>
     </SafeAreaView>
   );
