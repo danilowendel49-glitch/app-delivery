@@ -20,6 +20,7 @@ const NAV: { href: string; label: string; group: string; screen?: StoreScreen; o
   { href: "/loja/cupons", label: "Cupons", group: "Vendas", screen: "cupons" },
   { href: "/loja/repasses", label: "Repasses", group: "Dinheiro", screen: "repasses" },
   { href: "/loja/dados", label: "Horários e loja", group: "Loja", screen: "dados" },
+  { href: "/loja/impressoras", label: "Impressoras", group: "Loja", screen: "dados" },
   { href: "/loja/equipe", label: "Equipe", group: "Loja", owner: true },
   { href: "/loja/suporte", label: "Suporte", group: "Loja" },
 ];

@@ -1,6 +1,6 @@
 // Impressora térmica por Bluetooth (BLE) no app da loja.
 // Precisa do app instalado no celular (não roda no navegador nem no Expo Go): sem o módulo, a tela avisa.
-import { bytesToBase64, chunkBytes, pickPrinterCharacteristic, looksLikePrinter, type CodePage, type PrinterTarget } from "@app/shared";
+import { bytesToBase64, chunkBytes, pickPrinterCharacteristic, looksLikePrinter, type CodePage, type PrinterTarget, type StationMode } from "@app/shared";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -15,6 +15,8 @@ export type SavedPrinter = {
   kind?: PrinterKind;
   /** Imprime sozinho cada pedido aceito neste celular (como o app de impressora do computador) */
   autoPrint: boolean;
+  /** Qual das impressoras cadastradas no painel (Caixa, Cozinha...) este celular é. Sem isso, imprime a comanda completa. */
+  station?: { id: string; name: string; mode: StationMode } | null;
 } & Partial<PrinterTarget>;
 export type FoundPrinter = { id: string; name: string; printer: boolean; kind: PrinterKind };
 

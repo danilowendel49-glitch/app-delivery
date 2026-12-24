@@ -7,6 +7,8 @@ import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, itemExtraLines, del
 import { MissingItemForm } from "./missing-item";
 import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
+import { useStorePrinters } from "./printers-page";
+import { RowMenu } from "@/components/ui";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const STEPS = [
@@ -41,6 +43,12 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [printed, setPrinted] = useState(false);
+  // Loja com várias impressoras: dá para reimprimir em todas ou só em uma (ex.: só na cozinha)
+  const stations = (useStorePrinters(order.store_id) ?? []).filter((p) => p.active);
+  const reprint = async (printerId?: string) => {
+    const { error: e } = await sb.from("print_jobs").insert({ city_id: order.city_id, store_id: order.store_id, order_id: order.id, reason: "reimpressao", printer_id: printerId ?? null });
+    if (e) setError(e.message.startsWith("Este pedido não tem itens") ? e.message : "Não deu para mandar imprimir"); else setPrinted(true);
+  };
   const [rushed, setRushed] = useState<string | null>(null);
   const [shownFor, setShownFor] = useState(order.id);
 
@@ -242,13 +250,14 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
             <button className="btn" onClick={() => void courierLate()} disabled={busy || !!rushed}>Motoboy não chegou</button>
           )}
           {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}
-          {col && col !== "novos" && (
-            <button className="btn" disabled={printed} title="Imprimir de novo"
-              onClick={async () => {
-                const { error: e } = await sb.from("print_jobs").insert({ city_id: order.city_id, store_id: order.store_id, order_id: order.id, reason: "reimpressao" });
-                if (e) setError("Não deu para mandar imprimir"); else setPrinted(true);
-              }}>{printed ? "🖨 Enviado" : "🖨"}</button>
-          )}
+          {col && col !== "novos" && (stations.length > 1 ? (
+            <RowMenu label="Imprimir de novo" text={printed ? "🖨 Enviado" : "🖨"} items={[
+              { label: "Em todas as impressoras", onClick: () => void reprint() },
+              ...stations.map((p) => ({ label: `Só ${p.name}`, onClick: () => void reprint(p.id) })),
+            ]} />
+          ) : (
+            <button className="btn" disabled={printed} title="Imprimir de novo" onClick={() => void reprint()}>{printed ? "🖨 Enviado" : "🖨"}</button>
+          ))}
           {action && <button className="btn primary grow" onClick={primary} disabled={busy}>{action.label}</button>}
         </div>
       )}

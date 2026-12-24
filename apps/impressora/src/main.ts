@@ -1,19 +1,30 @@
 // App da impressora da loja: fica aberto no computador do balcão e imprime cada pedido aceito.
 // Busca a fila "print_jobs" a cada 5 s e também ouve o banco ao vivo; se a internet ou a
 // impressora cair, tenta de novo sozinho na próxima volta (nada se perde).
-import { buildReceipt, itemExtraLines, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, wrongCodeMessage, type CodePage, type Database, type ItemSnapshotExtras, type ReceiptOrder } from "@app/shared";
+import { buildJobTicket, buildReceipt, itemExtraLines, itemsForJob, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, wrongCodeMessage, type CodePage, type Database, type ItemSnapshotExtras, type PrintJobInfo, type ReceiptOrder, type StationMode } from "@app/shared";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { invoke } from "@tauri-apps/api/core";
 
 const sb = createClient<Database>(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 const app = document.querySelector<HTMLElement>("#app")!;
 
-type Config = { storeId: string; storeName: string; target: string; width: 32 | 48; codePage: CodePage };
+// Uma loja pode ter várias impressoras cadastradas no painel (Caixa, Cozinha, Bar...).
+// Este computador atende uma ou mais delas; cada uma ligada a uma impressora do Windows ou de rede.
+// Loja sem impressoras cadastradas: uma vaga só (printerId null), como antes.
+type Slot = { printerId: string | null; name: string; mode: StationMode; target: string; width: 32 | 48; codePage: CodePage };
+type Config = { storeId: string; storeName: string; slots: Slot[] };
+type Station = { id: string; name: string; mode: StationMode };
 type LogLine = { at: string; text: string; ok: boolean };
 
 const CONFIG_KEY = "impressora:config";
 const loadConfig = (): Config | null => {
-  try { return JSON.parse(localStorage.getItem(CONFIG_KEY) ?? "null"); } catch { return null; }
+  try {
+    const c = JSON.parse(localStorage.getItem(CONFIG_KEY) ?? "null") as (Config & { target?: string; width?: 32 | 48; codePage?: CodePage }) | null;
+    if (!c) return null;
+    // Configuração antiga (uma impressora só)
+    if (!c.slots && c.target) return { storeId: c.storeId, storeName: c.storeName, slots: [{ printerId: null, name: "Impressora", mode: "completa", target: c.target, width: c.width ?? 48, codePage: c.codePage ?? "cp850" }] };
+    return c;
+  } catch { return null; }
 };
 const saveConfig = (c: Config | null) => (c ? localStorage.setItem(CONFIG_KEY, JSON.stringify(c)) : localStorage.removeItem(CONFIG_KEY));
 
@@ -61,83 +72,135 @@ function renderLogin(step: "phone" | "code" = "phone", phone = "", error = "") {
   };
 }
 
-async function renderSetup(error = "") {
+async function loadStations(storeId: string): Promise<Station[]> {
+  const { data } = await sb.from("store_printers").select("id, name, mode").eq("store_id", storeId).eq("active", true).order("position").order("created_at");
+  return (data ?? []) as Station[];
+}
+
+const slotTarget = (t: string) => (t.startsWith("tcp://") ? `rede ${t.slice(6)}` : t);
+
+async function renderSetup(error = "", pickedStore?: string) {
   const { data: roles } = await sb.from("user_roles").select("store_id").in("role", ["loja_dono", "loja_funcionario"]).not("store_id", "is", null);
   const ids = (roles ?? []).map((r) => r.store_id!);
   const { data: stores } = ids.length ? await sb.from("stores").select("id, name").in("id", ids).order("name") : { data: [] };
   let printers: string[] = [];
   try { printers = await invoke<string[]>("list_printers"); } catch { /* fora do app (navegador) */ }
   const old = loadConfig();
+  const storeId = pickedStore ?? old?.storeId ?? stores?.[0]?.id ?? "";
+  const stations = storeId ? await loadStations(storeId) : [];
+  // Loja sem impressoras cadastradas: uma vaga "padrão"
+  const rows: { printerId: string | null; name: string; mode: StationMode }[] = stations.length
+    ? stations.map((s) => ({ printerId: s.id, name: s.name, mode: s.mode }))
+    : [{ printerId: null, name: "Impressora", mode: "completa" }];
+  const oldSlot = (id: string | null) => (old?.storeId === storeId ? old.slots.find((x) => x.printerId === id) : undefined);
+
+  const block = (r: (typeof rows)[number], i: number) => {
+    const o = oldSlot(r.printerId);
+    const on = stations.length ? Boolean(o) : true;
+    return `
+    <fieldset class="card" data-i="${i}">
+      ${stations.length
+        ? `<label class="check"><input type="checkbox" class="use" ${on ? "checked" : ""}> <strong>${esc(r.name)}</strong> <span class="muted">${r.mode === "completa" ? "comanda completa" : "só o preparo"}</span></label>`
+        : ""}
+      <div class="opts" ${on ? "" : `style="display:none"`}>
+        <label>Impressora<select class="printer">
+          ${printers.map((p) => `<option value="${esc(p)}" ${o?.target === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
+          <option value="tcp" ${o?.target.startsWith("tcp://") || printers.length === 0 ? "selected" : ""}>Impressora de rede (IP)</option>
+        </select></label>
+        <label class="ipBox">IP da impressora de rede<input class="ip" placeholder="192.168.0.50" value="${esc(o?.target.startsWith("tcp://") ? o.target.slice(6) : "")}"></label>
+        <div class="row">
+          <label>Papel<select class="width"><option value="48" ${o?.width !== 32 ? "selected" : ""}>80 mm</option><option value="32" ${o?.width === 32 ? "selected" : ""}>58 mm</option></select></label>
+          <label>Acentos<select class="cp">
+            <option value="cp850" ${o?.codePage === "cp850" ? "selected" : ""}>Padrão (CP850)</option>
+            <option value="cp860" ${o?.codePage === "cp860" ? "selected" : ""}>Português (CP860)</option>
+            <option value="ascii" ${o?.codePage === "ascii" ? "selected" : ""}>Sem acentos</option>
+          </select></label>
+        </div>
+        <button type="button" class="test">Imprimir teste</button>
+      </div>
+    </fieldset>`;
+  };
 
   app.innerHTML = `
     <h1>Configurar impressora</h1>
     ${(stores ?? []).length === 0 ? `<p class="error">Este telefone não cuida de nenhuma loja.</p>` : ""}
-    <form class="card" id="f">
-      <label>Loja<select id="store">${(stores ?? []).map((s) => `<option value="${s.id}" ${old?.storeId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
-      <label>Impressora<select id="printer">
-        ${printers.map((p) => `<option value="${esc(p)}" ${old?.target === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
-        <option value="tcp" ${old?.target.startsWith("tcp://") || printers.length === 0 ? "selected" : ""}>Impressora de rede (IP)</option>
-      </select></label>
-      <label id="ipBox">IP da impressora de rede<input id="ip" placeholder="192.168.0.50" value="${esc(old?.target.startsWith("tcp://") ? old.target.slice(6) : "")}"></label>
-      <div class="row">
-        <label>Papel<select id="width"><option value="48" ${old?.width === 48 ? "selected" : ""}>80 mm</option><option value="32" ${old?.width === 32 ? "selected" : ""}>58 mm</option></select></label>
-        <label>Acentos<select id="cp">
-          <option value="cp850" ${old?.codePage === "cp850" ? "selected" : ""}>Padrão (CP850)</option>
-          <option value="cp860" ${old?.codePage === "cp860" ? "selected" : ""}>Português (CP860)</option>
-          <option value="ascii" ${old?.codePage === "ascii" ? "selected" : ""}>Sem acentos</option>
-        </select></label>
-      </div>
+    <form id="f">
+      <div class="card"><label>Loja<select id="store">${(stores ?? []).map((s) => `<option value="${s.id}" ${storeId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+      ${stations.length ? `<p class="muted">Esta loja tem ${stations.length} impressoras cadastradas no painel. Marque as que ficam ligadas neste computador.</p>` : ""}</div>
+      ${rows.map(block).join("")}
       ${error ? `<p class="error">${esc(error)}</p>` : ""}
-      <button type="button" id="test">Imprimir teste</button>
       <button class="primary" ${(stores ?? []).length === 0 ? "disabled" : ""}>Salvar e começar</button>
     </form>
     <button id="out">Sair</button>`;
 
-  const printerSel = app.querySelector<HTMLSelectElement>("#printer")!;
-  const ipBox = app.querySelector<HTMLElement>("#ipBox")!;
-  const syncIp = () => (ipBox.style.display = printerSel.value === "tcp" ? "" : "none");
-  printerSel.onchange = syncIp;
-  syncIp();
+  const storeSel = app.querySelector<HTMLSelectElement>("#store")!;
+  storeSel.onchange = () => void renderSetup("", storeSel.value);
+  const sets = [...app.querySelectorAll<HTMLElement>("fieldset[data-i]")];
+  for (const fs of sets) {
+    const sel = fs.querySelector<HTMLSelectElement>(".printer")!;
+    const ipBox = fs.querySelector<HTMLElement>(".ipBox")!;
+    const syncIp = () => (ipBox.style.display = sel.value === "tcp" ? "" : "none");
+    sel.onchange = syncIp;
+    syncIp();
+    const use = fs.querySelector<HTMLInputElement>(".use");
+    if (use) use.onchange = () => (fs.querySelector<HTMLElement>(".opts")!.style.display = use.checked ? "" : "none");
+  }
 
-  const read = (): Config | string => {
-    const storeSel = app.querySelector<HTMLSelectElement>("#store")!;
-    const ip = app.querySelector<HTMLInputElement>("#ip")!.value.trim();
-    if (printerSel.value === "tcp" && !ip) return "Informe o IP da impressora de rede";
+  const readSlot = (fs: HTMLElement): Slot | string | null => {
+    const r = rows[Number(fs.dataset.i)]!;
+    const use = fs.querySelector<HTMLInputElement>(".use");
+    if (use && !use.checked) return null;
+    const sel = fs.querySelector<HTMLSelectElement>(".printer")!;
+    const ip = fs.querySelector<HTMLInputElement>(".ip")!.value.trim();
+    if (sel.value === "tcp" && !ip) return `Informe o IP da impressora de rede (${r.name})`;
     return {
-      storeId: storeSel.value, storeName: storeSel.selectedOptions[0]?.text ?? "",
-      target: printerSel.value === "tcp" ? `tcp://${ip}` : printerSel.value,
-      width: Number(app.querySelector<HTMLSelectElement>("#width")!.value) as 32 | 48,
-      codePage: app.querySelector<HTMLSelectElement>("#cp")!.value as CodePage,
+      printerId: r.printerId, name: r.name, mode: r.mode,
+      target: sel.value === "tcp" ? `tcp://${ip}` : sel.value,
+      width: Number(fs.querySelector<HTMLSelectElement>(".width")!.value) as 32 | 48,
+      codePage: fs.querySelector<HTMLSelectElement>(".cp")!.value as CodePage,
     };
   };
-  app.querySelector<HTMLButtonElement>("#test")!.onclick = async () => {
-    const c = read();
-    if (typeof c === "string") return renderSetup(c);
-    try { await printTest(c); alertOk("Teste enviado. Saiu certinho, com acentos?"); } catch (e) { renderSetup(String(e)); }
-  };
+  const storeName = () => storeSel.selectedOptions[0]?.text ?? "";
+  for (const fs of sets) {
+    fs.querySelector<HTMLButtonElement>(".test")!.onclick = async () => {
+      const slot = readSlot(fs);
+      if (typeof slot === "string" || !slot) return renderSetup(slot ?? "", storeSel.value);
+      try { await printTest(storeName(), slot); alertOk(fs, "Teste enviado. Saiu certinho, com acentos?"); } catch (e) { renderSetup(String(e), storeSel.value); }
+    };
+  }
   app.querySelector<HTMLFormElement>("#f")!.onsubmit = (e) => {
     e.preventDefault();
-    const c = read();
-    if (typeof c === "string") return renderSetup(c);
+    const slots: Slot[] = [];
+    for (const fs of sets) {
+      const s2 = readSlot(fs);
+      if (typeof s2 === "string") return renderSetup(s2, storeSel.value);
+      if (s2) slots.push(s2);
+    }
+    if (slots.length === 0) return renderSetup("Marque pelo menos uma impressora para este computador.", storeSel.value);
+    const c: Config = { storeId: storeSel.value, storeName: storeName(), slots };
     saveConfig(c);
     start(c);
   };
   app.querySelector<HTMLButtonElement>("#out")!.onclick = () => { saveConfig(null); void sb.auth.signOut(); };
 }
 
-function alertOk(text: string) {
+function alertOk(where: HTMLElement, text: string) {
   const p = document.createElement("p");
   p.className = "muted";
   p.textContent = text;
-  app.querySelector("#f")?.append(p);
+  where.append(p);
 }
+
+let outdated = false; // a loja cadastrou impressoras depois que este computador foi configurado
 
 function renderRunning(c: Config) {
   app.innerHTML = `
     <h1>Impressora de pedidos</h1>
     <div class="card">
-      <div class="status"><span class="dot ${lastError ? "off" : ""}"></span>${lastError ? "Problema para imprimir" : "Pronta: imprime sozinha ao aceitar"}</div>
-      <div class="muted">${esc(c.storeName)} · ${esc(c.target.startsWith("tcp://") ? `rede ${c.target.slice(6)}` : c.target)} · ${c.width === 48 ? "80" : "58"} mm</div>
+      <div class="status"><span class="dot ${lastError || outdated ? "off" : ""}"></span>${lastError ? "Problema para imprimir" : outdated ? "Escolha as impressoras de novo" : "Pronta: imprime sozinha ao aceitar"}</div>
+      <div class="muted">${esc(c.storeName)}</div>
+      ${c.slots.map((s) => `<div class="muted">${c.slots.length > 1 || s.printerId ? `<strong>${esc(s.name)}</strong> · ` : ""}${esc(slotTarget(s.target))} · ${s.width === 48 ? "80" : "58"} mm</div>`).join("")}
+      ${outdated ? `<p class="error">Esta loja agora tem várias impressoras cadastradas no painel. Toque em “Trocar impressora” e marque quais ficam neste computador.</p>` : ""}
       ${lastError ? `<p class="error">${esc(lastError)}</p><p class="muted">Confira se a impressora está ligada e com papel. Vou tentar de novo sozinho.</p>` : ""}
       <div class="row"><button id="test">Imprimir teste</button><button id="cfg">Trocar impressora</button></div>
     </div>
@@ -146,7 +209,7 @@ function renderRunning(c: Config) {
       <div class="log">${log.length ? log.map((l) => `<div><span>${esc(l.text)}</span><span class="${l.ok ? "muted" : "error"}">${l.at}</span></div>`).join("") : `<span class="muted">Nada impresso ainda.</span>`}</div>
     </div>
     <p class="muted">Deixe este programa aberto enquanto a loja estiver funcionando.</p>`;
-  app.querySelector<HTMLButtonElement>("#test")!.onclick = () => printTest(c).then(
+  app.querySelector<HTMLButtonElement>("#test")!.onclick = () => Promise.all(c.slots.map((s) => printTest(c.storeName, s))).then(
     () => addLog("Teste", true, c), (e) => { lastError = String(e); renderRunning(c); });
   app.querySelector<HTMLButtonElement>("#cfg")!.onclick = () => { stopWorker?.(); void renderSetup(); };
 }
@@ -159,55 +222,72 @@ function addLog(text: string, ok: boolean, c: Config) {
 // ---------------------------------------------------------------------------
 // Impressão
 // ---------------------------------------------------------------------------
-async function send(c: Config, bytes: Uint8Array) {
-  await invoke("print_raw", { target: c.target, bytes: Array.from(bytes) });
+async function send(s: Slot, bytes: Uint8Array) {
+  await invoke("print_raw", { target: s.target, bytes: Array.from(bytes) });
 }
 
-function printTest(c: Config) {
+function printTest(storeName: string, s: Slot) {
   const now = new Date().toISOString();
-  return send(c, buildReceipt({
-    number: 0, storeName: c.storeName, createdAt: now, type: "entrega", paymentMethod: "pix_online",
+  const order: ReceiptOrder = {
+    number: 0, storeName, createdAt: now, type: "entrega", paymentMethod: "pix_online",
     subtotalCents: 3490, deliveryFeeCents: 500, discountCents: 0, totalCents: 3990, changeForCents: null,
     notes: "Teste de impressão: ç ã õ é ê ó á", customerName: "Teste", customerPhone: null,
     address: { street: "Praça da Matriz", number: "10", neighborhood: "Centro" },
     items: [{ quantity: 1, name: "Combo clássico", totalCents: 3490, options: ["Suco natural"], notes: "sem cebola" }],
-  }, { width: c.width, codePage: c.codePage }));
+  };
+  const opts = { width: s.width, codePage: s.codePage };
+  return send(s, s.printerId
+    ? buildJobTicket(order, { reason: "aceito", itemIds: null, copies: 1, station: { name: s.name, mode: s.mode } }, opts)
+    : buildReceipt(order, opts));
 }
 
 type JobOrder = {
   number: number; type: "entrega" | "retirada"; payment_method: ReceiptOrder["paymentMethod"]; created_at: string;
   subtotal_cents: number; delivery_fee_cents: number; discount_cents: number; total_cents: number; change_for_cents: number | null;
   notes: string | null; address_snapshot: ReceiptOrder["address"]; stores: { name: string } | null;
-  order_items: { quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
+  order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
 };
+type Job = { id: string; order_id: string; reason: PrintJobInfo["reason"]; printer_id: string | null; item_ids: string[] | null; copies: number; store_printers: Station | null };
 
-async function receiptFor(orderId: string, reprint: boolean, c: Config) {
+async function ticketFor(job: Job, c: Config, s: Slot) {
   const { data, error } = await sb.from("orders").select(`number, type, payment_method, created_at, subtotal_cents, delivery_fee_cents,
     discount_cents, total_cents, change_for_cents, notes, address_snapshot, stores(name),
-    order_items(quantity, total_cents, product_snapshot, options_snapshot)`).eq("id", orderId).single();
+    order_items(id, quantity, total_cents, product_snapshot, options_snapshot)`).eq("id", job.order_id).single();
   if (error || !data) throw new Error("Não achei o pedido");
   const o = data as unknown as JobOrder;
-  const { data: cust } = await sb.rpc("order_customer", { order_id: orderId });
+  const { data: cust } = await sb.rpc("order_customer", { order_id: job.order_id });
   const customer = (cust ?? {}) as { name?: string; phone?: string | null };
   return {
     number: o.number,
-    bytes: buildReceipt({
+    bytes: buildJobTicket({
       number: o.number, storeName: o.stores?.name ?? c.storeName, createdAt: o.created_at, type: o.type,
       paymentMethod: o.payment_method, subtotalCents: o.subtotal_cents, deliveryFeeCents: o.delivery_fee_cents,
       discountCents: o.discount_cents, totalCents: o.total_cents, changeForCents: o.change_for_cents, notes: o.notes,
-      customerName: customer.name ?? "Cliente", customerPhone: customer.phone ?? null, address: o.address_snapshot, reprint,
-      items: o.order_items.map((i) => ({
+      customerName: customer.name ?? "Cliente", customerPhone: customer.phone ?? null, address: o.address_snapshot,
+      items: itemsForJob(o.order_items, job.item_ids).map((i) => ({
         quantity: i.quantity, name: i.product_snapshot?.name ?? "Item", totalCents: i.total_cents,
         options: [...(i.options_snapshot ?? []).map((x) => x.name), ...itemExtraLines(i.product_snapshot)], notes: i.product_snapshot?.notes ?? null,
       })),
-    }, { width: c.width, codePage: c.codePage }),
+    }, {
+      reason: job.reason, itemIds: job.item_ids, copies: job.copies,
+      station: job.store_printers ?? (s.printerId ? { name: s.name, mode: s.mode } : null),
+    }, { width: s.width, codePage: s.codePage }),
   };
 }
+
+const jobLabel = (j: Job, n: number, s: Slot, many: boolean) =>
+  `${many ? `${s.name}: ` : ""}Pedido #${n}${j.reason === "reimpressao" ? " (2ª via)" : j.reason === "cancelado" ? " CANCELADO" : ""}`;
 
 function start(c: Config) {
   stopWorker?.();
   let running = false;
   let stopped = false;
+  const stationIds = c.slots.map((s) => s.printerId).filter((x): x is string => Boolean(x));
+  // A comanda completa também pega o pedido que nenhuma impressora de preparo pegou (não some)
+  const takesLoose = c.slots.some((s) => s.printerId === null || s.mode === "completa");
+  const looseSlot = c.slots.find((s) => s.printerId === null) ?? c.slots.find((s) => s.mode === "completa");
+  const many = c.slots.length > 1;
+  outdated = false;
 
   const tick = async () => {
     if (running || stopped) return;
@@ -215,15 +295,20 @@ function start(c: Config) {
     try {
       // Só o que entrou nas últimas 12 h (não imprime fila antiga ao instalar)
       const since = new Date(Date.now() - 12 * 3600_000).toISOString();
-      const { data: jobs, error } = await sb.from("print_jobs").select("id, order_id, reason")
-        .eq("store_id", c.storeId).is("printed_at", null).gte("created_at", since).order("created_at").limit(10);
+      let q = sb.from("print_jobs").select("id, order_id, reason, printer_id, item_ids, copies, store_printers(id, name, mode)")
+        .eq("store_id", c.storeId).is("printed_at", null).gte("created_at", since);
+      q = stationIds.length && takesLoose ? q.or(`printer_id.is.null,printer_id.in.(${stationIds.join(",")})`)
+        : stationIds.length ? q.in("printer_id", stationIds) : q.is("printer_id", null);
+      const { data: jobs, error } = await q.order("created_at").limit(10);
       if (error) throw new Error("Sem conexão com o servidor");
-      for (const job of jobs ?? []) {
-        const r = await receiptFor(job.order_id, job.reason === "reimpressao", c);
-        await send(c, r.bytes);
-        await sb.from("print_jobs").update({ printed_at: new Date().toISOString(), printer: c.target }).eq("id", job.id);
+      for (const job of (jobs ?? []) as unknown as Job[]) {
+        const slot = job.printer_id ? c.slots.find((s) => s.printerId === job.printer_id) : looseSlot;
+        if (!slot) continue;
+        const r = await ticketFor(job, c, slot);
+        await send(slot, r.bytes);
+        await sb.from("print_jobs").update({ printed_at: new Date().toISOString(), printer: slot.target }).eq("id", job.id);
         lastError = null;
-        addLog(`Pedido #${r.number}${job.reason === "reimpressao" ? " (2ª via)" : ""}`, true, c);
+        addLog(jobLabel(job, r.number, slot, many), true, c);
       }
       if (lastError) { lastError = null; renderRunning(c); }
     } catch (e) {
@@ -234,13 +319,24 @@ function start(c: Config) {
     }
   };
 
+  // Avisa o painel que as impressoras deste computador estão ligadas; confere se a loja mudou as impressoras
+  const beat = async () => {
+    if (stationIds.length) await sb.rpc("printer_heartbeat", { printer_ids: stationIds });
+    else {
+      const now = (await loadStations(c.storeId)).length > 0;
+      if (now !== outdated) { outdated = now; renderRunning(c); }
+    }
+  };
+
   const channel = sb.channel(`impressora-${c.storeId}`)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "print_jobs", filter: `store_id=eq.${c.storeId}` }, () => void tick())
     .subscribe();
   const timer = setInterval(tick, 5000);
-  stopWorker = () => { stopped = true; clearInterval(timer); void sb.removeChannel(channel); };
+  const beatTimer = setInterval(() => void beat(), 60_000);
+  stopWorker = () => { stopped = true; clearInterval(timer); clearInterval(beatTimer); void sb.removeChannel(channel); };
   renderRunning(c);
   void tick();
+  void beat();
 }
 
 // ---------------------------------------------------------------------------

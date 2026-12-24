@@ -172,6 +172,7 @@ export const PATHS: Record<string, string> = {
   mais: "M5 12h.01M12 12h.01M19 12h.01",
   agenda: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
   escudo: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4",
+  impressora: "M7 8V3h10v5M6 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-2M7 14h10v7H7z",
   cozinha: "M12 3c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.3-4 2.5-5 0 2 1 3.5 2.5 3.5 0-3-1-5.5 0-7.5zM4 21h16",
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
@@ -179,7 +180,7 @@ const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
   [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$|gerenciar lojas|lojas no app/i, "loja"],
   [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
   [/saúde/i, "saude"], [/lojas e entregadores|cadastros|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
-  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/contas a pagar/i, "agenda"], [/cozinha/i, "cozinha"], [/pagamentos/i, "dinheiro"], [/segurança/i, "escudo"], [/^mais$/i, "mais"],
+  [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/contas a pagar/i, "agenda"], [/cozinha/i, "cozinha"], [/impressora/i, "impressora"], [/pagamentos/i, "dinheiro"], [/segurança/i, "escudo"], [/^mais$/i, "mais"],
 ];
 function NavIcon({ label }: { label: string }) {
   const key = ICON_FOR.find(([re]) => re.test(label))?.[1] ?? "mais";
