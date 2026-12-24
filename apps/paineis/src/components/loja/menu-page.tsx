@@ -1,5 +1,6 @@
 "use client";
 
+import { RowMenu } from "@/components/ui";
 import { endOfTodayISO, formatGrams, isProductSoldOut, formatBRL, percentPriceCents, saleUnitSuffix, startingPriceCents, stockAlerts, type OptionPricing, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
@@ -160,11 +161,13 @@ export function MenuPage() {
       <div className="row">
         <h1 className="h1">Cardápio</h1>
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn" onClick={() => setKitOpen(true)} title="Categorias e complementos que lojas do seu ramo usam">Modelo do ramo</button>
-          <button className="btn" onClick={() => setSetsOpen(true)} title="Adicionais, bordas, bebidas: crie uma vez e use em vários produtos">Complementos prontos</button>
-          <button className="btn" onClick={() => setSheet(true)} title="Cadastre ou atualize vários produtos de uma vez com uma planilha do Excel">Importar planilha</button>
+          <RowMenu label="Ferramentas do cardápio" text="Ferramentas" items={[
+            { label: "Modelo do ramo", onClick: () => setKitOpen(true) },
+            { label: "Complementos prontos", onClick: () => setSetsOpen(true) },
+            { label: "Importar planilha", onClick: () => setSheet(true) },
+            { label: "Turbinar (preços e descrições)", onClick: () => setTurbo(true) },
+          ]} />
           <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">{products.length ? "Atualizar com IA" : "Cadastrar com IA"}</button>
-          <button className="btn" onClick={() => setTurbo(true)} title="Confere o que falta, reajusta preços em lote e escreve descrições">Turbinar</button>
           <button className="btn primary" onClick={() => setEditing({ id: null })}>+ Novo produto</button>
         </div>
       </div>

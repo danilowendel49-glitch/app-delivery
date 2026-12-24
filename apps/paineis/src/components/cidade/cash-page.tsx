@@ -2,6 +2,7 @@
 
 // Caixa do dia (vindo do MD Financeiro): a central confere, pedido a pedido, o dinheiro que o
 // entregador recebeu do cliente e devolveu à loja. Na outra aba, vales, bonificações e descontos.
+import { RowMenu } from "@/components/ui";
 import { useEffect, useState } from "react";
 import {
   CASH_STATUS_LABEL, cashChangeCents, cashMessage, cashOpenCents, cashTotals, parseBRL, splitInstallments,
@@ -205,13 +206,15 @@ function MoneyTab() {
                       <td><span className={`tag cash-${o.status}`}>{CASH_STATUS_LABEL[o.status]}</span></td>
                       <td>
                         {p.locked ? null : o.status === "aguardando" ? (
-                          <span className="row-left">
+                          <span className="cell-actions">
                             <button className="btn sm" disabled={busy} onClick={() => check(o, "entregou")}>Entregou</button>
-                            <button className="linkbtn" disabled={busy} onClick={() => setPartial({ order: o, value: "", note: "", kind: "parcial" })}>Parcial</button>
-                            <button className="linkbtn error-text" disabled={busy} onClick={() => setPartial({ order: o, value: "", note: "", kind: "problema" })}>Problema</button>
+                            <RowMenu label={`pedido ${o.number}`} items={[
+                              { label: "Devolveu só uma parte", onClick: () => setPartial({ order: o, value: "", note: "", kind: "parcial" }) },
+                              { label: "Problema com o dinheiro", danger: true, onClick: () => setPartial({ order: o, value: "", note: "", kind: "problema" }) },
+                            ]} />
                           </span>
                         ) : (
-                          <span className="row-left">
+                          <span className="cell-actions">
                             {o.status !== "entregou" ? <button className="btn sm" disabled={busy} onClick={() => check(o, "entregou")}>Entregou</button> : null}
                             <button className="linkbtn" disabled={busy} onClick={() => check(o, "aguardando")}>desfazer</button>
                           </span>

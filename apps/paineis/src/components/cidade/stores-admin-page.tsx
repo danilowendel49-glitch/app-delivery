@@ -3,6 +3,7 @@
 // Gerenciar lojas (lote 7): ordem no app (modo misturado com destaques, mais perto ou manual), ações em massa,
 // divulgar com QR Code e link,
 // colunas escondidas no kanban da loja e copiar loja para esta cidade ou outra.
+import { RowMenu, StatusTag } from "@/components/ui";
 import { KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreOrderMode } from "@app/shared";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +11,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 
-type Row = { id: string; name: string; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[] };
+type Row = { id: string; name: string; logo_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[] };
 const STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
 const clean = (n: string) => n.replace(/\s*\(teste\)/i, "");
 
@@ -39,7 +40,7 @@ export function StoresAdminPage() {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("stores").select("id, name, status, is_open, app_position, app_featured, kanban_hidden").eq("city_id", city.id)
+    getSupabase().from("stores").select("id, name, logo_url, status, is_open, app_position, app_featured, kanban_hidden").eq("city_id", city.id)
       .then(({ data }) => {
         if (!active) return;
         const list = sortRows((data ?? []) as Row[]);
@@ -111,8 +112,8 @@ export function StoresAdminPage() {
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
 
       <section className="card">
-        <strong>Como as lojas aparecem no app</strong>
-        <p className="muted small-up">Em todos os modos, loja aberta vem antes de fechada, e o cliente ainda pode reordenar por distância, avaliação ou rapidez. {isAdmin ? "" : "Só o franqueado troca o modo."}</p>
+        <h2 style={{ margin: 0 }}>Ordem das lojas no app</h2>
+        <p className="section-note">Loja aberta sempre vem antes de fechada, e o cliente ainda pode reordenar. {isAdmin ? "" : "Só o franqueado troca o modo."}</p>
         <div className="order-modes" role="radiogroup" aria-label="Modo de ordem das lojas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 10 }}>
           {STORE_ORDER_MODES.map((m) => (
             <label key={m.key} className="card" style={{ cursor: isAdmin ? "pointer" : "default", margin: 0, borderColor: mode === m.key ? "var(--accent, #E8461A)" : undefined, borderWidth: mode === m.key ? 2 : undefined }}>
@@ -136,9 +137,9 @@ export function StoresAdminPage() {
             {isAdmin ? <button className="btn sm danger" disabled={busy || !selected.size} onClick={() => bulk("pausar")}>Pausar</button> : null}
           </div>
         </div>
-        <p className="muted small-up">Abrir e fechar mudam o botão &quot;aberta&quot; da loja; o horário de cada uma continua valendo. Ativar e pausar mudam a situação (só o franqueado). {mode === "manual" ? "Use as setas para escolher a ordem em que as lojas aparecem no app e clique em Salvar ordem."
-          : mode === "misturada" ? `Marque até ${MAX_FEATURED_STORES} lojas como destaque (${featured.length} de ${MAX_FEATURED_STORES}). Elas ficam no alto do app, na ordem das setas; as outras seguem a ordem automática (perto do cliente, avaliação e rapidez).`
-          : "As lojas aparecem pela distância até o endereço do cliente. Não precisa ordenar à mão."}</p>
+        <p className="section-note">{mode === "manual" ? "Use as setas para escolher a ordem e clique em Salvar ordem."
+          : mode === "misturada" ? `Destaques ficam no alto do app: ${featured.length} de ${MAX_FEATURED_STORES} marcados. As outras seguem a ordem automática.`
+          : "As lojas aparecem pela distância até o cliente."} Abrir e fechar mudam o botão da loja; o horário continua valendo.</p>
         <div style={{ overflowX: "auto" }}>
           <table className="table" aria-label="Lojas da cidade">
             <thead><tr><th />{mode !== "perto" ? <th>{mode === "misturada" ? "Destaque" : "Ordem"}</th> : null}<th>Loja</th><th>Situação</th><th /></tr></thead>
@@ -172,13 +173,15 @@ export function StoresAdminPage() {
                         </span>
                       </td>
                     ) : null}
-                    <td><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</td>
-                    <td className={r.status !== "ativa" ? "error-text" : r.is_open ? "ok-text" : "muted"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : r.is_open ? "Aberta" : "Fechada"}</td>
-                    <td className="num">
-                      <span className="row-left" style={{ gap: 4, justifyContent: "flex-end" }}>
+                    <td><span className="cell-store">{r.logo_url ? <img src={r.logo_url} alt="" /> : <span className="store-logo" />}<span><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</span></span></td>
+                    <td><StatusTag tone={r.status !== "ativa" ? "bad" : r.is_open ? "ok" : "off"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : r.is_open ? "Aberta" : "Fechada"}</StatusTag></td>
+                    <td>
+                      <span className="cell-actions">
                         <button className="btn sm" onClick={() => setOpen({ id, kind: "divulgar" })}>Divulgar</button>
-                        <button className="btn sm" onClick={() => setOpen({ id, kind: "kanban" })}>Kanban</button>
-                        {isAdmin ? <button className="btn sm" onClick={() => setOpen({ id, kind: "copiar" })}>Copiar</button> : null}
+                        <RowMenu label={clean(r.name)} items={[
+                          { label: "Kanban da loja", onClick: () => setOpen({ id, kind: "kanban" }) },
+                          { label: "Copiar para outra cidade", onClick: () => setOpen({ id, kind: "copiar" }), hidden: !isAdmin },
+                        ]} />
                       </span>
                     </td>
                   </tr>
