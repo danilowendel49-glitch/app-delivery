@@ -288,9 +288,10 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
       <section className="card stack">
         <h2>No app do cliente</h2>
         {moto && !settings.enabled ? <p className="muted">Desligado. Fica pronto no app, mas só a rede liga, depois da autorização da prefeitura, da conversa com o advogado e do seguro dos passageiros.</p> : null}
+        {moto && settings.enabled && !network ? <p className="muted">Ligado pela rede. Você pode desligar ou pausar quando precisar; para ligar de novo, fale com a rede.</p> : null}
         <div className="row-left">
           <label className="check"><input type="checkbox" aria-label={moto ? "Mototáxi ligado" : "Encomendas ligadas"} checked={settings.enabled} disabled={busy || (moto && !network && !settings.enabled)}
-            onChange={(e) => void save({ enabled: e.target.checked }, e.target.checked ? (moto ? "Mototáxi ligado: o botão aparece no app do cliente." : "Encomendas ligadas: o botão aparece no app do cliente.") : (moto ? "Mototáxi desligado." : "Encomendas desligadas."))} /> {moto ? "Mototáxi ligado" : "Encomendas ligadas"}{moto && !network ? " (só a rede liga)" : ""}</label>
+            onChange={(e) => void save({ enabled: e.target.checked }, e.target.checked ? (moto ? "Mototáxi ligado: o botão aparece no app do cliente." : "Encomendas ligadas: o botão aparece no app do cliente.") : (moto ? "Mototáxi desligado." : "Encomendas desligadas."))} /> {moto ? "Mototáxi ligado" : "Encomendas ligadas"}{moto && !network ? (settings.enabled ? " (você pode desligar; ligar de novo só pela rede)" : " (só a rede liga)") : ""}</label>
           <label className="check"><input type="checkbox" aria-label="Pausar agora" checked={settings.paused} disabled={busy || !settings.enabled}
             onChange={(e) => void save({ paused: e.target.checked, pause_note: form.pause_note }, e.target.checked ? "Encomendas pausadas. O cliente vê o aviso." : "Encomendas de volta.")} /> Pausar agora (chuva forte, falta de {moto ? "piloto" : "entregador"})</label>
         </div>

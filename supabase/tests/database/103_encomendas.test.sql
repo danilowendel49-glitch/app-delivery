@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(68);
+select plan(70);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -86,7 +86,11 @@ select throws_ok($$select ride_settings_save('c0000000-0000-0000-0000-0000000000
 select is((ride_settings_get(:orizona) -> 'encomenda' ->> 'enabled')::boolean, true, 'franqueado vê o ajuste ligado');
 select pg_temp.login(:rede);
 select lives_ok($$select ride_settings_save('c0000000-0000-0000-0000-00000000000a', 'moto', '{"enabled": true}')$$, 'a rede liga o mototáxi');
-select lives_ok($$select ride_settings_save('c0000000-0000-0000-0000-00000000000a', 'moto', '{"enabled": false}')$$, 'e desliga de novo');
+select pg_temp.login(:franq);
+select lives_ok($$select ride_settings_save('c0000000-0000-0000-0000-00000000000a', 'moto', '{"enabled": false}')$$, 'o franqueado desliga o mototáxi sozinho');
+select is((ride_settings_get(:orizona) -> 'moto' ->> 'enabled')::boolean, false, 'e o mototáxi fica desligado');
+select throws_ok($$select ride_settings_save('c0000000-0000-0000-0000-00000000000a', 'moto', '{"enabled": true}')$$,
+  'Só a rede liga o mototáxi numa cidade (precisa da prefeitura, do advogado e do seguro)', 'mas não liga de novo: só a rede');
 select pg_temp.logout();
 select is((select count(*)::int from audit_log where table_name = 'ride_settings' and action = 'update'), 3, 'cada mudança fica registrada');
 select is(ride_services(:orizona) -> 'encomenda' ->> 'enabled', 'true', 'cliente vê encomendas ligadas em Orizona');
