@@ -62,7 +62,7 @@ export default function Buscar() {
       </Pressable>
       <View style={[s.searchBox, focused && s.searchOn]}>
         <Icon name="search-outline" color={focused ? theme.accent : theme.muted} />
-        <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Pizza, ou “algo doce até 20 reais”" placeholderTextColor={theme.muted} autoFocus returnKeyType="search"
+        <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="Busque pizza, lanche, açaí…" placeholderTextColor={theme.muted} autoFocus returnKeyType="search"
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} accessibilityLabel="Buscar lojas e produtos" />
         {q ? <Pressable onPress={() => setQ("")} hitSlop={10} accessibilityLabel="Limpar busca"><Icon name="close-circle" color={theme.muted} size={20} /></Pressable> : null}
       </View>

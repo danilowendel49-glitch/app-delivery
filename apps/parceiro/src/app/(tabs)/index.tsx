@@ -4,7 +4,7 @@
 import { formatBRL, formatKm } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerNotices } from "../../components/partner-notices";
 import { CashBanner } from "../../components/partner-safety";
@@ -42,6 +42,7 @@ type Goal = { id: string; title: string; period: string; target: number; bonus_c
 
 export default function Home() {
   const { home, rides, name, setOnline, busy, error, refresh } = usePartner();
+  const low = useWindowDimensions().height < 480;
   const [goal, setGoal] = useState<Goal | null>(null);
   const [peak, setPeak] = useState<Peak | null>(null);
   const [week, setWeek] = useState<number[] | null>(null);
@@ -298,14 +299,15 @@ export default function Home() {
           <ErrorText>{error}</ErrorText>
         </ScrollView>
 
-        {/* Botão de ficar online: redondo e grande quando offline, barra com relógio quando online */}
+        {/* Botão de ficar online: redondo e grande quando offline, barra com relógio quando online.
+            Com o celular deitado no navegador (tela baixa), a barra fica fina para sobrar espaço para a tela. */}
         {approved ? (
           on ? (
-            <View style={s.onBar}>
+            <View style={[s.onBar, low && s.barLow]}>
               <View style={[s.dot, { backgroundColor: theme.greenText, width: 12, height: 12, borderRadius: 6 }]} />
               <View style={{ flex: 1 }}>
                 <T v="title">Você está online</T>
-                <T v="small">{far ? "Longe das lojas: chegue mais perto" : `Recebendo pedidos em ${home.city}`}</T>
+                {low ? null : <T v="small">{far ? "Longe das lojas: chegue mais perto" : `Recebendo pedidos em ${home.city}`}</T>}
               </View>
               <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel="Pausar pedidos" style={({ pressed }) => [s.pause, pressed && { opacity: 0.8 }]}>
                 <Icon name="pause" size={18} color={theme.text} />
@@ -313,15 +315,15 @@ export default function Home() {
               </Pressable>
             </View>
           ) : (
-            <View style={[s.onBar, s.offBar]}>
+            <View style={[s.onBar, s.offBar, low && s.barLow]}>
               <View style={[s.dot, { backgroundColor: theme.muted, width: 12, height: 12, borderRadius: 6 }]} />
               <View style={{ flex: 1 }}>
                 <T v="title">Você está offline</T>
-                <T v="small">Fique online para receber pedidos</T>
+                {low ? null : <T v="small">Fique online para receber pedidos</T>}
               </View>
               <Breathe scale={1.04}>
                 <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel="Ficar online"
-                  style={({ pressed }) => [s.go, pressed && { transform: [{ scale: 0.95 }] }, busy && { opacity: 0.6 }]}>
+                  style={({ pressed }) => [s.go, low && { minHeight: 40 }, pressed && { transform: [{ scale: 0.95 }] }, busy && { opacity: 0.6 }]}>
                   <Icon name="power" size={20} color="#fff" />
                   <T v="title" style={{ color: "#fff", fontSize: 15 }}>Ficar online</T>
                 </Pressable>
@@ -392,6 +394,7 @@ const s = StyleSheet.create({
   go: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52, paddingHorizontal: 20, borderRadius: 26, backgroundColor: theme.green },
   onBar: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22,
     backgroundColor: theme.greenBg, borderWidth: 1, borderColor: "rgba(74,222,128,0.3)" },
+  barLow: { paddingVertical: 4, marginBottom: 4 },
   offBar: { backgroundColor: theme.surface, borderColor: theme.line, paddingVertical: 10, paddingRight: 10 },
   pause: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface2, borderRadius: 999, paddingHorizontal: 16, minHeight: 44 },
 });

@@ -166,6 +166,10 @@ function PedidoScreen() {
               <T v="h1">{ORDER_STATUS_LABEL[order.status]}</T>
               {lastNote ? <T v="muted">{lastNote}</T> : null}
               {isOnlinePayment(order.payment_method) ? <T v="small">Se você já tinha pago, o valor volta sozinho para você.</T> : null}
+              {order.cashback_used_cents > 0
+                ? <T v="small">Os {formatBRL(order.cashback_used_cents)} de saldo que você usou voltaram para a sua carteira.</T> : null}
+              {/* Como nos apps grandes: depois de um pedido recusado ou cancelado, um caminho para pedir de novo */}
+              <Button label="Ver outras lojas" onPress={() => router.replace("/")} style={{ marginTop: 8 }} />
             </>
           ) : order.status === "entregue" ? (
             <T v="h1">{order.type === "entrega" ? "Pedido entregue. Bom apetite!" : "Pedido retirado. Bom apetite!"}</T>
@@ -242,7 +246,8 @@ function PedidoScreen() {
         )}
 
         {isActive(order.status) ? <PushAsk /> : null}
-        <LivePreview input={liveInputFrom(order)} />
+        {/* Antes de pagar não há previsão de entrega: a prévia do aviso só aparece depois do pagamento */}
+        {order.status !== "aguardando_pagamento" ? <LivePreview input={liveInputFrom(order)} /> : null}
 
         {order.type === "entrega" && !order.own_delivery ? <ShareLocation orderId={order.id} enRoute={order.status === "coletado"} /> : null}
 
@@ -328,17 +333,24 @@ function PaymentBox({ orderId, onChange }: { orderId: string; onChange: () => vo
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
 
+  // "attempt" muda a cada "Tentar de novo" e faz buscar o pagamento outra vez
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    getPayment(orderId).then((p) => { if (active) setInfo(p); }, (e: Error) => { if (active) setError(e.message); });
+    getPayment(orderId).then((p) => { if (active) { setInfo(p); setError(null); } }, (e: Error) => { if (active) setError(e.message); });
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       active = false;
       clearInterval(t);
     };
-  }, [orderId]);
+  }, [orderId, attempt]);
 
-  if (error) return <View style={s.card}><T v="accent">{error}</T></View>;
+  if (error) return (
+    <View style={[s.card, { gap: 12 }]}>
+      <T v="accent">{error}</T>
+      <Button label="Tentar de novo" onPress={() => { setError(null); setAttempt((n) => n + 1); }} />
+    </View>
+  );
   if (!info) return <View style={s.card}><T v="muted">Gerando o pagamento…</T></View>;
 
   const left = info.expires_at ? Math.max(0, new Date(info.expires_at).getTime() - now) : 0;
