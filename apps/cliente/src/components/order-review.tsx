@@ -164,7 +164,7 @@ function Tip({ orderId, tip, onDone }: { orderId: string; tip: TipInfo; onDone: 
 const s = StyleSheet.create({
   box: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 10 },
   starsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  star: { width: 44, height: 48, alignItems: "center", justifyContent: "center" },
+  star: { width: 40, height: 48, alignItems: "center", justifyContent: "center" },
   input: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, padding: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },

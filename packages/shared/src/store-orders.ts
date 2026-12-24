@@ -68,11 +68,15 @@ export const RUSH_DONE_TEXT: Record<string, string> = {
 export function storeCourierLine(o: {
   status: OrderStatus; type: OrderType; own_delivery?: boolean | null;
   courier?: { name: string; atStoreAt: string | null } | null;
+  /** Quando o despacho começou a chamar entregadores. Vazio = a cidade só chama perto de ficar pronto. */
+  dispatch_started_at?: string | null;
 }): { text: string; tone: "ok" | "wait" | "info" } | null {
   if (o.type !== "entrega" || o.own_delivery) return null;
   const c = o.courier;
   if (o.status === "coletado") return c ? { text: `Saiu com ${c.name}`, tone: "info" } : null;
   if (!["aceito", "em_preparo", "pronto"].includes(o.status)) return null;
+  // A cidade chama o entregador quando a comida fica pronta: antes disso não está "procurando"
+  if (!c && o.dispatch_started_at === null && o.status !== "pronto") return { text: "Entregador é chamado quando ficar pronto", tone: "info" };
   if (!c) return { text: "Procurando entregador", tone: "wait" };
   if (c.atStoreAt) return { text: `${c.name} está na loja`, tone: "ok" };
   return { text: `${c.name} está indo para a loja`, tone: "info" };

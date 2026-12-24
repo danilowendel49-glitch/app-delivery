@@ -126,6 +126,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
       </div>
 
       <div className="table-wrap">
+      <div className="table-wrap">
       <table className="table" aria-label="Ranking das cidades" style={{ fontSize: 14 }}>
         <thead><tr>
           <th>#</th><th>Cidade</th><th>Faturamento</th><th>Pedidos</th><th>Por mil hab.</th>
@@ -166,6 +167,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
           ))}
         </tbody>
       </table>
+      </div>
       </div>
       <p className="muted small-up" style={{ marginTop: 8 }}>
         Saúde: nota de 0 a 100 com cancelamento, tempo de entrega, nota dos clientes, clientes que voltam, crescimento e meta. Passe o mouse na nota para ver o que tirou ponto.

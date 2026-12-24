@@ -40,6 +40,9 @@ describe("storeCourierLine", () => {
   const base = { type: "entrega" as const, own_delivery: false };
   it("mostra quem vem buscar e quando chegou", () => {
     expect(storeCourierLine({ ...base, status: "em_preparo", courier: null })).toEqual({ text: "Procurando entregador", tone: "wait" });
+    expect(storeCourierLine({ ...base, status: "em_preparo", courier: null, dispatch_started_at: null })?.text).toBe("Entregador é chamado quando ficar pronto");
+    expect(storeCourierLine({ ...base, status: "em_preparo", courier: null, dispatch_started_at: "2026-12-23T12:00:00Z" })?.text).toBe("Procurando entregador");
+    expect(storeCourierLine({ ...base, status: "pronto", courier: null, dispatch_started_at: null })?.text).toBe("Procurando entregador");
     expect(storeCourierLine({ ...base, status: "pronto", courier: { name: "Carlos", atStoreAt: null } })?.text).toBe("Carlos está indo para a loja");
     expect(storeCourierLine({ ...base, status: "pronto", courier: { name: "Carlos", atStoreAt: "2026-12-23T12:00:00Z" } })).toEqual({ text: "Carlos está na loja", tone: "ok" });
     expect(storeCourierLine({ ...base, status: "coletado", courier: { name: "Carlos", atStoreAt: "x" } })?.text).toBe("Saiu com Carlos");

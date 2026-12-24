@@ -163,7 +163,7 @@ export default function Inicio() {
           <View style={{ gap: 20 }}>
             {/* Topo: o banner ocupa o topo de ponta a ponta; endereço, busca e perfil ficam por cima dele */}
               <View style={[s.heroB, wide && s.heroWide]}>
-                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: 150, backgroundColor: theme.inverse, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }} />}
+                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: wide ? 0 : 64, backgroundColor: theme.inverse, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }} />}
                 {wide ? null : <View style={s.overlay} pointerEvents="box-none">
                   <View style={s.topRow}>
                     <Pressable onPress={() => router.push("/cidade")} style={[s.whereB, s.glass]} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
@@ -231,12 +231,14 @@ export default function Inicio() {
             ) : null}
             <View style={{ gap: 12 }}>
               <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} />
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <HScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8 }} style={{ marginHorizontal: -16 }}>
+                <View style={{ width: 8 }} />
                 {([["abertas", "Abertas", "time-outline"], ["desconto", "Desconto", "pricetag-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
                   .filter(([k]) => counts[k] > 0 || filter === k).map(([k, label, icon]) => (
                     <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
                   ))}
-              </View>
+                <View style={{ width: 8 }} />
+              </HScroll>
               {stores && stores.length > 1 ? (
                 <HScroll showsHorizontalScrollIndicator={false} contentContainerStyle={s.sortRow} accessibilityRole="radiogroup" accessibilityLabel="Ordenar lojas por">
                   {CUSTOMER_SORTS.filter((o) => o.key !== "perto" || hasDistance).map((o) => (

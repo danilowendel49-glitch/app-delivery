@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic, isStoreOpenNow, nextOpeningText } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -101,6 +101,8 @@ export default function StoreOrders() {
   };
 
   const closed = !store.is_open || (store.paused_until != null && new Date(store.paused_until).getTime() > now);
+  // Botão ligado, mas fora do horário cadastrado: o cliente vê a loja fechada; aqui também precisa dizer isso
+  const outside = !closed && store.store_hours ? (isStoreOpenNow(store.store_hours, true, new Date(now)) ? null : nextOpeningText(store.store_hours, new Date(now)) ?? "fechada hoje") : null;
   const live = orders.filter((o) => { const c = storeColumnOf(o.status); return c !== null && c !== "feito"; });
   const done = orders.filter((o) => storeColumnOf(o.status) === "feito");
   // Mesma conta da tela Hoje: só o que foi entregue, pelos produtos (sem a taxa de entrega)
@@ -172,9 +174,9 @@ export default function StoreOrders() {
             <T v="muted" lines={1}>{store.name}</T>
           </View>
           <Pressable onPress={() => router.push("/loja/conta")} accessibilityRole="button" accessibilityLabel={closed ? "Loja fechada: abrir" : "Loja aberta"}
-            style={[s.state, { backgroundColor: closed ? theme.dangerBg : theme.greenBg }]}>
-            <View style={[s.dot, { backgroundColor: closed ? theme.danger : theme.greenText }]} />
-            <T v="small" style={{ color: closed ? theme.danger : theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{closed ? "Fechada" : "Aberta"}</T>
+            style={[s.state, { backgroundColor: closed ? theme.dangerBg : outside ? theme.goldBg : theme.greenBg }]}>
+            <View style={[s.dot, { backgroundColor: closed ? theme.danger : outside ? theme.gold : theme.greenText }]} />
+            <T v="small" style={{ color: closed ? theme.danger : outside ? theme.gold : theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{closed ? "Fechada" : outside ? "Fora do horário" : "Aberta"}</T>
           </Pressable>
         </View>
 
@@ -312,7 +314,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { paddingHorizontal: 16, paddingBottom: 110, gap: 14 },
   head: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12 },
-  state: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  state: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40 },
   dot: { width: 9, height: 9, borderRadius: 5 },
   tabsWrap: { backgroundColor: theme.background, paddingVertical: 6 },
   tabs: { flexDirection: "row", gap: 6, backgroundColor: theme.surface, borderRadius: 16, padding: 4 },

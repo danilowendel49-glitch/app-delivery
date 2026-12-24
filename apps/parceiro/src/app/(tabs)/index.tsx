@@ -346,7 +346,7 @@ function Heat({ level }: { level: 1 | 2 | 3 }) {
 /** Bom dia, boa tarde ou boa noite, pelo horário de Goiás. */
 function greeting() {
   const h = Number(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", hour12: false })) % 24;
-  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
 const s = StyleSheet.create({

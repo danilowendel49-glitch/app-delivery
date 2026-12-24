@@ -300,9 +300,9 @@ function PedidoScreen() {
 
         <View style={s.card}>
           <T v="title">Linha do tempo</T>
-          {events.map((e) => (
+          {timelineRows(events).map((e) => (
             <View key={e.id} style={s.lineRow}>
-              <T v="body">{ORDER_STATUS_LABEL[e.status]}</T>
+              <T v="body" style={{ flex: 1 }}>{e.text}</T>
               <T v="small">{hm.format(new Date(e.at))}</T>
             </View>
           ))}
@@ -436,4 +436,19 @@ const STEP_ICON: Record<TrackingStageKey, ComponentProps<typeof Icon>["name"]> =
 export default function Pedido() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return <RequireLogin next={`/pedido/${id}`}><PedidoScreen /></RequireLogin>;
+}
+
+/**
+ * Linha do tempo para o cliente: um passo por linha. "Aceito" e "Em preparo" são o mesmo "Preparando";
+ * os avisos do entregador ("chegou na loja", "chegou no seu endereço") aparecem com o próprio texto.
+ */
+function timelineRows(events: { id: number; status: OrderStatus; at: string; note?: string | null }[]) {
+  const rows: { id: number; text: string; at: string }[] = [];
+  for (const e of events) {
+    const label = ORDER_STATUS_LABEL[e.status];
+    const text = !e.note || e.status === "criado" ? label : CANCELLED.includes(e.status) ? `${label} · ${e.note}` : e.note;
+    if (rows.length && rows[rows.length - 1]!.text === text) continue;
+    rows.push({ id: e.id, text, at: e.at });
+  }
+  return rows;
 }

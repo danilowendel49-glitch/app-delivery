@@ -5,7 +5,7 @@ import { STORE_SCREENS, isStoreOwner, storeScreensFor, type StoreScreen } from "
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
-import { StoreContext, type StoreInfo } from "@/components/loja/store-context";
+import { StoreContext, outsideHoursText, type StoreInfo } from "@/components/loja/store-context";
 import { StoreNotices } from "@/components/loja/store-notices";
 import { endStoreVisit, getSupabase, inStoreVisit, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
@@ -63,7 +63,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const key = storeIds.join();
   useEffect(() => {
     if (access.loading || !access.session || visit !== null || storeIds.length === 0) return;
-    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id, kanban_hidden, prep_minutes, busy_extra_minutes, busy_until").in("id", storeIds).order("name")
+    getSupabase().from("stores").select("id, name, is_open, paused_until, logo_url, city_id, kanban_hidden, prep_minutes, busy_extra_minutes, busy_until, store_hours(weekday, opens_at, closes_at)").in("id", storeIds).order("name")
       .then(({ data }) => {
         setStores(data ?? []);
         const saved = typeof window !== "undefined" ? localStorage.getItem("loja-atual") : null;
@@ -106,6 +106,8 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const blocked = here ? !nav.includes(here) : false;
 
   const paused = store.paused_until ? new Date(store.paused_until) > new Date() : false;
+  // Botão ligado mas fora do horário: o cliente vê a loja fechada; o painel precisa dizer o mesmo
+  const outside = outsideHoursText(store);
 
   const choose = (id: string) => {
     localStorage.setItem("loja-atual", id);
@@ -129,7 +131,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
                   {shown.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               ) : <strong>{store.name}</strong>}
-              <div className={store.is_open && !paused ? "ok-text" : "muted small-up"}>● {store.is_open ? (paused ? "Pausada" : "Aberta") : "Fechada"}</div>
+              <div className={store.is_open && !paused && !outside ? "ok-text" : "muted small-up"}>● {store.is_open ? (paused ? "Pausada" : outside ? `Fora do horário · ${outside}` : "Aberta") : "Fechada"}</div>
             </div>
           </div>
           </>

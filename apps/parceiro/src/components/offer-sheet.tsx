@@ -4,7 +4,7 @@
 import { formatBRL, formatKm, secondsLeft } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePartner, type OfferDetails } from "../lib/partner";
 import { theme } from "../theme";
@@ -17,6 +17,9 @@ export function OfferSheet() {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<"aceitar" | "recusar" | null>(null);
   const first = offers[0];
+  // Celular de tela baixa (Android simples): anel menor para caber tudo sem rolar
+  const { height } = useWindowDimensions();
+  const ring = height < 820 ? 184 : 230;
 
   // Vibra forte quando chega uma oferta nova
   const firstId = first?.id;
@@ -69,9 +72,9 @@ export function OfferSheet() {
 
             {/* Valor no meio do anel que esvazia com o tempo */}
             <View style={{ alignItems: "center", marginTop: 4 }}>
-              <TimerRing size={230} stroke={10} left={left} total={total}>
+              <TimerRing size={ring} stroke={10} left={left} total={total}>
                 <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>VOCÊ GANHA</T>
-                <T v="big" style={{ fontSize: 44, lineHeight: 50 }}>{formatBRL(amount)}</T>
+                <T v="big" style={{ fontSize: ring < 230 ? 38 : 44, lineHeight: ring < 230 ? 44 : 50 }}>{formatBRL(amount)}</T>
                 <View style={[s.secs, left <= 10 && { backgroundColor: theme.dangerBg }]}>
                   <Icon name="timer-outline" size={14} color={left <= 10 ? theme.danger : theme.muted} />
                   <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>{left} s</T>

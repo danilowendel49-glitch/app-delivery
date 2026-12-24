@@ -144,7 +144,7 @@ export function CityReportsPage() {
             <thead><tr>{cols.map((c) => <th key={c.header}>{c.header.replace(/ \((R\$|min|km)\)$/, "")}</th>)}</tr></thead>
             <tbody>
               {rows.length === 0 ? <tr><td colSpan={cols.length} className="muted">Nada neste período.</td></tr> : null}
-              {rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c.header}>{c.show ? c.show(r) : c.value(r) ?? ""}</td>)}</tr>)}
+              {rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c.header} className="nowrap">{c.show ? c.show(r) : c.value(r) ?? ""}</td>)}</tr>)}
             </tbody>
           </table>
         </div>

@@ -24,6 +24,12 @@ describe("pedido ao vivo (ilha dinâmica e aviso do Android)", () => {
       .toMatchObject({ title: "Entregador na porta", step: 5, icon: "house.fill" });
   });
 
+  it("pronto e coletado: a previsão anda junto, igual à tela do pedido", () => {
+    expect(liveOrderProps({ ...base, status: "pronto", accepted_at: "2026-12-22T22:05:00Z", ready_at: "2026-12-22T22:20:00Z" }).eta).toBe("19:30 – 19:40");
+    expect(liveOrderProps({ ...base, status: "coletado", accepted_at: "2026-12-22T22:05:00Z", ready_at: "2026-12-22T22:20:00Z", picked_up_at: "2026-12-22T22:25:00Z" }).eta)
+      .toBe("19:30 – 19:40");
+  });
+
   it("entregue: termina sem previsão", () => {
     expect(liveOrderProps({ ...base, status: "entregue" })).toMatchObject({ title: "Entregue", step: 6, eta: "", etaLabel: "", done: true, cancelled: false });
   });

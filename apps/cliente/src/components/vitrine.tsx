@@ -8,6 +8,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type StyleProp, type V
 import { distanceText } from "../lib/geo";
 import { theme } from "../theme";
 import type { StoreSummary } from "./store-card";
+import { HScroll } from "./hscroll";
 import { T } from "./ui";
 
 /** Animação nativa quando existe (celular); no navegador o Animated roda em JS, sem aviso. */
@@ -195,11 +196,11 @@ export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Pulse><View style={s.liveDot} /></Pulse>
         <View style={{ flex: 1 }}>
-          <T v="h2" style={{ fontSize: 19 }}>Onde pedir agora</T>
-          <T v="small">{tabs[0].stores.length} {tabs[0].stores.length === 1 ? "loja aberta" : "lojas abertas"} recebendo pedidos</T>
+          <T v="h2" style={{ fontSize: 19 }}>{tabs[0].stores.length === 0 ? "Lojas da cidade" : "Onde pedir agora"}</T>
+          <T v="small">{tabs[0].stores.length === 0 ? "Nenhuma loja aberta agora. Veja quem abre primeiro" : `${tabs[0].stores.length} ${tabs[0].stores.length === 1 ? "loja aberta" : "lojas abertas"} recebendo pedidos`}</T>
         </View>
       </View>
-      <View style={s.tabs} accessibilityRole="tablist">
+      <HScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs} accessibilityRole="tablist">
         {visible.map((t) => {
           const on = t.key === tab.key;
           return (
@@ -211,7 +212,7 @@ export function StorePicker({ tabs, onSeeAll }: { tabs: PickerTab[]; onSeeAll: (
             </Pressable>
           );
         })}
-      </View>
+      </HScroll>
       <View>
         {list.map((st, i) => {
           const hint = tab.hint(st);
@@ -271,8 +272,8 @@ const s = StyleSheet.create({
   openSep: { borderTopWidth: 1, borderTopColor: theme.line },
   openImg: { width: 76, height: 76, borderRadius: 16 },
   openLogo: { position: "absolute", right: -6, bottom: -6, borderRadius: 11, padding: 2, backgroundColor: theme.surface },
-  tabs: { flexDirection: "row", gap: 6, marginTop: 4 },
-  tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 999, paddingHorizontal: 6, minHeight: 38, backgroundColor: theme.soft },
+  tabs: { flexGrow: 1, flexDirection: "row", gap: 6, marginTop: 4 },
+  tab: { flexGrow: 1, flexShrink: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 999, paddingHorizontal: 14, minHeight: 38, backgroundColor: theme.soft },
   tabOn: { backgroundColor: theme.inverse },
   tabCount: { backgroundColor: theme.soft, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   hint: { alignSelf: "flex-start", backgroundColor: theme.successSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 2 },

@@ -25,6 +25,8 @@ export default function Sacola() {
   const [minOrder, setMinOrder] = useState(0);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
+  // Altura real do rodapé (muda com aviso de login, pedido mínimo e grupo): a lista termina acima dele
+  const [footH, setFootH] = useState(220);
   const [menu, setMenu] = useState<{ id: string; name: string; priceCents: number; photoUrl: string | null }[]>([]);
   const storeId = cart?.storeId;
   // Pedido em grupo: nesta loja, os itens vão para o grupo (quem abriu é que paga)
@@ -141,7 +143,7 @@ export default function Sacola() {
   return (
     <SafeAreaView style={s.screen}>
       <Header storeName={cart.storeName} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 180 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: footH + 16 }}>
         {draftNotice ?? aviso ? <View style={s.notice}><T v="body">{draftNotice ?? aviso}</T></View> : null}
         {cart.items.map((i) => (
           <View key={i.key} style={s.item}>
@@ -190,7 +192,7 @@ export default function Sacola() {
           <Pressable onPress={() => Object.keys(problems).forEach(remove)}><T v="accent">Remover itens com problema</T></Pressable>
         )}
       </ScrollView>
-      <SafeAreaView edges={["bottom"]} style={s.footer}>
+      <SafeAreaView edges={["bottom"]} style={s.footer} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
         <View style={s.line}><T v="muted">Produtos</T><T v="price" style={{ fontSize: 18 }}>{formatBRL(subtotalCents)}</T></View>
         {minOrder > 0 && !group && <MinOrderBar subtotal={subtotalCents} min={minOrder} />}
         {!group ? <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T> : null}

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FirstStepsCard } from "@/components/loja/growth";
 import { OrderDetail, runAction } from "@/components/loja/order-detail";
 import { columnOf, paymentText, styleOf, useNewOrderAlarm, useStoreOrders, type StoreOrder } from "@/components/loja/orders-data";
-import { useStore } from "@/components/loja/store-context";
+import { outsideHoursText, useStore } from "@/components/loja/store-context";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { getSupabase } from "@/lib/supabase";
@@ -29,6 +29,7 @@ type Opened = { id: string; mode: "none" | "code" | "reject" };
  */
 export function OrdersPage() {
   const { store, refreshStores } = useStore();
+  const outside = outsideHoursText(store);
   const { orders, scheduled, reload } = useStoreOrders(store.id);
   const [view, setView] = useState<View>("quadro");
   const [lane, setLane] = useState<BoardLaneKey>("novos");
@@ -129,7 +130,7 @@ export function OrdersPage() {
       <header className="board-head">
         <div className="board-title">
           <h1 className="h1">Pedidos</h1>
-          <span className="muted small-up">{capitalize(today.format(new Date(now)))} · {valid.length} {valid.length === 1 ? "pedido" : "pedidos"} · {formatBRL(sales)} hoje</span>
+          <span className="muted small-up">{capitalize(today.format(new Date(now)))} · {valid.length} {valid.length === 1 ? "pedido" : "pedidos"} · {formatBRL(sales)} em produtos</span>
         </div>
         <div className="board-tools">
           <button className="toggle" onClick={() => setOpen(!store.is_open)} aria-pressed={store.is_open}>
@@ -163,6 +164,14 @@ export function OrdersPage() {
       </header>
 
       <FirstStepsCard compact />
+
+      {outside ? (
+        <div className="peak-bar" role="status">
+          <span className="peak-ico" aria-hidden>🕒</span>
+          <span className="peak-text">A loja está ligada, mas fora do horário cadastrado: no app o cliente vê a loja fechada ({outside}). Para receber agora, ajuste em Horários e loja.</span>
+          <a className="btn sm" href="/loja/dados">Ver horários</a>
+        </div>
+      ) : null}
 
       {pace?.kitchen_auto_kind ? (
         <div className="peak-bar city-hold" role="status">
@@ -313,6 +322,9 @@ function CARD_LABEL(o: StoreOrder, lane: BoardLaneKey): string | null {
 function chargeText(o: StoreOrder): string | null {
   const p = paymentText(o);
   if (p.paid) return null;
+  // Pedido encerrado: não há mais nada a cobrar (o "Cobrar" em vermelho confundia na lista de encerrados)
+  if (o.status === "entregue") return o.payment_method === "dinheiro_entrega" ? `Recebido em dinheiro` : `Recebido na maquininha`;
+  if (!["enviado_loja", "aceito", "em_preparo", "pronto", "coletado", "agendado"].includes(o.status)) return null;
   if (o.payment_method === "dinheiro_entrega") {
     return o.change_for_cents ? `Cobrar ${formatBRL(o.total_cents)} · troco p/ ${formatBRL(o.change_for_cents)}` : `Cobrar ${formatBRL(o.total_cents)} · dinheiro`;
   }
@@ -361,7 +373,7 @@ function BoardCard({ o, lane, u, busy, countdown, onOpen, onAct, onRush }: {
         {courier ? <div className={`bcard-courier ${courier.tone}`}>🛵 {courier.text}</div> : null}
         {charge || badges ? (
           <div className="bcard-flags">
-            {charge ? <span className="pay due">{charge}</span> : null}
+            {charge ? <span className={`pay ${charge.startsWith("Recebido") ? "paid" : "due"}`}>{charge}</span> : null}
             {badges ? <OrderBadges hasDrink={o.has_drink || o.order_items.some((i) => i.products?.is_drink)} source={o.source} ownDelivery={o.own_delivery} /> : null}
           </div>
         ) : null}
@@ -403,7 +415,7 @@ function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
               {u ? <span className={`sla ${u.level}`}>{u.text}</span> : <span className="muted small-up">{hhmm.format(new Date(o.created_at))}</span>}
               <span className="orow-items">{shortItems(o)}</span>
               <span className="muted small-up orow-where">{where(o)}</span>
-              {charge ? <span className="pay due">{charge}</span> : null}
+              {charge ? <span className={`pay ${charge.startsWith("Recebido") ? "paid" : "due"}`}>{charge}</span> : null}
               <strong className="orow-total">{formatBRL(o.total_cents)}</strong>
             </button>
             {showAction ? <button className="btn sm primary" disabled={busyId === o.id} onClick={() => onAct(o)}>{a!.short}</button> : null}
