@@ -23,7 +23,7 @@ export type OrderFull = {
   store: { id: string; name: string; address: string | null; phone: string | null; owner_id: string | null };
   customer: { id: string | null; name: string; phone: string | null; orders_in_city: number } | null;
   partner: { id: string; name: string | null; phone: string | null } | null;
-  items: { name: string; notes: string | null; quantity: number; unit_price_cents: number; total_cents: number; options: { name: string; price_cents?: number }[]; is_drink: boolean }[];
+  items: { name: string; notes: string | null; quantity: number; unit_price_cents: number; total_cents: number; options: { name: string; price_cents?: number; group?: string }[]; is_drink: boolean }[];
   payment: { method: string; status: string; gateway: string; gateway_id: string | null; amount_cents: number; invoice_url: string | null;
     refund: { status: string; amount_cents: number; reason: string; at: string } | null } | null;
   events: { status: string; at: string; note: string | null; by: string; by_role: string }[];
@@ -154,7 +154,7 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
               <strong>{i.quantity}×</strong>
               <div style={{ flex: 1 }}>
                 <div>{i.name}{i.is_drink ? <span className="tag badge-drink" style={{ marginLeft: 6 }}>Bebida</span> : null}</div>
-                {i.options?.length ? <div className="muted small-up">{i.options.map((x) => x.price_cents ? `${x.name} (+${formatBRL(x.price_cents)})` : x.name).join(", ")}</div> : null}
+                {i.options?.length ? <div className="muted small-up">{optionsText(i)}</div> : null}
                 {i.notes ? <div className="obs">✎ {i.notes}</div> : null}
               </div>
               <span>{formatBRL(i.total_cents)}</span>
@@ -206,4 +206,18 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
       </div>
     </>
   );
+}
+
+/**
+ * Opções do item. Adicional (borda, bacon) aparece com "+R$"; sabor de pizza não é somado (vale o preço
+ * do sabor), então aparece só com o preço, sem o "+", para a central não achar que a conta está errada.
+ */
+function optionsText(i: { unit_price_cents: number; options: { name: string; price_cents?: number; group?: string }[] }) {
+  const byGroup = new Map<string, number>();
+  for (const x of i.options) byGroup.set(x.group ?? "", (byGroup.get(x.group ?? "") ?? 0) + (x.price_cents ?? 0));
+  return i.options.map((x) => {
+    if (!x.price_cents) return x.name;
+    const notAdded = (byGroup.get(x.group ?? "") ?? 0) > i.unit_price_cents;
+    return `${x.name} (${notAdded ? "" : "+"}${formatBRL(x.price_cents)})`;
+  }).join(", ");
 }

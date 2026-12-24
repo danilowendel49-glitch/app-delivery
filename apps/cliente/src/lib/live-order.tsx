@@ -124,6 +124,8 @@ export function liveInputFrom(o: Row): LiveOrderInput {
     partner_at_customer_at: o.partner_at_customer_at, scheduled_for: o.scheduled_for, created_at: o.created_at,
     accepted_at: o.order_events.filter((e) => e.status === "aceito").map((e) => e.at).sort()[0] ?? null,
     prep_minutes: o.stores?.prep_minutes ?? null,
+    ready_at: o.order_events.filter((e) => e.status === "pronto").map((e) => e.at).sort()[0] ?? null,
+    picked_up_at: o.order_events.filter((e) => e.status === "coletado").map((e) => e.at).sort()[0] ?? null,
   };
 }
 

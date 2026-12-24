@@ -136,9 +136,6 @@ export default function Produto() {
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <View>
           {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={56} color={theme.tintIcon} /></View>}
-          <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4 }}>
-            <Pressable onPress={() => router.back()} style={s.round} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
-          </SafeAreaView>
         </View>
         <View style={[s.block, s.sheet]}>
           <Pressable onPress={() => router.replace({ pathname: "/loja/[id]", params: { id: data.stores.id } })} style={s.storeChip} accessibilityRole="link">
@@ -227,6 +224,10 @@ export default function Produto() {
                      placeholder="Ex.: sem cebola, ponto da carne…" placeholderTextColor={theme.muted} />
         </View>
       </ScrollView>
+      {/* Fechar fica parado no canto: ao rolar até as bordas e a observação, o cliente não precisa voltar ao topo para sair */}
+      <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4, zIndex: 5 }} pointerEvents="box-none">
+        <Pressable onPress={() => router.back()} style={[s.round, s.roundShadow]} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
+      </SafeAreaView>
 
       <SafeAreaView edges={["bottom"]} style={s.footer}>
         {showSuggest ? (
@@ -281,7 +282,7 @@ export default function Produto() {
           </View>}
           <Button
             style={{ flex: 1 }}
-            label={soldOut ? "Esgotado" : offHours ? `Vendido das ${data.available_from!.slice(0, 5)} às ${data.available_to!.slice(0, 5)}` : `${open ? "Adicionar" : "Adicionar para agendar"}  ${formatBRL(result?.totalCents ?? 0)}`}
+            label={soldOut ? "Esgotado" : offHours ? `Vendido das ${data.available_from!.slice(0, 5)} às ${data.available_to!.slice(0, 5)}` : !result?.totalCents ? "Escolha as opções" : `${open ? "Adicionar" : "Adicionar para agendar"}  ${formatBRL(result.totalCents)}`}
             disabled={soldOut || offHours}
             onPress={() => addToCart()}
           />
@@ -297,6 +298,7 @@ const s = StyleSheet.create({
   sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20 },
   storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: theme.tint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   off: { backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  roundShadow: { shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   block: { backgroundColor: theme.surface, padding: 16, gap: 8, marginBottom: 10 },
   group: { backgroundColor: theme.surface, marginBottom: 10, borderWidth: 1, borderColor: "transparent" },

@@ -1322,3 +1322,21 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .screen > h1.h1 { margin: 0; }
 .screen > h1.h1 + p { margin-top: -16px; font-size: 14px; color: var(--muted); }
 .card > .table:first-child, .card > .table-wrap:first-child { margin-top: 0; }
+
+/* Revisão de 24/12: quadro de pedidos com as quatro colunas da mesma altura (antes cada uma tinha um tamanho)
+   e a dica de cada coluna sempre com o mesmo espaço, para os cartões começarem alinhados. */
+@media (min-width: 901px) {
+  .board { align-items: stretch; }
+  .lane-hint { min-height: 2.8em; }
+  .lane-body { flex: 1; }
+}
+/* Dinheiro numa célula de tabela nunca quebra em duas linhas ("R$" em cima, valor embaixo) */
+.table td, .table th { font-variant-numeric: tabular-nums; }
+.table td:has(> .money), .table td.num, .table td.money { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+/* Cabeçalho do quadro: no computador os botões ficam sempre à direita; o subtítulo quebra linha se precisar */
+@media (min-width: 1200px) {
+  .board-head { flex-wrap: nowrap; }
+  .board-title { flex: 1; min-width: 0; }
+  .board-tools { flex: none; justify-content: flex-end; }
+}

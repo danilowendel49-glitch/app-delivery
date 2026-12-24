@@ -29,7 +29,8 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 /** Formata centavos para exibição: 3490 => "R$ 34,90". */
 export function formatBRL(cents: Cents): string {
   assertCents(cents);
-  return brl.format(cents / 100).replace(/[\u00a0\u202f]/g, " ");
+  // "cents || 0" tira o zero negativo (-0), que aparecia como "-R$ 0,00"
+  return brl.format((cents || 0) / 100).replace(/[\u00a0\u202f]/g, " ");
 }
 
 /** Aplica um percentual em pontos-base (800 = 8%) arredondando para o centavo mais próximo. */

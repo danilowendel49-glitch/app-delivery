@@ -33,6 +33,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.accentText,
         tabBarInactiveTintColor: theme.muted,
         tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12 },
+        // Celular deitado: o rótulo continua embaixo do ícone (ao lado, "Promoções" ficava cortado)
+        tabBarLabelPosition: "below-icon",
         tabBarStyle: wide ? { display: "none" } : { backgroundColor: theme.surface, borderTopColor: theme.border, minHeight: 60 },
       }}
       // No computador o menu fica em cima (WebTopBar); Fidelidade e Pedidos ficam numa coluna no meio

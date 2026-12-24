@@ -235,6 +235,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           </div>
           {addingCity ? <NewCityForm onClose={() => setAddingCity(false)} onDone={(t) => { setAddingCity(false); setCityMsg({ ok: true, text: t }); setInviteVersion((v) => v + 1); load(); }} /> : null}
           {cityMsg ? <p className={cityMsg.ok ? "ok-msg" : "error"}>{cityMsg.text}</p> : null}
+          <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Cidade</th><th>Situação</th><th>Franqueado</th><th>Lojas</th><th>Entregadores</th><th>Pedidos 24 h</th><th>Vendido no mês</th><th>Cancel.</th><th>Pagamento</th><th /></tr></thead>
             <tbody>
@@ -254,6 +255,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
+          </div>
           <InvitesList cityId={null} version={inviteVersion} onChange={() => setInviteVersion((v) => v + 1)} />
         </>
       ) : null}

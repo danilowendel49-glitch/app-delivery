@@ -5,6 +5,7 @@ describe("dinheiro em centavos", () => {
   it("formata em reais", () => {
     expect(formatBRL(3490)).toBe("R$ 34,90");
     expect(formatBRL(0)).toBe("R$ 0,00");
+    expect(formatBRL(-0)).toBe("R$ 0,00");
     expect(formatBRL(123450)).toBe("R$ 1.234,50");
   });
 

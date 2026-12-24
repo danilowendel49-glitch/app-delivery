@@ -4,14 +4,14 @@
 // divulgar com QR Code e link,
 // colunas escondidas no kanban da loja e copiar loja para esta cidade ou outra.
 import { RowMenu, StatusTag } from "@/components/ui";
-import { KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreOrderMode } from "@app/shared";
+import { isStoreOpenNow, KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreHour, type StoreOrderMode } from "@app/shared";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 
-type Row = { id: string; name: string; logo_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[] };
+type Row = { id: string; name: string; logo_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[]; store_hours?: StoreHour[] };
 const STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
 const clean = (n: string) => n.replace(/\s*\(teste\)/i, "");
 
@@ -40,7 +40,7 @@ export function StoresAdminPage() {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("stores").select("id, name, logo_url, status, is_open, app_position, app_featured, kanban_hidden").eq("city_id", city.id)
+    getSupabase().from("stores").select("id, name, logo_url, status, is_open, app_position, app_featured, kanban_hidden, store_hours(weekday, opens_at, closes_at)").eq("city_id", city.id)
       .then(({ data }) => {
         if (!active) return;
         const list = sortRows((data ?? []) as Row[]);
@@ -174,7 +174,7 @@ export function StoresAdminPage() {
                       </td>
                     ) : null}
                     <td><span className="cell-store">{r.logo_url ? <img src={r.logo_url} alt="" /> : <span className="store-logo" />}<span><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</span></span></td>
-                    <td><StatusTag tone={r.status !== "ativa" ? "bad" : r.is_open ? "ok" : "off"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : r.is_open ? "Aberta" : "Fechada"}</StatusTag></td>
+                    <td><StatusTag tone={r.status !== "ativa" ? "bad" : r.is_open && openNow(r) ? "ok" : "off"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : !r.is_open ? "Fechada" : openNow(r) ? "Aberta" : "Fora do horário"}</StatusTag></td>
                     <td>
                       <span className="cell-actions">
                         <button className="btn sm" onClick={() => setOpen({ id, kind: "divulgar" })}>Divulgar</button>
@@ -291,4 +291,9 @@ function CopyStore({ store, cities, currentCity, onClose, onDone }: {
       <button className="btn primary" disabled={busy || !name.trim()} onClick={copy}>{busy ? "Copiando…" : "Copiar loja"}</button>
     </>
   );
+}
+
+/** O cliente vê a loja aberta? Botão ligado e dentro do horário cadastrado (igual ao app). */
+function openNow(r: { is_open: boolean; store_hours?: StoreHour[] | null }) {
+  return isStoreOpenNow(r.store_hours ?? [], r.is_open);
 }

@@ -57,7 +57,7 @@ function spNow() {
 }
 
 function greeting(hour: number) {
-  return hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  return hour < 5 ? "Boa noite" : hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 }
 
 export function DashboardPage() {

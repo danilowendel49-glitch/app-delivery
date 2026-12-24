@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(19);
+select plan(21);
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
@@ -72,7 +72,13 @@ select is((select count(*)::int from live_activity_outbox where order_id = :'oid
 
 update orders set status = 'em_preparo' where id = :'oid';
 update orders set status = 'pronto' where id = :'oid';
+update order_events set at = '2026-12-22T22:20:00Z' where order_id = :'oid' and status = 'pronto';
+select is((select app.order_live_props(o)->>'eta' from orders o where o.id = :'oid'), '19:30 – 19:40',
+  'pronto: a previsão conta do pronto, igual à tela do pedido');
 update orders set status = 'coletado' where id = :'oid';
+update order_events set at = '2026-12-22T22:25:00Z' where order_id = :'oid' and status = 'coletado';
+select is((select app.order_live_props(o)->>'eta' from orders o where o.id = :'oid'), '19:30 – 19:40',
+  'saiu para entrega: 5 a 15 min da coleta, igual à tela do pedido');
 select is((select distinct props->>'title' from live_activity_outbox where order_id = :'oid' and ref = 'coletado'), 'Saiu para entrega', 'saiu para entrega');
 update orders set partner_at_customer_at = now() where id = :'oid';
 select is((select distinct props->>'title' from live_activity_outbox where order_id = :'oid' and ref = 'coletado:porta'), 'Entregador na porta',

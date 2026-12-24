@@ -53,7 +53,7 @@ export function LivePreview({ input }: { input: LiveOrderInput }) {
             <Text style={s.head} numberOfLines={1}>{p.store} · #{p.number}</Text>
           </View>
           <View style={s.row}>
-            <Text style={s.title} numberOfLines={1}>{p.title}</Text>
+            <Text style={s.title} numberOfLines={2}>{p.title}</Text>
             {p.eta ? (
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={s.head}>{p.etaLabel}</Text>

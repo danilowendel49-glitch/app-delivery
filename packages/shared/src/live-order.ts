@@ -1,5 +1,5 @@
 import type { OrderStatus, OrderType } from "./order-status";
-import { orderTracking, type TrackingStageKey } from "./tracking";
+import { orderEtaWindow, orderTracking, type TrackingStageKey } from "./tracking";
 
 /**
  * Pedido ao vivo fora do app: a "Atividade ao Vivo" do iPhone (ilha dinâmica e tela de bloqueio)
@@ -47,6 +47,9 @@ export type LiveOrderInput = {
   accepted_at?: string | null;
   /** Minutos de preparo da loja. */
   prep_minutes?: number | null;
+  /** Quando ficou pronto e quando o entregador pegou (eventos "pronto" e "coletado"): a previsão anda junto. */
+  ready_at?: string | null;
+  picked_up_at?: string | null;
 };
 
 const ICON: Record<TrackingStageKey, string> = {
@@ -62,13 +65,17 @@ const CANCELLED: OrderStatus[] = ["cancelado_cliente", "cancelado_loja", "cancel
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
-/** Mesma previsão da tela do pedido: aceite (ou criação) + preparo + 10 a 20 min de entrega (0 a 5 na retirada). */
-export function liveOrderEta(o: Pick<LiveOrderInput, "type" | "scheduled_for" | "created_at" | "accepted_at" | "prep_minutes">): string {
+/**
+ * Mesma previsão da tela do pedido (orderEtaWindow): aceite (ou criação) + preparo + 10 a 20 min de entrega
+ * (0 a 5 na retirada); depois de pronto conta da hora do pronto, e depois da coleta, 5 a 15 min da coleta.
+ */
+export function liveOrderEta(o: Pick<LiveOrderInput, "type" | "status" | "scheduled_for" | "created_at" | "accepted_at" | "prep_minutes" | "ready_at" | "picked_up_at">): string {
   if (o.scheduled_for) return hm.format(new Date(o.scheduled_for));
-  const base = new Date(o.accepted_at ?? o.created_at).getTime();
-  const prep = o.prep_minutes ?? 30;
-  const [a, b] = o.type === "entrega" ? [10, 20] : [0, 5];
-  return `${hm.format(base + (prep + a) * 60_000)} – ${hm.format(base + (prep + b) * 60_000)}`;
+  const w = orderEtaWindow({
+    type: o.type, status: o.status, prepMinutes: o.prep_minutes ?? 30,
+    acceptedAt: o.accepted_at ?? o.created_at, readyAt: o.ready_at ?? null, pickedUpAt: o.picked_up_at ?? null,
+  });
+  return `${hm.format(w.from)} – ${hm.format(w.to)}`;
 }
 
 /** Dá para mostrar este pedido ao vivo? (da chegada na loja até o fim) */
@@ -92,7 +99,7 @@ export function liveOrderProps(o: LiveOrderInput): LiveOrderProps {
     ...base,
     title: stage?.label ?? "Pedido recebido",
     detail: t.now,
-    // Depois que o pedido fica pronto, a previsão segue a mesma (é a que o cliente já viu)
+    // A previsão é a mesma da tela do pedido: anda quando o pedido fica pronto e quando sai para entrega
     eta: done ? "" : liveOrderEta(o),
     etaLabel: done ? "" : o.scheduled_for ? "Agendado" : o.type === "entrega" ? "Chega entre" : "Retire entre",
     step: Math.max(t.current, 0) + 1,

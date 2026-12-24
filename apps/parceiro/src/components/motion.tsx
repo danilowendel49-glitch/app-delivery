@@ -111,7 +111,7 @@ export function SwipeButton({ label, onConfirm, color = theme.accent, busy, disa
       onAccessibilityTap={() => { if (!disabled && !busy) onConfirm(); }}>
       <Animated.View style={[sw.fill, { width: fill, backgroundColor: color }]} />
       <Animated.View style={[sw.labelWrap, { opacity: textOpacity }]} pointerEvents="none">
-        <T v="title" style={{ color: theme.text, fontSize: 16 }}>{busy ? "Confirmando…" : label}</T>
+        <T v="title" lines={1} style={{ color: theme.text, fontSize: label.length > 22 ? 14 : 16 }}>{busy ? "Confirmando…" : label}</T>
         <Animated.View style={{ opacity: shine.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.3, 1, 0.3] }), flexDirection: "row" }}>
           <Icon name="chevron-forward" size={18} color={theme.muted} />
           <Icon name="chevron-forward" size={18} color={theme.muted} style={{ marginLeft: -10 }} />

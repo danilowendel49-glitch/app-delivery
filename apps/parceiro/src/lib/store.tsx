@@ -1,6 +1,6 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
-import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type StoreScreen, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
+import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type StoreHour, type StoreScreen, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -8,6 +8,8 @@ import { supabase } from "./supabase";
 export type StoreInfo = {
   id: string; name: string; city_id: string; is_open: boolean; paused_until: string | null; prep_minutes: number;
   busy_extra_minutes: number; busy_until: string | null;
+  /** Horários cadastrados: com o botão ligado mas fora do horário, o cliente vê a loja fechada */
+  store_hours?: StoreHour[];
   /** A loja aceita pedido agendado (a própria loja liga e desliga) */
   accepts_scheduled: boolean;
   /** O dono liberou a tela de Pedidos para este acesso? (o dono sempre pode) */
@@ -37,7 +39,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => { if (active) setState({ uid: null, store: null }); });
       return () => { active = false; };
     }
-    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until, prep_minutes, busy_extra_minutes, busy_until, accepts_scheduled)")
+    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until, prep_minutes, busy_extra_minutes, busy_until, accepts_scheduled, store_hours(weekday, opens_at, closes_at))")
       .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
       .then(({ data }) => {
         if (!active) return;

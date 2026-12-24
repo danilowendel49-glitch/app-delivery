@@ -13,12 +13,13 @@ export type StoreOrder = {
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   coupons: { code: string } | null;
   source: string; has_drink: boolean; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
+  dispatch_started_at?: string | null;
   /** Entregador do app que pegou o pedido (só primeiro nome) e quando marcou "Cheguei na loja" */
   courier?: { name: string; vehicle: string; atStoreAt: string | null } | null;
 };
 
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, customer_id, city_id, store_id, address_snapshot, source, has_drink, own_delivery, delivery_code_required,
+  change_for_cents, notes, created_at, scheduled_for, customer_id, city_id, store_id, address_snapshot, source, has_drink, own_delivery, delivery_code_required, dispatch_started_at,
   order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
   order_events(id, status, at, note), coupons(code), ${ORDER_ISSUES_SELECT}`;
 
