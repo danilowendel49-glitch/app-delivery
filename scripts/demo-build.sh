@@ -35,6 +35,11 @@ instalavel() { # instalavel <pasta> <id do manifesto> <cor da barra>
   grep -q "manifestos/$2" "$1/index.html" || { echo "Não consegui ligar o app $2 como instalável." >&2; exit 1; }
 }
 instalavel "$public/app" cliente "#E8461A"
+
+# O app do cliente também é o site para pedir pelo computador: página em português, com descrição
+# para o Google e para a prévia do link no WhatsApp (no modo "single" o Expo não usa o +html.tsx).
+sed -i 's|<html lang="en">|<html lang="pt-BR">|' "$public/app/index.html" "$public/parceiro/index.html"
+sed -i 's|</head>|<meta name="description" content="Peça das lojas da sua cidade pelo celular ou pelo computador e acompanhe a entrega ao vivo."></head>|' "$public/app/index.html"
 instalavel "$public/parceiro" entregador "#16171B"
 
 pnpm --filter @app/paineis build
