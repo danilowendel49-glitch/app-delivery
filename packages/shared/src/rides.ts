@@ -64,6 +64,19 @@ export const RIDE_PROBLEMS = {
   ],
 } as const;
 
+/** Passos do mototaxista: ir até o passageiro, conferir o PIN no embarque, levar e finalizar. */
+export const MOTO_STEPS = [
+  { title: "Ir até o passageiro", button: "Cheguei" },
+  { title: "Embarque com o PIN", button: "Começar a corrida" },
+  { title: "Levar até o destino", button: "Finalizar corrida" },
+] as const;
+
+/** Imprevistos do mototaxista antes do embarque (depois do embarque, só o botão de emergência). */
+export const MOTO_PROBLEMS = [
+  { key: "passageiro_nao_veio", title: "Passageiro não apareceu", hint: "Esperei o tempo grátis e ninguém veio. Cancela sem custo." },
+  { key: "passageiro_sem_condicao", title: "Passageiro sem condição de viajar", hint: "Sem capacete que sirva, alterado, criança sozinha ou mais de uma pessoa." },
+] as const;
+
 export const RIDE_STEPS = [
   { title: "Ir até a coleta", button: "Cheguei na coleta" },
   { title: "Pegar a encomenda", button: "Peguei a encomenda" },
@@ -74,8 +87,9 @@ export const RIDE_STEPS = [
 /** Onde o entregador recebe: quem envia paga na coleta; quem pediu para buscar paga ao receber. */
 export const rideCollectAt = (mode: RideMode): "coleta" | "entrega" => (mode === "enviar" ? "coleta" : "entrega");
 
-export function ridePaymentLabel(method: RidePayment): string {
-  return method === "pix_direto" ? "Pix direto para o entregador" : "Dinheiro na mão do entregador";
+export function ridePaymentLabel(method: RidePayment, kind: RideKind = "encomenda"): string {
+  const who = kind === "moto" ? "piloto" : "entregador";
+  return method === "pix_direto" ? `Pix direto para o ${who}` : `Dinheiro na mão do ${who}`;
 }
 
 /** Texto para o entregador: "Receber R$ 10,50 em dinheiro na coleta (troco para R$ 50,00)". */

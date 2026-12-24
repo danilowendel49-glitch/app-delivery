@@ -13,6 +13,7 @@ type Ride = {
   payment_method: string; pickup: string | null; dropoff: string | null; distance_km: number; description: string | null;
   size: string | null; declared_cents: number | null; customer: string | null; partner: string | null; dispatch_alert: boolean;
   created_at: string; accepted_at: string | null; finished_at: string | null; cancel_reason: string | null;
+  sos_at?: string | null; women_only?: boolean;
 };
 type Partner = { id: string; name: string; online: boolean; busy: boolean; status: string };
 type Settings = Record<string, unknown> & {
@@ -81,8 +82,8 @@ export function RidesPage() {
   }, [city.id, version]);
 
   const reload = () => setVersion((v) => v + 1);
-  const open = useMemo(() => (rides ?? []).filter((r) => r.kind === "encomenda" && OPEN.includes(r.status)), [rides]);
-  const closed = useMemo(() => (rides ?? []).filter((r) => r.kind === "encomenda" && !OPEN.includes(r.status)), [rides]);
+  const open = useMemo(() => (rides ?? []).filter((r) => OPEN.includes(r.status)), [rides]);
+  const closed = useMemo(() => (rides ?? []).filter((r) => !OPEN.includes(r.status)), [rides]);
   const current = (rides ?? []).find((r) => r.id === selected) ?? null;
   const enc = settings.encomenda;
   const moto = settings.moto;
@@ -114,9 +115,9 @@ export function RidesPage() {
                 {open.map((r) => (
                   <tr key={r.id}>
                     <td><strong>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
-                    <td>{r.dispatch_alert ? <span className="sla late">sem entregador</span> : <span className={`sla ${r.status === "devolvendo" ? "warn" : "ok"}`}>{rideStatusLabel(r.status)}</span>}</td>
+                    <td>{r.sos_at ? <span className="sla late">EMERGÊNCIA</span> : r.dispatch_alert ? <span className="sla late">{r.kind === "moto" ? "sem piloto" : "sem entregador"}</span> : <span className={`sla ${r.status === "devolvendo" ? "warn" : "ok"}`}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</span>}</td>
                     <td>{r.pickup ?? "—"} → {r.dropoff ?? "—"}<br /><span className="muted">{String(r.distance_km).replace(".", ",")} km · {r.mode === "buscar" ? "buscar" : "levar"}</span></td>
-                    <td>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</td>
+                    <td>{r.kind === "moto" ? <>Passageiro{r.women_only ? <span className="muted"> · piloto mulher</span> : null}</> : <>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</>}</td>
                     <td>{r.partner ? first(r.partner) : <span className="muted">procurando…</span>}</td>
                     <td>{formatBRL(r.price_cents)}<br /><span className="muted">{r.payment_method === "dinheiro" ? "dinheiro" : "Pix direto"}</span></td>
                     <td><button className="btn sm" onClick={() => setSelected(r.id)}>Abrir</button></td>
@@ -308,7 +309,7 @@ function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partne
   return (
     <div className="drawer-bg" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={`Encomenda ${ride.number}`}>
-        <div className="row"><h2 className="h1">Encomenda #{ride.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
+        <div className="row"><h2 className="h1">{ride.kind === "moto" ? "Corrida" : "Encomenda"} #{ride.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         <div className="card stack">
           <p><strong>{rideStatusLabel(ride.status)}</strong> · {ride.mode === "buscar" ? "buscar para o cliente" : "levar do cliente"}</p>
           <p>{ride.pickup ?? "—"} → {ride.dropoff ?? "—"} · {String(ride.distance_km).replace(".", ",")} km</p>
@@ -334,7 +335,7 @@ function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partne
           <input className="input" aria-label="Motivo ou observação" placeholder="Motivo ou observação (obrigatório para cancelar)" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row-left">
             {beforePickup ? <button className="btn" disabled={busy || !note.trim()} onClick={() => run(() => db.rpc("city_cancel_ride", { ride: ride.id, reason: note.trim() }))}>Cancelar a encomenda</button> : null}
-            {["coletado", "em_viagem"].includes(ride.status) ? <button className="btn" disabled={busy} onClick={() => run(() => db.rpc("city_finish_ride", { ride: ride.id, note: note.trim() || "Confirmada pela central" }))}>Confirmar que foi entregue</button> : null}
+            {["coletado", "em_viagem"].includes(ride.status) ? <button className="btn" disabled={busy} onClick={() => run(() => db.rpc("city_finish_ride", { ride: ride.id, note: note.trim() || "Confirmada pela central" }))}>{ride.kind === "moto" ? "Encerrar a corrida" : "Confirmar que foi entregue"}</button> : null}
             {ride.status === "devolvendo" ? <button className="btn" disabled={busy} onClick={() => run(() => db.rpc("city_finish_return", { ride: ride.id, note: note.trim() || "Volta confirmada pela central" }))}>Confirmar que o item voltou</button> : null}
           </div>
         </div>

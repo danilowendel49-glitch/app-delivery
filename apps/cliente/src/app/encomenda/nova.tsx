@@ -5,10 +5,11 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AddressPick } from "../../components/address-pick";
 import { RequireLogin } from "../../components/require-login";
 import { useRideServices } from "../../components/ride-services";
 import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
-import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../../lib/address";
+import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
 import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -177,29 +178,6 @@ function NovaEncomenda() {
           disabled={!quote || paused} busy={busy} />
       </View>
     </SafeAreaView>
-  );
-}
-
-function AddressPick({ title, list, value, other, onChange }: { title: string; list: Address[] | null; value: string | null; other: string | null; onChange: (id: string) => void }) {
-  return (
-    <View style={s.card}>
-      <T v="title">{title}</T>
-      {list === null ? <T v="small">Carregando endereços…</T> : list.length === 0 ? <T v="small">Cadastre um endereço primeiro.</T> : (
-        <View style={{ gap: 8 }}>
-          {list.map((a) => (
-            <Pressable key={a.id} style={[s.option, value === a.id && s.optionOn, other === a.id && { opacity: 0.45 }]} disabled={other === a.id}
-              onPress={() => onChange(a.id)} accessibilityRole="radio" accessibilityState={{ checked: value === a.id, disabled: other === a.id }}>
-              <View style={[s.radio, value === a.id && s.radioOn]} />
-              <View style={{ flex: 1 }}>
-                <T v="title" style={{ fontSize: 14 }}>{a.label ?? "Endereço"}</T>
-                <T v="small" lines={1}>{addressLine(a)}</T>
-              </View>
-              {a.lat == null ? <T v="small">sem ponto no mapa</T> : null}
-            </Pressable>
-          ))}
-        </View>
-      )}
-    </View>
   );
 }
 

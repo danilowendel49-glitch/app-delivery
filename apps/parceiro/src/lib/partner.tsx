@@ -179,14 +179,16 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
 
   const accept = useCallback(async (offerId: string) => {
     setError(null);
-    const ride = offers.find((o) => o.id === offerId)?.ride_id != null;
+    const offer = offers.find((o) => o.id === offerId);
+    const ride = offer?.ride_id != null;
+    const moto = (offer?.details as { kind?: string } | undefined)?.kind === "moto";
     const { data, error: err } = ride
       ? await supabase.rpc("partner_accept_ride", { offer_id: offerId })
       : await supabase.rpc("partner_accept_offer", { offer_id: offerId });
     await loadOffers();
     await refresh();
     if (err) { setError(friendly(err)); return null; }
-    return ride ? `/encomenda/${data as string}` : `/rota/${data as string}`;
+    return ride ? `/${moto ? "corrida" : "encomenda"}/${data as string}` : `/rota/${data as string}`;
   }, [offers, loadOffers, refresh]);
 
   const decline = useCallback(async (offerId: string) => {

@@ -143,10 +143,12 @@ export default function Home() {
           {rides.map((r, i) => (
             <FadeIn key={r.id} delay={i * 60}>
               <Pressable accessibilityRole="button" style={s.active}
-                onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: r.id } })}>
-                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name="cube" color="#fff" size={22} /></View></Breathe>
+                onPress={() => router.push({ pathname: r.kind === "moto" ? "/corrida/[id]" : "/encomenda/[id]", params: { id: r.id } })}>
+                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name={r.kind === "moto" ? "person" : "cube"} color="#fff" size={22} /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>Encomenda #{r.number} · {r.status === "a_caminho" ? "Indo coletar" : r.status === "devolvendo" ? "Voltando com o item" : "Levando"}</T>
+                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>{r.kind === "moto"
+                    ? `Corrida #${r.number} · ${r.status === "a_caminho" ? "Indo buscar" : "Em viagem"}`
+                    : `Encomenda #${r.number} · ${r.status === "a_caminho" ? "Indo coletar" : r.status === "devolvendo" ? "Voltando com o item" : "Levando"}`}</T>
                   <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{r.pickup ?? "coleta"} → {r.dropoff ?? "entrega"}</T>
                 </View>
                 <T v="title" style={{ color: "#fff" }}>Abrir</T>
