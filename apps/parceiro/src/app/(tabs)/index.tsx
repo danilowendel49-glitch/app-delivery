@@ -352,7 +352,7 @@ function greeting() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   empty: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 14 },
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 12 },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 96, gap: 12 },
   top: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2 },
   pill: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
