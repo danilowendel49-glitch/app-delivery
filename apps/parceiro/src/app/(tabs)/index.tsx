@@ -143,7 +143,7 @@ export default function Home() {
                 onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: r.id } })}>
                 <Breathe scale={1.06}><View style={s.activeIcon}><Icon name="cube" color="#fff" size={22} /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>Encomenda #{r.number} · {r.status === "a_caminho" ? "Indo coletar" : "Levando"}</T>
+                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>Encomenda #{r.number} · {r.status === "a_caminho" ? "Indo coletar" : r.status === "devolvendo" ? "Voltando com o item" : "Levando"}</T>
                   <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{r.pickup ?? "coleta"} → {r.dropoff ?? "entrega"}</T>
                 </View>
                 <T v="title" style={{ color: "#fff" }}>Abrir</T>

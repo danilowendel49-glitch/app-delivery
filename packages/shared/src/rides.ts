@@ -51,6 +51,19 @@ export function rideStep(r: { status: string; arrived_pickup_at: string | null; 
   return r.arrived_dropoff_at ? 3 : 2;
 }
 
+/** Imprevistos que o entregador pode marcar em cada lugar (espelha Uber Flash e 99Entrega). */
+export const RIDE_PROBLEMS = {
+  coleta: [
+    { key: "ninguem_na_coleta", title: "Ninguém na coleta", hint: "Esperei e ninguém apareceu. Cancela sem custo para o cliente." },
+    { key: "item_diferente", title: "Item diferente do combinado", hint: "Proibido, pesado ou não cabe na bag. Não leve." },
+  ],
+  entrega: [
+    { key: "ninguem_na_entrega", title: "Ninguém para receber", hint: "Esperei e ninguém atendeu. Volto com o item." },
+    { key: "endereco_errado", title: "Não achei o endereço", hint: "Volto com o item para quem enviou." },
+    { key: "recusou_receber", title: "Quem recebe recusou", hint: "Volto com o item para quem enviou." },
+  ],
+} as const;
+
 export const RIDE_STEPS = [
   { title: "Ir até a coleta", button: "Cheguei na coleta" },
   { title: "Pegar a encomenda", button: "Peguei a encomenda" },

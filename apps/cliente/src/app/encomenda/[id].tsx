@@ -3,7 +3,7 @@
 import { formatBRL, rideActive, rideCollectAt, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../../components/require-login";
 import { Button, Field, Icon, Loading, ScreenHeader, T } from "../../components/ui";
@@ -19,7 +19,11 @@ type Ride = {
   partner: { name: string; vehicle: string; vehicle_model: string | null; plate: string | null; rating: number | null; pix_key: string | null } | null;
   customer_rating: number | null; cancel_reason: string | null; search_until: string | null;
   events: { status: string; note: string | null; at: string }[];
+  wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number; wait_per_minute_cents: number;
 };
+
+/** Endereço do site para o link de acompanhar (no navegador é o próprio endereço aberto). */
+const siteUrl = () => process.env.EXPO_PUBLIC_SITE_URL || (Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "https://app-delivery-demo.vercel.app");
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const line = (p: Place) => `${p.label ? `${p.label} · ` : ""}${[p.street, p.number].filter(Boolean).join(", ")}${p.neighborhood ? ` · ${p.neighborhood}` : ""}`;
@@ -73,9 +77,12 @@ function Acompanhar() {
     if (err) return setError(err.message);
     await load();
   }
-  const shareCode = () => void Share.share({
-    message: `Sua encomenda está a caminho. Quando o entregador chegar, passe este código: ${ride.delivery_code}`,
-  });
+  // Manda para quem recebe: o código e o link para acompanhar sem instalar o app
+  async function shareCode() {
+    const { data } = await supabase.rpc("ride_track_link", { ride: ride!.id });
+    const link = data ? `\nAcompanhe aqui: ${siteUrl()}/acompanhar/encomenda/${data as string}` : "";
+    void Share.share({ message: `Vou te mandar uma encomenda pelo [MARCA]. Quando o entregador chegar, passe este código: ${ride!.delivery_code}${link}` });
+  }
 
   const done = ride.status === "finalizada" || ride.status === "devolvida";
   const cancelled = ride.status === "cancelada";
@@ -93,6 +100,8 @@ function Acompanhar() {
             <T v="h2">{rideStatusLabel(ride.status)}</T>
             {ride.status === "procurando" ? <T v="small">Chamando o entregador mais perto da coleta. Se ninguém aceitar{ride.search_until ? ` até ${time(ride.search_until)}` : ""}, cancelamos sem custo.</T> : null}
             {cancelled && ride.cancel_reason ? <T v="small">{ride.cancel_reason}</T> : null}
+            {ride.status === "devolvendo" ? <T v="small">Não deu para entregar. O entregador está voltando com o item para a coleta; a volta tem acréscimo.</T> : null}
+            {active && ride.status !== "procurando" ? <T v="small">Espera grátis de {ride.wait_free_minutes} min em cada ponta; depois {formatBRL(ride.wait_per_minute_cents)} por minuto.</T> : null}
           </View>
         </View>
 
@@ -103,7 +112,7 @@ function Acompanhar() {
             <View style={s.codeRow}>
               {ride.delivery_code.split("").map((c, i) => <View key={i} style={s.codeBox}><T v="h1">{c}</T></View>)}
             </View>
-            {ride.mode === "enviar" ? <Button secondary label="Enviar o código pelo WhatsApp" onPress={shareCode} /> : null}
+            {ride.mode === "enviar" ? <Button secondary label="Enviar código e link para quem recebe" onPress={() => void shareCode()} /> : null}
           </View>
         ) : null}
 
@@ -124,9 +133,16 @@ function Acompanhar() {
           <View style={s.row}><Icon name="ellipse-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{line(ride.pickup)}</T></View>
           <View style={s.row}><Icon name="location" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{line(ride.dropoff)}</T></View>
           <View style={s.divider} />
+          {ride.wait_cents > 0 || ride.return_cents > 0 ? (
+            <>
+              <View style={s.row}><T v="small" style={{ flex: 1 }}>Encomenda</T><T v="small">{formatBRL(ride.price_cents)}</T></View>
+              {ride.wait_cents > 0 ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Espera (depois de {ride.wait_free_minutes} min grátis)</T><T v="small">{formatBRL(ride.wait_cents)}</T></View> : null}
+              {ride.return_cents > 0 ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Volta com o item</T><T v="small">{formatBRL(ride.return_cents)}</T></View> : null}
+            </>
+          ) : null}
           <View style={s.row}>
             <T v="title" style={{ flex: 1 }}>Total</T>
-            <T v="title">{formatBRL(ride.price_cents)}</T>
+            <T v="title">{formatBRL(ride.total_cents)}</T>
           </View>
           <T v="small">{ridePaymentLabel(ride.payment_method)}, na {rideCollectAt(ride.mode)}{ride.change_for_cents ? ` · troco para ${formatBRL(ride.change_for_cents)}` : ""}</T>
           {ride.payment_method === "pix_direto" && ride.partner?.pix_key ? (
