@@ -1,7 +1,7 @@
 // Impressora da loja por Bluetooth: procurar, escolher, imprimir teste e ligar a impressão automática.
-import type { CodePage } from "@app/shared";
+import type { CodePage, StationMode } from "@app/shared";
 import { Redirect } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
@@ -9,6 +9,7 @@ import { BackHeader } from "../components/form";
 import { bluetoothAvailable, classicAvailable, pairedPrinters, printBytes, scanPrinters, useSavedPrinter, type FoundPrinter, type SavedPrinter } from "../lib/printer";
 import { testReceipt } from "../lib/receipt";
 import { useStore } from "../lib/store";
+import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 
 const WIDTHS: [32 | 48, string][] = [[32, "58 mm (pequena)"], [48, "80 mm (grande)"]];
@@ -22,6 +23,16 @@ export default function StorePrinter() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Impressoras cadastradas no painel da loja (Caixa, Cozinha, Bar...)
+  const [stations, setStations] = useState<{ id: string; name: string; mode: StationMode }[]>([]);
+  useEffect(() => {
+    if (!store) return;
+    let active = true;
+    void supabase.from("store_printers").select("id, name, mode").eq("store_id", store.id).eq("active", true).order("position")
+      .then(({ data }) => { if (active) setStations((data ?? []) as { id: string; name: string; mode: StationMode }[]); });
+    return () => { active = false; };
+  }, [store]);
 
   if (store === null) return <Redirect href="/" />;
   if (!store || printer === undefined) return <Loading />;
@@ -79,7 +90,7 @@ export default function StorePrinter() {
   };
 
   const choose = async (f: FoundPrinter) => {
-    const p: SavedPrinter = { id: f.id, name: f.name, kind: f.kind, width: printer?.width ?? 32, codePage: printer?.codePage ?? "cp850", autoPrint: printer?.autoPrint ?? true };
+    const p: SavedPrinter = { id: f.id, name: f.name, kind: f.kind, width: printer?.width ?? 32, codePage: printer?.codePage ?? "cp850", autoPrint: printer?.autoPrint ?? true, station: printer?.station ?? null };
     await save(p);
     setFound(null);
     await test(p);
@@ -120,6 +131,22 @@ export default function StorePrinter() {
                 </Pressable>
               ))}
             </View>
+            {stations.length > 0 ? (
+              <>
+                <T v="small">Qual impressora da loja é esta? (cadastradas no painel, em Impressoras)</T>
+                <View style={s.row}>
+                  {stations.map((st) => (
+                    <Pressable key={st.id} accessibilityRole="button" accessibilityState={{ selected: printer.station?.id === st.id }} onPress={() => update({ station: st })}>
+                      <Chip label={`${st.name}${st.mode === "producao" ? " (preparo)" : ""}`} tone={printer.station?.id === st.id ? "accent" : "neutral"} />
+                    </Pressable>
+                  ))}
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: !printer.station }} onPress={() => update({ station: null })}>
+                    <Chip label="Pedido inteiro" tone={!printer.station ? "accent" : "neutral"} />
+                  </Pressable>
+                </View>
+                <T v="small">{printer.station?.mode === "producao" ? "Sai só o que esta impressora prepara, sem preço e com letra grande." : "Sai a comanda completa, com preço, pagamento e endereço."}</T>
+              </>
+            ) : null}
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: printer.autoPrint }} onPress={() => update({ autoPrint: !printer.autoPrint })} style={s.switchRow}>
               <View style={{ flex: 1, gap: 2 }}>
                 <T v="title">Imprimir sozinho ao aceitar</T>

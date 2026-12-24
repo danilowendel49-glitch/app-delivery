@@ -59,7 +59,8 @@ const CP860: Record<string, number> = {
 export function encodeText(text: string, codePage: CodePage = "cp850"): number[] {
   const table = codePage === "cp850" ? CP850 : codePage === "cp860" ? CP860 : null;
   const out: number[] = [];
-  for (const ch of text.replace(/[\u00a0\u202f]/g, " ")) {
+  // "·" não existe nas tabelas das impressoras: sai como "-" (antes saía "?")
+  for (const ch of text.replace(/[\u00a0\u202f]/g, " ").replace(/·/g, "-")) {
     const code = ch.charCodeAt(0);
     if (code >= 0x20 && code < 0x7f) out.push(code);
     else if (ch === "\n") out.push(0x0a);
@@ -178,4 +179,116 @@ export function buildReceipt(o: ReceiptOrder, opts: ReceiptOptions = {}): Uint8A
   line(); line(); line();
   if (opts.cut !== false) raw(CMD.cut);
   return Uint8Array.from(bytes);
+}
+
+// ---------------------------------------------------------------------------
+// Várias impressoras na loja (caixa, cozinha, bar...)
+// ---------------------------------------------------------------------------
+export type StationMode = "completa" | "producao";
+/** Como o trabalho da fila chega para o aparelho que imprime. */
+export type PrintJobInfo = {
+  reason: "aceito" | "reimpressao" | "cancelado";
+  /** Itens do pedido que saem nesta impressora (null = todos) */
+  itemIds: string[] | null;
+  copies: number;
+  station: { name: string; mode: StationMode } | null;
+};
+
+/** Só os itens que vão para esta impressora. */
+export function itemsForJob<T extends { id: string }>(items: T[], itemIds: string[] | null): T[] {
+  if (!itemIds) return items;
+  const wanted = new Set(itemIds);
+  return items.filter((i) => wanted.has(i.id));
+}
+
+/**
+ * Comanda de produção (cozinha, bar, chapa): só o que preparar, letra grande, sem preço,
+ * sem pagamento e sem endereço. Cada item sai em destaque para a equipe ler de longe.
+ */
+export function buildKitchenTicket(o: ReceiptOrder, station: string, opts: ReceiptOptions = {}): Uint8Array {
+  const width = opts.width ?? 32;
+  const half = Math.floor(width / 2); // letra dobrada ocupa o dobro
+  const cp = opts.codePage ?? "cp850";
+  const bytes: number[] = [];
+  const raw = (b: number[]) => bytes.push(...b);
+  const line = (t = "") => raw(encodeText(`${t}\n`, cp));
+  const rule = () => line("-".repeat(width));
+
+  raw(CMD.init);
+  if (cp !== "ascii") raw([ESC, 0x74, CODE_PAGE_N[cp]]);
+  raw(CMD.alignCenter);
+  raw(CMD.boldOn);
+  line(station.toUpperCase());
+  raw(CMD.big);
+  line(`#${o.number}`);
+  raw(CMD.normal);
+  line(o.type === "entrega" ? "ENTREGA" : "RETIRADA NO BALCÃO");
+  raw(CMD.boldOff);
+  line(dateTime(o.createdAt) + (o.reprint ? " · 2ª via" : "") + ` · ${o.customerName.split(" ")[0]}`);
+  raw(CMD.alignLeft);
+  rule();
+  for (const i of o.items) {
+    raw(CMD.big); raw(CMD.boldOn);
+    for (const l of wrap(`${i.quantity}x ${i.name}`, half)) line(l);
+    raw(CMD.normal); raw(CMD.boldOff);
+    for (const opt of i.options) for (const l of wrap(`+ ${opt}`, width, "   ")) line(l.startsWith("   ") ? l : `   ${l}`);
+    if (i.notes) {
+      raw(CMD.boldOn);
+      for (const l of wrap(`OBS: ${i.notes}`, width, "   ")) line(l.startsWith("   ") ? l : `   ${l}`);
+      raw(CMD.boldOff);
+    }
+    line();
+  }
+  if (o.notes) {
+    rule();
+    raw(CMD.boldOn);
+    for (const l of wrap(`OBS DO PEDIDO: ${o.notes}`, width)) line(l);
+    raw(CMD.boldOff);
+  }
+  line(); line(); line();
+  if (opts.cut !== false) raw(CMD.cut);
+  return Uint8Array.from(bytes);
+}
+
+/** Aviso de pedido cancelado depois de aceito: para a cozinha parar de preparar. */
+export function buildCancelTicket(o: Pick<ReceiptOrder, "number" | "items">, station: string | null, opts: ReceiptOptions = {}): Uint8Array {
+  const width = opts.width ?? 32;
+  const cp = opts.codePage ?? "cp850";
+  const bytes: number[] = [];
+  const raw = (b: number[]) => bytes.push(...b);
+  const line = (t = "") => raw(encodeText(`${t}\n`, cp));
+
+  raw(CMD.init);
+  if (cp !== "ascii") raw([ESC, 0x74, CODE_PAGE_N[cp]]);
+  raw(CMD.alignCenter); raw(CMD.boldOn);
+  if (station) line(station.toUpperCase());
+  raw(CMD.big);
+  line("CANCELADO");
+  line(`#${o.number}`);
+  raw(CMD.normal);
+  line("NÃO PREPARAR");
+  raw(CMD.boldOff); raw(CMD.alignLeft);
+  line("-".repeat(width));
+  for (const i of o.items) for (const l of wrap(`${i.quantity}x ${i.name}`, width)) line(l);
+  line(); line(); line();
+  if (opts.cut !== false) raw(CMD.cut);
+  return Uint8Array.from(bytes);
+}
+
+/**
+ * Bytes de um trabalho da fila: comanda completa, de produção ou aviso de cancelado,
+ * repetidos pelo número de vias. `o.items` já precisa vir só com os itens do trabalho.
+ */
+export function buildJobTicket(o: ReceiptOrder, job: PrintJobInfo, opts: ReceiptOptions = {}): Uint8Array {
+  const order = { ...o, reprint: job.reason === "reimpressao" };
+  const one = job.reason === "cancelado"
+    ? buildCancelTicket(order, job.station?.name ?? null, opts)
+    : job.station?.mode === "producao"
+      ? buildKitchenTicket(order, job.station.name, opts)
+      : buildReceipt(order, opts);
+  const copies = Math.min(3, Math.max(1, job.copies || 1));
+  if (copies === 1) return one;
+  const all = new Uint8Array(one.length * copies);
+  for (let k = 0; k < copies; k++) all.set(one, k * one.length);
+  return all;
 }

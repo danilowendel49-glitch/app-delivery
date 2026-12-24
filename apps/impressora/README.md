@@ -5,6 +5,7 @@ Este é um programa pequeno que fica aberto no computador do balcão. Quando a l
 ## Como funciona
 
 - Ele entra com o telefone de quem cuida da loja (o mesmo do painel, com código por SMS).
+- Se a loja tiver várias impressoras cadastradas no painel (Impressoras: Caixa, Cozinha, Bar...), marque quais ficam neste computador e escolha a impressora do Windows ou o IP de cada uma. Um computador pode atender várias. A cozinha recebe só os itens dela, sem preço; o caixa recebe a comanda completa.
 - Na primeira vez, você escolhe:
   - a loja;
   - a impressora: uma instalada no Windows (USB) ou uma de rede, pelo IP, na porta 9100;

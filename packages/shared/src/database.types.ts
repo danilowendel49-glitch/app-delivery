@@ -2123,14 +2123,14 @@ isOneToOne: false
                   ]
                 },"print_jobs": {
                   Row: {
-                    "city_id": string,"created_at": string,"id": string,"order_id": string,"printed_at": string | null,"printer": string | null,"reason": string,"store_id": string
+                    "city_id": string,"copies": number,"created_at": string,"id": string,"item_ids": (string)[] | null,"order_id": string,"printed_at": string | null,"printer": string | null,"printer_id": string | null,"reason": string,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"created_at"?: string,"id"?: string,"order_id": string,"printed_at"?: string | null,"printer"?: string | null,"reason"?: string,"store_id": string
+                    "city_id": string,"copies"?: number,"created_at"?: string,"id"?: string,"item_ids"?: (string)[] | null,"order_id": string,"printed_at"?: string | null,"printer"?: string | null,"printer_id"?: string | null,"reason"?: string,"store_id": string
                   }
                   Update: {
-                    "city_id"?: string,"created_at"?: string,"id"?: string,"order_id"?: string,"printed_at"?: string | null,"printer"?: string | null,"reason"?: string,"store_id"?: string
+                    "city_id"?: string,"copies"?: number,"created_at"?: string,"id"?: string,"item_ids"?: (string)[] | null,"order_id"?: string,"printed_at"?: string | null,"printer"?: string | null,"printer_id"?: string | null,"reason"?: string,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -2144,6 +2144,12 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "print_jobs_printer_id_fkey"
+      columns: ["printer_id"]
+isOneToOne: false
+      referencedRelation: "store_printers"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "print_jobs_store_id_fkey"
@@ -2762,6 +2768,32 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_printers": {
+                  Row: {
+                    "active": boolean,"category_ids": (string)[],"city_id": string,"copies": number,"created_at": string,"id": string,"last_seen_at": string | null,"mode": string,"name": string,"order_types": (Database["public"]['Enums']["order_type"])[],"position": number,"print_cancel": boolean,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"category_ids"?: (string)[],"city_id": string,"copies"?: number,"created_at"?: string,"id"?: string,"last_seen_at"?: string | null,"mode"?: string,"name": string,"order_types"?: (Database["public"]['Enums']["order_type"])[],"position"?: number,"print_cancel"?: boolean,"store_id": string
+                  }
+                  Update: {
+                    "active"?: boolean,"category_ids"?: (string)[],"city_id"?: string,"copies"?: number,"created_at"?: string,"id"?: string,"last_seen_at"?: string | null,"mode"?: string,"name"?: string,"order_types"?: (Database["public"]['Enums']["order_type"])[],"position"?: number,"print_cancel"?: boolean,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_printers_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_printers_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
       referencedColumns: ["id"]
     }
                   ]
@@ -3767,6 +3799,9 @@ isOneToOne: false
                            },
 "place_order":
 { Args: { "address": string,"change_for_cents"?: number,"client_key"?: string,"coupon"?: string,"cpf"?: string,"full_name"?: string,"items": Json,"notes"?: string,"payment_method": Database["public"]['Enums']["payment_method"],"scheduled_for"?: string,"store": string,"type": Database["public"]['Enums']["order_type"],"use_cashback"?: boolean }; Returns: Json
+                           },
+"printer_heartbeat":
+{ Args: { "printer_ids": (string)[] }; Returns: undefined
                            },
 "product_available":
 { Args: { "p": Omit<Database["public"]['Tables']["products"]['Row'], Database["public"]['Tables']["products"]['ComputedFields']> }; Returns: boolean

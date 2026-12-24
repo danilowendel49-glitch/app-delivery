@@ -143,6 +143,7 @@ export default function StoreOrderDetail() {
       const r = await printStoreOrder(order.id, store.name, { onlyAuto });
       if (r === "sem_impressora" && !onlyAuto) { router.push("/loja-impressora"); return; }
       if (r === "impresso") setPrintMsg("Comanda enviada para a impressora.");
+      if (r === "nada_aqui" && !onlyAuto) setPrintMsg("Nenhum item deste pedido sai na impressora deste celular.");
     } catch (e) {
       setPrintMsg(e instanceof Error ? e.message : String(e));
     } finally {

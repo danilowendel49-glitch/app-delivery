@@ -18,3 +18,8 @@ button:disabled { opacity: .5; }
 .log div { display: flex; justify-content: space-between; gap: 8px; background: #f6f6f8; border-radius: 8px; padding: 8px 10px; }
 .row { display: flex; gap: 8px; }
 .row > * { flex: 1; }
+form { display: grid; gap: 14px; }
+fieldset.card { border: 0; margin: 0; }
+.opts { display: grid; gap: 10px; }
+label.check { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+label.check input { width: 18px; height: 18px; }
