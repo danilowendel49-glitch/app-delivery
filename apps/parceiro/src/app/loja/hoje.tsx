@@ -74,7 +74,7 @@ export default function StoreToday() {
           <Card style={[{ gap: 10 }, s.alert]}>
             <Chip label={lowOpen === 1 ? "1 nota baixa sem resposta" : `${lowOpen} notas baixas sem resposta`} tone="danger" icon="star-half-outline" />
             <T v="muted">Responder rápido mostra ao cliente que a loja se importa. Tem respostas prontas para usar.</T>
-            <Button label="Responder agora" onPress={() => router.push("/loja-avaliacoes?filtro=baixas")} />
+            <Button kind="secondary" label="Responder agora" onPress={() => router.push("/loja-avaliacoes?filtro=baixas")} />
           </Card>
         ) : null}
 
@@ -157,5 +157,5 @@ const s = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   kpi: { flexBasis: "47%", flexGrow: 1, gap: 2, padding: 14 },
   rank: { flexDirection: "row", alignItems: "center", gap: 10 },
-  alert: { borderWidth: 1, borderColor: theme.danger },
+  alert: { borderWidth: 1, borderColor: theme.dangerBg },
 });

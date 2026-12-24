@@ -77,8 +77,8 @@ export function CityActions({ city, onDone, onProfile }: { city: CityLite; onDon
   return (
     <span className="cell-actions">
       {city.status !== "ativa" ? <button className="btn sm primary" onClick={() => setStatus("ativa")}>Abrir para clientes</button> : null}
-      {onProfile ? <button className="btn sm" onClick={onProfile}>Ficha e limites</button> : null}
       <RowMenu label={city.name} items={[
+        { label: "Ficha e limites", onClick: () => onProfile?.(), hidden: !onProfile },
         { label: "Adicionar franqueado", onClick: () => setAdding(true) },
         { label: "Pausar a cidade", onClick: () => setConfirm(true), danger: true, hidden: city.status !== "ativa" },
       ]} />

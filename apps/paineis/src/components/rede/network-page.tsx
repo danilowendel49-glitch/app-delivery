@@ -235,9 +235,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           </div>
           {addingCity ? <NewCityForm onClose={() => setAddingCity(false)} onDone={(t) => { setAddingCity(false); setCityMsg({ ok: true, text: t }); setInviteVersion((v) => v + 1); load(); }} /> : null}
           {cityMsg ? <p className={cityMsg.ok ? "ok-msg" : "error"}>{cityMsg.text}</p> : null}
-          <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Cidade</th><th>Situação</th><th>Responsável local</th><th>Lojas</th><th>Entregadores</th><th>Pedidos 24 h</th><th>Faturamento do mês</th><th>Cancelamento</th><th>Pagamento</th><th>Despacho</th><th /></tr></thead>
+            <thead><tr><th>Cidade</th><th>Situação</th><th>Franqueado</th><th>Lojas</th><th>Entregadores</th><th>Pedidos 24 h</th><th>Vendido no mês</th><th>Cancel.</th><th>Pagamento</th><th /></tr></thead>
             <tbody>
               {data.cities.map((c) => (
                 <tr key={c.id}>
@@ -249,14 +248,12 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
                   <td>{c.orders_24h}</td>
                   <td>{brl(c.sold_month_cents)}</td>
                   <td>{cancelRate(c.cancelled_month, c.orders_month)}</td>
-                  <td>{GATEWAY[c.payment_gateway] ?? c.payment_gateway}</td>
-                  <td>{c.auto_dispatch ? "Automático" : "Na mão"}</td>
+                  <td>{GATEWAY[c.payment_gateway] ?? c.payment_gateway}<div className="muted small-up">despacho {c.auto_dispatch ? "automático" : "na mão"}</div></td>
                   <td><CityActions city={c} onProfile={() => setProfileCity(c.id)} onDone={(text, ok = true) => { setCityMsg({ ok, text }); setInviteVersion((v) => v + 1); load(); }} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          </div>
           <InvitesList cityId={null} version={inviteVersion} onChange={() => setInviteVersion((v) => v + 1)} />
         </>
       ) : null}

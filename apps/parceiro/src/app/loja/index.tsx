@@ -205,8 +205,8 @@ export default function StoreOrders() {
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 16 }}><BusyKitchen /></View>
-        {store && store.screens.includes("cardapio") ? <View style={{ paddingHorizontal: 16 }}><FirstStepsCard storeId={store.id} compact /></View> : null}
+        <BusyKitchen />
+        {store && store.screens.includes("cardapio") ? <FirstStepsCard storeId={store.id} compact /> : null}
 
         <View style={s.tabsWrap}>
           <View style={s.tabs} accessibilityRole="tablist">
