@@ -1,7 +1,7 @@
 // Atalhos de Encomenda (e, quando a cidade ligar, Mototáxi) no início: aparecem só onde o serviço está ligado.
 import { formatBRL } from "@app/shared";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -10,15 +10,24 @@ import { Icon, T } from "./ui";
 type Service = { enabled: boolean; paused: boolean; pause_note: string | null; min_cents: number; women_option?: boolean };
 export type RideServices = { encomenda?: Service; moto?: Service };
 
-export function useRideServices(cityId: string | undefined) {
-  const [services, setServices] = useState<RideServices>({});
-  useEffect(() => {
+/** Serviços ligados na cidade. Confere de novo toda vez que a tela volta a aparecer (trocar de aba, voltar de outra
+ *  tela) e a cada minuto com ela aberta: a cidade pode ligar, pausar ou desligar a qualquer hora, inclusive no pico.
+ *  `loaded` diz se já veio a resposta (antes disso não dá para dizer que está desligado). */
+export function useRideServices(cityId: string | undefined): RideServices & { loaded: boolean } {
+  const [state, setState] = useState<{ city: string | undefined; services: RideServices } | null>(null);
+  useFocusEffect(useCallback(() => {
     if (!cityId) return;
     let active = true;
-    void supabase.rpc("ride_services", { city: cityId }).then(({ data }) => { if (active) setServices((data ?? {}) as RideServices); });
-    return () => { active = false; };
-  }, [cityId]);
-  return services;
+    const load = () => void supabase.rpc("ride_services", { city: cityId }).then(({ data, error }) => {
+      // Falha de internet: fica com o que já sabia
+      if (active && !error) setState({ city: cityId, services: (data ?? {}) as RideServices });
+    });
+    load();
+    const t = setInterval(load, 60000);
+    return () => { active = false; clearInterval(t); };
+  }, [cityId]));
+  const fresh = state?.city === cityId ? state : null;
+  return { ...(fresh?.services ?? {}), loaded: !!fresh };
 }
 
 export function RideShortcuts({ cityId }: { cityId: string | undefined }) {
