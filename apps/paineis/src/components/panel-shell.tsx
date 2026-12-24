@@ -99,7 +99,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
 
       <main className="content">
         {/* Troca de tela com um deslize curto (Motion); quem pediu menos animação no sistema não vê */}
-        <motion.div key={screenKey} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.25, 0.8, 0.3, 1] }}>
+        <motion.div key={screenKey} className="screen" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.25, 0.8, 0.3, 1] }}>
           {children}
         </motion.div>
       </main>
