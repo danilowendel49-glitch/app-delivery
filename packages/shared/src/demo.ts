@@ -19,7 +19,8 @@ export interface DemoAccount {
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { email: "cliente@demo.app.br", label: "Cliente", hint: "Karoline, de Orizona", app: "cliente" },
   { email: "entregador@demo.app.br", label: "Entregador", hint: "Gabriel, de moto", app: "parceiro" },
-  { email: "entregador2@demo.app.br", label: "Outro entregador", hint: "Para testar o despacho", app: "parceiro" },
+  { email: "entregador2@demo.app.br", label: "Outro entregador", hint: "Para testar o despacho; também é mototaxista", app: "parceiro" },
+  { email: "mototaxista@demo.app.br", label: "Mototaxista", hint: "Rafael, só mototáxi (a cidade aprova)", app: "parceiro" },
   // A mesma conta da loja entra no app empresarial e cai na área da loja (pedidos, cardápio, promoções)
   { email: "loja@demo.app.br", label: "Loja", hint: "Burger, Açaí, Container e Rústica, no celular", app: "parceiro" },
   { email: "loja@demo.app.br", label: "Loja", hint: "Burger, Açaí, Container e Rústica", app: "paineis", home: "/loja" },

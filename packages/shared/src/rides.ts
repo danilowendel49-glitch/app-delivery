@@ -92,3 +92,38 @@ export function normalizeContactPhone(raw: string): string | null {
   const k = d.length >= 12 && d.startsWith("55") ? d.slice(2) : d;
   return k.length === 10 || k.length === 11 ? k : null;
 }
+
+/** Mototáxi: o que a lei pede do piloto (Lei 12.009/2009 e Contran 943/2022). Conferido também no banco. */
+export const MOTO_PILOT_RULES = { minAge: 21, minCnhYears: 2, maxBikeAge: 15 } as const;
+export const MOTO_PILOT_DOCS = [
+  { key: "cnh", label: "CNH com EAR", hint: "Frente da CNH, com a categoria A e a observação EAR" },
+  { key: "selfie", label: "Selfie", hint: "Seu rosto, sem capacete, boné ou óculos escuros" },
+  { key: "crlv", label: "Documento da moto (CRLV)", hint: "Em dia, no seu nome ou com autorização do dono" },
+  { key: "curso", label: "Certificado do curso", hint: "Curso de mototaxista (Contran), 30 horas" },
+  { key: "antecedentes", label: "Antecedentes criminais", hint: "Certidão da Polícia Civil ou Federal, dos últimos 90 dias" },
+  { key: "capacete", label: "Capacete do passageiro", hint: "Foto do capacete extra que você vai levar" },
+] as const;
+
+/** Digita a data como 12/05/1990. */
+export function maskDateBR(text: string): string {
+  const d = text.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join("/");
+}
+
+/** 12/05/1990 → "1990-05-12"; data impossível → null. */
+export function parseDateBR(text: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [, dd, mm, yyyy] = m;
+  const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd)));
+  if (date.getUTCFullYear() !== Number(yyyy) || date.getUTCMonth() !== Number(mm) - 1 || date.getUTCDate() !== Number(dd)) return null;
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/** Anos completos entre a data (AAAA-MM-DD) e hoje. */
+export function yearsSince(iso: string, today = new Date()): number {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  let years = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) years -= 1;
+  return years;
+}

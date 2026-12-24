@@ -1241,6 +1241,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"moto_pilots": {
+                  Row: {
+                    "birth_date": string,"city_id": string,"cnh_category": string,"cnh_ear": boolean,"cnh_first_date": string,"course_done": boolean,"created_at": string,"documents": NonNullable<Json>,"extra_helmet": boolean,"is_woman": boolean,"partner_id": string,"plate": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"rides_done": number,"status": string,"updated_at": string,"vehicle_model": string | null,"vehicle_year": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "birth_date": string,"city_id": string,"cnh_category": string,"cnh_ear"?: boolean,"cnh_first_date": string,"course_done"?: boolean,"created_at"?: string,"documents"?: NonNullable<Json>,"extra_helmet"?: boolean,"is_woman"?: boolean,"partner_id": string,"plate": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"rides_done"?: number,"status"?: string,"updated_at"?: string,"vehicle_model"?: string | null,"vehicle_year"?: number | null
+                  }
+                  Update: {
+                    "birth_date"?: string,"city_id"?: string,"cnh_category"?: string,"cnh_ear"?: boolean,"cnh_first_date"?: string,"course_done"?: boolean,"created_at"?: string,"documents"?: NonNullable<Json>,"extra_helmet"?: boolean,"is_woman"?: boolean,"partner_id"?: string,"plate"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"rides_done"?: number,"status"?: string,"updated_at"?: string,"vehicle_model"?: string | null,"vehicle_year"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "moto_pilots_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "moto_pilots_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: true
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "moto_pilots_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"neighborhoods": {
                   Row: {
                     "area": unknown,"center": unknown,"city_id": string,"delivery_fee_cents": number,"free_delivery_eligible": boolean,"id": string,"name": string
@@ -1953,14 +1985,14 @@ isOneToOne: false
                   ]
                 },"partners": {
                   Row: {
-                    "accept_rate": number | null,"address": string | null,"city_id": string,"contract_accepted_at": string | null,"created_at": string,"documents": NonNullable<Json>,"id": string,"online": boolean,"pix_key": string | null,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"review_note": string | null,"status": Database["public"]['Enums']["partner_status"],"tip_pix_key": string | null,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_color": string | null,"vehicle_model": string | null,"vehicle_year": number | null,"work_mode": string
+                    "accept_rate": number | null,"address": string | null,"city_id": string,"contract_accepted_at": string | null,"created_at": string,"documents": NonNullable<Json>,"id": string,"moto_only": boolean,"online": boolean,"pix_key": string | null,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"review_note": string | null,"status": Database["public"]['Enums']["partner_status"],"tip_pix_key": string | null,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_color": string | null,"vehicle_model": string | null,"vehicle_year": number | null,"work_mode": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accept_rate"?: number | null,"address"?: string | null,"city_id": string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id": string,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
+                    "accept_rate"?: number | null,"address"?: string | null,"city_id": string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id": string,"moto_only"?: boolean,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
                   }
                   Update: {
-                    "accept_rate"?: number | null,"address"?: string | null,"city_id"?: string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id"?: string,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
+                    "accept_rate"?: number | null,"address"?: string | null,"city_id"?: string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id"?: string,"moto_only"?: boolean,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
                   }
                   Relationships: [
                     {
@@ -3349,6 +3381,9 @@ isOneToOne: false
 "city_message_extras":
 { Args: { "city": string }; Returns: Json
                            },
+"city_moto_pilots":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_neighborhoods":
 { Args: { "city": string }; Returns: Json
                            },
@@ -3414,6 +3449,9 @@ isOneToOne: false
                            },
 "city_reports_detail":
 { Args: { "city": string,"from_day": string,"to_day": string }; Returns: Json
+                           },
+"city_review_moto_pilot":
+{ Args: { "decision": string,"note"?: string,"pilot": string }; Returns: undefined
                            },
 "city_review_partner":
 { Args: { "approve": boolean,"note"?: string,"partner_id": string }; Returns: undefined
@@ -3633,6 +3671,9 @@ isOneToOne: false
 "mark_notices_read":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"moto_pilot_sign_up":
+{ Args: { "accept_contract": boolean,"birth_date": string,"city": string,"cnh_category": string,"cnh_ear": boolean,"cnh_first_date": string,"course_done": boolean,"cpf": string,"documents": Json,"extra_helmet": boolean,"full_name": string,"is_woman": boolean,"pix_key": string,"plate": string,"vehicle_model": string,"vehicle_year": number }; Returns: undefined
+                           },
 "my_data_export":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -3846,6 +3887,9 @@ isOneToOne: false
 "partner_home":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"partner_modes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "partner_occurrence":
 { Args: { "kind": string,"note"?: string }; Returns: string
                            },
@@ -3884,6 +3928,9 @@ isOneToOne: false
                            },
 "partner_route":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"partner_set_mode":
+{ Args: { "mode": string }; Returns: undefined
                            },
 "partner_set_online":
 { Args: { "lat"?: number,"lng"?: number,"online": boolean }; Returns: undefined

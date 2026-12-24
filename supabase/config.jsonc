@@ -330,7 +330,8 @@
         "5562900000012": "123456",
         "5562900000013": "123456",
         "5562900000014": "123456",
-        "5562900000015": "123456"
+        "5562900000015": "123456",
+        "5562900000030": "123456"
       },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.

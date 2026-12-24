@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatBRL, rideStatusLabel } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { MotoPilots } from "./moto-pilots";
 
 type Ride = {
   id: string; number: number; kind: string; mode: string; status: string; price_cents: number; commission_cents: number;
@@ -49,7 +50,7 @@ export function RidesPage() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [settings, setSettings] = useState<Record<string, Settings>>({});
   const [report, setReport] = useState<Report | null>(null);
-  const [tab, setTab] = useState<"agora" | "regras" | "resumo">("agora");
+  const [tab, setTab] = useState<"agora" | "regras" | "resumo" | "pilotos">("agora");
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -89,13 +90,13 @@ export function RidesPage() {
   return (
     <div className="stack">
       <div className="row">
-        <div><p className="muted">{city.name} · levar e buscar coisas com os entregadores da cidade</p><h1 className="h1">Encomendas</h1></div>
+        <div><p className="muted">{city.name} · levar e buscar coisas com os entregadores da cidade</p><h1 className="h1">Encomendas e mototáxi</h1></div>
         {enc ? <span className={`sla ${!enc.enabled ? "warn" : enc.paused ? "warn" : "ok"}`}>{!enc.enabled ? "Desligado" : enc.paused ? "Pausado" : "Ligado no app"}</span> : null}
       </div>
       <div className="tabs" role="group" aria-label="Partes da tela">
-        {(["agora", "regras", "resumo"] as const).map((t) => (
+        {(["agora", "regras", "resumo", "pilotos"] as const).map((t) => (
           <button key={t} aria-pressed={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-            {t === "agora" ? `Agora${open.length ? ` (${open.length})` : ""}` : t === "regras" ? "Preço e regras" : "Resumo do mês"}
+            {t === "agora" ? `Agora${open.length ? ` (${open.length})` : ""}` : t === "regras" ? "Preço e regras" : t === "resumo" ? "Resumo do mês" : "Mototaxistas"}
           </button>
         ))}
       </div>
@@ -186,6 +187,8 @@ export function RidesPage() {
           </>
         )
       ) : null}
+
+      {tab === "pilotos" ? <MotoPilots cityId={city.id} /> : null}
 
       {current ? <RideDrawer ride={current} partners={partners} onClose={() => setSelected(null)} onChanged={() => { setSelected(null); reload(); }} /> : null}
     </div>

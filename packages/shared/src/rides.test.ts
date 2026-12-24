@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeContactPhone, rideCollectAt, rideCollectText, rideStatusLabel, rideStep } from "./rides";
+import { maskDateBR, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
 
 const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 
@@ -28,5 +28,18 @@ describe("encomendas", () => {
     expect(normalizeContactPhone("(62) 99999-0000")).toBe("62999990000");
     expect(normalizeContactPhone("+55 62 3333-4444")).toBe("6233334444");
     expect(normalizeContactPhone("9999")).toBeNull();
+  });
+});
+
+describe("datas do cadastro do mototaxista", () => {
+  it("digita e confere a data", () => {
+    expect(maskDateBR("12051990")).toBe("12/05/1990");
+    expect(parseDateBR("12/05/1990")).toBe("1990-05-12");
+    expect(parseDateBR("31/02/1990")).toBeNull();
+    expect(parseDateBR("1/5/90")).toBeNull();
+  });
+  it("conta os anos completos", () => {
+    expect(yearsSince("2003-12-25", new Date(2024, 11, 24))).toBe(20);
+    expect(yearsSince("2003-12-24", new Date(2024, 11, 24))).toBe(21);
   });
 });
