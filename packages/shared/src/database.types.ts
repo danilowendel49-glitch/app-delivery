@@ -3424,6 +3424,9 @@ isOneToOne: false
 "city_review_store":
 { Args: { "approve": boolean,"note"?: string,"store_id": string }; Returns: undefined
                            },
+"city_ride_report":
+{ Args: { "city": string,"days"?: number,"kind"?: string }; Returns: Json
+                           },
 "city_rides":
 { Args: { "city": string,"only_open"?: boolean }; Returns: Json
                            },

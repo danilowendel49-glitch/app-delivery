@@ -17,6 +17,7 @@ const NAV = [
   { href: "/cidade/pedidos", label: "Pedidos", group: "Operação" },
   { href: "/cidade/mapa", label: "Mapa", group: "Operação" },
   { href: "/cidade/saude", label: "Saúde", group: "Operação" },
+  { href: "/cidade/encomendas", label: "Encomendas", group: "Operação" },
   { href: "/cidade/dashboard", label: "Dashboard", group: "Números" },
   { href: "/cidade/relatorios", label: "Relatórios", group: "Números" },
   { href: "/cidade/pessoas", label: "Cadastros e aprovações", group: "Pessoas" },
