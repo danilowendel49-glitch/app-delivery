@@ -1,5 +1,6 @@
 "use client";
 
+import { RowMenu, StatusTag } from "@/components/ui";
 import { plural } from "@app/shared";
 
 // Lojas e entregadores (protótipo 4-painel-cidade/Lojas): aprovações, lojas parceiras e ranking de entregadores.
@@ -221,9 +222,9 @@ export function PeoplePage() {
                 <li key={s.id}>
                   <span className="avatar">{clean(s.name).split(" ").filter((w) => w.length > 2).map((w) => w[0]).slice(0, 2).join("")}</span>
                   <div className="grow"><strong>{clean(s.name)}</strong><div className="muted small-up">{s.segment ?? "—"}{warn ? <> · <span className="warn-text">{warn}</span></> : null}</div></div>
-                  <div className="right"><strong>{brl(s.sales_cents)}</strong>
-                    <div className={`small-up ${s.status !== "ativa" ? "error-text" : s.open_now ? "ok-text" : "muted"}`}>{s.status !== "ativa" ? STORE_STATUS[s.status] : s.open_now ? "Aberta" : "Fechada"}</div>
-                    <button className="linkbtn small-up" disabled={entering === s.id} onClick={() => enterStore(s.id)}>{entering === s.id ? "abrindo…" : "abrir o painel"}</button></div>
+                  <StatusTag tone={s.status !== "ativa" ? "bad" : s.open_now ? "ok" : "off"}>{s.status !== "ativa" ? STORE_STATUS[s.status] : s.open_now ? "Aberta" : "Fechada"}</StatusTag>
+                  <strong className="num people-value">{brl(s.sales_cents)}</strong>
+                  <RowMenu label={clean(s.name)} items={[{ label: entering === s.id ? "Abrindo…" : "Abrir o painel da loja", onClick: () => enterStore(s.id) }]} />
                 </li>
               );
             })}
@@ -247,18 +248,14 @@ export function PeoplePage() {
                     {p.deliveries} {p.deliveries === 1 ? "entrega" : "entregas"}{p.avg_min != null ? ` · ${p.avg_min} min em média` : ""}{p.accept_rate != null ? ` · aceita ${Math.round(p.accept_rate)}%` : ""} · nível {p.level}
                   </div>
                 </div>
-                <div className="right">
-                  {p.rating ? <strong>★ {String(p.rating).replace(".", ",")}</strong> : null}
-                  <div className={`small-up ${p.status === "suspenso" ? "error-text" : p.online ? "ok-text" : "muted"}`}>
-                    {p.status === "suspenso" ? "Suspenso" : p.online ? (p.busy ? "Em entrega" : "Online") : "Offline"}
-                  </div>
-                  <button className="linkbtn small-up" onClick={() => setSheet(p.id)}>ficha e restrições</button>
-                  {isAdmin ? (
-                    <button className="linkbtn small-up" onClick={() => setStatus(p.id, p.status === "suspenso" ? "aprovado" : "suspenso")}>
-                      {p.status === "suspenso" ? "reativar" : "suspender"}
-                    </button>
-                  ) : null}
-                </div>
+                <StatusTag tone={p.status === "suspenso" ? "bad" : p.online ? (p.busy ? "warn" : "ok") : "off"}>
+                  {p.status === "suspenso" ? "Suspenso" : p.online ? (p.busy ? "Em entrega" : "Online") : "Offline"}
+                </StatusTag>
+                <strong className="num people-value">{p.rating ? `★ ${String(p.rating).replace(".", ",")}` : "—"}</strong>
+                <RowMenu label={clean(p.name)} items={[
+                  { label: "Ficha e restrições", onClick: () => setSheet(p.id) },
+                  { label: p.status === "suspenso" ? "Reativar" : "Suspender", onClick: () => setStatus(p.id, p.status === "suspenso" ? "aprovado" : "suspenso"), danger: p.status !== "suspenso", hidden: !isAdmin },
+                ]} />
               </li>
             ))}
           </ul>

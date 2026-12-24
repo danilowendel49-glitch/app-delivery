@@ -250,13 +250,6 @@ export function CentralPage() {
         <Stat icon="dinheiro" label="Vendido hoje na cidade" value={dash?.today_sold_cents ?? 0} format={brl} sub={`sua comissão ${brl(dash?.today_commission_cents ?? 0)}`} />
       </div>
 
-      <div className="watch-chips" role="group" aria-label="Pedidos em andamento por prazo">
-        <button className={`watch-chip late${lateCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{lateCount}</strong>{lateCount === 1 ? "atrasado" : "atrasados"}</button>
-        <button className={`watch-chip risk${riskCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{riskCount}</strong>quase atrasando</button>
-        <button className="watch-chip ok" onClick={() => setView("kanban")}><strong>{okCount}</strong>no prazo</button>
-        {error ? <p className="error">{error}</p> : null}
-      </div>
-
       <div className="row">
         {/* Muitas lojas viram uma lista de escolher (no pico, 13 botões empurravam a tela para baixo) */}
         {stores.length > 5 ? (
@@ -272,10 +265,18 @@ export function CentralPage() {
             ))}
           </div>
         )}
-        <div className="seg">
-          <button className={view === "atencao" ? "on" : ""} onClick={() => setView("atencao")}>Atenção ({attention.length + attentionAlerts.filter((a) => !attention.some((i) => i.id === a.order_id)).length})</button>
+        <div className="row-left">
+          <div className="seg">
+            <button className={view === "atencao" ? "on" : ""} onClick={() => setView("atencao")}>Atenção ({attention.length + attentionAlerts.filter((a) => !attention.some((i) => i.id === a.order_id)).length})</button>
           <button className={view === "kanban" ? "on" : ""} onClick={() => setView("kanban")}>Quadro</button>
-          <button className={view === "lista" ? "on" : ""} onClick={() => setView("lista")}>Lista</button>
+            <button className={view === "lista" ? "on" : ""} onClick={() => setView("lista")}>Lista</button>
+          </div>
+          <div className="watch-chips" role="group" aria-label="Pedidos em andamento por prazo">
+            <button className={`watch-chip late${lateCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{lateCount}</strong>{lateCount === 1 ? "atrasado" : "atrasados"}</button>
+            <button className={`watch-chip risk${riskCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{riskCount}</strong>quase atrasando</button>
+            <button className="watch-chip ok" onClick={() => setView("kanban")}><strong>{okCount}</strong>no prazo</button>
+            {error ? <p className="error">{error}</p> : null}
+          </div>
         </div>
       </div>
 

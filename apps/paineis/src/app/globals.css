@@ -1009,3 +1009,176 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   [data-theme="dark"] .bcard-countdown.risk { background: rgb(245 158 11 / 18%); color: #fde68a; }
   [data-theme="dark"] .peak-bar.city-hold { background: rgb(59 130 246 / 14%); border-color: rgb(96 165 250 / 30%); color: #bfdbfe; }
 }
+
+/* =====================================================================================
+   Sistema visual dos painéis (24/12). Uma camada só, no fim, que vale para loja, cidade e rede.
+   Ideia: menos "caixinha colorida em tudo" e mais o jeito dos painéis profissionais
+   (iFood Gestor, Uber Eats Manager): fundo neutro, cartões com borda fina, cantos menores,
+   cabeçalho igual em todas as páginas, um botão principal e o resto discreto.
+   O modo escuro segue a opção C escolhida pelo Danilo (noite premium: preto profundo, laranja com brilho).
+   ===================================================================================== */
+:root {
+  --background: #f6f6f8;
+  --surface: #ffffff;
+  --line: #e6e6eb;
+  --soft: #f2f2f5;
+  --muted: #5f5f6b;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --ring: 0 0 0 3px rgb(232 70 26 / 18%);
+  --shadow-pop: 0 12px 32px -12px rgb(27 27 31 / 22%);
+  --surface-2: var(--soft);
+}
+@media screen {
+  html[data-theme="dark"] {
+    --background: #0e0f12;
+    --surface: #16171c;
+    --soft: #1e1f25;
+    --line: #26272e;
+    --text: #f4f4f6;
+    --muted: #9a9aa6;
+    --accent-text: #ff6a3d;
+    --ring: 0 0 0 3px rgb(255 106 61 / 28%);
+    --shadow-pop: 0 18px 40px -14px rgb(0 0 0 / 70%);
+  }
+}
+
+/* Cabeçalho da página: título grande primeiro, a linha cinza embaixo, botões alinhados ao título */
+.content > .row:first-child { align-items: center; row-gap: 12px; }
+.row > div:has(> .h1) { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.row > div:has(> .h1) > .h1 { order: -1; }
+.row > div:has(> .h1) > p.muted { margin: 0; font-size: 14px; }
+.h1 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.content > .row:first-child > div:last-child:not(:has(> .h1)) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.content { gap: 20px; }
+
+/* Cartões: borda fina, sem sombra, cantos de 14 px */
+.card, .products, .cat-nav, .detail, .group-box, .table { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: none; }
+.card { padding: 20px; }
+.card h2 { font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+a.card:hover, .city-card:hover, button.card:hover { outline: 0; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--shadow-pop); transform: translateY(-1px); }
+
+/* Botões: um tamanho, cantos de 10 px, o secundário quase sem peso */
+.btn { height: 40px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--soft); }
+.btn.sm { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; }
+.btn.primary { background: var(--accent); color: #fff; border: 0; box-shadow: 0 1px 0 rgb(255 255 255 / 25%) inset, 0 6px 16px -8px rgb(232 70 26 / 70%); }
+.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
+.btn.danger { color: #c62f20; }
+.button { border-radius: var(--radius-sm); }
+.btn:focus-visible, .button:focus-visible, .side-link:focus-visible, .seg button:focus-visible, .tabs button:focus-visible { outline: 0; box-shadow: var(--ring); }
+
+/* Campos */
+.field input, .field textarea, .field select, .input, .form input, .input-wrap input, .option-row input, .drawer select.input {
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); transition: border-color .15s, box-shadow .15s; }
+.field input:focus, .field textarea:focus, .field select:focus, .input:focus, .form input:focus, .input-wrap input:focus { outline: 0; border-color: var(--accent); box-shadow: var(--ring); }
+
+/* Tabelas: cabeçalho pequeno em maiúsculas, linhas mais altas, destaque ao passar o mouse */
+.table { overflow: hidden; }
+.table th { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--soft); padding: 11px 16px; border-bottom: 1px solid var(--line); }
+.table td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table tr:last-child td { border-bottom: 0; }
+.table tbody tr { transition: background .12s; }
+.table tbody tr:hover td { background: color-mix(in srgb, var(--soft) 70%, transparent); }
+
+/* Abas e filtros: segmentado claro (o escolhido "sobe" em branco), filtros em pílula */
+.seg { background: var(--soft); border-radius: 11px; padding: 3px; }
+.seg button { border-radius: 8px; color: var(--muted); padding: 7px 14px; transition: background .15s, color .15s, box-shadow .15s; }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(27 27 31 / 10%), 0 0 0 1px var(--line); }
+.tabs button { border-color: var(--line); background: var(--surface); color: var(--text); font-weight: 600; height: 34px; padding: 0 12px; }
+.tabs button:hover { background: var(--soft); }
+.tabs button.on { background: var(--text); border-color: var(--text); color: var(--surface); }
+.count { font-weight: 700; }
+
+/* Menu lateral: links mais leves, o ativo com um fio laranja à esquerda */
+.side { gap: 16px; padding: 18px 12px; }
+.side-title { font-size: 11px; font-weight: 700; letter-spacing: .07em; color: var(--muted); }
+.side-link { min-height: 38px; border-radius: 9px; font-weight: 500; color: var(--text); }
+.side-link .nav-on { border-radius: 9px; background: var(--soft); }
+.side-link.active { color: var(--text); font-weight: 700; }
+.side-link.active .nav-icon { color: var(--accent-text); }
+.side-link.active::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.logo-dot { border-radius: 10px; background: var(--accent); box-shadow: none; }
+.context-chip { border-radius: var(--radius-sm); border-color: var(--line); }
+
+/* Etiquetas de situação com o mesmo formato em todo lugar */
+.tag, .sla, .pay { border-radius: 6px; padding: 3px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .01em; }
+
+/* Avisos */
+.tip { border-radius: var(--radius); border: 1px solid #f5dfb0; }
+
+/* Entrada da página: os blocos aparecem em sequência, bem rápido */
+.content > * { animation: pagein .32s cubic-bezier(.2,.8,.2,1) both; }
+.content > *:nth-child(2) { animation-delay: .03s; } .content > *:nth-child(3) { animation-delay: .06s; }
+.content > *:nth-child(4) { animation-delay: .09s; } .content > *:nth-child(n+5) { animation-delay: .12s; }
+@keyframes pagein { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .content > * { animation: none; } }
+
+/* ---- Modo escuro, opção C ---- */
+@media screen {
+  html[data-theme="dark"] body { background: radial-gradient(1200px 600px at 70% -10%, rgb(232 70 26 / 7%), transparent 60%), var(--background); background-attachment: fixed; }
+  html[data-theme="dark"] .card, html[data-theme="dark"] .products, html[data-theme="dark"] .cat-nav, html[data-theme="dark"] .detail,
+  html[data-theme="dark"] .group-box, html[data-theme="dark"] .table, html[data-theme="dark"] .kcard, html[data-theme="dark"] .ocard {
+    background: linear-gradient(180deg, rgb(255 255 255 / 2.5%), rgb(255 255 255 / 0%) 120px), var(--surface); border-color: var(--line); }
+  html[data-theme="dark"] .side, html[data-theme="dark"] .mbar, html[data-theme="dark"] .msheet { background: #121317; border-color: var(--line); }
+  html[data-theme="dark"] .side-link { color: #d6d6dc; }
+  html[data-theme="dark"] .side-link .nav-on { background: rgb(232 70 26 / 14%); }
+  html[data-theme="dark"] .side-link.active { color: #fff; }
+  html[data-theme="dark"] .side-link.active .nav-icon { color: #ff7a4d; }
+  html[data-theme="dark"] .side-link.active::before { box-shadow: 0 0 12px 1px rgb(255 90 38 / 70%); }
+  html[data-theme="dark"] .btn { background: var(--soft); border-color: var(--line); color: var(--text); }
+  html[data-theme="dark"] .btn:hover:not(:disabled) { background: #26272e; }
+  html[data-theme="dark"] .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 0 0 1px rgb(255 120 80 / 35%) inset, 0 8px 24px -8px rgb(255 90 38 / 75%); }
+  html[data-theme="dark"] .table th { background: rgb(255 255 255 / 3%); color: var(--muted); }
+  html[data-theme="dark"] .seg { background: var(--soft); }
+  html[data-theme="dark"] .seg button.on { background: #2a2b33; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 6%); }
+  html[data-theme="dark"] .tabs button { background: var(--soft); border-color: var(--line); color: var(--text); }
+  html[data-theme="dark"] .tabs button.on { background: #f4f4f6; border-color: #f4f4f6; color: #0e0f12; }
+  html[data-theme="dark"] .field input, html[data-theme="dark"] .field textarea, html[data-theme="dark"] .field select, html[data-theme="dark"] .input,
+  html[data-theme="dark"] .input-wrap input, html[data-theme="dark"] .form input { background: #121317; border-color: var(--line); }
+  html[data-theme="dark"] .kpis > .kpi:first-child::before, html[data-theme="dark"] .card.hero::before { box-shadow: 0 0 18px 2px rgb(255 90 38 / 55%); }
+  html[data-theme="dark"] .tip { border-color: rgb(245 158 11 / 25%); }
+  html[data-theme="dark"] .mtop { background: rgb(14 15 18 / 88%); }
+}
+
+/* Menu "⋯" das linhas e etiqueta de situação (components/ui.tsx) */
+.row-menu { position: relative; display: inline-flex; }
+.btn.icon-only { width: 32px; padding: 0; }
+.row-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 180px; padding: 6px; display: grid; gap: 2px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop); animation: menuin .14s ease-out; }
+.row-menu-list button { font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; }
+.row-menu-list button:hover { background: var(--soft); }
+.row-menu-list button.danger { color: #c62f20; }
+@keyframes menuin { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.status-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 3px 9px 3px 8px; border-radius: 999px; white-space: nowrap; }
+.status-tag i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status-tag.ok { color: #157a3c; background: rgb(22 163 74 / 10%); }
+.status-tag.off { color: var(--muted); background: var(--soft); }
+.status-tag.bad { color: #b42318; background: rgb(220 38 38 / 10%); }
+.status-tag.warn { color: #a15c07; background: rgb(245 158 11 / 14%); }
+.cell-store { display: flex; align-items: center; gap: 12px; }
+.cell-store img, .cell-store .store-logo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid var(--line); }
+.cell-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.section-note { margin: 0; font-size: 13px; color: var(--muted); max-width: 820px; }
+@media screen {
+  html[data-theme="dark"] .status-tag.ok { color: #6ee7a0; background: rgb(34 197 94 / 14%); }
+  html[data-theme="dark"] .status-tag.bad { color: #fca5a5; background: rgb(239 68 68 / 16%); }
+  html[data-theme="dark"] .status-tag.warn { color: #fcd34d; background: rgb(245 158 11 / 16%); }
+  html[data-theme="dark"] .row-menu-list { background: #1b1c22; }
+}
+.people li { gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.people li:first-child { border-top: 0; }
+.people .avatar { background: var(--soft); color: var(--text); border-radius: 50%; }
+.people .people-value { min-width: 92px; text-align: right; font-size: 14px; }
+.people .pos { width: 30px; font-weight: 800; color: var(--muted); }
+.people .pos.top { color: var(--accent-text); }
+/* Central: o semáforo (atrasados, quase atrasando, no prazo) fica na mesma linha das visões, compacto */
+.row .watch-chips { margin: 0; gap: 6px; }
+.row .watch-chip { min-width: 0; height: 40px; padding: 0 12px; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; border-radius: 10px; border-color: var(--line); background: var(--surface); }
+.row .watch-chip strong { font-size: 16px; }
+@media screen {
+  html[data-theme="dark"] .row .watch-chip { background: var(--soft); }
+  html[data-theme="dark"] .watch-chip.late.on { background: rgb(239 68 68 / 14%); border-color: rgb(239 68 68 / 35%); }
+  html[data-theme="dark"] .watch-chip.risk.on { background: rgb(245 158 11 / 14%); border-color: rgb(245 158 11 / 35%); }
+  html[data-theme="dark"] .watch-item { background: var(--surface); }
+}

@@ -169,7 +169,7 @@ export function PayoutsPage() {
                     : r.amount_cents === 0 ? <span className="muted small-up">nada a pagar</span>
                     : !closed(r) ? <span className="muted small-up">o período ainda não fechou</span>
                     : neg ? <button className="btn sm danger" disabled={busy} onClick={() => mark([r.id], "cobranca_enviada")}>Cobrar por Pix</button>
-                    : <button className="btn sm primary" disabled={busy} onClick={() => mark([r.id], "pago")}>Marcar como pago</button>}
+                    : <button className="btn sm" disabled={busy} onClick={() => mark([r.id], "pago")}>Marcar como pago</button>}
                   {r.status === "cobranca_enviada" && data.can_pay ? (
                     <button className="linkbtn small-up" disabled={busy} onClick={() => mark([r.id], "recebido")}> recebi</button>
                   ) : null}
