@@ -6,6 +6,13 @@ declare
 begin
   if to_regclass('app.environment') is not null then
     execute 'select kind from app.environment' into marca;
+    -- Recarga anterior que parou no meio: as migrações rodaram num banco vazio (marca 'producao'),
+    -- mas os dados de demonstração não entraram. Banco sem nenhuma pessoa e sem nenhum pedido não tem
+    -- nada a perder, então pode recarregar. Com qualquer pessoa ou pedido, a trava continua valendo.
+    if marca = 'producao' and not exists (select 1 from auth.users)
+       and (to_regclass('public.orders') is null or not exists (select 1 from public.orders)) then
+      return;
+    end if;
     if marca = 'producao' then
       raise exception 'TRAVA: este banco está marcado como de VERDADE (produção). A Demonstração não apaga ele. Use um projeto Supabase só de teste nos segredos DEMO_SUPABASE_*.';
     end if;
