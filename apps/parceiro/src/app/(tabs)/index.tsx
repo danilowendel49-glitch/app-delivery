@@ -3,6 +3,7 @@
 // nível com o que falta para subir, movimento e pico agora, a semana em barras e os pedidos em andamento.
 import { formatBRL, formatKm } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
+import { ModeCard, usePartnerModes } from "../../components/mode-card";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,6 +43,7 @@ type Goal = { id: string; title: string; period: string; target: number; bonus_c
 
 export default function Home() {
   const { home, rides, name, setOnline, busy, error, refresh } = usePartner();
+  const { modes, reload: reloadModes } = usePartnerModes(home?.online);
   const low = useWindowDimensions().height < 480;
   const [goal, setGoal] = useState<Goal | null>(null);
   const [peak, setPeak] = useState<Peak | null>(null);
@@ -81,6 +83,7 @@ export default function Home() {
           <T v="title">Você ainda não é parceiro</T>
           <T v="muted">Faça seu cadastro de entregador aqui mesmo: seus dados, o veículo e as fotos dos documentos. A central da cidade confere e libera.</T>
           <Button label="Quero ser entregador" onPress={() => router.push("/cadastro")} />
+          <Button kind="secondary" label="Quero ser mototaxista" onPress={() => router.push("/cadastro-moto")} />
         </Card>}
       </SafeAreaView>
     );
@@ -152,13 +155,15 @@ export default function Home() {
             </FadeIn>
           ))}
 
-          {!approved ? (
+          {approved || modes?.moto_only ? <ModeCard modes={modes} online={on} onChanged={reloadModes} /> : null}
+
+          {!approved && !(modes?.moto_only && modes.moto_status !== "aprovado") ? (
             <Card style={{ gap: 8 }}>
               <T v="title">{STATUS_TEXT[home.status] ?? home.status}</T>
               {home.status === "recusado" ? (
                 <>
                   {home.review_note ? <T v="muted">Motivo: {home.review_note}</T> : null}
-                  <Button label="Corrigir e reenviar" onPress={() => router.push("/cadastro")} />
+                  <Button label="Corrigir e reenviar" onPress={() => router.push(modes?.moto_only ? "/cadastro-moto" : "/cadastro")} />
                 </>
               ) : home.status === "em_analise" ? (
                 <T v="muted">A central confere seus documentos, normalmente no mesmo dia. Assim que aprovar, você já pode ficar online.</T>
