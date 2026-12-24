@@ -479,6 +479,13 @@ export function FeesPage() {
             </select>
           </div>
           <div className="row">
+            <div><strong>Encomendas no pico</strong><div className="muted small-up">No horário de pico ou com movimento alto, a encomenda só vai para entregador sem nenhuma entrega, para não atrasar a comida. Pode demorar mais. · padrão: só entregador livre</div></div>
+            <select className="input" disabled={!isAdmin} value={String(rules.parcel_peak_mode ?? "livre")} aria-label="Encomendas no pico" onChange={(e) => saveRule("parcel_peak_mode", e.target.value === "livre" ? null : e.target.value)}>
+              <option value="livre">Só para entregador livre</option>
+              <option value="junto">Junto com a comida</option>
+            </select>
+          </div>
+          <div className="row">
             <div><strong>Cozinha cheia</strong><div className="muted small-up">O que a cidade faz sozinha quando uma loja passa do número de pedidos na cozinha (regra abaixo). A loja vê o aviso. · padrão: prazo maior</div></div>
             <select className="input" disabled={!isAdmin} value={String(rules.kitchen_full_mode ?? "prazo")} aria-label="Cozinha cheia" onChange={(e) => saveRule("kitchen_full_mode", e.target.value === "prazo" ? null : e.target.value)}>
               <option value="prazo">Prazo maior (loja continua aberta)</option>
