@@ -1,6 +1,6 @@
 // Pedir uma encomenda (como o Uber Flash e o 99Entrega): levar ou buscar, de onde e para onde,
 // o que é e o tamanho, quem entrega ou recebe, preço fechado antes de pedir e pagamento direto ao entregador.
-import { PACKAGE_SIZES, PROHIBITED_ITEMS, formatBRL, normalizeContactPhone, parseBRL, rideCollectAt, type PackageSize, type RideMode, type RidePayment } from "@app/shared";
+import { PACKAGE_SIZES, PROHIBITED_ITEMS, formatBRL, normalizeContactPhone, parseBRLOrNull, rideCollectAt, type PackageSize, type RideMode, type RidePayment } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -76,8 +76,9 @@ function NovaEncomenda() {
   const pickup = mode === "enviar" ? "Retirar em" : "Buscar em";
   const dropoff = mode === "enviar" ? "Entregar em" : "Trazer para";
   const contactLabel = mode === "enviar" ? "Quem vai receber" : "Quem vai entregar o item";
-  const declaredCents = declared.trim() ? parseBRL(declared) : 0;
-  const changeCents = change.trim() ? parseBRL(change) : null;
+  // Enquanto a pessoa digita ("80,") o valor ainda não fecha: não pode derrubar a tela.
+  const declaredCents = declared.trim() ? parseBRLOrNull(declared) : 0;
+  const changeCents = change.trim() ? parseBRLOrNull(change) : null;
   const paused = svc?.paused;
 
   async function send() {
@@ -87,6 +88,8 @@ function NovaEncomenda() {
     if (contactName.trim().length < 2) return setError(`Informe o nome de ${mode === "enviar" ? "quem vai receber" : "quem vai entregar o item"}`);
     const phone = contactPhone.trim() ? normalizeContactPhone(contactPhone) : null;
     if (contactPhone.trim() && !phone) return setError("Telefone do contato com DDD, só números");
+    if (declaredCents === null) return setError("Valor do item em reais, por exemplo 80,00");
+    if (payment === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
     if (!rulesOk) return setError("Confirme que o item não é proibido e cabe na bag");
     setBusy(true);
     const { data, error: err } = await supabase.rpc("ride_request", {
