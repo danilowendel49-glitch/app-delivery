@@ -66,3 +66,4 @@ export * from "./customer-delight";
 export * from "./phrase-search";
 export * from "./realtime";
 export * from "./rides";
+export * from "./peak-report";

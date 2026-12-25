@@ -2081,6 +2081,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"peak_reports": {
+                  Row: {
+                    "city_id": string,"created_at": string,"ended_at": string | null,"had_window": boolean,"id": string,"last_peak_at": string,"started_at": string,"summary": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"created_at"?: string,"ended_at"?: string | null,"had_window"?: boolean,"id"?: string,"last_peak_at": string,"started_at": string,"summary"?: Json | null
+                  }
+                  Update: {
+                    "city_id"?: string,"created_at"?: string,"ended_at"?: string | null,"had_window"?: boolean,"id"?: string,"last_peak_at"?: string,"started_at"?: string,"summary"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "peak_reports_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"peak_windows": {
                   Row: {
                     "city_id": string,"created_at": string,"end_time": string,"id": string,"max_partners": number | null,"start_time": string,"weekday": number
@@ -3463,6 +3483,9 @@ isOneToOne: false
                            },
 "city_peak_boost":
 { Args: { "city": string,"turn_on": boolean }; Returns: Json
+                           },
+"city_peak_reports":
+{ Args: { "city": string }; Returns: Json
                            },
 "city_people":
 { Args: { "city": string }; Returns: Json
