@@ -8,15 +8,18 @@ import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
 import { Button, ErrorText, Icon, T } from "./ui";
 
-type Cash = { cash_cents: number; limit_cents: number; blocked: boolean; near: boolean };
+type Cash = { cash_cents: number; limit_cents: number; blocked: boolean; near: boolean; left_cents?: number | null };
 
 /** Aparece quando o dinheiro recebido chega perto do limite da cidade ou passa dele. */
 export function CashBanner() {
   const [cash, setCash] = useState<Cash | null>(null);
   useFocusEffect(useCallback(() => {
     let active = true;
-    void supabase.rpc("partner_cash_status").then(({ data }) => { if (active && data) setCash(data as unknown as Cash); });
-    return () => { active = false; };
+    const load = () => supabase.rpc("partner_cash_status").then(({ data }) => { if (active && data) setCash(data as unknown as Cash); });
+    void load();
+    // Confere de novo a cada minuto: o valor sobe a cada entrega em dinheiro
+    const t = setInterval(() => void load(), 60_000);
+    return () => { active = false; clearInterval(t); };
   }, []));
   if (!cash || (!cash.blocked && !cash.near)) return null;
   return (
@@ -30,7 +33,7 @@ export function CashBanner() {
           Você está com {formatBRL(cash.cash_cents)} recebidos em dinheiro. O limite é {formatBRL(cash.limit_cents)}.{" "}
           {cash.blocked
             ? "Pedidos pagos em dinheiro param de chegar até você acertar com a central. Pix, cartão e maquininha continuam."
-            : "Acerte com a central para não parar de receber pedidos em dinheiro."}
+            : `Faltam ${formatBRL(cash.left_cents ?? Math.max(0, cash.limit_cents - cash.cash_cents))}. Acerte com a central para não parar de receber pedidos em dinheiro.`}
         </T>
       </View>
     </View>

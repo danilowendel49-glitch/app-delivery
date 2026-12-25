@@ -29,6 +29,8 @@ end $$;
 
 -- Sem pico em nenhuma das duas cidades no começo do teste
 delete from peak_windows where city_id in (:orizona, :leopoldo);
+-- O servidor roda o resumo a cada 5 min: um pico aberto por ele não pode atrapalhar o teste
+delete from peak_reports where city_id in (:orizona, :leopoldo);
 update cities set rules = rules - 'peak_boost_until' where id in (:orizona, :leopoldo);
 select ok(not app.in_peak(:orizona) and not app.in_peak(:leopoldo), 'sem horário, movimento alto ou bônus, não é pico');
 
