@@ -24,6 +24,11 @@ export function parseBRL(input: string): Cents {
   return assertCents(sign ? -total : total);
 }
 
+/** Igual a parseBRL, mas devolve null em vez de dar erro: use enquanto a pessoa ainda está digitando ("80,"). */
+export function parseBRLOrNull(input: string): Cents | null {
+  try { return parseBRL(input); } catch { return null; }
+}
+
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Formata centavos para exibição: 3490 => "R$ 34,90". */

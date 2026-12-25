@@ -1,6 +1,6 @@
 // Pedir mototáxi (como o 99Moto e o Uber Moto): de onde e para onde, preço fechado antes de pedir,
 // para mim ou para outra pessoa, pagamento direto ao piloto e as regras de segurança à vista.
-import { formatBRL, normalizeContactPhone, parseBRL, type RidePayment } from "@app/shared";
+import { formatBRL, normalizeContactPhone, parseBRLOrNull, type RidePayment } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -70,11 +70,13 @@ function NovaCorrida() {
   }, [from, to, svcState, quoteTick, off]);
   const quote = quoted?.key === key ? quoted.quote : null;
   const quoteError = quoted?.key === key ? quoted.error : null;
-  const changeCents = change.trim() ? parseBRL(change) : null;
+  // Enquanto a pessoa digita ("50,") o valor ainda não fecha: não pode derrubar a tela.
+  const changeCents = change.trim() ? parseBRLOrNull(change) : null;
 
   async function send() {
     setError(null);
     if (!quote || !from || !to) return setError("Escolha de onde e para onde");
+    if (payment === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
     const normalized = forOther ? normalizeContactPhone(phone) : null;
     if (forOther && name.trim().length < 2) return setError("Informe o nome de quem vai viajar");
     if (forOther && !normalized) return setError("Informe o celular de quem vai viajar, com DDD");

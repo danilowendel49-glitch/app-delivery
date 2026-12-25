@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBRL, parseBRL, percentOf } from "./money";
+import { formatBRL, parseBRL, parseBRLOrNull, percentOf } from "./money";
 
 describe("dinheiro em centavos", () => {
   it("formata em reais", () => {
@@ -25,5 +25,16 @@ describe("dinheiro em centavos", () => {
     expect(percentOf(3490, 800)).toBe(279); // 8% de R$ 34,90 = R$ 2,792
     expect(percentOf(10000, 800)).toBe(800);
     expect(percentOf(1, 500)).toBe(0);
+  });
+});
+
+describe("parseBRLOrNull", () => {
+  it("devolve null enquanto o valor ainda está sendo digitado, sem dar erro", () => {
+    expect(parseBRLOrNull("80,")).toBeNull();
+    expect(parseBRLOrNull("abc")).toBeNull();
+  });
+  it("converte igual ao parseBRL quando o valor está completo", () => {
+    expect(parseBRLOrNull("80,00")).toBe(8000);
+    expect(parseBRLOrNull("1.234,5")).toBe(123450);
   });
 });
