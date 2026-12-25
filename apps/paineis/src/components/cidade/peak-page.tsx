@@ -7,6 +7,7 @@ import { formatBRL } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 import { Goals } from "./goals";
+import { PeakReportsCard } from "./peak-reports";
 
 type Window = { id: string; weekday: number; start_time: string; end_time: string; max_partners: number | null };
 type Online = { id: string; name: string; since: string; active_orders: number; waiting: boolean; work_mode?: "entregas" | "moto" };
@@ -107,6 +108,7 @@ export function PeakPage() {
             <div className="card kpi"><p>Entregadores online</p><strong>{couriers.length}</strong><p>{pilots.length ? `${pilots.length} mototaxista${pilots.length === 1 ? "" : "s"} à parte · ` : ""}{waiting ? `${waiting} esperando a vez` : "ninguém esperando a vez"}</p></div>
             <div className="card kpi"><p>Bônus por entrega no pico</p><strong>{data.bonus_enabled || data.boost_until ? formatBRL(data.bonus_cents) : "Desligado"}</strong><p>{data.boost_until ? `ligado na hora até ${since(data.boost_until)}` : data.bonus_enabled ? "pago pela operação" : `ao ligar, paga ${formatBRL(data.bonus_cents)}`}</p></div>
           </div>
+          <PeakReportsCard cityId={city.id} version={version} />
           <section className="card stack" style={{ marginTop: 16 }}>
             <strong>Bônus agora, por 1 hora</strong>
             <span className="muted small-up">Para um pico sem hora marcada (jogo, feriado, chuva forte): paga {formatBRL(data.bonus_cents)} a mais por entrega aceita na próxima hora, mesmo fora dos horários abaixo. Desliga sozinho.</span>

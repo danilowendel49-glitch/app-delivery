@@ -7,6 +7,7 @@ import { elapsedText, formatBRL, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { capacityShort, type Capacity } from "./capacity-banner";
+import { usePeakReports } from "./peak-reports";
 
 type Lane = { enabled: boolean; paused: boolean; search_minutes: number; searching: number; oldest_since: string | null; active: number; done_hour: number; cancelled_hour: number };
 export type Pulse = {
@@ -34,6 +35,10 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [shortR, setShortR] = useState<{ auto: boolean; km: number; active: boolean; off_until: string | null } | null>(null);
+  const reports = usePeakReports(cityId, version + tick);
+  // Resumo do último pico fica à vista na Central por 3 horas depois que acaba
+  const lastPeak = reports?.reports[0];
+  const recentPeak = lastPeak && now - new Date(lastPeak.ended_at).getTime() < 3 * 3600_000 ? lastPeak : null;
   const [call, setCall] = useState<{ at: string; called: number; next_at: string; came: number } | null>(null);
 
   useEffect(() => {
@@ -145,6 +150,11 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
             Entrega normal até {hm.format(new Date(shortR.off_until))}
             <button className="link small-up" disabled={busy === "short"} onClick={() => void shortNormal(false)}>encurtar de novo</button>
           </span>
+        ) : null}
+        {recentPeak ? (
+          <Link href="/cidade/pico#resumos" className={`pulse-chip ${recentPeak.summary.late >= 5 ? "warn" : ""}`}>
+            Pico acabou às {hm.format(new Date(recentPeak.ended_at))}: {recentPeak.summary.orders} pedidos, {recentPeak.summary.late} atrasados · ver resumo
+          </Link>
         ) : null}
         <Link href="/cidade/taxas" className={`pulse-chip ${pulse.rain ? "on" : ""}`}>{pulse.rain ? "Chuva ligada" : "Chuva desligada"}</Link>
       </div>

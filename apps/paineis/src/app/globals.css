@@ -1392,3 +1392,20 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
   [data-theme="dark"] .pulse-chip.bad { background: rgb(220 38 38 / 18%); color: #fecaca; }
   [data-theme="dark"] .pulse-chip.on { background: rgb(59 130 246 / 16%); color: #bfdbfe; }
 }
+
+/* Resumo do pico (Horários de pico) */
+.peak-report { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; }
+.peak-report.live { border-color: #f5c46b; background: #fffbeb; }
+.peak-report > summary { cursor: pointer; list-style: revert; }
+.peak-when { margin: 0; font-size: 14px; }
+.peak-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.peak-nums > div { background: var(--soft, #f3f4f6); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; }
+.peak-nums strong { font-size: 18px; }
+.peak-nums span { font-size: 12px; color: var(--muted); }
+.peak-nums .warn { background: #fef3c7; }
+.peak-nums .bad { background: #fdecea; }
+.peak-nums .warn strong { color: #92400e; }
+.peak-nums .bad strong { color: #991b1b; }
+.peak-details { display: grid; gap: 6px; }
+.peak-details p strong, .peak-tips strong { color: var(--text, #1B1B1F); }
+.peak-tips ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 2px; }
