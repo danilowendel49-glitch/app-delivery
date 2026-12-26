@@ -23,7 +23,7 @@ type Ride = {
   customer: { name: string; phone: string | null };
   partner: { pix_key: string | null } | null;
   arrived_pickup_at: string | null; arrived_dropoff_at: string | null;
-  wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number;
+  wait_cents: number; return_cents: number; total_cents: number; prior_fee_cents?: number; wait_free_minutes: number;
   pickup_code_required: boolean; photo_required: boolean; pickup_photo: string | null; dropoff_photo: string | null; chat_open: boolean;
 };
 
@@ -183,7 +183,7 @@ export default function EncomendaDoEntregador() {
           <View style={s.earned}>
             <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>SEU GANHO</T>
             <CountUp value={ride.partner_cents + ride.wait_cents + ride.return_cents} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
-            <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.total_cents)} do cliente{ride.wait_cents + ride.return_cents > 0 ? ` (com ${formatBRL(ride.wait_cents + ride.return_cents)} de espera e volta)` : ""}. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.</T>
+            <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.total_cents)} do cliente{ride.wait_cents + ride.return_cents > 0 ? ` (com ${formatBRL(ride.wait_cents + ride.return_cents)} de espera e volta)` : ""}. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.{ride.prior_fee_cents ? ` A taxa de cancelamento (${formatBRL(ride.prior_fee_cents)}) que veio junto também sai do repasse e vai para quem estava indo.` : ""}</T>
           </View>
         </SlideUp>
         <View style={{ marginTop: 28 }}>

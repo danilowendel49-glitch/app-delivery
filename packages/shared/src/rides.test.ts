@@ -14,6 +14,12 @@ describe("encomendas", () => {
     expect(rideCollectText({ mode: "buscar", payment_method: "pix_direto", price_cents: 900 }, brl)).toBe("Receber R$ 9,00 por Pix na sua chave, na entrega");
     expect(rideCollectText({ mode: "enviar", payment_method: "dinheiro", price_cents: 1050, change_for_cents: 1000 }, brl)).toBe("Receber R$ 10,50 em dinheiro na coleta");
   });
+  it("texto de cobrança com taxa de um cancelamento anterior", () => {
+    expect(rideCollectText({ mode: "enviar", payment_method: "dinheiro", price_cents: 1050, prior_fee_cents: 300, change_for_cents: 2000 }, brl))
+      .toBe("Receber R$ 13,50 em dinheiro na coleta, com R$ 3,00 de taxa de cancelamento (troco para R$ 20,00: levar R$ 6,50)");
+    expect(rideCollectText({ mode: "buscar", payment_method: "pix_direto", price_cents: 900, prior_fee_cents: 300 }, brl))
+      .toBe("Receber R$ 12,00 por Pix na sua chave, na entrega, com R$ 3,00 de taxa de cancelamento");
+  });
   it("passo do entregador", () => {
     expect(rideStep({ status: "a_caminho", arrived_pickup_at: null, arrived_dropoff_at: null })).toBe(0);
     expect(rideStep({ status: "a_caminho", arrived_pickup_at: "x", arrived_dropoff_at: null })).toBe(1);

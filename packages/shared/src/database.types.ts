@@ -523,6 +523,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"city_insurance": {
+                  Row: {
+                    "city_id": string,"insurer": string | null,"kind": string,"policy_number": string,"set_by": string | null,"updated_at": string,"valid_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"insurer"?: string | null,"kind": string,"policy_number": string,"set_by"?: string | null,"updated_at"?: string,"valid_until": string
+                  }
+                  Update: {
+                    "city_id"?: string,"insurer"?: string | null,"kind"?: string,"policy_number"?: string,"set_by"?: string | null,"updated_at"?: string,"valid_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_insurance_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_insurance_set_by_fkey"
+      columns: ["set_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"city_levels": {
                   Row: {
                     "city_id": string,"created_at": string,"id": string,"min_spend_cents": number,"name": string,"position": number,"reward_kind": Database["public"]['Enums']["coupon_type"],"reward_max_cents": number | null,"reward_value": number
@@ -2609,6 +2635,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ride_fees": {
+                  Row: {
+                    "amount_cents": number,"charged_ride_id": string | null,"city_id": string,"created_at": string,"customer_id": string,"id": string,"partner_id": string,"ride_id": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"charged_ride_id"?: string | null,"city_id": string,"created_at"?: string,"customer_id": string,"id"?: string,"partner_id": string,"ride_id": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"charged_ride_id"?: string | null,"city_id"?: string,"created_at"?: string,"customer_id"?: string,"id"?: string,"partner_id"?: string,"ride_id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ride_fees_charged_ride_id_fkey"
+      columns: ["charged_ride_id"]
+isOneToOne: false
+      referencedRelation: "rides"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_fees_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_fees_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_fees_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_fees_ride_id_fkey"
+      columns: ["ride_id"]
+isOneToOne: true
+      referencedRelation: "rides"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ride_messages": {
                   Row: {
                     "body": string,"city_id": string,"created_at": string,"id": number,"ride_id": string,"sender_id": string,"sender_role": string
@@ -2675,14 +2745,14 @@ isOneToOne: false
                   ]
                 },"ride_settings": {
                   Row: {
-                    "base_cents": number,"city_id": string,"commission_bp": number,"commission_fixed_cents": number,"commission_mode": string,"enabled": boolean,"extra_cents": number,"first_ride_top_rated": boolean,"holiday_bp": number,"kind": string,"loss_paid_by": string,"max_declared_cents": number,"max_km": number,"max_surcharge_bp": number,"min_cents": number,"night_bp": number,"pause_note": string | null,"paused": boolean,"per_km_cents": number,"photo_proof": boolean,"pickup_code": boolean,"rain_bp": number,"return_bp": number,"search_minutes": number,"size_g_cents": number,"size_m_cents": number,"stop_cents": number,"updated_at": string,"updated_by": string | null,"wait_free_minutes": number,"wait_per_minute_cents": number,"women_option": boolean
+                    "base_cents": number,"cancel_fee_cents": number,"cancel_free_minutes": number,"city_id": string,"commission_bp": number,"commission_fixed_cents": number,"commission_mode": string,"enabled": boolean,"extra_cents": number,"first_ride_top_rated": boolean,"flat_cents": number,"flat_enabled": boolean,"flat_km": number,"holiday_bp": number,"kind": string,"loss_paid_by": string,"max_declared_cents": number,"max_km": number,"max_surcharge_bp": number,"min_cents": number,"night_bp": number,"pause_note": string | null,"paused": boolean,"per_km_cents": number,"photo_proof": boolean,"pickup_code": boolean,"rain_bp": number,"return_bp": number,"search_minutes": number,"size_g_cents": number,"size_m_cents": number,"stop_cents": number,"updated_at": string,"updated_by": string | null,"wait_free_minutes": number,"wait_per_minute_cents": number,"women_option": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "base_cents"?: number,"city_id": string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"holiday_bp"?: number,"kind": string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
+                    "base_cents"?: number,"cancel_fee_cents"?: number,"cancel_free_minutes"?: number,"city_id": string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"flat_cents"?: number,"flat_enabled"?: boolean,"flat_km"?: number,"holiday_bp"?: number,"kind": string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
                   }
                   Update: {
-                    "base_cents"?: number,"city_id"?: string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"holiday_bp"?: number,"kind"?: string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
+                    "base_cents"?: number,"cancel_fee_cents"?: number,"cancel_free_minutes"?: number,"city_id"?: string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"flat_cents"?: number,"flat_enabled"?: boolean,"flat_km"?: number,"holiday_bp"?: number,"kind"?: string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
                   }
                   Relationships: [
                     {
@@ -2696,6 +2766,44 @@ isOneToOne: false
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ride_tips": {
+                  Row: {
+                    "amount_cents": number,"city_id": string,"created_at": string,"customer_id": string,"partner_id": string,"ride_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"city_id": string,"created_at"?: string,"customer_id": string,"partner_id": string,"ride_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"city_id"?: string,"created_at"?: string,"customer_id"?: string,"partner_id"?: string,"ride_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ride_tips_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_tips_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_tips_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_tips_ride_id_fkey"
+      columns: ["ride_id"]
+isOneToOne: true
+      referencedRelation: "rides"
       referencedColumns: ["id"]
     }
                   ]
@@ -2727,14 +2835,14 @@ isOneToOne: true
                   ]
                 },"rides": {
                   Row: {
-                    "accepted_at": string | null,"arrived_dropoff_at": string | null,"arrived_pickup_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"change_for_cents": number | null,"city_id": string,"code_attempts": number,"commission_cents": number,"contact_name": string | null,"contact_phone": string | null,"created_at": string,"customer_id": string,"customer_rating": number | null,"delivery_code": string,"dispatch_alert": boolean,"dispatch_round": number,"dispatch_started_at": string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_photo": string | null,"dropoff_point": unknown,"extra_cents": number,"finished_at": string | null,"first_ride": boolean,"id": string,"kind": string,"mode": string,"notes": string | null,"number": number,"package": NonNullable<Json>,"partner_cents": number,"partner_id": string | null,"payment_method": string,"picked_at": string | null,"pickup": NonNullable<Json>,"pickup_code": string,"pickup_code_attempts": number,"pickup_photo": string | null,"pickup_point": unknown,"price_cents": number,"problem": string | null,"proof_url": string | null,"quiet": boolean,"quote": NonNullable<Json>,"rating_comment": string | null,"received_by": string | null,"return_cents": number,"returned_at": string | null,"sos_at": string | null,"sos_by": string | null,"status": string,"stop_alert_at": string | null,"stop_answer": string | null,"stop_point": unknown,"stop_since": string | null,"updated_at": string,"wait_cents": number,"women_only": boolean
+                    "accepted_at": string | null,"arrived_dropoff_at": string | null,"arrived_pickup_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"change_for_cents": number | null,"city_id": string,"code_attempts": number,"commission_cents": number,"contact_name": string | null,"contact_phone": string | null,"created_at": string,"customer_id": string,"customer_rating": number | null,"delivery_code": string,"dispatch_alert": boolean,"dispatch_round": number,"dispatch_started_at": string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_photo": string | null,"dropoff_point": unknown,"extra_cents": number,"finished_at": string | null,"first_ride": boolean,"id": string,"kind": string,"mode": string,"notes": string | null,"number": number,"package": NonNullable<Json>,"partner_cents": number,"partner_id": string | null,"payment_method": string,"picked_at": string | null,"pickup": NonNullable<Json>,"pickup_code": string,"pickup_code_attempts": number,"pickup_photo": string | null,"pickup_point": unknown,"price_cents": number,"prior_fee_cents": number,"problem": string | null,"proof_url": string | null,"quiet": boolean,"quote": NonNullable<Json>,"rating_comment": string | null,"received_by": string | null,"return_cents": number,"returned_at": string | null,"sos_at": string | null,"sos_by": string | null,"status": string,"stop_alert_at": string | null,"stop_answer": string | null,"stop_point": unknown,"stop_since": string | null,"updated_at": string,"wait_cents": number,"women_only": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id": string,"code_attempts"?: number,"commission_cents": number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_photo"?: string | null,"dropoff_point": unknown,"extra_cents"?: number,"finished_at"?: string | null,"first_ride"?: boolean,"id"?: string,"kind": string,"mode": string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents": number,"partner_id"?: string | null,"payment_method": string,"picked_at"?: string | null,"pickup": NonNullable<Json>,"pickup_code"?: string,"pickup_code_attempts"?: number,"pickup_photo"?: string | null,"pickup_point": unknown,"price_cents": number,"problem"?: string | null,"proof_url"?: string | null,"quiet"?: boolean,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"return_cents"?: number,"returned_at"?: string | null,"sos_at"?: string | null,"sos_by"?: string | null,"status"?: string,"stop_alert_at"?: string | null,"stop_answer"?: string | null,"stop_point"?: unknown,"stop_since"?: string | null,"updated_at"?: string,"wait_cents"?: number,"women_only"?: boolean
+                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id": string,"code_attempts"?: number,"commission_cents": number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km": number,"dropoff": NonNullable<Json>,"dropoff_photo"?: string | null,"dropoff_point": unknown,"extra_cents"?: number,"finished_at"?: string | null,"first_ride"?: boolean,"id"?: string,"kind": string,"mode": string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents": number,"partner_id"?: string | null,"payment_method": string,"picked_at"?: string | null,"pickup": NonNullable<Json>,"pickup_code"?: string,"pickup_code_attempts"?: number,"pickup_photo"?: string | null,"pickup_point": unknown,"price_cents": number,"prior_fee_cents"?: number,"problem"?: string | null,"proof_url"?: string | null,"quiet"?: boolean,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"return_cents"?: number,"returned_at"?: string | null,"sos_at"?: string | null,"sos_by"?: string | null,"status"?: string,"stop_alert_at"?: string | null,"stop_answer"?: string | null,"stop_point"?: unknown,"stop_since"?: string | null,"updated_at"?: string,"wait_cents"?: number,"women_only"?: boolean
                   }
                   Update: {
-                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id"?: string,"code_attempts"?: number,"commission_cents"?: number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km"?: number,"dropoff"?: NonNullable<Json>,"dropoff_photo"?: string | null,"dropoff_point"?: unknown,"extra_cents"?: number,"finished_at"?: string | null,"first_ride"?: boolean,"id"?: string,"kind"?: string,"mode"?: string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents"?: number,"partner_id"?: string | null,"payment_method"?: string,"picked_at"?: string | null,"pickup"?: NonNullable<Json>,"pickup_code"?: string,"pickup_code_attempts"?: number,"pickup_photo"?: string | null,"pickup_point"?: unknown,"price_cents"?: number,"problem"?: string | null,"proof_url"?: string | null,"quiet"?: boolean,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"return_cents"?: number,"returned_at"?: string | null,"sos_at"?: string | null,"sos_by"?: string | null,"status"?: string,"stop_alert_at"?: string | null,"stop_answer"?: string | null,"stop_point"?: unknown,"stop_since"?: string | null,"updated_at"?: string,"wait_cents"?: number,"women_only"?: boolean
+                    "accepted_at"?: string | null,"arrived_dropoff_at"?: string | null,"arrived_pickup_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"change_for_cents"?: number | null,"city_id"?: string,"code_attempts"?: number,"commission_cents"?: number,"contact_name"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_rating"?: number | null,"delivery_code"?: string,"dispatch_alert"?: boolean,"dispatch_round"?: number,"dispatch_started_at"?: string | null,"distance_km"?: number,"dropoff"?: NonNullable<Json>,"dropoff_photo"?: string | null,"dropoff_point"?: unknown,"extra_cents"?: number,"finished_at"?: string | null,"first_ride"?: boolean,"id"?: string,"kind"?: string,"mode"?: string,"notes"?: string | null,"number"?: number,"package"?: NonNullable<Json>,"partner_cents"?: number,"partner_id"?: string | null,"payment_method"?: string,"picked_at"?: string | null,"pickup"?: NonNullable<Json>,"pickup_code"?: string,"pickup_code_attempts"?: number,"pickup_photo"?: string | null,"pickup_point"?: unknown,"price_cents"?: number,"prior_fee_cents"?: number,"problem"?: string | null,"proof_url"?: string | null,"quiet"?: boolean,"quote"?: NonNullable<Json>,"rating_comment"?: string | null,"received_by"?: string | null,"return_cents"?: number,"returned_at"?: string | null,"sos_at"?: string | null,"sos_by"?: string | null,"status"?: string,"stop_alert_at"?: string | null,"stop_answer"?: string | null,"stop_point"?: unknown,"stop_since"?: string | null,"updated_at"?: string,"wait_cents"?: number,"women_only"?: boolean
                   }
                   Relationships: [
                     {
@@ -3548,6 +3656,9 @@ isOneToOne: false
 "city_health":
 { Args: { "city": string }; Returns: Json
                            },
+"city_insurance_get":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_invoices_month":
 { Args: { "city": string,"month"?: string }; Returns: Json
                            },
@@ -4033,6 +4144,9 @@ isOneToOne: false
 "network_set_holiday":
 { Args: { "day": string,"name": string }; Returns: undefined
                            },
+"network_set_insurance":
+{ Args: { "city": string,"insurer"?: string,"kind": string,"policy_number": string,"valid_until": string }; Returns: undefined
+                           },
 "network_set_two_factor":
 { Args: { "required": boolean }; Returns: undefined
                            },
@@ -4277,6 +4391,12 @@ isOneToOne: false
                            },
 "ride_stop_answer":
 { Args: { "ok": boolean,"ride": string }; Returns: undefined
+                           },
+"ride_tip_declare":
+{ Args: { "amount_cents": number,"ride": string }; Returns: undefined
+                           },
+"ride_tip_info":
+{ Args: { "ride": string }; Returns: Json
                            },
 "ride_track_link":
 { Args: { "ride": string }; Returns: string
