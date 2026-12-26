@@ -2,7 +2,7 @@
 // O que é raro (endereço, frete grátis) fica em "Mais opções". Segmentos e repasse ficam no computador ou com a central.
 import {
   APP_PAYMENT_METHODS, MOBILE_PHOTO_MAX_SIDE, WEEKDAYS_LONG, WEEKDAYS_SHORT, copyDayToWeek, weekHoursProblems, weekHoursRows, weekHoursSummary,
-  type AppPaymentMethod, type WeekHours,
+  type AppPaymentMethod, type WeekHours, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour,
 } from "@app/shared";
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -34,6 +34,14 @@ export default function StoreData() {
   const [busy, setBusy] = useState<null | "logo_url" | "cover_url" | "save">(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const storeId = store?.id ?? null;
+  // Horário do app na cidade (a central define): a loja vê e ajusta o dela para não ficar diferente
+  const [cityInfo, setCityInfo] = useState<{ city: string; city_hours: StoreHour[] } | null>(null);
+  useEffect(() => {
+    if (!storeId) return;
+    let active = true;
+    void supabase.rpc("store_hours_info", { store: storeId }).then(({ data: d }) => { if (active && d) setCityInfo(d as unknown as { city: string; city_hours: StoreHour[] }); });
+    return () => { active = false; };
+  }, [storeId]);
 
   useEffect(() => {
     if (!storeId) return;
@@ -139,6 +147,22 @@ export default function StoreData() {
         <Card style={{ gap: 10 }}>
           <T v="h2">Horário de funcionamento</T>
           <T v="small">{weekHoursSummary(week, WEEKDAYS_SHORT)}</T>
+          {cityInfo ? (() => {
+            const rows: StoreHour[] = week.flatMap((day, weekday) => day.filter((p) => p.opens_at && p.closes_at).map((p) => ({ weekday, ...p })));
+            const outside = outsideCityText(outsideCityHours(rows, cityInfo.city_hours));
+            return (
+              <View style={[s.copy, { flexDirection: "column", alignItems: "flex-start", gap: 4 }]}>
+                <T v="title" style={{ fontSize: 14 }}>Horário do app em {cityInfo.city}</T>
+                <T v="small">{weekHoursText(cityInfo.city_hours)}</T>
+                {outside.length ? <>
+                  <T v="small" style={{ color: theme.gold }}>O seu horário passa do horário do app: {outside.join("; ")}. Nesses trechos o cliente vê a loja fechada.</T>
+                  <Pressable accessibilityRole="button" onPress={() => setWeek(EMPTY_WEEK.map((_, d) => clipToCityHours(rows, cityInfo.city_hours).filter((x) => x.weekday === d).map((x) => ({ opens_at: x.opens_at, closes_at: x.closes_at }))) as WeekHours)}>
+                    <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>Ajustar ao horário do app</T>
+                  </Pressable>
+                </> : <T v="small" style={{ color: theme.muted }}>Quem define é a central da cidade.</T>}
+              </View>
+            );
+          })() : null}
           {firstOpen >= 0 ? (
             <Pressable accessibilityRole="button" onPress={() => setWeek((w) => copyDayToWeek(w, firstOpen))} style={s.copy}>
               <Icon name="copy-outline" size={18} color={theme.accentSoft} />

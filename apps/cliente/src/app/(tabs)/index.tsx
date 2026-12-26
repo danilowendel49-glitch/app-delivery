@@ -5,7 +5,7 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
-import { HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
+import { CityClosedCallout, HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
 import { Greeting, YearReviewCallout } from "../../components/home-delight";
 import { PrizesCallout } from "../../components/prizes-callout";
 import { RideShortcuts } from "../../components/ride-services";
@@ -188,6 +188,7 @@ export default function Inicio() {
             {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
             {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
             {browsing ? <YearReviewCallout /> : null}
+            <CityClosedCallout cityId={city?.id} />
             <HolidayCallout info={cityInfo} />
             <PrizesCallout />
             <WheelPopup />

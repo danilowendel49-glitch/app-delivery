@@ -32,6 +32,28 @@ export function HolidayCallout({ info }: { info: Info | null }) {
   );
 }
 
+/** Fora do horário do app na cidade (a cidade define): avisa quando volta, em vez de só mostrar tudo fechado. */
+export function CityClosedCallout({ cityId }: { cityId: string | undefined }) {
+  const [state, setState] = useState<{ open: boolean; opens_today_at?: string | null } | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!cityId) return;
+    let active = true;
+    const load = () => supabase.rpc("city_open_now", { city: cityId }).then(({ data }) => { if (active) setState((data as unknown as { open: boolean; opens_today_at?: string | null }) ?? null); });
+    void load();
+    const t = setInterval(load, 60_000);
+    return () => { active = false; clearInterval(t); };
+  }, [cityId]));
+  if (!state || state.open) return null;
+  return (
+    <View style={s.holiday} accessibilityRole="alert">
+      <Icon name="time-outline" color="#B45309" size={22} />
+      <T style={{ flex: 1, color: "#1B1B1F" }}>{state.opens_today_at
+        ? `O app está fechado agora na cidade. Abre hoje às ${state.opens_today_at}. Dá para ver as lojas e, onde a loja aceita, agendar.`
+        : "O app está fechado agora na cidade. Volta no próximo horário de funcionamento. Dá para ver as lojas e, onde a loja aceita, agendar."}</T>
+    </View>
+  );
+}
+
 export function WhatsappGroupCallout({ info }: { info: Info | null }) {
   const link = whatsappGroupLink(info?.whatsapp_group_url);
   if (!link) return null;

@@ -174,11 +174,12 @@ export const PATHS: Record<string, string> = {
   escudo: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4",
   impressora: "M7 8V3h10v5M6 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-2M7 14h10v7H7z",
   pacote: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+  relogio: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   cozinha: "M12 3c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.3-4 2.5-5 0 2 1 3.5 2.5 3.5 0-3-1-5.5 0-7.5zM4 21h16",
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
   [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
-  [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e loja|^lojas$|gerenciar lojas|lojas no app/i, "loja"],
+  [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e abertura/i, "relogio"], [/horários e loja|^lojas$|gerenciar lojas|lojas no app/i, "loja"],
   [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
   [/saúde/i, "saude"], [/lojas e entregadores|cadastros|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
   [/taxas|configura/i, "ajustes"], [/cidades/i, "cidades"], [/alerta/i, "alerta"], [/pronto/i, "pronto"], [/contas a pagar/i, "agenda"], [/cozinha/i, "cozinha"], [/impressora/i, "impressora"], [/pagamentos/i, "dinheiro"], [/segurança/i, "escudo"], [/encomenda/i, "pacote"], [/^mais$/i, "mais"],

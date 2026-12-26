@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -810,6 +810,7 @@ export function StoreDataPage() {
         <section className="card stack">
           <h2>Horário de funcionamento</h2>
           <p className="muted">Pode ter mais de um período no dia (almoço e jantar). Se fecha depois da meia-noite, é só colocar a hora de fechar menor que a de abrir.</p>
+          <CityHoursBox storeId={store.id} hours={hours} onFit={(rows) => setHours(WEEK.map((_, d) => rows.filter((x) => x.weekday === d).map((x) => ({ opens_at: x.opens_at.slice(0, 5), closes_at: x.closes_at.slice(0, 5) }))))} />
           <div>
             {WEEK.map((name, d) => (
               <div key={name} className="hours-row">
@@ -833,6 +834,48 @@ export function StoreDataPage() {
         </section>
       </div>
     </>
+  );
+}
+
+/**
+ * Horário do app na cidade (quem coordena é a cidade): a loja vê o horário, as datas especiais que vêm aí
+ * e o que do horário dela fica fora do app, com um botão para ajustar.
+ */
+type CityHoursInfo = { city: string; city_hours: StoreHour[]; special: { day: string; closed: boolean; opens_at: string | null; closes_at: string | null; note: string | null; only_store: boolean }[] };
+function CityHoursBox({ storeId, hours, onFit }: { storeId: string; hours: Period[][]; onFit: (rows: StoreHour[]) => void }) {
+  const [info, setInfo] = useState<CityHoursInfo | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("store_hours_info", { store: storeId }).then(({ data }) => { if (active && data) setInfo(data as unknown as CityHoursInfo); });
+    return () => { active = false; };
+  }, [storeId]);
+  if (!info) return null;
+  const rows: StoreHour[] = hours.flatMap((day, weekday) => day.filter((p) => p.opens_at && p.closes_at).map((p) => ({ weekday, ...p })));
+  const outside = outsideCityText(outsideCityHours(rows, info.city_hours));
+  const dayName = (d: string) => new Date(`${d}T12:00:00-03:00`).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit" });
+  return (
+    <div className="card" style={{ margin: 0, borderColor: outside.length ? "#F59E0B" : undefined }} aria-label="Horário do app na cidade">
+      <strong>Horário do app em {info.city}</strong>
+      <p className="small-up" style={{ margin: "4px 0" }}>{weekHoursText(info.city_hours)}</p>
+      <p className="muted small-up" style={{ margin: 0 }}>Quem define é a central da cidade. Fora desse horário nenhuma loja recebe pedido.</p>
+      {outside.length ? (
+        <>
+          <p className="small-up" style={{ margin: "8px 0 4px", color: "#B45309" }}>O seu horário passa do horário do app: {outside.join("; ")}. Nesses trechos o cliente vê a loja fechada.</p>
+          <button className="btn sm" type="button" onClick={() => onFit(clipToCityHours(rows, info.city_hours))}>Ajustar ao horário do app</button>
+          <span className="muted small-up"> (depois clique em Salvar horários)</span>
+        </>
+      ) : null}
+      {info.special.length ? (
+        <div className="small-up" style={{ marginTop: 8 }}>
+          <strong>Datas especiais</strong>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            {info.special.map((x) => (
+              <li key={`${x.day}-${x.only_store}`}>{dayName(x.day)}: {x.closed ? "fechado o dia todo" : `${x.opens_at} às ${x.closes_at}`}{x.note ? ` (${x.note})` : ""}{x.only_store ? " · só a sua loja" : " · a cidade toda"}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

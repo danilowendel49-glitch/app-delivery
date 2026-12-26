@@ -9,6 +9,7 @@ import { Icon, Loading, T } from "../../components/ui";
 import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
 import { Ionicons } from "@expo/vector-icons";
 import { useBusyExtra } from "../../lib/busy";
+import { useOpenStates } from "../../lib/open-states";
 import { useCity, type City } from "../../lib/city";
 import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
@@ -48,6 +49,7 @@ const soldOut = (p: Product) => (p.sold_out_until != null && new Date(p.sold_out
 export default function Loja() {
   const busy = useBusyExtra();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const serverOpen = useOpenStates(id ? [id] : []);
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [fee, setFee] = useState<number | null>(null);
   const [hoods, setHoods] = useState<{ name: string; delivery_fee_cents: number }[]>([]);
@@ -165,7 +167,7 @@ export default function Loja() {
     );
   }
 
-  const open = isStoreOpenNow(store.store_hours, store.is_open);
+  const open = serverOpen?.get(store.id) ?? isStoreOpenNow(store.store_hours, store.is_open);
 
   const rows: { key: string; title: string; data: Row[] }[] = wide ? sections.map((sec) => ({ ...sec, data: pairs(sec.data) })) : sections;
 

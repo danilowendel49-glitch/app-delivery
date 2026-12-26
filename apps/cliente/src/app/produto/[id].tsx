@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, Loading, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
+import { useOpenStates } from "../../lib/open-states";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -33,6 +34,7 @@ export default function Produto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { add, cart } = useCart();
   const [data, setData] = useState<Data | null | undefined>(undefined);
+  const serverOpen = useOpenStates(data?.stores.id ? [data.stores.id] : []);
   const [selection, setSelection] = useState<Selection>({});
   const [qty, setQty] = useState(1);
   const [notes, setNotes] = useState("");
@@ -85,7 +87,7 @@ export default function Produto() {
     );
   }
 
-  const open = isStoreOpenNow(data.stores.store_hours, data.stores.is_open);
+  const open = serverOpen?.get(data.stores.id) ?? isStoreOpenNow(data.stores.store_hours, data.stores.is_open);
   const step = data.weight_step_grams ?? 0;
   const minGrams = data.weight_min_grams ?? step;
   const maxGrams = Math.min(50_000, data.stock ?? 50_000);

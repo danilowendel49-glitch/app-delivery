@@ -1,6 +1,7 @@
 import { isStoreOpenNow, nextOpeningText } from "@app/shared";
 import type { StoreSummary } from "../components/store-card";
 import type { LatLng } from "./geo";
+import { fetchOpenStates } from "./open-states";
 import { supabase } from "./supabase";
 
 /**
@@ -16,10 +17,11 @@ export async function fetchStores(point?: LatLng | null): Promise<StoreSummary[]
     supabase.from("neighborhoods").select("delivery_fee_cents"),
     point ? supabase.rpc("store_distances", { lat: point.lat, lng: point.lng }) : Promise.resolve({ data: [] as { store_id: string; meters: number }[] }),
   ]);
+  const server = await fetchOpenStates((stores ?? []).map((s) => s.id)).catch(() => new Map<string, boolean>());
   const minFee = hoods?.length ? Math.min(...hoods.map((h) => h.delivery_fee_cents)) : null;
   const meters = new Map((dists ?? []).map((d) => [d.store_id, d.meters]));
   return (stores ?? []).map((st) => {
-    const open = isStoreOpenNow(st.store_hours, st.is_open);
+    const open = server.get(st.id) ?? isStoreOpenNow(st.store_hours, st.is_open);
     return {
       id: st.id, name: st.name, cover_url: st.cover_url, logo_url: st.logo_url, rating: st.rating, prep_minutes: st.prep_minutes,
       segmentName: st.segments?.name ?? null, segmentId: st.segment_id, segmentIds: [st.segment_id, ...(st.extra_segment_ids ?? [])].filter((x): x is string => Boolean(x)), open, cashbackBp: st.cashback_bp,
