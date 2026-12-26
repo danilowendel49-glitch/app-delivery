@@ -15,7 +15,7 @@ import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
+type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
 
 function NovaEncomenda() {
   const { city } = useCity();
@@ -237,12 +237,13 @@ function NovaEncomenda() {
         {quote && !off ? (
           <View style={s.total}>
             <View style={{ flex: 1 }}>
-              <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T>
+              <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.flat ? " · preço único da cidade" : ""}{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T>
+              {quote && quote.prior_fee_cents ? <T v="small">Mais {formatBRL(quote.prior_fee_cents)} da taxa de um cancelamento anterior, que vai para quem estava indo.</T> : null}
               <T v="h2">{formatBRL(quote.price_cents)}</T>
             </View>
           </View>
         ) : null}
-        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents)}` : `Pedir encomenda · ${formatBRL(quote.price_cents)}`) : "Escolha de onde e para onde"}
+        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
       </View>
     </SafeAreaView>

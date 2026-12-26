@@ -19,7 +19,7 @@ type Ride = {
   price_cents: number; partner_cents: number; commission_cents: number; payment_method: RidePayment; change_for_cents: number | null;
   notes: string | null; contact_name: string | null; contact_phone: string | null;
   customer: { name: string; phone: string | null };
-  arrived_pickup_at: string | null; wait_cents: number; total_cents: number; wait_free_minutes: number;
+  arrived_pickup_at: string | null; wait_cents: number; total_cents: number; prior_fee_cents?: number; wait_free_minutes: number;
   sos_at: string | null; moto_pix_key: string | null; cancel_reason: string | null;
   quiet?: boolean; first_ride?: boolean; chat_open?: boolean;
 };
@@ -97,7 +97,7 @@ export default function CorridaDoPiloto() {
           <View style={s.earned}>
             <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>SEU GANHO</T>
             <CountUp value={ride.partner_cents + ride.wait_cents} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
-            <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.total_cents)} do passageiro. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.</T>
+            <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.total_cents)} do passageiro. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.{ride.prior_fee_cents ? ` A taxa de cancelamento (${formatBRL(ride.prior_fee_cents)}) que veio junto também sai do repasse e vai para quem estava indo.` : ""}</T>
           </View>
         </SlideUp>
         <View style={{ marginTop: 28 }}>

@@ -15,7 +15,7 @@ import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number };
+type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean };
 
 const SAFETY = [
   "Um passageiro por vez, sempre de capacete (o piloto leva um para você).",
@@ -195,8 +195,9 @@ function NovaCorrida() {
       <View style={s.bottom}>
         {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: "#B91C1C" }}>{quoteError}</T> : null}
         {!off && error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
-        {quote && !off ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
-        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents)}` : `Pedir mototáxi · ${formatBRL(quote.price_cents)}`) : "Escolha de onde e para onde"}
+        {quote && !off ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.flat ? " · preço único da cidade" : ""}{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
+        {quote && !off && quote.prior_fee_cents ? <T v="small">Mais {formatBRL(quote.prior_fee_cents)} da taxa de um cancelamento anterior, que vai para quem estava indo.</T> : null}
+        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir mototáxi · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || moto?.paused || off} busy={busy} />
       </View>
     </SafeAreaView>

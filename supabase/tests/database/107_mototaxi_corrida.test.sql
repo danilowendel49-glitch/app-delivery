@@ -6,6 +6,9 @@ set search_path = public, extensions;
 
 select plan(28);
 
+-- Seguro de acidentes do mototáxi (decisão 8 de 26/12) marcado pela rede: teste próprio no 121
+insert into city_insurance (city_id, kind, policy_number, valid_until) select id, 'acidentes_pessoais', 'AP-TESTE', '2030-12-31' from cities;
+
 -- Código de coleta e fotos (lote de 26/12) têm teste próprio (118); aqui seguem desligados
 update ride_settings set pickup_code = false, photo_proof = false;
 delete from audit_log where table_name = 'ride_settings';
