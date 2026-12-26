@@ -336,7 +336,10 @@ function Acompanhar() {
         ) : null}
         {canCancel ? <Button secondary label={busy ? "Cancelando…" : moto ? "Cancelar corrida" : "Cancelar encomenda"} onPress={() => void cancel()} disabled={busy} /> : null}
         {moto && ride.status === "a_caminho" ? <T v="small" style={{ textAlign: "center" }}>Piloto sem capacete para você? Cancele sem custo.</T> : null}
-        {!active ? <Button secondary label={moto ? "Nova corrida" : "Nova encomenda"} onPress={() => router.replace(moto ? "/moto/nova" : "/encomenda/nova")} /> : null}
+        {!active ? (
+          <Button secondary label={moto ? "Pedir de novo esta corrida" : "Pedir de novo esta encomenda"}
+            onPress={() => router.replace({ pathname: moto ? "/moto/nova" : "/encomenda/nova", params: { repetir: ride.id } })} />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

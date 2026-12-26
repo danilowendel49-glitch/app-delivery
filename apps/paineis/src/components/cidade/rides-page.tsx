@@ -3,7 +3,7 @@
 // Encomendas da cidade: acompanhar as que estão andando, passar para um entregador, cancelar, confirmar a entrega ou a volta,
 // ver o resumo do mês e mudar preço, parte do app e regras. O mototáxi aparece só como "desligado" (quem liga é a rede).
 import { useEffect, useMemo, useState } from "react";
-import { formatBRL, rideStatusLabel } from "@app/shared";
+import { formatBRL, rideScheduleLabel, rideStatusLabel } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 import { useCity } from "./city-context";
@@ -70,9 +70,12 @@ function downloadReport(cityName: string, kind: Kind, r: Report) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+type Scheduled = { id: string; kind: Kind; scheduled_for: string; estimate_cents: number; pickup_neighborhood: string | null; dropoff_neighborhood: string | null; customer: string | null };
+
 export function RidesPage() {
   const { city } = useCity();
   const [rides, setRides] = useState<Ride[] | null>(null);
+  const [scheduled, setScheduled] = useState<Scheduled[]>([]);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [settings, setSettings] = useState<Record<string, Settings>>({});
   const [report, setReport] = useState<Report | null>(null);
@@ -93,7 +96,8 @@ export function RidesPage() {
       db.rpc("city_people", { city: city.id }),
       db.rpc("ride_settings_get", { city: city.id }),
       db.rpc("city_ride_report", { city: city.id, kind: reportKind, days: 30 }),
-    ]).then(([r, p, s, rep]) => {
+      db.rpc("city_ride_schedules", { city: city.id }),
+    ]).then(([r, p, s, rep, sch]) => {
       if (!active) return;
       setNow(Date.now());
       const err = r.error ?? s.error ?? rep.error;
@@ -102,6 +106,7 @@ export function RidesPage() {
       setPartners(((p.data as { partners?: Partner[] } | null)?.partners ?? []));
       setSettings((s.data ?? {}) as unknown as Record<string, Settings>);
       setReport(rep.data as unknown as Report);
+      setScheduled((sch.data ?? []) as unknown as Scheduled[]);
     });
     void load();
     const t = setInterval(load, 20_000);
@@ -155,6 +160,22 @@ export function RidesPage() {
                 ))}
               </tbody>
             </table>
+            {scheduled.length ? (
+              <table className="table" aria-label="Agendadas">
+                <thead><tr><th>Quando</th><th>Serviço</th><th>De → para</th><th>Cliente</th><th>Estimativa</th></tr></thead>
+                <tbody>
+                  {scheduled.map((x) => (
+                    <tr key={x.id}>
+                      <td><strong>{rideScheduleLabel(x.scheduled_for)}</strong><br /><span className="muted">sai 15 min antes</span></td>
+                      <td>{x.kind === "moto" ? "Mototáxi" : "Encomenda"}</td>
+                      <td>{x.pickup_neighborhood ?? "—"} → {x.dropoff_neighborhood ?? "—"}</td>
+                      <td>{x.customer ?? "—"}</td>
+                      <td>{formatBRL(x.estimate_cents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
             <table className="table" aria-label="Encomendas encerradas nas últimas 12 horas">
               <thead><tr><th>Nº</th><th>Como terminou</th><th>De → para</th><th>Entregador</th><th>Valor</th><th>Parte do app</th></tr></thead>
               <tbody>

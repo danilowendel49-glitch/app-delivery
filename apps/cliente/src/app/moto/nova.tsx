@@ -1,12 +1,13 @@
 // Pedir mototáxi (como o 99Moto e o Uber Moto): de onde e para onde, preço fechado antes de pedir,
 // para mim ou para outra pessoa, pagamento direto ao piloto e as regras de segurança à vista.
 import { formatBRL, normalizeContactPhone, parseBRLOrNull, type RidePayment } from "@app/shared";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AddressPick } from "../../components/address-pick";
 import { RequireLogin } from "../../components/require-login";
+import { SchedulePicker } from "../../components/schedule-picker";
 import { useRideServices } from "../../components/ride-services";
 import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
 import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
@@ -41,6 +42,21 @@ function NovaCorrida() {
   const [change, setChange] = useState("");
   const [women, setWomen] = useState(false);
   const [quiet, setQuiet] = useState(false);
+  const [when, setWhen] = useState<string | null>(null);
+  // Pedir de novo: vem de uma corrida antiga com os mesmos endereços
+  const { repetir } = useLocalSearchParams<{ repetir?: string }>();
+  useEffect(() => {
+    if (!repetir) return;
+    let active = true;
+    void supabase.rpc("ride_repeat", { ride: repetir }).then(({ data }) => {
+      const d = (data ?? {}) as { from_address?: string | null; to_address?: string | null; payment_method?: RidePayment };
+      if (!active) return;
+      if (d.from_address) setFrom(d.from_address);
+      if (d.to_address) setTo(d.to_address);
+      if (d.payment_method) setPayment(d.payment_method);
+    });
+    return () => { active = false; };
+  }, [repetir]);
   const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,6 +98,19 @@ function NovaCorrida() {
     if (forOther && name.trim().length < 2) return setError("Informe o nome de quem vai viajar");
     if (forOther && !normalized) return setError("Informe o celular de quem vai viajar, com DDD");
     setBusy(true);
+    if (when) {
+      const { error: err } = await supabase.rpc("ride_schedule", {
+        kind: "moto", scheduled_for: when,
+        args: {
+          from_address: from, to_address: to, payment_method: payment,
+          change_for_cents: payment === "dinheiro" && changeCents ? changeCents : null, notes: notes.trim() || null,
+          passenger_name: forOther ? name.trim() : null, passenger_phone: forOther ? normalized : null, women_only: women, quiet,
+        },
+      });
+      setBusy(false);
+      if (err) return setError(err.message);
+      return router.replace("/agendadas");
+    }
     const { data, error: err } = await supabase.rpc("moto_request", {
       from_address: from, to_address: to, payment_method: payment, expected_price_cents: quote.price_cents,
       change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined, notes: notes.trim() || undefined,
@@ -110,6 +139,8 @@ function NovaCorrida() {
           <Icon name="add-circle-outline" size={18} color={theme.accentText} />
           <T v="accent">Cadastrar outro endereço</T>
         </Pressable>
+
+        <SchedulePicker value={when} onChange={setWhen} noun="o piloto" />
 
         <View style={s.card}>
           <T v="title">Quem vai viajar</T>
@@ -165,7 +196,7 @@ function NovaCorrida() {
         {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: "#B91C1C" }}>{quoteError}</T> : null}
         {!off && error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
         {quote && !off ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
-        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? `Pedir mototáxi · ${formatBRL(quote.price_cents)}` : "Escolha de onde e para onde"}
+        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents)}` : `Pedir mototáxi · ${formatBRL(quote.price_cents)}`) : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || moto?.paused || off} busy={busy} />
       </View>
     </SafeAreaView>

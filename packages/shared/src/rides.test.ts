@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PACKAGE_CATEGORIES, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
+import { PACKAGE_CATEGORIES, rideScheduleDays, rideScheduleLabel, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
 
 const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 
@@ -81,5 +81,32 @@ describe("mototáxi seguro (lote 2)", () => {
   });
   it("três modos de aviso", () => {
     expect(SHARE_MODES.map((m) => m.key)).toEqual(["sempre", "noite", "nunca"]);
+  });
+});
+
+describe("agendar (lote 3)", () => {
+  const now = new Date("2026-12-26T18:10:00-03:00");
+  it("primeiro horário é 30 min depois, de meia em meia hora", () => {
+    const days = rideScheduleDays(now);
+    expect(days[0]!.label).toBe("Hoje");
+    expect(days[0]!.slots[0]!.label).toBe("19:00");
+    expect(days[0]!.slots.at(-1)!.label).toBe("23:30");
+    expect(days[1]!.label).toBe("Amanhã");
+    expect(days[1]!.slots[0]).toEqual({ iso: "2026-12-27T08:00:00.000Z", label: "05:00" });
+  });
+  it("vai até 7 dias", () => {
+    const days = rideScheduleDays(now);
+    const last = days.at(-1)!;
+    expect(last.key).toBe("2027-01-02");
+    expect(last.slots.at(-1)!.label).toBe("18:00");
+    expect(days.length).toBe(8);
+  });
+  it("depois das 23h hoje já não aparece", () => {
+    expect(rideScheduleDays(new Date("2026-12-26T23:10:00-03:00"))[0]!.label).toBe("Amanhã");
+  });
+  it("texto do horário", () => {
+    expect(rideScheduleLabel("2026-12-26T21:30:00.000Z", now)).toBe("Hoje, 18:30");
+    expect(rideScheduleLabel("2026-12-27T11:00:00.000Z", now)).toBe("Amanhã, 08:00");
+    expect(rideScheduleLabel("2026-12-29T10:30:00.000Z", now)).toBe("ter 29/12, 07:30");
   });
 });
