@@ -1409,3 +1409,40 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .peak-details { display: grid; gap: 6px; }
 .peak-details p strong, .peak-tips strong { color: var(--text, #1B1B1F); }
 .peak-tips ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 2px; }
+
+/* Telas novas de 26/12 (Horários e abertura, Encomendas e mototáxi, casos de bloqueio) no padrão da remodelagem */
+.stack > .table, .stack > .table-wrap > .table, .screen > .table { margin-top: 0; }
+.warn-note { margin-top: 2px; font-size: 12px; font-weight: 600; color: #b45309; }
+.empty-line { margin: 0; font-size: 14px; color: var(--muted); }
+.card > .empty-line { color: var(--muted); }
+.value-line { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.card .value-line strong { color: var(--text); }
+.sub-title { margin: 4px 0 0; font-size: 13px; font-weight: 750; color: var(--text); }
+.card .sub-title { font-size: 13px; }
+.log-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.log-list li { font-size: 13px; padding: 9px 0; border-top: 1px solid var(--line); }
+.log-list li:first-child { border-top: 0; padding-top: 0; }
+.inline-field { min-width: 240px; }
+.inline-field select { min-width: 240px; }
+.hours-list { display: grid; }
+.hours-list .hours-row { grid-template-columns: 120px 1fr auto; align-items: center; }
+.hours-list .hours-row:first-child { border-top: 0; padding-top: 0; }
+.hours-list .hours-row > div:has(.period) { display: grid; gap: 6px; }
+.hours-list .period { margin: 0; }
+.hours-list .period input { width: 130px; }
+.tip.row > div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.tip.row > .btn { flex: none; }
+.visit-bar.bad { background: #fdecea; border-color: #f5b5ae; color: #7f1d1d; }
+.case-row { border-top: 1px solid var(--line); padding-top: 14px; }
+.case-row:first-child { border-top: 0; padding-top: 0; }
+@media screen {
+  html[data-theme="dark"] .warn-note { color: #fbbf24; }
+  html[data-theme="dark"] .visit-bar.bad { background: rgb(220 38 38 / 16%); border-color: rgb(248 113 113 / 35%); color: #fecaca; }
+}
+.card p.case-text { color: var(--text); font-size: 14px; }
+.policy-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); }
+.policy-row:first-of-type { border-top: 0; padding-top: 0; }
+.policy-row > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.policy-row strong { font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.policy-row > .form-grid { flex-basis: 100%; }
+.tip-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }

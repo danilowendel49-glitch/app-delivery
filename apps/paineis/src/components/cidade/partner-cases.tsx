@@ -15,6 +15,8 @@ const STATUS = {
 } as const;
 const DECISION_TEXT: Record<CaseDecision, string> = { arquivado: "Arquivado", advertencia: "Advertência", suspensao: "Suspensão", desligamento: "Desligamento" };
 
+// Mesma grade dos formulários da remodelagem: um campo sozinho não estica até o fim
+const GRID = { gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" } as const;
 type PartnerOption = { id: string; name: string };
 
 async function uploadEvidence(caseId: string, files: File[]) {
@@ -63,9 +65,10 @@ export function OpenCaseForm({ cityId, partners, partnerId, onClose, onDone }: {
   };
 
   return (
-    <div className="card form">
+    <section className="card stack" aria-label="Abrir caso">
       <h2>Abrir caso sobre um entregador</h2>
-      <p className="muted small-up">Ele é avisado no app, vê o motivo e tem o prazo da cidade para mandar a defesa. Só o franqueado decide, depois da defesa ou do prazo.</p>
+      <p className="muted">Ele é avisado no app, vê o motivo e tem o prazo da cidade para mandar a defesa. Só o franqueado decide, depois da defesa ou do prazo.</p>
+      <div className="form-grid" style={GRID}>
       <label className="field">Entregador
         <select className="input" value={partner} onChange={(e) => setPartner(e.target.value)} aria-label="Entregador">
           <option value="">Escolha…</option>
@@ -78,11 +81,12 @@ export function OpenCaseForm({ cityId, partners, partnerId, onClose, onDone }: {
           {CASE_REASONS.map(([k, label]) => <option key={k} value={k}>{label}{isGraveReason(k) ? " (grave)" : ""}</option>)}
         </select>
       </label>
+      </div>
       <label className="field">O que aconteceu
         <textarea className="input" rows={3} value={details} onChange={(e) => setDetails(e.target.value)} maxLength={1000}
           placeholder="Conte com datas e horários. O entregador vai ler." aria-label="O que aconteceu" />
       </label>
-      <div className="form-grid">
+      <div className="form-grid" style={GRID}>
         <label className="field">Pedido (opcional)
           <input className="input" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} inputMode="numeric" placeholder="Ex.: 1234" aria-label="Número do pedido" />
         </label>
@@ -91,11 +95,11 @@ export function OpenCaseForm({ cityId, partners, partnerId, onClose, onDone }: {
         </label>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      <div className="row">
+      <div className="row-left">
         <button className="btn primary" disabled={busy || !partner || !reason || details.trim().length < 10} onClick={() => void submit()}>{busy ? "Abrindo…" : "Abrir caso"}</button>
         <button className="btn" onClick={onClose}>Voltar</button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -141,7 +145,7 @@ function CaseRow({ c, isAdmin, onChange }: { c: PartnerCase; isAdmin: boolean; o
   ) : null;
 
   return (
-    <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
+    <article className="stack case-row">
       <div className="row">
         <div className="grow">
           <strong>{clean(c.partner_name)}</strong> · {c.reason_label}{c.grave ? <span className="error-text"> · grave</span> : null}
@@ -155,16 +159,16 @@ function CaseRow({ c, isAdmin, onChange }: { c: PartnerCase; isAdmin: boolean; o
         <button className="btn sm" onClick={() => setOpen((o) => !o)}>{open ? "Fechar" : "Ver"}</button>
       </div>
       {open ? (
-        <div className="stack">
-          <p>{c.details}</p>
+        <section className="stack">
+          <p className="case-text">{c.details}</p>
           {photos(c.evidence, "Prova")}
           {c.held && c.hold_note ? <p className="warn-text small-up">Parado na hora: {c.hold_note}</p> : null}
-          <div className="card stack">
-            <strong>Defesa do entregador</strong>
-            {c.defense_at ? <><p>{c.defense}</p><span className="muted small-up">Enviada em {caseDateText(c.defense_at)}</span></>
+          <section className="card stack">
+            <h3>Defesa do entregador</h3>
+            {c.defense_at ? <><p className="case-text">{c.defense}</p><span className="muted small-up">Enviada em {caseDateText(c.defense_at)}</span></>
               : <p className="muted">{c.status === "aguardando_defesa" ? `Ainda não mandou. O prazo vai até ${caseDateText(c.defense_due)}.` : "Não mandou defesa no prazo."}</p>}
             {photos(c.defense_evidence, "Defesa")}
-          </div>
+          </section>
           {c.decision ? (
             <p><strong>Decisão:</strong> {DECISION_TEXT[c.decision]}{c.suspend_days ? ` de ${c.suspend_days} dia(s)` : ""} · {c.decision_note}
               <span className="muted small-up"> · {clean(c.decided_by_name)}, {c.decided_at ? caseDateText(c.decided_at) : ""}</span></p>
@@ -179,14 +183,14 @@ function CaseRow({ c, isAdmin, onChange }: { c: PartnerCase; isAdmin: boolean; o
                   onClick={() => run(() => getSupabase().rpc("city_hold_partner", { case_id: c.id, note: holdNote }))}>Parar até decidir</button>
                 <button className="btn sm" onClick={() => setHolding(false)}>Voltar</button>
               </div>
-            ) : <button className="btn sm" onClick={() => setHolding(true)}>Caso grave: parar o entregador agora</button>
+            ) : <div className="row-left"><button className="btn sm danger" onClick={() => setHolding(true)}>Caso grave: parar o entregador agora</button></div>
           ) : null}
 
           {isAdmin && !c.decision ? (
             c.can_decide ? (
-              <div className="card form">
-                <strong>Decidir</strong>
-                <div className="form-grid">
+              <section className="card stack">
+                <h3>Decidir</h3>
+                <div className="form-grid" style={GRID}>
                   <label className="field">Decisão
                     <select className="input" value={decision} onChange={(e) => setDecision(e.target.value as CaseDecision)} aria-label="Decisão">
                       <option value="">Escolha…</option>
@@ -202,19 +206,21 @@ function CaseRow({ c, isAdmin, onChange }: { c: PartnerCase; isAdmin: boolean; o
                 <label className="field">Motivo da decisão (o entregador vai ler)
                   <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} aria-label="Motivo da decisão" />
                 </label>
+                <div className="row-left">
                 <button className={`btn ${decision === "desligamento" || decision === "suspensao" ? "danger" : "primary"}`}
                   disabled={busy || !decision || note.trim().length < 10 || (decision === "suspensao" && (days < 1 || days > 30))}
                   onClick={() => run(() => getSupabase().rpc("city_decide_partner_case", { case_id: c.id, decision, note, days: decision === "suspensao" ? days : undefined }))}>
                   Confirmar decisão
                 </button>
-              </div>
+                </div>
+              </section>
             ) : <p className="muted small-up">A decisão abre quando o entregador mandar a defesa ou quando o prazo acabar.</p>
           ) : null}
           {!isAdmin && !c.decision ? <p className="muted small-up">Só o franqueado para o entregador na hora e decide o caso.</p> : null}
           {error ? <p className="error">{error}</p> : null}
-        </div>
+        </section>
       ) : null}
-    </div>
+    </article>
   );
 }
 
@@ -231,15 +237,18 @@ export function PartnerCases({ cityId, isAdmin, version }: { cityId: string; isA
   const openCases = list.filter((c) => !c.decision);
   const shown = showAll ? list : openCases;
   return (
-    <section className="card">
+    <section className="card stack">
       <div className="row">
-        <h2>Casos de entregadores</h2>
-        <span className="muted">{openCases.length} em aberto · {openCases.filter((c) => c.status === "para_decidir").length} para decidir</span>
+        <div>
+          <h2>Casos de entregadores</h2>
+          <p className="muted">Bloqueio com direito de defesa. Só o franqueado decide.</p>
+        </div>
+        <span className="muted small-up">{openCases.length} em aberto · {openCases.filter((c) => c.status === "para_decidir").length} para decidir</span>
       </div>
-      {shown.length === 0 ? <p className="muted">Nenhum caso em aberto.</p> : (
+      {shown.length === 0 ? <p className="empty-line">Nenhum caso em aberto.</p> : (
         <div className="stack">{shown.map((c) => <CaseRow key={c.id} c={c} isAdmin={isAdmin} onChange={() => setMine((v) => v + 1)} />)}</div>
       )}
-      {list.length > openCases.length ? <button className="btn sm" onClick={() => setShowAll((v) => !v)}>{showAll ? "Só os em aberto" : `Ver também os decididos (${list.length - openCases.length})`}</button> : null}
+      {list.length > openCases.length ? <div className="row-left"><button className="btn sm" onClick={() => setShowAll((v) => !v)}>{showAll ? "Só os em aberto" : `Ver também os decididos (${list.length - openCases.length})`}</button></div> : null}
     </section>
   );
 }

@@ -854,28 +854,28 @@ function CityHoursBox({ storeId, hours, onFit }: { storeId: string; hours: Perio
   const outside = outsideCityText(outsideCityHours(rows, info.city_hours));
   const dayName = (d: string) => new Date(`${d}T12:00:00-03:00`).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit" });
   return (
-    <div className="card" style={{ margin: 0, borderColor: outside.length ? "#F59E0B" : undefined }} aria-label="Horário do app na cidade">
-      <strong>Horário do app em {info.city}</strong>
-      <p className="small-up" style={{ margin: "4px 0" }}>{weekHoursText(info.city_hours)}</p>
-      <p className="muted small-up" style={{ margin: 0 }}>Quem define é a central da cidade. Fora desse horário nenhuma loja recebe pedido.</p>
-      {outside.length ? (
-        <>
-          <p className="small-up" style={{ margin: "8px 0 4px", color: "#B45309" }}>O seu horário passa do horário do app: {outside.join("; ")}. Nesses trechos o cliente vê a loja fechada.</p>
-          <button className="btn sm" type="button" onClick={() => onFit(clipToCityHours(rows, info.city_hours))}>Ajustar ao horário do app</button>
-          <span className="muted small-up"> (depois clique em Salvar horários)</span>
-        </>
-      ) : null}
-      {info.special.length ? (
-        <div className="small-up" style={{ marginTop: 8 }}>
-          <strong>Datas especiais</strong>
-          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+    <>
+      <div className="tip" aria-label="Horário do app na cidade">
+        <strong>Horário do app em {info.city}: {weekHoursText(info.city_hours)}</strong>
+        <span>Quem define é a central da cidade. Fora desse horário nenhuma loja recebe pedido.</span>
+        {info.special.length ? (
+          <ul className="tip-list">
             {info.special.map((x) => (
               <li key={`${x.day}-${x.only_store}`}>{dayName(x.day)}: {x.closed ? "fechado o dia todo" : `${x.opens_at} às ${x.closes_at}`}{x.note ? ` (${x.note})` : ""}{x.only_store ? " · só a sua loja" : " · a cidade toda"}</li>
             ))}
           </ul>
+        ) : null}
+      </div>
+      {outside.length ? (
+        <div className="tip row">
+          <div>
+            <strong>O seu horário passa do horário do app</strong>
+            <span>{outside.join("; ")}. Nesses trechos o cliente vê a loja fechada. Depois de ajustar, clique em Salvar horários.</span>
+          </div>
+          <button className="btn sm" type="button" onClick={() => onFit(clipToCityHours(rows, info.city_hours))}>Ajustar ao horário do app</button>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 
