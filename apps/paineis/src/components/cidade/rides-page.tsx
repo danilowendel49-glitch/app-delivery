@@ -43,13 +43,13 @@ const MONEY: [string, string][] = [
   ["base_cents", "Saída (R$)"], ["per_km_cents", "Por km (R$)"], ["min_cents", "Mínimo (R$)"], ["extra_cents", "Taxa da encomenda (R$)"],
   ["size_m_cents", "Adicional pacote médio (R$)"], ["size_g_cents", "Adicional pacote grande (R$)"],
   ["wait_per_minute_cents", "Espera por minuto (R$)"], ["max_declared_cents", "Valor máximo do item (R$)"],
-  ["cancel_fee_cents", "Taxa de cancelamento (R$)"], ["flat_cents", "Preço único (R$)"],
+  ["cancel_fee_cents", "Taxa de cancelamento (R$)"], ["flat_cents", "Preço único (R$)"], ["stop_cents", "Parada a mais (R$)"],
 ];
 // Campos que ficam em outra caixa, fora do "Preço da corrida"
-const OUTSIDE_PRICE = ["wait_per_minute_cents", "max_declared_cents", "cancel_fee_cents", "flat_cents"];
+const OUTSIDE_PRICE = ["wait_per_minute_cents", "max_declared_cents", "cancel_fee_cents", "flat_cents", "stop_cents"];
 const PCT: [string, string][] = [
   ["night_bp", "Noite (%)"], ["holiday_bp", "Feriado (%)"], ["rain_bp", "Chuva (%)"], ["max_surcharge_bp", "Teto dos adicionais (%)"],
-  ["return_bp", "Volta do item (% da corrida)"],
+  ["return_bp", "Volta do item (% da corrida)"], ["round_trip_bp", "Ida e volta (% da ida)"],
 ];
 // Colunas de largura fixa: um campo sozinho na linha não estica até o fim
 const GRID = { gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" } as const;
@@ -336,7 +336,7 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
 }) {
   const moto = kind === "moto";
   const money = moto ? MONEY.filter(([k]) => !["extra_cents", "size_m_cents", "size_g_cents", "max_declared_cents"].includes(k)) : MONEY.filter(([k]) => k !== "flat_cents");
-  const pct = PCT.filter(([k]) => !moto || k !== "return_bp");
+  const pct = PCT.filter(([k]) => !moto || !["return_bp", "round_trip_bp"].includes(k));
   const initial = useMemo(() => {
     const f: Record<string, string> = {};
     for (const [k] of money) f[k] = toReais(settings[k]);
@@ -409,7 +409,7 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
         <h2>Preço da corrida</h2>
         <p className="muted">Preço = saída + km × valor por km, nunca abaixo do mínimo. Os adicionais de noite, feriado e chuva somam, até o teto.</p>
         <div className="form-grid" style={GRID}>{money.filter(([k]) => !OUTSIDE_PRICE.includes(k)).map(([k, l]) => field(k, l))}</div>
-        <div className="form-grid" style={GRID}>{pct.filter(([k]) => k !== "return_bp").map(([k, l]) => field(k, l))}</div>
+        <div className="form-grid" style={GRID}>{pct.filter(([k]) => !["return_bp", "round_trip_bp"].includes(k)).map(([k, l]) => field(k, l))}</div>
         {moto ? (
           <>
             <label className="check"><input type="checkbox" aria-label="Preço único em corrida curta" checked={!!settings.flat_enabled} disabled={busy}
@@ -417,6 +417,12 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
             <div className="form-grid" style={GRID}>{field("flat_cents", "Preço único (R$)")}{field("flat_km", "Preço único até (km)")}</div>
           </>
         ) : null}
+      </section>
+
+      <section className="card stack">
+        <h2>{moto ? "Paradas" : "Paradas e ida e volta"}</h2>
+        <p className="muted">Até 3 paradas por {moto ? "corrida" : "encomenda"}. Cada parada soma este valor e os km a mais do caminho.{moto ? " O passageiro também pode mudar o destino no meio da corrida: vê o novo preço antes de confirmar." : " Na ida e volta, a volta para a coleta custa esta porcentagem do preço da ida."}</p>
+        <div className="form-grid" style={GRID}>{field("stop_cents", "Parada a mais (R$)")}{moto ? null : field("round_trip_bp", "Ida e volta (% da ida)")}</div>
       </section>
 
       <section className="card stack">
