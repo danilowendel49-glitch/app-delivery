@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
+import { DeliveryPhoto, useOrderDeliveryPhoto } from "./delivery-photo";
 import { Live, Stat } from "@/components/viz";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
@@ -382,6 +383,8 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
   const [busy, setBusy] = useState(false);
 
   const full = useOrderFull(order.id, new Date(order.updated_at).getTime());
+  const photo = useOrderDeliveryPhoto(order.id, new Date(order.updated_at).getTime());
+  const photoMissing = order.type === "entrega" && Boolean(order.partner_id) && Boolean(photo.state?.required_if_absent) && !photo.state?.photo;
 
   const waiting = order.type === "entrega" && !order.partner_id && ["aceito", "em_preparo", "pronto"].includes(order.status);
   const open = !["entregue", "cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"].includes(order.status);
@@ -418,6 +421,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         {error ? <p className="error">{error}</p> : null}
         {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
+        <DeliveryPhoto state={photo.state} url={photo.url} />
         <OrderChatLog orderId={order.id} />
         {open && full?.order && !["pix_online", "cartao_online"].includes(order.payment_method) && full.order.source !== "reenvio" ? (
           <ChangeSubtotal orderId={order.id} subtotalCents={full.order.subtotal_cents} totalCents={full.order.total_cents} onDone={onChanged} />
@@ -430,8 +434,9 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
                   placeholder="Ex.: cliente confirmou por telefone que recebeu" aria-label="Motivo de confirmar sem o código" />
               </label>
               <p className="muted small-up">Use só quando o pedido foi entregue e o cliente não tem o código à mão. O motivo fica no histórico com o seu nome.</p>
+              {photoMissing ? <p className="error">O entregador ainda não mandou a foto do pedido no local. Peça para ele tocar em &quot;Cliente não atende?&quot; na entrega.</p> : null}
               <div className="row">
-                <button className="btn primary" disabled={busy || confirmWhy.trim().length < 5}
+                <button className="btn primary" disabled={busy || photoMissing || confirmWhy.trim().length < 5}
                   onClick={() => run(() => getSupabase().rpc("city_confirm_delivery", { order_id: order.id, reason: confirmWhy }))}>Confirmar entrega</button>
                 <button className="btn" onClick={() => setConfirmOpen(false)}>Voltar</button>
               </div>
