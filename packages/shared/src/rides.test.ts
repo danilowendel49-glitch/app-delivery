@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maskDateBR, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
+import { PACKAGE_CATEGORIES, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
 
 const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 
@@ -41,5 +41,22 @@ describe("datas do cadastro do mototaxista", () => {
   it("conta os anos completos", () => {
     expect(yearsSince("2003-12-25", new Date(2024, 11, 24))).toBe(20);
     expect(yearsSince("2003-12-24", new Date(2024, 11, 24))).toBe(21);
+  });
+});
+
+describe("encomenda segura (lote 1)", () => {
+  it("tipos do item batem com a lista do banco", () => {
+    expect(PACKAGE_CATEGORIES.map((c) => c.key)).toEqual(["documento", "comida", "roupa", "eletronico", "remedio", "chave", "presente", "outro"]);
+    expect(packageCategoryTitle("eletronico")).toBe("Eletrônico");
+    expect(packageCategoryTitle(undefined)).toBe("Outro");
+  });
+  it("recados prontos mudam para o mototáxi", () => {
+    expect(rideQuickReplies("entregador", "moto").join(" ")).toMatch(/capacete/);
+    expect(rideQuickReplies("cliente", "encomenda")).toContain("O item já está separado.");
+  });
+  it("conversa só com entregador e em andamento", () => {
+    expect(rideChatOpen({ status: "procurando", partner_id: null })).toBe(false);
+    expect(rideChatOpen({ status: "a_caminho", partner_id: "x" })).toBe(true);
+    expect(rideChatOpen({ status: "finalizada", partner_id: "x" })).toBe(false);
   });
 });

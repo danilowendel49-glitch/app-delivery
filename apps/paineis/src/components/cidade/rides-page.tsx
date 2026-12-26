@@ -9,6 +9,7 @@ import { useAccess } from "@/lib/use-access";
 import { useCity } from "./city-context";
 import { MotoPilots } from "./moto-pilots";
 import { StatusTag } from "@/components/ui";
+import { RideEvidence } from "./ride-evidence";
 
 type Ride = {
   id: string; number: number; kind: string; mode: string; status: string; price_cents: number; commission_cents: number;
@@ -326,7 +327,14 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
             <label className="check"><input type="checkbox" aria-label="Opção piloto mulher" checked={!!settings.women_option} disabled={busy}
               onChange={(e) => void save({ women_option: e.target.checked }, e.target.checked ? "Opção piloto mulher ligada." : "Opção piloto mulher desligada.")} /> Passageira pode pedir piloto mulher</label>
           </div>
-        ) : null}
+        ) : (
+          <div className="row-left">
+            <label className="check"><input type="checkbox" aria-label="Código de coleta" checked={settings.pickup_code !== false} disabled={busy}
+              onChange={(e) => void save({ pickup_code: e.target.checked }, e.target.checked ? "Código de coleta ligado." : "Código de coleta desligado.")} /> Pedir código de 4 números na coleta</label>
+            <label className="check"><input type="checkbox" aria-label="Foto na coleta e na entrega" checked={settings.photo_proof !== false} disabled={busy}
+              onChange={(e) => void save({ photo_proof: e.target.checked }, e.target.checked ? "Foto na coleta e na entrega ligada." : "Foto na coleta e na entrega desligada.")} /> Entregador tira foto do item na coleta e na entrega</label>
+          </div>
+        )}
         {moto ? null : <div className="form-grid" style={GRID}>
           {field("max_declared_cents", "Valor máximo do item (R$)")}
           <label style={{ gridColumn: "span 2" }}>Se o item sumir ou quebrar, quem devolve ao cliente
@@ -368,6 +376,7 @@ function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partne
           <p>Cliente: {first(ride.customer)} · Entregador: {ride.partner ? first(ride.partner) : "ainda ninguém"}</p>
           <p>{formatBRL(ride.price_cents)} em {ride.payment_method === "dinheiro" ? "dinheiro" : "Pix direto"} · parte do app {formatBRL(ride.commission_cents)}</p>
         </div>
+        <RideEvidence rideId={ride.id} />
         {error ? <p className="error">{error}</p> : null}
         {beforePickup ? (
           <div className="card form">

@@ -1,6 +1,6 @@
 // Pedir uma encomenda (como o Uber Flash e o 99Entrega): levar ou buscar, de onde e para onde,
 // o que é e o tamanho, quem entrega ou recebe, preço fechado antes de pedir e pagamento direto ao entregador.
-import { PACKAGE_SIZES, PROHIBITED_ITEMS, formatBRL, normalizeContactPhone, parseBRLOrNull, rideCollectAt, type PackageSize, type RideMode, type RidePayment } from "@app/shared";
+import { PACKAGE_CATEGORIES, PACKAGE_SIZES, PROHIBITED_ITEMS, formatBRL, normalizeContactPhone, parseBRLOrNull, rideCollectAt, type PackageCategory, type PackageSize, type RideMode, type RidePayment } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -25,6 +25,7 @@ function NovaEncomenda() {
   const [to, setTo] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [size, setSize] = useState<PackageSize>("P");
+  const [category, setCategory] = useState<PackageCategory | null>(null);
   const [declared, setDeclared] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -84,6 +85,7 @@ function NovaEncomenda() {
   async function send() {
     setError(null);
     if (!quote || !from || !to) return setError("Escolha de onde e para onde");
+    if (!category) return setError("Escolha o tipo do item");
     if (description.trim().length < 3) return setError("Diga o que vai ser levado");
     if (contactName.trim().length < 2) return setError(`Informe o nome de ${mode === "enviar" ? "quem vai receber" : "quem vai entregar o item"}`);
     const phone = contactPhone.trim() ? normalizeContactPhone(contactPhone) : null;
@@ -94,7 +96,7 @@ function NovaEncomenda() {
     setBusy(true);
     const { data, error: err } = await supabase.rpc("ride_request", {
       kind: "encomenda", mode, from_address: from, to_address: to,
-      package: { description: description.trim(), size, declared_cents: declaredCents, rules_ok: rulesOk },
+      package: { description: description.trim(), size, category, declared_cents: declaredCents, rules_ok: rulesOk },
       contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: payment,
       expected_price_cents: quote.price_cents, change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined,
       notes: notes.trim() || undefined,
@@ -133,6 +135,17 @@ function NovaEncomenda() {
 
         <View style={s.card}>
           <T v="title">O que vai ser levado</T>
+          <View style={s.cats} accessibilityRole="radiogroup">
+            {PACKAGE_CATEGORIES.map((c) => {
+              const on = category === c.key;
+              return (
+                <Pressable key={c.key} style={[s.cat, on && s.optionOn]} onPress={() => setCategory(c.key)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={c.title}>
+                  <Icon name={c.icon as never} size={22} color={on ? theme.accentText : theme.text} />
+                  <T v="small" style={{ color: theme.text, fontFamily: "PlusJakartaSans_700Bold" }} lines={1}>{c.title}</T>
+                </Pressable>
+              );
+            })}
+          </View>
           <Field label="Descrição" value={description} onChange={setDescription} placeholder="Ex.: bolo, chave, documento" maxLength={120} />
           <View style={{ gap: 8 }}>
             {PACKAGE_SIZES.map((x) => (
@@ -211,6 +224,8 @@ const s = StyleSheet.create({
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderColor: theme.accent, borderWidth: 6 },
   link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
+  cats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  cat: { width: "23%", flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 4, minHeight: 64, borderRadius: 12, paddingVertical: 8, backgroundColor: theme.soft },
   rules: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
   check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },

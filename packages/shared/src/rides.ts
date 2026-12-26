@@ -141,3 +141,33 @@ export function yearsSince(iso: string, today = new Date()): number {
   if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) years -= 1;
   return years;
 }
+
+/** Tipo do item na encomenda (como a categoria do item no Uber Flash). Conferido também no banco. */
+export type PackageCategory = "documento" | "comida" | "roupa" | "eletronico" | "remedio" | "chave" | "presente" | "outro";
+export const PACKAGE_CATEGORIES: readonly { key: PackageCategory; title: string; icon: string }[] = [
+  { key: "documento", title: "Documento", icon: "document-text-outline" },
+  { key: "comida", title: "Comida", icon: "fast-food-outline" },
+  { key: "roupa", title: "Roupa", icon: "shirt-outline" },
+  { key: "eletronico", title: "Eletrônico", icon: "phone-portrait-outline" },
+  { key: "remedio", title: "Remédio", icon: "medkit-outline" },
+  { key: "chave", title: "Chave", icon: "key-outline" },
+  { key: "presente", title: "Presente", icon: "gift-outline" },
+  { key: "outro", title: "Outro", icon: "cube-outline" },
+];
+export const packageCategoryTitle = (k: string | null | undefined) => PACKAGE_CATEGORIES.find((c) => c.key === k)?.title ?? "Outro";
+
+/** Recados prontos da conversa da encomenda e da corrida (um toque, sem digitar pilotando). */
+export function rideQuickReplies(role: "cliente" | "entregador", kind: RideKind): string[] {
+  if (role === "entregador") {
+    return kind === "moto"
+      ? ["Estou chegando.", "Cheguei, estou na frente.", "Estou de capacete, moto na placa do app.", "Não achei o local, pode me ajudar?"]
+      : ["Estou a caminho da coleta.", "Cheguei, estou na frente.", "Já peguei, estou indo entregar.", "Não achei o endereço, pode me ajudar?"];
+  }
+  return kind === "moto"
+    ? ["Já estou saindo.", "Estou no portão.", "Pode me esperar 2 minutos?", "Ok, obrigado!"]
+    : ["O item já está separado.", "Estou no portão.", "Pode deixar com o porteiro.", "Ok, obrigado!"];
+}
+
+/** A conversa só fica aberta com entregador e encomenda (ou corrida) em andamento. */
+export const rideChatOpen = (r: { status: string; partner_id?: string | null; has_partner?: boolean }) =>
+  (r.partner_id != null || r.has_partner === true) && ["a_caminho", "coletado", "em_viagem", "devolvendo"].includes(r.status);

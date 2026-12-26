@@ -1,11 +1,12 @@
 // Acompanhar a encomenda ou a corrida de mototáxi: situação, código para quem recebe, entregador (nome curto, moto e placa),
 // quanto pagar e como, linha do tempo, cancelar enquanto não coletou e avaliar no fim.
-import { formatBRL, rideActive, rideCollectAt, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment } from "@app/shared";
+import { formatBRL, packageCategoryTitle, rideActive, rideCollectAt, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../../components/require-login";
+import { RidePhoto } from "../../components/ride-photo";
 import { Button, Field, Icon, Loading, ScreenHeader, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
@@ -14,13 +15,14 @@ type Place = { label?: string | null; street?: string; number?: string | null; n
 type Ride = {
   id: string; number: number; kind: "encomenda" | "moto"; mode: RideMode; status: string; pickup: Place; dropoff: Place; distance_km: number;
   price_cents: number; payment_method: RidePayment; change_for_cents: number | null;
-  package: { description?: string; size?: string; declared_cents?: number };
+  package: { description?: string; size?: string; category?: string; declared_cents?: number };
   contact_name: string | null; delivery_code: string | null;
   partner: { name: string; vehicle: string; vehicle_model: string | null; plate: string | null; rating: number | null; pix_key: string | null } | null;
   customer_rating: number | null; cancel_reason: string | null; search_until: string | null;
   events: { status: string; note: string | null; at: string }[];
   sos_at: string | null; moto_pix_key: string | null;
   wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number; wait_per_minute_cents: number;
+  pickup_code: string | null; pickup_code_required: boolean; pickup_photo: string | null; dropoff_photo: string | null; chat_open: boolean;
 };
 
 /** Endereço do site para o link de acompanhar (no navegador é o próprio endereço aberto). */
@@ -84,6 +86,10 @@ function Acompanhar() {
     const link = data ? `\nAcompanhe aqui: ${siteUrl()}/acompanhar/encomenda/${data as string}` : "";
     void Share.share({ message: `Vou te mandar uma encomenda pelo [MARCA]. Quando o entregador chegar, passe este código: ${ride!.delivery_code}${link}` });
   }
+  // Buscar: quem vai entregar o item na coleta precisa do código de coleta
+  function sharePickupCode() {
+    void Share.share({ message: `Um entregador do [MARCA] vai buscar ${ride!.package.description ?? "o item"} com você. Quando ele chegar, passe este código: ${ride!.pickup_code}` });
+  }
 
   const moto = ride.kind === "moto";
   const noun = moto ? "Corrida" : "Encomenda";
@@ -108,7 +114,7 @@ function Acompanhar() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <ScreenHeader title={`${noun} #${ride.number}`} subtitle={moto ? `${ride.pickup.neighborhood ?? ""} → ${ride.dropoff.neighborhood ?? ""}` : ride.package.description ?? null} fallback="/pedidos" />
+      <ScreenHeader title={`${noun} #${ride.number}`} subtitle={moto ? `${ride.pickup.neighborhood ?? ""} → ${ride.dropoff.neighborhood ?? ""}` : [ride.package.category ? packageCategoryTitle(ride.package.category) : null, ride.package.description].filter(Boolean).join(" · ")} fallback="/pedidos" />
       <ScrollView contentContainerStyle={s.content}>
         <View style={[s.hero, cancelled && { backgroundColor: theme.dangerSoft }, done && { backgroundColor: theme.successSoft }]}>
           <Icon name={cancelled ? "close-circle" : done ? "checkmark-circle" : ride.status === "procurando" ? "search" : "bicycle"} size={28}
@@ -140,6 +146,17 @@ function Acompanhar() {
           </View>
         ) : null}
 
+        {!moto && ride.pickup_code && ride.status !== "coletado" ? (
+          <View style={s.card}>
+            <T v="title">Código de coleta</T>
+            <T v="small">{ride.mode === "enviar" ? "Na coleta, passe este código ao entregador. Ele confere que é a pessoa certa antes de levar." : `Passe este código para ${ride.contact_name ?? "quem vai entregar o item"}. O entregador só pega o item com ele.`}</T>
+            <View style={s.codeRow}>
+              {ride.pickup_code.split("").map((c, i) => <View key={i} style={s.codeBox}><T v="h1">{c}</T></View>)}
+            </View>
+            {ride.mode === "buscar" ? <Button secondary label="Enviar código para quem entrega o item" onPress={sharePickupCode} /> : null}
+          </View>
+        ) : null}
+
         {!moto && active && ride.delivery_code ? (
           <View style={s.card}>
             <T v="title">Código de entrega</T>
@@ -161,6 +178,9 @@ function Acompanhar() {
                 <T v="small">{[ride.partner.vehicle_model, ride.partner.plate].filter(Boolean).join(" · ") || "Moto"}</T>
               </View>
             </View>
+            {ride.chat_open ? (
+              <Button secondary label={moto ? "Conversar com o piloto" : "Conversar com o entregador"} onPress={() => router.push({ pathname: "/conversa-corrida/[id]", params: { id: ride.id } })} />
+            ) : null}
           </View>
         ) : null}
 
@@ -184,6 +204,16 @@ function Acompanhar() {
             <View style={s.pix}><T v="small">Chave Pix do {moto ? "piloto" : "entregador"}</T><T v="title" style={{ fontSize: 15 }}>{ride.moto_pix_key ?? ride.partner?.pix_key}</T></View>
           ) : null}
         </View>
+
+        {!moto && (ride.pickup_photo || ride.dropoff_photo) ? (
+          <View style={s.card}>
+            <T v="title">Fotos do item</T>
+            <View style={s.row}>
+              {ride.pickup_photo ? <RidePhoto path={ride.pickup_photo} label="Na coleta" /> : null}
+              {ride.dropoff_photo ? <RidePhoto path={ride.dropoff_photo} label="Na entrega" /> : <View style={{ flex: 1 }} />}
+            </View>
+          </View>
+        ) : null}
 
         <View style={s.card}>
           <T v="title">Linha do tempo</T>
