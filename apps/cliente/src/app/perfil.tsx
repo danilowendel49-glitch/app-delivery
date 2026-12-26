@@ -52,6 +52,9 @@ export default function Perfil() {
           <Row icon="bookmark-outline" title="Listas da casa" text="Suas compras de sempre, com lembrete de repor" onPress={() => router.push("/listas")} />
         ) : null}
         {session ? (
+          <Row icon="people-outline" title="Segurança nas corridas" text="Contatos de confiança para acompanhar seu mototáxi" onPress={() => router.push("/seguranca")} />
+        ) : null}
+        {session ? (
           <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
         ) : null}
         <Row icon="help-circle-outline" title="Precisa de ajuda?" text="Dúvidas, problema com um pedido ou falar com a central" onPress={() => setHelp(true)} />

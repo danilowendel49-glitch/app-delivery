@@ -40,6 +40,7 @@ function NovaCorrida() {
   const [payment, setPayment] = useState<RidePayment>("dinheiro");
   const [change, setChange] = useState("");
   const [women, setWomen] = useState(false);
+  const [quiet, setQuiet] = useState(false);
   const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,6 +87,7 @@ function NovaCorrida() {
       change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined, notes: notes.trim() || undefined,
       passenger_name: forOther ? name.trim() : undefined, passenger_phone: forOther ? normalized ?? undefined : undefined,
       women_only: women,
+      quiet,
     });
     setBusy(false);
     if (err) {
@@ -126,6 +128,10 @@ function NovaCorrida() {
             </>
           ) : null}
           <Field label="Recado para o piloto (opcional)" value={notes} onChange={setNotes} placeholder="Ex.: estou no portão azul" maxLength={200} />
+          <Pressable style={s.rules} onPress={() => setQuiet((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: quiet }}>
+            <View style={[s.check, quiet && s.checkOn]}>{quiet ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
+            <T v="small" style={{ flex: 1, color: theme.text }}>Viagem tranquila (prefiro conversar pouco)</T>
+          </Pressable>
           {moto?.women_option ? (
             <Pressable style={s.rules} onPress={() => setWomen((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: women }}>
               <View style={[s.check, women && s.checkOn]}>{women ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
@@ -149,6 +155,9 @@ function NovaCorrida() {
         <View style={[s.card, { gap: 6 }]}>
           <View style={s.link}><Icon name="shield-checkmark-outline" size={18} color={theme.accentText} /><T v="title">Sua segurança</T></View>
           {SAFETY.map((x) => <T key={x} v="small">• {x}</T>)}
+          <Pressable style={s.link} onPress={() => router.push("/seguranca")} accessibilityRole="link">
+            <Icon name="people-outline" size={18} color={theme.accentText} /><T v="title" style={{ fontSize: 14, color: theme.accentText }}>Contatos de confiança</T>
+          </Pressable>
         </View>
       </ScrollView>
 

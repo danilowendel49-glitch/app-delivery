@@ -21,6 +21,7 @@ type Ride = {
   customer: { name: string; phone: string | null };
   arrived_pickup_at: string | null; wait_cents: number; total_cents: number; wait_free_minutes: number;
   sos_at: string | null; moto_pix_key: string | null; cancel_reason: string | null;
+  quiet?: boolean; first_ride?: boolean; chat_open?: boolean;
 };
 
 function mapsLink(p: Place) {
@@ -134,7 +135,19 @@ export default function CorridaDoPiloto() {
               <View style={s.row}>
                 <Icon name="person-outline" size={18} color={theme.muted} />
                 <T v="small" style={{ flex: 1, color: theme.text }}>Passageiro: {passenger.name ?? "—"}{passenger.phone ? ` · ${passenger.phone}` : ""}</T>
+                {ride.chat_open ? (
+                  <Pressable style={s.chatBtn} onPress={() => router.push({ pathname: "/conversa-corrida/[id]", params: { id: ride.id } })}
+                    accessibilityRole="button" accessibilityLabel="Conversar com o passageiro">
+                    <Icon name="chatbubble-ellipses-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Conversar</T>
+                  </Pressable>
+                ) : null}
               </View>
+              {ride.first_ride || ride.quiet ? (
+                <View style={s.tags}>
+                  {ride.first_ride ? <View style={s.tagPill}><Icon name="sparkles-outline" size={14} color={theme.gold} /><T v="small" style={{ color: theme.text }}>Primeira corrida no app</T></View> : null}
+                  {ride.quiet ? <View style={s.tagPill}><Icon name="volume-mute-outline" size={14} color={theme.muted} /><T v="small" style={{ color: theme.text }}>Prefere viagem tranquila</T></View> : null}
+                </View>
+              ) : null}
               {ride.notes ? <T v="small">Recado: {ride.notes}</T> : null}
               <View style={s.pay}>
                 <Icon name="cash-outline" size={18} color={theme.gold} />
@@ -208,6 +221,9 @@ const s = StyleSheet.create({
   nowIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   navBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface2 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  chatBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.surface2 },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tagPill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, backgroundColor: theme.surface2 },
   pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, padding: 12 },
   codeRow: { flexDirection: "row", gap: 10, justifyContent: "center" },
   codeBox: { width: 62, height: 72, borderRadius: 16, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
