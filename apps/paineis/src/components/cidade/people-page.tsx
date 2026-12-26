@@ -10,6 +10,7 @@ import { brl, useCity } from "./city-context";
 import { NewPartnerForm, PartnerInvitesList } from "./new-partner";
 import { InvitesList, NewStoreForm } from "./new-store";
 import { PartnerSheet } from "./partner-sheet";
+import { OpenCaseForm, PartnerCases } from "./partner-cases";
 
 type Pending = { kind: "loja" | "entregador"; id: string; name: string; since: string; detail: string; documents: { label: string; path: string }[] };
 type Store = { id: string; name: string; status: string; segment: string | null; open_now: boolean; sales_cents: number; cancels_30d: number; no_photo: number };
@@ -170,6 +171,7 @@ export function PeoplePage() {
   const [entering, setEntering] = useState<string | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [logos, setLogos] = useState<Record<string, string>>({});
+  const [caseFor, setCaseFor] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -190,9 +192,10 @@ export function PeoplePage() {
     startStoreVisit();
     window.location.assign("/loja");
   };
-  const setStatus = async (id: string, status: "aprovado" | "suspenso") => {
+  // Bloquear só por caso (com defesa); reativar continua com o franqueado
+  const reactivate = async (id: string) => {
     setError(null);
-    const { error: err } = await getSupabase().rpc("city_set_partner_status", { partner_id: id, status });
+    const { error: err } = await getSupabase().rpc("city_set_partner_status", { partner_id: id, status: "aprovado" });
     if (err) setError(err.message);
     reload();
   };
@@ -240,6 +243,10 @@ export function PeoplePage() {
           {addingPartner ? <NewPartnerForm cityId={city.id} isAdmin={isAdmin} onClose={() => setAddingPartner(false)} onDone={(t) => { setAddingPartner(false); setPartnerNotice(t); reload(); }} /> : null}
           {partnerNotice ? <p className="ok-msg">{partnerNotice}</p> : null}
           <PartnerInvitesList cityId={city.id} version={version} onChange={reload} />
+          {caseFor !== null ? (
+            <OpenCaseForm cityId={city.id} partners={ranked} partnerId={caseFor || undefined} onClose={() => setCaseFor(null)}
+              onDone={(t) => { setCaseFor(null); setPartnerNotice(t); reload(); }} />
+          ) : null}
           <p className="muted small-up">Ranking desta semana</p>
           {error ? <p className="error">{error}</p> : null}
           <ul className="people">
@@ -258,7 +265,8 @@ export function PeoplePage() {
                 <strong className="num people-value">{p.rating ? `★ ${String(p.rating).replace(".", ",")}` : "—"}</strong>
                 <RowMenu label={clean(p.name)} items={[
                   { label: "Ficha e restrições", onClick: () => setSheet(p.id) },
-                  { label: p.status === "suspenso" ? "Reativar" : "Suspender", onClick: () => setStatus(p.id, p.status === "suspenso" ? "aprovado" : "suspenso"), danger: p.status !== "suspenso", hidden: !isAdmin },
+                  { label: "Abrir caso (bloqueio com defesa)", onClick: () => { setCaseFor(p.id); setPartnerNotice(null); }, danger: true },
+                  { label: "Reativar", onClick: () => reactivate(p.id), hidden: !isAdmin || p.status !== "suspenso" },
                 ]} />
               </li>
             ))}
@@ -266,6 +274,7 @@ export function PeoplePage() {
           <p className="muted small-up">Quem fica no nível Ouro (nota acima de 4,8 e menos de 5% de recusas) recebe os pedidos primeiro.</p>
         </section>
       </div>
+      <PartnerCases cityId={city.id} isAdmin={isAdmin} version={version} />
       {sheet ? <PartnerSheet partnerId={sheet} isAdmin={isAdmin} onClose={() => setSheet(null)} /> : null}
     </>
   );
