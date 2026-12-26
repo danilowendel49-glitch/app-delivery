@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic, isStoreOpenNow, nextOpeningText } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -38,6 +38,17 @@ export default function StoreOrders() {
       if (m > 0) setCancelMinutes(m);
     });
   }, [storeId]);
+
+  // Situação pela conta do servidor: horário do app na cidade e "fechada pela central"
+  const [openInfo, setOpenInfo] = useState<{ state: string; city_closed_until: string | null; city_closed_reason: string | null } | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!storeId) return;
+    let active = true;
+    const get = () => supabase.rpc("store_hours_info", { store: storeId }).then(({ data }) => { if (active && data) setOpenInfo(data as unknown as typeof openInfo); });
+    void get();
+    const t = setInterval(get, 60_000);
+    return () => { active = false; clearInterval(t); };
+  }, [storeId]));
 
   const load = useCallback(async () => {
     if (!storeId) return;
@@ -100,9 +111,11 @@ export default function StoreOrders() {
     await load();
   };
 
-  const closed = !store.is_open || (store.paused_until != null && new Date(store.paused_until).getTime() > now);
+  const byCentral = Boolean(openInfo?.city_closed_until);
+  const closed = byCentral || !store.is_open || (store.paused_until != null && new Date(store.paused_until).getTime() > now);
   // Botão ligado, mas fora do horário cadastrado: o cliente vê a loja fechada; aqui também precisa dizer isso
-  const outside = !closed && store.store_hours ? (isStoreOpenNow(store.store_hours, true, new Date(now)) ? null : nextOpeningText(store.store_hours, new Date(now)) ?? "fechada hoje") : null;
+  const outside = closed ? null : openInfo?.state === "cidade_fechada" ? "app fechado na cidade"
+    : store.store_hours ? (isStoreOpenNow(store.store_hours, true, new Date(now)) ? null : nextOpeningText(store.store_hours, new Date(now)) ?? "fechada hoje") : null;
   const live = orders.filter((o) => { const c = storeColumnOf(o.status); return c !== null && c !== "feito"; });
   const done = orders.filter((o) => storeColumnOf(o.status) === "feito");
   // Mesma conta da tela Hoje: só o que foi entregue, pelos produtos (sem a taxa de entrega)
@@ -168,6 +181,7 @@ export default function StoreOrders() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={s.content} stickyHeaderIndices={[1]}>
+        <View style={{ gap: 12 }}>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 2 }}>
             <T v="h1">Pedidos</T>
@@ -176,8 +190,17 @@ export default function StoreOrders() {
           <Pressable onPress={() => router.push("/loja/conta")} accessibilityRole="button" accessibilityLabel={closed ? "Loja fechada: abrir" : "Loja aberta"}
             style={[s.state, { backgroundColor: closed ? theme.dangerBg : outside ? theme.goldBg : theme.greenBg }]}>
             <View style={[s.dot, { backgroundColor: closed ? theme.danger : outside ? theme.gold : theme.greenText }]} />
-            <T v="small" style={{ color: closed ? theme.danger : outside ? theme.gold : theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{closed ? "Fechada" : outside ? "Fora do horário" : "Aberta"}</T>
+            <T v="small" style={{ color: closed ? theme.danger : outside ? theme.gold : theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{byCentral ? "Fechada pela central" : closed ? "Fechada" : outside ? (outside === "app fechado na cidade" ? "App fechado" : "Fora do horário") : "Aberta"}</T>
           </Pressable>
+        </View>
+        {byCentral ? (
+          <Card style={{ borderColor: theme.danger }}>
+            <T v="title">A central fechou a loja {closedUntilText(openInfo?.city_closed_until)}</T>
+            <T v="small">{openInfo?.city_closed_reason ? `Motivo: ${openInfo.city_closed_reason}. ` : ""}O cliente não vê a loja aberta. Para reabrir antes, fale com a central.</T>
+          </Card>
+        ) : outside === "app fechado na cidade" ? (
+          <Card><T v="small">O app está fechado agora na cidade (horário de funcionamento da cidade). Os pedidos voltam quando o app abrir.</T></Card>
+        ) : null}
         </View>
 
         {/* Resumo do dia e o funil de agora */}

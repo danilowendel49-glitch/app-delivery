@@ -11,6 +11,7 @@ import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
 import { Icon, T } from "../../components/ui";
 import { useSession } from "../../lib/session";
+import { useOpenStates } from "../../lib/open-states";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 import { HScroll } from "../../components/hscroll";
@@ -46,14 +47,15 @@ export default function Promocoes() {
   }, [session]);
   useFocusEffect(load);
 
+  const serverOpen = useOpenStates((stores ?? []).map((s) => s.id));
   const list = useMemo(() => (stores ?? [])
     .map((st) => ({
       ...st,
-      open: isStoreOpenNow(st.store_hours, st.is_open),
+      open: serverOpen?.get(st.id) ?? isStoreOpenNow(st.store_hours, st.is_open),
       offers: st.products.filter((p) => p.active && p.original_price_cents != null && p.original_price_cents > p.price_cents) as Offer[],
     }))
     .filter((st) => st.offers.length || st.cashback_bp > 0 || st.free_delivery_above_cents != null)
-    .sort((a, b) => Number(b.open) - Number(a.open) || b.offers.length - a.offers.length), [stores]);
+    .sort((a, b) => Number(b.open) - Number(a.open) || b.offers.length - a.offers.length), [stores, serverOpen]);
   const shown = openOnly ? list.filter((st) => st.open) : list;
   const openCount = list.filter((st) => st.open).length;
 

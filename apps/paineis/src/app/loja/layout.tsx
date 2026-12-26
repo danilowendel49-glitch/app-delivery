@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { STORE_SCREENS, isStoreOwner, storeScreensFor, type StoreScreen } from "@app/shared";
+import { STORE_SCREENS, closedUntilText, isStoreOwner, storeScreensFor, storeStateLabel, type StoreScreen } from "@app/shared";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
@@ -82,6 +82,19 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [reviewStoreId, pathname]);
 
+  // Situação pela conta do servidor (horário do app na cidade e "fechada pela central"), a cada minuto
+  const [openInfo, setOpenInfo] = useState<{ store: string; state: string; city_closed_until: string | null; city_closed_reason: string | null } | null>(null);
+  useEffect(() => {
+    if (!reviewStoreId) return;
+    let active = true;
+    const load = () => getSupabase().rpc("store_hours_info", { store: reviewStoreId }).then(({ data }) => {
+      if (active && data) setOpenInfo({ store: reviewStoreId, ...(data as { state: string; city_closed_until: string | null; city_closed_reason: string | null }) });
+    });
+    void load();
+    const t = setInterval(load, 60_000);
+    return () => { active = false; clearInterval(t); };
+  }, [reviewStoreId, version, pathname]);
+
   const noStores = !access.loading && access.session && visit === null && storeIds.length === 0;
   // Em visita, a única loja do painel é a visitada
   const shown = visit ? [visit.store] : stores;
@@ -108,6 +121,12 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   const paused = store.paused_until ? new Date(store.paused_until) > new Date() : false;
   // Botão ligado mas fora do horário: o cliente vê a loja fechada; o painel precisa dizer o mesmo
   const outside = outsideHoursText(store);
+  // A conta do servidor vale mais (horário do app na cidade, datas especiais, central)
+  const live = openInfo && openInfo.store === store.id ? openInfo : null;
+  const statusText = live && live.state !== "aberta" && live.state !== "botao_desligado" && live.state !== "pausada"
+    ? (live.state === "fora_do_horario" && outside ? `Fora do horário · ${outside}` : storeStateLabel(live.state))
+    : store.is_open ? (paused ? "Pausada" : outside ? `Fora do horário · ${outside}` : "Aberta") : "Fechada";
+  const statusOk = live ? live.state === "aberta" : store.is_open && !paused && !outside;
 
   const choose = (id: string) => {
     localStorage.setItem("loja-atual", id);
@@ -131,7 +150,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
                   {shown.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               ) : <strong>{store.name}</strong>}
-              <div className={store.is_open && !paused && !outside ? "ok-text" : "muted small-up"}>● {store.is_open ? (paused ? "Pausada" : outside ? `Fora do horário · ${outside}` : "Aberta") : "Fechada"}</div>
+              <div className={statusOk ? "ok-text" : "muted small-up"}>● {statusText}</div>
             </div>
           </div>
           </>
@@ -141,6 +160,15 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           <div className="visit-bar" role="status">
             <span>Você está no painel da loja <strong>{store.name}</strong> como central. O que fizer aqui fica registrado com o seu nome.</span>
             <button className="btn sm" onClick={leaveVisit}>Sair da loja</button>
+          </div>
+        ) : null}
+        {live?.city_closed_until ? (
+          <div className="visit-bar" role="alert" style={{ background: "#FEE2E2", color: "#991B1B" }}>
+            <span><strong>A central fechou a loja {closedUntilText(live.city_closed_until)}.</strong>{live.city_closed_reason ? ` Motivo: ${live.city_closed_reason}.` : ""} O cliente não vê a loja aberta. Para reabrir antes, fale com a central.</span>
+          </div>
+        ) : live?.state === "cidade_fechada" ? (
+          <div className="visit-bar" role="status">
+            <span>O app está fechado agora na cidade (horário de funcionamento da cidade). Os pedidos voltam a chegar quando o app abrir.</span>
           </div>
         ) : null}
         {blocked ? (

@@ -102,9 +102,22 @@ export function outsideCityHours(store: readonly StoreHour[], city: readonly Sto
   return out;
 }
 
-/** "Sábado das 23:00 às 23:30" para a lista de avisos. */
+/**
+ * "Todos os dias das 23:00 às 23:30" ou "Domingo das 08:00 às 10:00" para a lista de avisos.
+ * Trechos iguais em dias diferentes viram uma linha só.
+ */
 export function outsideCityText(list: readonly OutsideCity[]): string[] {
-  return list.map((x) => `${WEEKDAYS[x.weekday]} das ${x.from} às ${x.to === "00:00" ? "24:00" : x.to}`);
+  const groups = new Map<string, number[]>();
+  for (const x of list) {
+    const key = `${x.from}|${x.to === "00:00" ? "24:00" : x.to}`;
+    groups.set(key, [...(groups.get(key) ?? []), x.weekday]);
+  }
+  return [...groups.entries()].map(([key, days]) => {
+    const [from, to] = key.split("|");
+    const names = WEEK_ORDER.filter((d) => days.includes(d)).map((d, i) => (i === 0 ? WEEKDAYS[d] : SHORT[d]));
+    const who = names.length === 7 ? "Todos os dias" : names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
+    return `${who} das ${from} às ${to}`;
+  });
 }
 
 /** Horário da loja cortado para caber no horário da cidade (cada período da loja, dentro da cidade). */

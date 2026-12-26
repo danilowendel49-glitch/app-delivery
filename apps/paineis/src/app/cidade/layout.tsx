@@ -15,6 +15,7 @@ import { useAccess } from "@/lib/use-access";
 const NAV = [
   { href: "/cidade", label: "Central", group: "Operação" },
   { href: "/cidade/pedidos", label: "Pedidos", group: "Operação" },
+  { href: "/cidade/horarios", label: "Horários e abertura", group: "Operação" },
   { href: "/cidade/mapa", label: "Mapa", group: "Operação" },
   { href: "/cidade/saude", label: "Saúde", group: "Operação" },
   { href: "/cidade/encomendas", label: "Encomendas e mototáxi", group: "Operação" },

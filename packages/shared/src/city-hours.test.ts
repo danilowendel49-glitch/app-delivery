@@ -30,7 +30,8 @@ describe("horário da loja fora do horário da cidade", () => {
   it("acha a meia hora depois das 23h em todos os dias", () => {
     const out = outsideCityHours(store, orizona);
     expect(out).toHaveLength(7);
-    expect(outsideCityText(out)[0]).toBe("Domingo das 23:00 às 23:30");
+    expect(outsideCityText(out)).toEqual(["Todos os dias das 23:00 às 23:30"]);
+    expect(outsideCityText(outsideCityHours(store.filter((r) => r.weekday !== 3), orizona))).toEqual(["Segunda, terça, quinta, sexta, sábado e domingo das 23:00 às 23:30"]);
   });
   it("loja que passa da meia-noite e loja que abre cedo no domingo", () => {
     const out = outsideCityHours([{ weekday: 0, opens_at: "07:00", closes_at: "01:00" }], orizona);
