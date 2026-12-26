@@ -67,3 +67,4 @@ export * from "./phrase-search";
 export * from "./realtime";
 export * from "./rides";
 export * from "./peak-report";
+export * from "./city-hours";
