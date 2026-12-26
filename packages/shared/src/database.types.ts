@@ -1899,6 +1899,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_cases": {
+                  Row: {
+                    "city_id": string,"decided_at": string | null,"decided_by": string | null,"decision": string | null,"decision_note": string | null,"defense": string | null,"defense_at": string | null,"defense_due": string,"defense_evidence": (string)[],"details": string,"evidence": (string)[],"held_at": string | null,"held_by": string | null,"hold_note": string | null,"id": string,"opened_at": string,"opened_by": string,"order_id": string | null,"partner_id": string,"reason": string,"restored_at": string | null,"suspend_days": number | null,"suspend_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"decided_at"?: string | null,"decided_by"?: string | null,"decision"?: string | null,"decision_note"?: string | null,"defense"?: string | null,"defense_at"?: string | null,"defense_due": string,"defense_evidence"?: (string)[],"details": string,"evidence"?: (string)[],"held_at"?: string | null,"held_by"?: string | null,"hold_note"?: string | null,"id"?: string,"opened_at"?: string,"opened_by": string,"order_id"?: string | null,"partner_id": string,"reason": string,"restored_at"?: string | null,"suspend_days"?: number | null,"suspend_until"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision"?: string | null,"decision_note"?: string | null,"defense"?: string | null,"defense_at"?: string | null,"defense_due"?: string,"defense_evidence"?: (string)[],"details"?: string,"evidence"?: (string)[],"held_at"?: string | null,"held_by"?: string | null,"hold_note"?: string | null,"id"?: string,"opened_at"?: string,"opened_by"?: string,"order_id"?: string | null,"partner_id"?: string,"reason"?: string,"restored_at"?: string | null,"suspend_days"?: number | null,"suspend_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_cases_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_cases_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_cases_held_by_fkey"
+      columns: ["held_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_cases_opened_by_fkey"
+      columns: ["opened_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_cases_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_goals": {
                   Row: {
                     "active": boolean,"bonus_cents": number,"city_id": string,"created_at": string,"id": string,"period": string,"target": number,"title": string,"until_time": string | null,"weekdays": (number)[] | null
@@ -3596,6 +3646,9 @@ isOneToOne: false
 "cart_draft":
 { Args: { "draft": string }; Returns: Json
                            },
+"case_add_photo":
+{ Args: { "case_id": string,"path": string }; Returns: undefined
+                           },
 "check_pin":
 { Args: { "city": string,"lat": number,"lng": number }; Returns: boolean
                            },
@@ -3728,6 +3781,9 @@ isOneToOne: false
 "city_dashboard_more":
 { Args: { "city": string,"period"?: string }; Returns: Json
                            },
+"city_decide_partner_case":
+{ Args: { "case_id": string,"days"?: number,"decision": string,"note": string }; Returns: undefined
+                           },
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined
                            },
@@ -3745,6 +3801,9 @@ isOneToOne: false
                            },
 "city_health":
 { Args: { "city": string }; Returns: Json
+                           },
+"city_hold_partner":
+{ Args: { "case_id": string,"note": string }; Returns: undefined
                            },
 "city_hours_board":
 { Args: { "city": string }; Returns: Json
@@ -3800,11 +3859,17 @@ isOneToOne: false
 "city_open_now":
 { Args: { "city": string }; Returns: Json
                            },
+"city_open_partner_case":
+{ Args: { "details": string,"order_id"?: string,"partner": string,"reason": string }; Returns: string
+                           },
 "city_order_flags":
 { Args: { "city": string,"ids": (string)[] }; Returns: Json
                            },
 "city_orders_search":
 { Args: { "city": string,"date_from"?: string,"date_to"?: string,"page"?: number,"page_size"?: number,"q"?: string,"statuses"?: (string)[],"store"?: string }; Returns: Json
+                           },
+"city_partner_cases":
+{ Args: { "city": string }; Returns: Json
                            },
 "city_partner_details":
 { Args: { "partner_id": string }; Returns: Json
@@ -4330,6 +4395,9 @@ isOneToOne: false
 "partner_cancel_pix_request":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"partner_case_defense":
+{ Args: { "case_id": string,"defense": string }; Returns: undefined
+                           },
 "partner_cash_status":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -4346,6 +4414,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_modes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"partner_my_cases":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "partner_occurrence":

@@ -3,6 +3,7 @@
 // nível com o que falta para subir, movimento e pico agora, a semana em barras e os pedidos em andamento.
 import { formatBRL, formatKm } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
+import { CaseBanner } from "../../components/case-banner";
 import { ModeCard, usePartnerModes } from "../../components/mode-card";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -17,7 +18,7 @@ import { theme } from "../../theme";
 
 const STATUS_TEXT: Record<string, string> = {
   em_analise: "Seu cadastro está em análise pela cidade",
-  suspenso: "Seu cadastro está suspenso. Fale com a cidade.",
+  suspenso: "Seu cadastro está suspenso. Veja o motivo em Casos e defesa.",
   recusado: "Seu cadastro foi recusado",
 };
 const ORDER_STEP: Record<string, string> = {
@@ -156,6 +157,8 @@ export default function Home() {
               </Pressable>
             </FadeIn>
           ))}
+
+          <CaseBanner />
 
           {approved || modes?.moto_only ? <ModeCard modes={modes} online={on} onChanged={reloadModes} /> : null}
 

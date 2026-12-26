@@ -309,6 +309,7 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta (o pedido ainda não cai)", fallback: 3 },
   { key: "auto_cancel_minutes", label: "Cancelar sozinho se a loja não aceitar em (min)", hint: "De 3 a 30. A loja vê a contagem no pedido; o cliente recebe o dinheiro de volta", fallback: 6 },
   { key: "cash_limit_cents", label: "Entregador: limite de dinheiro na mão (R$)", hint: "Passou disso, ele deixa de receber pedidos em dinheiro até acertar. 0 desliga", fallback: 30000, money: true },
+  { key: "defense_days", label: "Entregador: dias para a defesa (1 a 15)", hint: "Prazo para o entregador se defender num caso de bloqueio, antes do franqueado decidir", fallback: 3 },
   { key: "delivery_photo", label: "Foto na entrega de comida (0, 1 ou 2)", hint: "1: só quando o pedido não pede código ou o cliente não atende. 2: em toda entrega. 0 desliga", fallback: 1 },
   { key: "courier_late_minutes", label: "Motoboy não chegou: minutos de espera", hint: "Pedido pronto há esse tempo sem entregador: a loja pode avisar a central", fallback: 20 },
   { key: "watch_prep_warn_pct", label: "Atenção: preparo fica amarelo em (%)", hint: "Porcentagem do prazo de preparo da loja. Passou do prazo, fica vermelho", fallback: 80 },
