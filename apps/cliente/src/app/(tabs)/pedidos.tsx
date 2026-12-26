@@ -28,6 +28,7 @@ export default function Pedidos() {
   const { session } = useSession();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [rides, setRides] = useState<RideRow[]>([]);
+  const [scheduled, setScheduled] = useState(0);
   const [filter, setFilter] = useState<Filter>("todos");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
@@ -50,6 +51,9 @@ export default function Pedidos() {
         .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(60)
         .then(({ data }) => { if (active) setRows((data as Row[] | null) ?? []); });
       void supabase.rpc("my_rides").then(({ data }) => { if (active) setRides((data ?? []) as unknown as RideRow[]); });
+      void supabase.rpc("my_ride_schedules").then(({ data }) => {
+        if (active) setScheduled(((data ?? []) as unknown as { status: string }[]).filter((x) => x.status === "agendada").length);
+      });
       return () => {
         active = false;
       };
@@ -101,6 +105,15 @@ export default function Pedidos() {
                 </Pressable>
               ))}
             </View>
+            {scheduled > 0 ? (
+              <Pressable style={s.card} onPress={() => router.push("/agendadas")} accessibilityRole="button">
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <Icon name="calendar-outline" color={theme.accent} />
+                  <T v="title" style={{ flex: 1 }}>{scheduled === 1 ? "1 encomenda ou corrida agendada" : `${scheduled} encomendas ou corridas agendadas`}</T>
+                  <Icon name="chevron-forward" size={18} color={theme.muted} />
+                </View>
+              </Pressable>
+            ) : null}
             {rides.filter((r) => filter === "todos" || (filter === "andamento") === rideActive(r.status)).length > 0 ? (
               <View style={{ gap: 8 }}>
                 <T v="small" style={s.section}>ENCOMENDAS</T>

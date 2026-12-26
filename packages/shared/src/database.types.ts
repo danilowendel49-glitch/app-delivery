@@ -2641,6 +2641,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ride_schedules": {
+                  Row: {
+                    "args": NonNullable<Json>,"city_id": string,"created_at": string,"customer_id": string,"dropoff_neighborhood": string | null,"estimate_cents": number,"fail_reason": string | null,"id": string,"kind": string,"pickup_neighborhood": string | null,"ride_id": string | null,"scheduled_for": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "args": NonNullable<Json>,"city_id": string,"created_at"?: string,"customer_id": string,"dropoff_neighborhood"?: string | null,"estimate_cents": number,"fail_reason"?: string | null,"id"?: string,"kind": string,"pickup_neighborhood"?: string | null,"ride_id"?: string | null,"scheduled_for": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "args"?: NonNullable<Json>,"city_id"?: string,"created_at"?: string,"customer_id"?: string,"dropoff_neighborhood"?: string | null,"estimate_cents"?: number,"fail_reason"?: string | null,"id"?: string,"kind"?: string,"pickup_neighborhood"?: string | null,"ride_id"?: string | null,"scheduled_for"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ride_schedules_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_schedules_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ride_schedules_ride_id_fkey"
+      columns: ["ride_id"]
+isOneToOne: false
+      referencedRelation: "rides"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ride_settings": {
                   Row: {
                     "base_cents": number,"city_id": string,"commission_bp": number,"commission_fixed_cents": number,"commission_mode": string,"enabled": boolean,"extra_cents": number,"first_ride_top_rated": boolean,"holiday_bp": number,"kind": string,"loss_paid_by": string,"max_declared_cents": number,"max_km": number,"max_surcharge_bp": number,"min_cents": number,"night_bp": number,"pause_note": string | null,"paused": boolean,"per_km_cents": number,"photo_proof": boolean,"pickup_code": boolean,"rain_bp": number,"return_bp": number,"search_minutes": number,"size_g_cents": number,"size_m_cents": number,"stop_cents": number,"updated_at": string,"updated_by": string | null,"wait_free_minutes": number,"wait_per_minute_cents": number,"women_option": boolean
@@ -3642,6 +3674,9 @@ isOneToOne: false
 "city_ride_report":
 { Args: { "city": string,"days"?: number,"kind"?: string }; Returns: Json
                            },
+"city_ride_schedules":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_rides":
 { Args: { "city": string,"only_open"?: boolean }; Returns: Json
                            },
@@ -3888,6 +3923,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_prizes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_ride_schedules":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_rides":
@@ -4213,8 +4251,17 @@ isOneToOne: false
 "ride_rate":
 { Args: { "comment"?: string,"ride": string,"stars": number }; Returns: undefined
                            },
+"ride_repeat":
+{ Args: { "ride": string }; Returns: Json
+                           },
 "ride_request":
 { Args: { "change_for_cents"?: number,"contact_name": string,"contact_phone": string,"expected_price_cents": number,"from_address": string,"kind": string,"mode": string,"notes"?: string,"package": Json,"payment_method": string,"to_address": string }; Returns: string
+                           },
+"ride_schedule":
+{ Args: { "args": Json,"kind": string,"scheduled_for": string }; Returns: string
+                           },
+"ride_schedule_cancel":
+{ Args: { "schedule": string }; Returns: undefined
                            },
 "ride_services":
 { Args: { "city": string }; Returns: Json

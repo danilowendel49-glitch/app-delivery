@@ -201,3 +201,37 @@ export function tripShareText(p: { pilot?: string | null; vehicle?: string | nul
   return `Estou num mototáxi pelo [MARCA]${p.pilot ? ` com ${p.pilot}` : ""}${moto ? ` (${moto})` : ""}${p.to ? `, indo para ${p.to}` : ""}.`
     + (p.link ? ` Acompanhe aqui: ${p.link}` : "");
 }
+
+/** Agendar (lote 3): de 30 minutos a 7 dias, horários de meia em meia hora das 5h às 23h30, horário de Brasília (UTC−3, sem horário de verão). */
+export type RideScheduleDay = { key: string; label: string; slots: { iso: string; label: string }[] };
+const pad = (n: number) => String(n).padStart(2, "0");
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export function rideScheduleDays(now: Date = new Date()): RideScheduleDay[] {
+  const min = now.getTime() + 30 * 60_000;
+  const max = now.getTime() + 7 * 24 * 60 * 60_000;
+  const brNow = new Date(now.getTime() - 3 * 60 * 60_000); // relógio de Brasília lido em UTC
+  const days: RideScheduleDay[] = [];
+  for (let d = 0; d <= 7; d++) {
+    const day = new Date(Date.UTC(brNow.getUTCFullYear(), brNow.getUTCMonth(), brNow.getUTCDate() + d));
+    const key = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
+    const slots: { iso: string; label: string }[] = [];
+    for (let m = 5 * 60; m <= 23 * 60 + 30; m += 30) {
+      const t = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), Math.floor(m / 60) + 3, m % 60);
+      if (t < min || t > max) continue;
+      slots.push({ iso: new Date(t).toISOString(), label: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` });
+    }
+    if (!slots.length) continue;
+    const label = d === 0 ? "Hoje" : d === 1 ? "Amanhã" : `${WEEK[day.getUTCDay()]} ${pad(day.getUTCDate())}/${pad(day.getUTCMonth() + 1)}`;
+    days.push({ key, label, slots });
+  }
+  return days;
+}
+
+/** "Hoje, 18:30" / "Amanhã, 08:00" / "seg 29/12, 07:30" no horário de Brasília. */
+export function rideScheduleLabel(iso: string, now: Date = new Date()): string {
+  const t = new Date(new Date(iso).getTime() - 3 * 60 * 60_000);
+  const n = new Date(now.getTime() - 3 * 60 * 60_000);
+  const dayDiff = Math.round((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / 86_400_000);
+  const day = dayDiff === 0 ? "Hoje" : dayDiff === 1 ? "Amanhã" : `${WEEK[t.getUTCDay()]} ${pad(t.getUTCDate())}/${pad(t.getUTCMonth() + 1)}`;
+  return `${day}, ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;
+}

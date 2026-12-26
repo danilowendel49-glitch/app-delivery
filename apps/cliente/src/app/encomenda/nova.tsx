@@ -1,12 +1,13 @@
 // Pedir uma encomenda (como o Uber Flash e o 99Entrega): levar ou buscar, de onde e para onde,
 // o que é e o tamanho, quem entrega ou recebe, preço fechado antes de pedir e pagamento direto ao entregador.
 import { PACKAGE_CATEGORIES, PACKAGE_SIZES, PROHIBITED_ITEMS, formatBRL, normalizeContactPhone, parseBRLOrNull, rideCollectAt, type PackageCategory, type PackageSize, type RideMode, type RidePayment } from "@app/shared";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AddressPick } from "../../components/address-pick";
 import { RequireLogin } from "../../components/require-login";
+import { SchedulePicker } from "../../components/schedule-picker";
 import { useRideServices } from "../../components/ride-services";
 import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
 import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
@@ -33,6 +34,31 @@ function NovaEncomenda() {
   const [payment, setPayment] = useState<RidePayment>("dinheiro");
   const [change, setChange] = useState("");
   const [rulesOk, setRulesOk] = useState(false);
+  const [when, setWhen] = useState<string | null>(null);
+  // Pedir de novo: mesmos endereços, mesmo item e mesmo contato de uma encomenda antiga
+  const { repetir } = useLocalSearchParams<{ repetir?: string }>();
+  useEffect(() => {
+    if (!repetir) return;
+    let active = true;
+    void supabase.rpc("ride_repeat", { ride: repetir }).then(({ data }) => {
+      const d = (data ?? {}) as {
+        mode?: RideMode; from_address?: string | null; to_address?: string | null; payment_method?: RidePayment;
+        package?: { description?: string | null; size?: PackageSize | null; category?: PackageCategory | null } | null;
+        contact_name?: string | null; contact_phone?: string | null;
+      };
+      if (!active) return;
+      if (d.mode) setMode(d.mode);
+      if (d.from_address) setFrom(d.from_address);
+      if (d.to_address) setTo(d.to_address);
+      if (d.payment_method) setPayment(d.payment_method);
+      if (d.package?.description) setDescription(d.package.description);
+      if (d.package?.size) setSize(d.package.size);
+      if (d.package?.category) setCategory(d.package.category);
+      if (d.contact_name) setContactName(d.contact_name);
+      if (d.contact_phone) setContactPhone(d.contact_phone);
+    });
+    return () => { active = false; };
+  }, [repetir]);
   const [showRules, setShowRules] = useState(false);
   // Cotação guardada junto com o caminho dela: mudou o caminho, a antiga deixa de valer sozinha
   const [quoted, setQuoted] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
@@ -94,6 +120,20 @@ function NovaEncomenda() {
     if (payment === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
     if (!rulesOk) return setError("Confirme que o item não é proibido e cabe na bag");
     setBusy(true);
+    if (when) {
+      const { error: err } = await supabase.rpc("ride_schedule", {
+        kind: "encomenda", scheduled_for: when,
+        args: {
+          mode, from_address: from, to_address: to,
+          package: { description: description.trim(), size, category, declared_cents: declaredCents, rules_ok: rulesOk },
+          contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: payment,
+          change_for_cents: payment === "dinheiro" && changeCents ? changeCents : null, notes: notes.trim() || null,
+        },
+      });
+      setBusy(false);
+      if (err) return setError(err.message);
+      return router.replace("/agendadas");
+    }
     const { data, error: err } = await supabase.rpc("ride_request", {
       kind: "encomenda", mode, from_address: from, to_address: to,
       package: { description: description.trim(), size, category, declared_cents: declaredCents, rules_ok: rulesOk },
@@ -132,6 +172,8 @@ function NovaEncomenda() {
           <Icon name="add-circle-outline" size={18} color={theme.accentText} />
           <T v="accent">Cadastrar outro endereço (ex.: Casa da Maria)</T>
         </Pressable>
+
+        <SchedulePicker value={when} onChange={setWhen} noun="o entregador" />
 
         <View style={s.card}>
           <T v="title">O que vai ser levado</T>
@@ -200,7 +242,7 @@ function NovaEncomenda() {
             </View>
           </View>
         ) : null}
-        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? `Pedir encomenda · ${formatBRL(quote.price_cents)}` : "Escolha de onde e para onde"}
+        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents)}` : `Pedir encomenda · ${formatBRL(quote.price_cents)}`) : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
       </View>
     </SafeAreaView>
