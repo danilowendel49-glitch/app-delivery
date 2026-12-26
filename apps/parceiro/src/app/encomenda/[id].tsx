@@ -25,6 +25,7 @@ type Ride = {
   arrived_pickup_at: string | null; arrived_dropoff_at: string | null;
   wait_cents: number; return_cents: number; total_cents: number; prior_fee_cents?: number; wait_free_minutes: number;
   pickup_code_required: boolean; photo_required: boolean; pickup_photo: string | null; dropoff_photo: string | null; chat_open: boolean;
+  stops?: (Place & { kind: "parada" | "ida"; done_at: string | null })[]; next_stop?: number | null; round_trip?: boolean;
 };
 
 function mapsLinks(p: Place) {
@@ -77,11 +78,16 @@ export default function EncomendaDoEntregador() {
   const step = rideStep(ride);
   // Na volta o caminho é para a coleta (quem enviou)
   const atPickup = step < 2 || returning;
-  const place = atPickup ? ride.pickup : ride.dropoff;
+  // Paradas (e o destino da ida, na ida e volta) vêm antes da entrega final
+  const stopIdx = !returning && step === 2 && ride.next_stop != null ? ride.next_stop : null;
+  const stop = stopIdx != null ? ride.stops![stopIdx]! : null;
+  const place = atPickup ? ride.pickup : stop ?? ride.dropoff;
   const maps = mapsLinks(place);
   const who = ride.mode === "enviar"
     ? (atPickup ? { name: ride.customer.name, phone: ride.customer.phone, role: "Quem envia" } : { name: ride.contact_name, phone: ride.contact_phone, role: "Quem recebe" })
     : (atPickup ? { name: ride.contact_name, phone: ride.contact_phone, role: "Quem entrega o item" } : { name: ride.customer.name, phone: ride.customer.phone, role: "Quem recebe" });
+  if (ride.round_trip && !atPickup && !stop) Object.assign(who, { name: ride.customer.name, phone: ride.customer.phone, role: "Quem recebe na volta" });
+  else if (stop && stop.kind === "parada") Object.assign(who, { name: null, phone: null, role: "Parada no caminho" });
   const collectHere = (ride.mode === "enviar") === atPickup;
   const needPhoto = !returning && ride.photo_required && ((step === 1 && !ride.pickup_photo) || (step === 3 && !ride.dropoff_photo));
   const needPickupCode = !returning && step === 1 && ride.pickup_code_required && pickupCode.length < 4;
@@ -139,6 +145,13 @@ export default function EncomendaDoEntregador() {
       if (ride!.arrived_dropoff_at) { setDone(true); buzz("sucesso"); }
       await load();
       await refreshHome();
+      return;
+    }
+    if (stopIdx != null) {
+      const { error: err } = await supabase.rpc("partner_ride_stop", { ride: ride!.id });
+      setBusy(false);
+      if (err) return setError(friendly(err));
+      await load();
       return;
     }
     const steps = ["cheguei_coleta", "coletei", "cheguei_entrega", "entreguei"] as const;
@@ -207,8 +220,8 @@ export default function EncomendaDoEntregador() {
               <View style={s.nowHead}>
                 <Breathe><View style={s.nowIcon}><Icon name={atPickup ? "cube" : "home"} size={24} color="#fff" /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{returning ? "VOLTAR COM O ITEM" : RIDE_STEPS[step].title.toUpperCase()}</T>
-                  <T v="h2" lines={1}>{place.label || (atPickup ? "Coleta" : "Entrega")}</T>
+                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{returning ? "VOLTAR COM O ITEM" : stop ? (stop.kind === "ida" ? "DESTINO DA IDA" : `PARADA ${stopIdx! + 1}`) : ride.round_trip && step >= 2 ? "VOLTAR PARA A COLETA" : RIDE_STEPS[step].title.toUpperCase()}</T>
+                  <T v="h2" lines={1}>{place.label || (atPickup ? "Coleta" : stop ? "Parada" : "Entrega")}</T>
                   <T v="small" lines={2}>{line(place)}</T>
                 </View>
               </View>
@@ -359,7 +372,7 @@ export default function EncomendaDoEntregador() {
           <SwipeButton label={ride.arrived_dropoff_at ? "Deslize: devolvi o item" : "Deslize: cheguei para devolver"}
             color={ride.arrived_dropoff_at ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} />
         ) : (
-          <SwipeButton label={needPhoto ? "Tire a foto acima" : needPickupCode ? "Digite o código de coleta" : step === 3 ? (code.length === 4 ? "Deslize para entregar" : "Digite o código acima") : `Deslize: ${RIDE_STEPS[step].button.toLowerCase()}`}
+          <SwipeButton label={needPhoto ? "Tire a foto acima" : needPickupCode ? "Digite o código de coleta" : step === 3 ? (code.length === 4 ? "Deslize para entregar" : "Digite o código acima") : stop ? (stop.kind === "ida" ? "Deslize: entreguei na ida, voltando" : `Deslize: passei na parada ${stopIdx! + 1}`) : `Deslize: ${RIDE_STEPS[step].button.toLowerCase()}`}
             color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={needPhoto || needPickupCode || (step === 3 && code.length < 4)} />
         )
       ) : (

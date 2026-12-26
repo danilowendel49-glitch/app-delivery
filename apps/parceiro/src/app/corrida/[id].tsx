@@ -22,6 +22,7 @@ type Ride = {
   arrived_pickup_at: string | null; wait_cents: number; total_cents: number; prior_fee_cents?: number; wait_free_minutes: number;
   sos_at: string | null; moto_pix_key: string | null; cancel_reason: string | null;
   quiet?: boolean; first_ride?: boolean; chat_open?: boolean;
+  stops?: (Place & { done_at: string | null })[]; next_stop?: number | null; destination_changes?: number;
 };
 
 function mapsLink(p: Place) {
@@ -61,7 +62,9 @@ export default function CorridaDoPiloto() {
   }
 
   const step = ride.status === "a_caminho" ? (ride.arrived_pickup_at ? 1 : 0) : 2;
-  const place = step < 2 ? ride.pickup : ride.dropoff;
+  // Parada no caminho: depois do embarque, a próxima parada vem antes do destino
+  const stopIdx = step === 2 && ride.next_stop != null ? ride.next_stop : null;
+  const place = step < 2 ? ride.pickup : stopIdx != null ? ride.stops![stopIdx]! : ride.dropoff;
   const passenger = ride.contact_name ? { name: ride.contact_name, phone: ride.contact_phone } : ride.customer;
 
   async function run(fn: () => PromiseLike<{ data: unknown; error: { message: string } | null }>) {
@@ -75,6 +78,7 @@ export default function CorridaDoPiloto() {
     return data;
   }
   async function act() {
+    if (stopIdx != null) { await run(() => supabase.rpc("partner_ride_stop", { ride: ride!.id })); return; }
     if (step === 1 && !/^\d{4}$/.test(pin)) return setError("Digite os 4 números do PIN que o passageiro mostra");
     const res = await run(() => supabase.rpc("partner_ride_step", { ride: ride!.id, step: ["cheguei_coleta", "embarcou", "finalizei"][step]!, code: step === 1 ? pin : undefined }));
     const r = res as { ok: boolean; attempts_left?: number } | null;
@@ -121,8 +125,8 @@ export default function CorridaDoPiloto() {
               <View style={s.nowHead}>
                 <View style={s.nowIcon}><Icon name={step < 2 ? "person" : "flag"} size={24} color="#fff" /></View>
                 <View style={{ flex: 1 }}>
-                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{MOTO_STEPS[step]!.title.toUpperCase()}</T>
-                  <T v="h2" lines={1}>{place.label || (step < 2 ? "Passageiro" : "Destino")}</T>
+                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{stopIdx != null ? `PARADA ${stopIdx + 1} DE ${ride.stops!.length}` : MOTO_STEPS[step]!.title.toUpperCase()}</T>
+                  <T v="h2" lines={1}>{place.label || (step < 2 ? "Passageiro" : stopIdx != null ? "Parada" : "Destino")}</T>
                   <T v="small" lines={2}>{line(place)}</T>
                 </View>
               </View>
@@ -142,6 +146,9 @@ export default function CorridaDoPiloto() {
                   </Pressable>
                 ) : null}
               </View>
+              {step === 2 && ride.destination_changes ? (
+                <View style={s.tags}><View style={s.tagPill}><Icon name="swap-horizontal-outline" size={14} color={theme.gold} /><T v="small" style={{ color: theme.text }}>O passageiro mudou o destino. Novo valor já na conta.</T></View></View>
+              ) : null}
               {ride.first_ride || ride.quiet ? (
                 <View style={s.tags}>
                   {ride.first_ride ? <View style={s.tagPill}><Icon name="sparkles-outline" size={14} color={theme.gold} /><T v="small" style={{ color: theme.text }}>Primeira corrida no app</T></View> : null}
@@ -198,7 +205,7 @@ export default function CorridaDoPiloto() {
 
       {ride.status === "a_caminho" || ride.status === "em_viagem" ? (
         <View style={{ gap: 8 }}>
-          <Button label={MOTO_STEPS[step]!.button} onPress={() => void act()} busy={busy} />
+          <Button label={stopIdx != null ? `Passei na parada ${stopIdx + 1}` : MOTO_STEPS[step]!.button} onPress={() => void act()} busy={busy} />
           <View style={s.row}>
             {step < 2 ? <Pressable style={s.link} onPress={() => setProblem((v) => !v)} accessibilityRole="button"><T v="small">Tive um imprevisto</T></Pressable> : null}
             {!ride.sos_at ? (

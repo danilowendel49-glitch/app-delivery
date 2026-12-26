@@ -7,12 +7,13 @@ import { Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } fro
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../../components/require-login";
 import { Tip } from "../../components/order-review";
+import { ADDRESS_SELECT, addressLine, type Address } from "../../lib/address";
 import { RidePhoto } from "../../components/ride-photo";
 import { Button, Field, Icon, Loading, ScreenHeader, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Place = { label?: string | null; street?: string; number?: string | null; neighborhood?: string | null };
+type Place = { address_id?: string; label?: string | null; street?: string; number?: string | null; neighborhood?: string | null };
 type Ride = {
   id: string; number: number; kind: "encomenda" | "moto"; mode: RideMode; status: string; pickup: Place; dropoff: Place; distance_km: number;
   price_cents: number; payment_method: RidePayment; change_for_cents: number | null;
@@ -25,7 +26,9 @@ type Ride = {
   wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number; wait_per_minute_cents: number;
   pickup_code: string | null; pickup_code_required: boolean; pickup_photo: string | null; dropoff_photo: string | null; chat_open: boolean;
   quiet?: boolean; stop_check?: boolean; blocked?: boolean | null;
-  prior_fee_cents?: number; cancel_fee_cents?: number | null; cancel_free_until?: string | null; cancel_free_minutes?: number; charged_fee_cents?: number | null;
+  prior_fee_cents?: number; cancel_fee_cents?: number | null; cancel_free_until?: string | null; cancel_free_minutes?: number;
+  stops?: (Place & { kind: "parada" | "ida"; done_at: string | null })[]; stops_cents?: number; round_trip?: boolean; round_trip_cents?: number;
+  can_change_destination?: boolean; charged_fee_cents?: number | null;
   share?: { mode: ShareMode; now: boolean; contacts: { name: string; phone: string }[] } | null;
 };
 
@@ -249,11 +252,19 @@ function Acompanhar() {
 
         <View style={s.card}>
           <View style={s.row}><Icon name="ellipse-outline" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{line(ride.pickup)}</T></View>
-          <View style={s.row}><Icon name="location" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{line(ride.dropoff)}</T></View>
+          {(ride.stops ?? []).map((st, i) => (
+            <View key={i} style={s.row}>
+              <Icon name={st.done_at ? "checkmark-circle" : "ellipse-outline"} size={16} color={st.done_at ? theme.success : theme.muted} />
+              <T v="small" style={{ flex: 1, color: theme.text }}>{st.kind === "ida" ? "Destino da ida" : `Parada ${i + 1}`} · {line(st)}</T>
+            </View>
+          ))}
+          <View style={s.row}><Icon name="location" size={16} color={theme.accent} /><T v="small" style={{ flex: 1, color: theme.text }}>{ride.round_trip ? "Volta · " : ""}{line(ride.dropoff)}</T></View>
           <View style={s.divider} />
-          {ride.wait_cents > 0 || ride.return_cents > 0 || (ride.prior_fee_cents ?? 0) > 0 ? (
+          {ride.wait_cents > 0 || ride.return_cents > 0 || (ride.prior_fee_cents ?? 0) > 0 || (ride.stops_cents ?? 0) > 0 || (ride.round_trip_cents ?? 0) > 0 ? (
             <>
-              <View style={s.row}><T v="small" style={{ flex: 1 }}>{noun}</T><T v="small">{formatBRL(ride.price_cents)}</T></View>
+              <View style={s.row}><T v="small" style={{ flex: 1 }}>{noun}</T><T v="small">{formatBRL(ride.price_cents - (ride.stops_cents ?? 0) - (ride.round_trip_cents ?? 0))}</T></View>
+              {ride.stops_cents ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Paradas a mais</T><T v="small">{formatBRL(ride.stops_cents)}</T></View> : null}
+              {ride.round_trip_cents ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Volta para a coleta</T><T v="small">{formatBRL(ride.round_trip_cents)}</T></View> : null}
               {ride.wait_cents > 0 ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Espera (depois de {ride.wait_free_minutes} min grátis)</T><T v="small">{formatBRL(ride.wait_cents)}</T></View> : null}
               {ride.return_cents > 0 ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Volta com o item</T><T v="small">{formatBRL(ride.return_cents)}</T></View> : null}
               {ride.prior_fee_cents ? <View style={s.row}><T v="small" style={{ flex: 1 }}>Taxa de um cancelamento anterior</T><T v="small">{formatBRL(ride.prior_fee_cents)}</T></View> : null}
@@ -312,6 +323,7 @@ function Acompanhar() {
         {done && ride.customer_rating != null ? <T v="small" style={{ textAlign: "center" }}>Obrigado pela avaliação ({ride.customer_rating} ★)</T> : null}
 
         {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+        {ride.can_change_destination ? <ChangeDestination rideId={ride.id} current={ride.dropoff} onDone={() => void load()} /> : null}
         {moto && (ride.status === "a_caminho" || ride.status === "em_viagem") ? (
           <View style={s.card}>
             <View style={s.row}><Icon name="shield-checkmark-outline" size={20} color={theme.accentText} /><T v="title" style={{ flex: 1 }}>Sua segurança</T></View>
@@ -384,6 +396,65 @@ function Acompanhar() {
   );
 }
 
+/** Mudar o destino da corrida (decisão de 26/12): mostra o novo preço antes de confirmar; o piloto recebe o aviso. */
+function ChangeDestination({ rideId, current, onDone }: { rideId: string; current: Place & { address_id?: string }; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<Address[] | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
+  const [quote, setQuote] = useState<{ price_cents: number; old_price_cents: number; diff_cents: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function start() {
+    setOpen(true);
+    const { data } = await supabase.from("addresses").select(ADDRESS_SELECT).order("created_at", { ascending: false });
+    setList(((data as Address[] | null) ?? []).filter((a) => a.id !== current.address_id && a.lat != null));
+  }
+  async function choose(id: string) {
+    setPick(id);
+    setQuote(null);
+    setError(null);
+    const { data, error: err } = await supabase.rpc("ride_destination_quote", { ride: rideId, to_address: id });
+    if (err) return setError(err.message);
+    setQuote(data as unknown as { price_cents: number; old_price_cents: number; diff_cents: number });
+  }
+  async function confirm() {
+    if (!pick || !quote) return;
+    setBusy(true);
+    const { error: err } = await supabase.rpc("ride_change_destination", { ride: rideId, to_address: pick, expected_price_cents: quote.price_cents });
+    setBusy(false);
+    if (err) { setError(err.message); return void choose(pick); }
+    setOpen(false); setPick(null); setQuote(null);
+    onDone();
+  }
+  if (!open) {
+    return (
+      <Pressable style={s.textLink} onPress={() => void start()} accessibilityRole="button">
+        <T v="small" style={{ color: theme.text }}>Mudar o destino</T>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={s.card}>
+      <T v="title">Para onde agora?</T>
+      {list === null ? <T v="small">Carregando endereços…</T> : list.length === 0 ? <T v="small">Cadastre outro endereço em Perfil para mudar o destino.</T> : list.map((a) => (
+        <Pressable key={a.id} style={[s.option, pick === a.id && s.optionOn]} onPress={() => void choose(a.id)} accessibilityRole="radio" accessibilityState={{ checked: pick === a.id }}>
+          <View style={[s.radio, pick === a.id && s.radioOn]} />
+          <View style={{ flex: 1 }}>
+            <T v="title" style={{ fontSize: 14 }}>{a.label ?? "Endereço"}</T>
+            <T v="small" lines={1}>{addressLine(a)}</T>
+          </View>
+        </Pressable>
+      ))}
+      {quote ? (
+        <T v="small">Novo preço {formatBRL(quote.price_cents)} (era {formatBRL(quote.old_price_cents)}). O piloto recebe o aviso com a nova rota.</T>
+      ) : null}
+      {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+      <Button label={quote ? `Confirmar novo destino · ${formatBRL(quote.price_cents)}` : "Escolha o novo destino"} onPress={() => void confirm()} disabled={!quote} busy={busy} />
+      <Button secondary label="Voltar" onPress={() => { setOpen(false); setPick(null); setQuote(null); }} />
+    </View>
+  );
+}
+
 export default function Tela() {
   return <RequireLogin next="/pedidos"><Acompanhar /></RequireLogin>;
 }
@@ -402,4 +473,8 @@ const s = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, borderRadius: 12, paddingHorizontal: 12, backgroundColor: theme.soft },
   textLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  optionOn: { backgroundColor: theme.tint, borderWidth: 1.5, borderColor: theme.accent },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
+  radioOn: { borderColor: theme.accent, borderWidth: 6 },
 });
