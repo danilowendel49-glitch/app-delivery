@@ -171,3 +171,33 @@ export function rideQuickReplies(role: "cliente" | "entregador", kind: RideKind)
 /** A conversa só fica aberta com entregador e encomenda (ou corrida) em andamento. */
 export const rideChatOpen = (r: { status: string; partner_id?: string | null; has_partner?: boolean }) =>
   (r.partner_id != null || r.has_partner === true) && ["a_caminho", "coletado", "em_viagem", "devolvendo"].includes(r.status);
+
+/** Quando avisar os contatos de confiança (igual ao "compartilhar viagem" do Uber, por horário). */
+export type ShareMode = "sempre" | "noite" | "nunca";
+export const SHARE_MODES: readonly { key: ShareMode; title: string; hint: string }[] = [
+  { key: "sempre", title: "Em todas as corridas", hint: "O app lembra de avisar seus contatos quando você embarca." },
+  { key: "noite", title: "Só à noite (21h às 5h)", hint: "Lembra só nas corridas da noite e da madrugada." },
+  { key: "nunca", title: "Não lembrar", hint: "Você ainda pode compartilhar na hora pela tela da corrida." },
+];
+
+/** Igual a app.share_now no banco: "noite" vale das 21h às 5h de Brasília. */
+export function shareNow(mode: ShareMode, at: Date = new Date()): boolean {
+  if (mode === "sempre") return true;
+  if (mode !== "noite") return false;
+  const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(at));
+  return h >= 21 || h < 5;
+}
+
+/** Link do WhatsApp do próprio passageiro para um contato (sai do celular dele, sem custo para a operação). */
+export function whatsappShareLink(phone: string, text: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const full = digits.length <= 11 ? `55${digits}` : digits;
+  return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
+}
+
+/** Texto do aviso aos contatos de confiança. */
+export function tripShareText(p: { pilot?: string | null; vehicle?: string | null; plate?: string | null; to?: string | null; link?: string | null }): string {
+  const moto = [p.vehicle, p.plate].filter(Boolean).join(", ");
+  return `Estou num mototáxi pelo [MARCA]${p.pilot ? ` com ${p.pilot}` : ""}${moto ? ` (${moto})` : ""}${p.to ? `, indo para ${p.to}` : ""}.`
+    + (p.link ? ` Acompanhe aqui: ${p.link}` : "");
+}

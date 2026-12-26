@@ -207,6 +207,8 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
             <View style={s.chips}>
               <Chip tone="gold" icon="cash-outline" label={collect} />
               {d.size ? <Chip icon="cube-outline" label={SIZE_LABEL[d.size]} /> : null}
+              {d.first_ride ? <Chip icon="sparkles-outline" label="Primeira corrida do passageiro no app" /> : null}
+              {d.quiet ? <Chip icon="volume-mute-outline" label="Prefere viagem tranquila" /> : null}
               <Chip icon="pricetag-outline" label={`Parte do app ${formatBRL(d.commission_cents)} sai do repasse`} />
             </View>
             <ErrorText>{error}</ErrorText>

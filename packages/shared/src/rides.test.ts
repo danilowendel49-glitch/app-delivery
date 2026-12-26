@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PACKAGE_CATEGORIES, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
+import { PACKAGE_CATEGORIES, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
 
 const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 
@@ -58,5 +58,28 @@ describe("encomenda segura (lote 1)", () => {
     expect(rideChatOpen({ status: "procurando", partner_id: null })).toBe(false);
     expect(rideChatOpen({ status: "a_caminho", partner_id: "x" })).toBe(true);
     expect(rideChatOpen({ status: "finalizada", partner_id: "x" })).toBe(false);
+  });
+});
+
+describe("mototáxi seguro (lote 2)", () => {
+  it("só à noite vale das 21h às 5h de Brasília", () => {
+    expect(shareNow("noite", new Date("2026-12-26T23:30:00-03:00"))).toBe(true);
+    expect(shareNow("noite", new Date("2026-12-27T04:59:00-03:00"))).toBe(true);
+    expect(shareNow("noite", new Date("2026-12-27T05:00:00-03:00"))).toBe(false);
+    expect(shareNow("noite", new Date("2026-12-26T20:59:00-03:00"))).toBe(false);
+    expect(shareNow("sempre", new Date("2026-12-26T12:00:00-03:00"))).toBe(true);
+    expect(shareNow("nunca", new Date("2026-12-26T23:00:00-03:00"))).toBe(false);
+  });
+  it("link do WhatsApp põe o 55 e tira a máscara", () => {
+    expect(whatsappShareLink("(62) 99999-0001", "Oi")).toBe("https://wa.me/5562999990001?text=Oi");
+    expect(whatsappShareLink("5562999990001", "a b")).toBe("https://wa.me/5562999990001?text=a%20b");
+  });
+  it("texto do aviso tem piloto, moto e link", () => {
+    expect(tripShareText({ pilot: "Gabriel R.", vehicle: "Honda CG", plate: "TST1A11", to: "Vila Nova", link: "https://x/y" }))
+      .toBe("Estou num mototáxi pelo [MARCA] com Gabriel R. (Honda CG, TST1A11), indo para Vila Nova. Acompanhe aqui: https://x/y");
+    expect(tripShareText({})).toBe("Estou num mototáxi pelo [MARCA].");
+  });
+  it("três modos de aviso", () => {
+    expect(SHARE_MODES.map((m) => m.key)).toEqual(["sempre", "noite", "nunca"]);
   });
 });

@@ -1,6 +1,6 @@
 // Acompanhar a encomenda ou a corrida de mototáxi: situação, código para quem recebe, entregador (nome curto, moto e placa),
 // quanto pagar e como, linha do tempo, cancelar enquanto não coletou e avaliar no fim.
-import { formatBRL, packageCategoryTitle, rideActive, rideCollectAt, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment } from "@app/shared";
+import { formatBRL, packageCategoryTitle, rideActive, tripShareText, whatsappShareLink, type ShareMode, rideCollectAt, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
@@ -23,6 +23,8 @@ type Ride = {
   sos_at: string | null; moto_pix_key: string | null;
   wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number; wait_per_minute_cents: number;
   pickup_code: string | null; pickup_code_required: boolean; pickup_photo: string | null; dropoff_photo: string | null; chat_open: boolean;
+  quiet?: boolean; stop_check?: boolean; blocked?: boolean | null;
+  share?: { mode: ShareMode; now: boolean; contacts: { name: string; phone: string }[] } | null;
 };
 
 /** Endereço do site para o link de acompanhar (no navegador é o próprio endereço aberto). */
@@ -38,6 +40,7 @@ function Acompanhar() {
   const [busy, setBusy] = useState(false);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
+  const [confirmBlock, setConfirmBlock] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc("ride_detail", { ride: id });
@@ -101,10 +104,34 @@ function Acompanhar() {
     await load();
   }
   // Mototáxi: manda o trajeto para alguém de confiança acompanhar
-  async function shareTrip() {
+  async function tripText() {
     const { data } = await supabase.rpc("ride_track_link", { ride: ride!.id });
-    const who = ride!.partner ? ` com ${ride!.partner.name} (${[ride!.partner.vehicle_model, ride!.partner.plate].filter(Boolean).join(", ")})` : "";
-    void Share.share({ message: `Estou num mototáxi pelo [MARCA]${who}.${data ? ` Acompanhe aqui: ${siteUrl()}/acompanhar/encomenda/${data as string}` : ""}` });
+    return tripShareText({ pilot: ride!.partner?.name, vehicle: ride!.partner?.vehicle_model, plate: ride!.partner?.plate,
+      to: ride!.dropoff.neighborhood, link: data ? `${siteUrl()}/acompanhar/encomenda/${data as string}` : null });
+  }
+  async function shareTrip() {
+    void Share.share({ message: await tripText() });
+  }
+  // Contato de confiança: abre o WhatsApp do próprio passageiro já com a mensagem
+  async function tellContact(phone: string) {
+    void Linking.openURL(whatsappShareLink(phone, await tripText()));
+  }
+  async function stopAnswer(ok: boolean) {
+    setBusy(true);
+    const { error: err } = await supabase.rpc("ride_stop_answer", { ride: ride!.id, ok });
+    setBusy(false);
+    if (err) return setError(err.message);
+    await load();
+  }
+  async function block(on: boolean) {
+    setBusy(true);
+    const { error: err } = on
+      ? await supabase.rpc("ride_block_partner", { ride: ride!.id })
+      : await supabase.rpc("ride_unblock_partner", { ride: ride!.id });
+    setBusy(false);
+    setConfirmBlock(false);
+    if (err) return setError(err.message);
+    await load();
   }
 
   const done = ride.status === "finalizada" || ride.status === "devolvida";
@@ -127,6 +154,29 @@ function Acompanhar() {
             {active && ride.status !== "procurando" ? <T v="small">Espera grátis de {ride.wait_free_minutes} min {moto ? "no embarque" : "em cada ponta"}; depois {formatBRL(ride.wait_per_minute_cents)} por minuto.</T> : null}
           </View>
         </View>
+
+        {moto && ride.stop_check && !ride.sos_at ? (
+          <View style={[s.card, { borderColor: theme.accent, borderWidth: 1.5 }]}>
+            <View style={s.row}><Icon name="alert-circle-outline" size={22} color={theme.accent} /><T v="title" style={{ flex: 1 }}>Está tudo bem?</T></View>
+            <T v="small">A moto está parada há alguns minutos no meio do caminho.</T>
+            <Button label="Está tudo bem" onPress={() => void stopAnswer(true)} disabled={busy} />
+            <Button secondary label="Preciso de ajuda" onPress={() => void stopAnswer(false)} disabled={busy} />
+          </View>
+        ) : null}
+
+        {moto && ride.status === "em_viagem" && ride.share?.now && ride.share.contacts.length ? (
+          <View style={s.card}>
+            <T v="title">Avise seus contatos de confiança</T>
+            <T v="small">Abre o seu WhatsApp com o nome do piloto, a placa e o link do trajeto.</T>
+            <View style={s.chips}>
+              {ride.share.contacts.map((c) => (
+                <Pressable key={c.phone} style={s.chip} onPress={() => void tellContact(c.phone)} accessibilityRole="button" accessibilityLabel={`Avisar ${c.name}`}>
+                  <Icon name="logo-whatsapp" size={18} color={theme.success} /><T v="title" style={{ fontSize: 14 }}>{c.name}</T>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         {moto && ride.sos_at && active ? (
           <View style={[s.card, { backgroundColor: theme.dangerSoft }]}>
@@ -243,10 +293,46 @@ function Acompanhar() {
 
         {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
         {moto && (ride.status === "a_caminho" || ride.status === "em_viagem") ? (
-          <>
-            <Button secondary label="Compartilhar a corrida" onPress={() => void shareTrip()} />
-            {!ride.sos_at ? <Button label="Emergência" onPress={() => void sos()} disabled={busy} /> : null}
-          </>
+          <View style={s.card}>
+            <View style={s.row}><Icon name="shield-checkmark-outline" size={20} color={theme.accentText} /><T v="title" style={{ flex: 1 }}>Sua segurança</T></View>
+            {ride.quiet ? <T v="small">Você pediu viagem tranquila. O piloto foi avisado.</T> : null}
+            <View style={s.chips}>
+              {(ride.share?.contacts ?? []).map((c) => (
+                <Pressable key={c.phone} style={s.chip} onPress={() => void tellContact(c.phone)} accessibilityRole="button" accessibilityLabel={`Avisar ${c.name}`}>
+                  <Icon name="logo-whatsapp" size={18} color={theme.success} /><T v="title" style={{ fontSize: 14 }}>{c.name}</T>
+                </Pressable>
+              ))}
+              <Pressable style={s.chip} onPress={() => void shareTrip()} accessibilityRole="button">
+                <Icon name="share-social-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Compartilhar a corrida</T>
+              </Pressable>
+              <Pressable style={s.chip} onPress={() => router.push("/seguranca")} accessibilityRole="button">
+                <Icon name="people-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>{ride.share?.contacts.length ? "Contatos de confiança" : "Cadastrar contatos"}</T>
+              </Pressable>
+              <Pressable style={s.chip} onPress={() => void Linking.openURL("tel:190")} accessibilityRole="button" accessibilityLabel="Ligar 190">
+                <Icon name="call-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Ligar 190</T>
+              </Pressable>
+            </View>
+            {!ride.sos_at ? <Button label="Emergência: avisar a central" onPress={() => void sos()} disabled={busy} /> : null}
+          </View>
+        ) : null}
+        {done && ride.partner && ride.blocked === false ? (
+          confirmBlock ? (
+            <View style={s.card}>
+              <T v="title">Não receber mais {ride.partner.name}?</T>
+              <T v="small">{moto ? "Esse piloto" : "Esse entregador"} não vai mais aparecer nas suas corridas e encomendas. Ele não fica sabendo.</T>
+              <Button label="Sim, não quero de novo" onPress={() => void block(true)} busy={busy} />
+              <Button secondary label="Voltar" onPress={() => setConfirmBlock(false)} />
+            </View>
+          ) : (
+            <Pressable style={s.textLink} onPress={() => setConfirmBlock(true)} accessibilityRole="button">
+              <T v="small" style={{ color: theme.text }}>Não quero {moto ? "esse piloto" : "esse entregador"} de novo</T>
+            </Pressable>
+          )
+        ) : null}
+        {done && ride.partner && ride.blocked ? (
+          <Pressable style={s.textLink} onPress={() => void block(false)} accessibilityRole="button">
+            <T v="small" style={{ color: theme.text }}>Você não vai mais receber {ride.partner.name}. Desfazer</T>
+          </Pressable>
         ) : null}
         {canCancel ? <Button secondary label={busy ? "Cancelando…" : moto ? "Cancelar corrida" : "Cancelar encomenda"} onPress={() => void cancel()} disabled={busy} /> : null}
         {moto && ride.status === "a_caminho" ? <T v="small" style={{ textAlign: "center" }}>Piloto sem capacete para você? Cancele sem custo.</T> : null}
@@ -271,4 +357,7 @@ const s = StyleSheet.create({
   codeBox: { width: 58, height: 66, borderRadius: 14, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.border },
   pix: { backgroundColor: theme.soft, borderRadius: 12, padding: 12, gap: 2 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, borderRadius: 12, paddingHorizontal: 12, backgroundColor: theme.soft },
+  textLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
