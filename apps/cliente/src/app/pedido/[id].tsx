@@ -13,6 +13,7 @@ import { MoneySplit } from "../../components/money-split";
 import { ShareLocation } from "../../components/share-location";
 import { PushAsk } from "../../components/push-ask";
 import { RequireLogin } from "../../components/require-login";
+import { RidePhoto } from "../../components/ride-photo";
 import { OrderHelp } from "../../components/order-help";
 import { useChatUnread } from "../../lib/chat";
 import { liveInputFrom, syncLiveOrder } from "../../lib/live-order";
@@ -36,6 +37,7 @@ type OrderRow = {
   partner_at_customer_at: string | null;
   own_delivery: boolean;
   delivery_code_required: boolean;
+  dropoff_photo: string | null;
   cashback_used_cents: number; cashback_earn_cents: number;
   payments: Payment | Payment[] | null;
   stores: { name: string; prep_minutes: number } | null;
@@ -45,7 +47,7 @@ type OrderRow = {
 };
 
 const SELECT = `id, number, status, type, payment_method, card_kind, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
-  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, delivery_code_required, cashback_used_cents, cashback_earn_cents,
+  change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, delivery_code_required, dropoff_photo, cashback_used_cents, cashback_earn_cents,
   payments(refunds(id, amount_cents, status, updated_at)), stores(name, prep_minutes),
   order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
 
@@ -316,6 +318,16 @@ function PedidoScreen() {
         {isChatOpen(order.status) ? (
           <Button secondary={!unread} label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com a loja ou o entregador"}
             onPress={() => router.push({ pathname: "/conversa/[id]", params: { id: order.id } })} />
+        ) : null}
+        {order.dropoff_photo ? (
+          <View style={s.card}>
+            <T v="title">Foto da entrega</T>
+            <T v="small">O entregador tirou esta foto ao deixar o seu pedido.</T>
+            <View style={{ flexDirection: "row" }}>
+              <RidePhoto path={order.dropoff_photo} label="Na entrega" bucket="delivery-photos" />
+              <View style={{ flex: 1 }} />
+            </View>
+          </View>
         ) : null}
         {order.status === "entregue" ? <SaveHomeList orderId={order.id} storeName={order.stores?.name ?? "a loja"} /> : null}
         {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega" && !order.own_delivery} /> : null}

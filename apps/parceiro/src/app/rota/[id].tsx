@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { DeliveryPhotoCard, useDeliveryPhoto } from "../../components/delivery-photo";
 import { PartnerProblem } from "../../components/partner-problem";
 import { useChatUnread } from "../../lib/chat";
 import { Breathe, Confetti, Ring, SlideUp, SwipeButton, buzz } from "../../components/motion";
@@ -75,6 +76,7 @@ export default function Rota() {
   // localização ao vivo do cliente (só quando ele liga, com o pedido a caminho)
   const [live, setLive] = useState<Live | null>(null);
   const enRoute = order?.status === "coletado";
+  const photo = useDeliveryPhoto(id, enRoute);
   useEffect(() => {
     if (!enRoute) return;
     let active = true;
@@ -118,6 +120,7 @@ export default function Rota() {
   const liveAgo = liveOn ? live!.age_s ?? null : null;
   const maps = step < 2 ? storeMaps : customerMaps;
   const next = home?.active_orders.find((o) => o.id !== order.id);
+  const needPhoto = step === 3 && Boolean(photo.state?.required) && !photo.state?.photo;
 
   async function act() {
     setError(null);
@@ -128,6 +131,7 @@ export default function Rota() {
     else if (step === 2) res = await supabase.rpc("partner_arrived", { order_id: order!.id, place: "cliente" });
     else {
       const needCode = order!.delivery_code_required;
+      if (needPhoto) { setBusy(false); return setError("Tire a foto do pedido entregue antes de finalizar"); }
       if (needCode && !/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números que aparecem no app do cliente"); }
       res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order!.id, code: needCode ? code : "" }));
       if (!res.error) {
@@ -274,7 +278,7 @@ export default function Rota() {
         {step === 3 && !cancelled && !order.delivery_code_required ? (
           <Card style={{ gap: 6 }}>
             <T v="title">Este pedido não precisa de código</T>
-            <T v="small">Entregue na mão do cliente e deslize para finalizar.</T>
+            <T v="small">{photo.state?.required ? "Entregue na mão do cliente, tire a foto e deslize para finalizar." : "Entregue na mão do cliente e deslize para finalizar."}</T>
           </Card>
         ) : null}
         {step === 3 && !cancelled && order.delivery_code_required ? (
@@ -291,6 +295,9 @@ export default function Rota() {
             <TextInput ref={codeRef} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" autoFocus
               maxLength={4} style={s.hiddenInput} accessibilityLabel="Código de entrega" />
           </Card>
+        ) : null}
+        {step === 3 && !cancelled ? (
+          <DeliveryPhotoCard orderId={order.id} state={photo.state} onChange={photo.reload} needCode={order.delivery_code_required} />
         ) : null}
 
         {/* As 4 etapas */}
@@ -317,8 +324,8 @@ export default function Rota() {
       </ScrollView>
 
       {!cancelled ? (
-        <SwipeButton label={step === 3 ? (code.length === 4 || !order.delivery_code_required ? "Deslize para finalizar" : "Digite o código acima") : `Deslize: ${ROUTE_STEPS[step].button.toLowerCase()}`}
-          color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && order.delivery_code_required && code.length < 4} />
+        <SwipeButton label={step === 3 ? (needPhoto ? "Tire a foto acima" : code.length === 4 || !order.delivery_code_required ? "Deslize para finalizar" : "Digite o código acima") : `Deslize: ${ROUTE_STEPS[step].button.toLowerCase()}`}
+          color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && (needPhoto || (order.delivery_code_required && code.length < 4))} />
       ) : (
         <Button label="Voltar ao início" kind="secondary" onPress={() => router.replace("/")} />
       )}

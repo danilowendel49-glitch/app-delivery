@@ -99,6 +99,11 @@ export default function Entregas() {
     const code = needCode ? codes[o.id] ?? "" : "";
     if (needCode && !/^\d{4}$/.test(code)) throw new Error("Digite os 4 números que aparecem no app do cliente");
     const res = deliveryCodeResult(await supabase.rpc("complete_order", { order_id: o.id, code }));
+    // Pedido que pede a foto da entrega: abre a tela do pedido, onde fica a câmera
+    if (res.error && /foto/i.test(res.error.message)) {
+      router.push({ pathname: "/rota/[id]", params: { id: o.id } });
+      return null;
+    }
     if (res.error) throw new Error(friendly(res.error));
     buzz("sucesso");
     setCodes((c) => ({ ...c, [o.id]: "" }));
