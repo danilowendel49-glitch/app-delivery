@@ -148,6 +148,9 @@ export function RidesPage() {
         rides === null ? <p className="muted">Carregando…</p> : (
           <>
             {enc && !enc.enabled ? <div className="tip">As encomendas estão desligadas nesta cidade. Ligue em <b>Preço e regras</b> para o botão aparecer no app do cliente.</div> : null}
+            <section className="card stack">
+            <h2>Andando agora</h2>
+            <div className="table-wrap">
             <table className="table" aria-label="Encomendas andando">
               <thead><tr><th>Nº</th><th>Situação</th><th>De → para</th><th>Item</th><th>Entregador</th><th>Valor</th><th /></tr></thead>
               <tbody>
@@ -165,7 +168,13 @@ export function RidesPage() {
                 ))}
               </tbody>
             </table>
+            </div>
+            </section>
             {scheduled.length ? (
+              <section className="card stack">
+              <h2>Agendadas</h2>
+              <p className="muted">O sistema começa a procurar quem leva 15 minutos antes da hora marcada.</p>
+              <div className="table-wrap">
               <table className="table" aria-label="Agendadas">
                 <thead><tr><th>Quando</th><th>Serviço</th><th>De → para</th><th>Cliente</th><th>Estimativa</th></tr></thead>
                 <tbody>
@@ -180,7 +189,12 @@ export function RidesPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
+              </section>
             ) : null}
+            <section className="card stack">
+            <h2>Encerradas nas últimas 12 horas</h2>
+            <div className="table-wrap">
             <table className="table" aria-label="Encomendas encerradas nas últimas 12 horas">
               <thead><tr><th>Nº</th><th>Como terminou</th><th>De → para</th><th>Entregador</th><th>Valor</th><th>Parte do app</th></tr></thead>
               <tbody>
@@ -197,6 +211,8 @@ export function RidesPage() {
                 ))}
               </tbody>
             </table>
+            </div>
+            </section>
           </>
         )
       ) : null}
@@ -293,15 +309,16 @@ function InsuranceCard({ cityId, network, version, onSaved, onError }: {
     <section className="card stack">
       <h2>Seguros da cidade</h2>
       <p className="muted">Só a rede marca as apólices. Com a apólice vencida, o mototáxi para de aceitar corridas novas.</p>
+      <div>
       {POLICY_KINDS.map((p) => {
         const cur = data?.[p.kind];
         return (
-          <div key={p.kind} className="stack" style={{ gap: 6 }}>
-            <div className="row-left">
-              <b>{p.title}</b>
-              {cur ? <StatusTag tone={cur.ok ? "ok" : "warn"}>{cur.ok ? `Em dia até ${dateBR(cur.valid_until)}` : `Vencida em ${dateBR(cur.valid_until)}`}</StatusTag> : <StatusTag tone="off">Sem apólice</StatusTag>}
+          <div key={p.kind} className="policy-row">
+            <div>
+              <strong>{p.title}
+              {cur ? <StatusTag tone={cur.ok ? "ok" : "warn"}>{cur.ok ? `Em dia até ${dateBR(cur.valid_until)}` : `Vencida em ${dateBR(cur.valid_until)}`}</StatusTag> : <StatusTag tone="off">Sem apólice</StatusTag>}</strong>
+              <p className="muted">{cur ? `Apólice ${cur.policy_number}${cur.insurer ? ` · ${cur.insurer}` : ""}` : p.none}</p>
             </div>
-            <p className="muted">{cur ? `Apólice ${cur.policy_number}${cur.insurer ? ` · ${cur.insurer}` : ""}` : p.none}</p>
             {network && edit?.kind === p.kind ? (
               <div className="form-grid" style={GRID}>
                 <label>Número da apólice<input className="input" aria-label="Número da apólice" value={edit.number} onChange={(e) => setEdit({ ...edit, number: e.target.value })} /></label>
@@ -327,6 +344,7 @@ function InsuranceCard({ cityId, network, version, onSaved, onError }: {
           </div>
         );
       })}
+      </div>
     </section>
   );
 }
@@ -412,8 +430,8 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
         <div className="form-grid" style={GRID}>{pct.filter(([k]) => !["return_bp", "round_trip_bp"].includes(k)).map(([k, l]) => field(k, l))}</div>
         {moto ? (
           <>
-            <label className="check"><input type="checkbox" aria-label="Preço único em corrida curta" checked={!!settings.flat_enabled} disabled={busy}
-              onChange={(e) => void save({ flat_enabled: e.target.checked }, e.target.checked ? "Preço único ligado nas corridas curtas." : "Preço único desligado.")} /> Preço único em corrida curta (sem adicional de noite, feriado ou chuva)</label>
+            <div className="row-left"><label className="check"><input type="checkbox" aria-label="Preço único em corrida curta" checked={!!settings.flat_enabled} disabled={busy}
+              onChange={(e) => void save({ flat_enabled: e.target.checked }, e.target.checked ? "Preço único ligado nas corridas curtas." : "Preço único desligado.")} /> Preço único em corrida curta (sem adicional de noite, feriado ou chuva)</label></div>
             <div className="form-grid" style={GRID}>{field("flat_cents", "Preço único (R$)")}{field("flat_km", "Preço único até (km)")}</div>
           </>
         ) : null}
@@ -461,7 +479,7 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
         )}
         {moto ? null : <div className="form-grid" style={GRID}>
           {field("max_declared_cents", "Valor máximo do item (R$)")}
-          <label style={{ gridColumn: "span 2" }}>Se o item sumir ou quebrar, quem devolve ao cliente
+          <label style={{ gridColumn: "span 3" }}>Se o item sumir ou quebrar, quem devolve ao cliente
             <select className="input" aria-label="Quem paga o item perdido" value={loss} onChange={(e) => setLoss(e.target.value as Settings["loss_paid_by"])}>
               <option value="operacao">A operação (pode cobrar do entregador se foi culpa dele)</option>
               <option value="entregador">O entregador</option>

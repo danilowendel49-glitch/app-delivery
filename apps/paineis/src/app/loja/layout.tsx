@@ -163,7 +163,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           </div>
         ) : null}
         {live?.city_closed_until ? (
-          <div className="visit-bar" role="alert" style={{ background: "#FEE2E2", color: "#991B1B" }}>
+          <div className="visit-bar bad" role="alert">
             <span><strong>A central fechou a loja {closedUntilText(live.city_closed_until)}.</strong>{live.city_closed_reason ? ` Motivo: ${live.city_closed_reason}.` : ""} O cliente não vê a loja aberta. Para reabrir antes, fale com a central.</span>
           </div>
         ) : live?.state === "cidade_fechada" ? (

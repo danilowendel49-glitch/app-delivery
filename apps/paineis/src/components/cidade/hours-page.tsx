@@ -32,6 +32,8 @@ const ACTION: Record<string, string> = {
   abriu: "abriu", fechou: "fechou", pausou: "pausou", central_fechou: "foi fechada pela central", central_reabriu: "foi reaberta pela central", fechou_sozinha: "fechou sozinha",
 };
 const WHO: Record<string, string> = { loja: "pela loja", central: "pela central", sistema: "pelo sistema" };
+// Mesma grade dos formulários da remodelagem (Encomendas e mototáxi): um campo sozinho não estica até o fim
+const GRID = { gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" } as const;
 
 /** Loja precisa de atenção? Esqueceu de abrir, perdeu pedido hoje ou está aberta sem pedido há muito tempo. */
 function attention(s: BoardStore): string | null {
@@ -108,24 +110,26 @@ export function HoursPage() {
       </div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"} role="status">{msg.text}</p> : null}
 
-      <section className="card">
+      <section className="card stack">
         <div className="row">
-          <h2 style={{ margin: 0 }}>Lojas agora</h2>
+          <div>
+            <h2>Lojas agora</h2>
+            <p className="muted">“Fechar” pela central vale mesmo se a loja ligar o botão. Quem fechou e por quê fica no histórico, lá embaixo. A lista se atualiza sozinha a cada 30 segundos.</p>
+          </div>
           <div className="quick" role="group" aria-label="Filtrar lojas">
             {([["todas", `Todas (${stores.length})`], ["abertas", `Abertas (${counts.abertas})`], ["fechadas", `Fechadas (${counts.fechadas})`], ["atencao", `Atenção (${counts.atencao})`]] as const).map(([k, label]) => (
               <button key={k} type="button" className={`chip${filter === k ? " on" : ""}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
             ))}
           </div>
         </div>
-        <p className="section-note">“Fechar” pela central vale mesmo se a loja ligar o botão. Quem fechou e por quê fica no histórico, lá embaixo. A lista se atualiza sozinha a cada 30 segundos.</p>
         {isAdmin && selected.size ? (
-          <div className="row-left" style={{ margin: "8px 0" }}>
+          <div className="row-left">
             <span className="muted">{selected.size} selecionada{selected.size > 1 ? "s" : ""}</span>
             <button className="btn sm" disabled={busy || board.hours.length === 0} onClick={copyCityHours}
               title={board.hours.length === 0 ? "Cadastre primeiro o horário da cidade" : undefined}>Usar o horário da cidade nessas lojas</button>
           </div>
         ) : null}
-        <div style={{ overflowX: "auto" }}>
+        <div className="table-wrap">
           <table className="table" aria-label="Lojas agora">
             <thead><tr>{isAdmin ? <th /> : null}<th>Loja</th><th>Situação</th><th>Hoje</th><th>Último pedido</th><th /></tr></thead>
             <tbody>
@@ -139,8 +143,8 @@ export function HoursPage() {
                     <td>
                       <span className="cell-store">{s.logo_url ? <img src={s.logo_url} alt="" /> : <span className="store-logo" />}
                         <span><strong>{clean(s.name)}</strong>
-                          {warn ? <div className="small-up" style={{ color: "#B45309" }}>{warn}</div> : null}
-                          {outside.length ? <div className="small-up" style={{ color: "#B45309" }}>Horário passa do horário do app: {outsideCityText(outside).join("; ")}.</div> : null}
+                          {warn ? <div className="warn-note">{warn}</div> : null}
+                          {outside.length ? <div className="warn-note" title={`Fora do horário do app: ${outsideCityText(outside).join("; ")}.`}>Horário passa do horário do app</div> : null}
                         </span>
                       </span>
                     </td>
@@ -150,8 +154,8 @@ export function HoursPage() {
                       {s.state === "pausada" && s.paused_until ? <div className="muted small-up">volta às {time(s.paused_until)}</div> : null}
                       {s.last_change && s.state !== "fechada_central" ? <div className="muted small-up">{ACTION[s.last_change.action] ?? s.last_change.action} {WHO[s.last_change.who] ?? ""} às {time(s.last_change.at)}</div> : null}
                     </td>
-                    <td className="small-up">{s.today.length ? s.today.map((w) => `${w.opens_at}–${w.closes_at}`).join(", ") : <span className="muted">fechada hoje</span>}</td>
-                    <td className="small-up">{s.last_order_at ? dateTime(s.last_order_at) : <span className="muted">nenhum</span>}</td>
+                    <td className="nowrap">{s.today.length ? s.today.map((w) => `${w.opens_at}–${w.closes_at}`).join(", ") : <span className="muted">fechada hoje</span>}</td>
+                    <td className="nowrap">{s.last_order_at ? dateTime(s.last_order_at) : <span className="muted">nenhum</span>}</td>
                     <td>
                       <span className="cell-actions">
                         {s.state === "fechada_central" || (s.state === "botao_desligado" && s.should_be_open)
@@ -172,13 +176,13 @@ export function HoursPage() {
       <SpecialDaysCard special={board.special} stores={stores} cityId={city.id} isAdmin={isAdmin} onDone={done} />
       <AutoCloseCard value={board.auto_close_missed} cityId={city.id} isAdmin={isAdmin} onDone={done} />
 
-      <section className="card">
-        <h2 style={{ margin: 0 }}>Histórico de abertura e fechamento</h2>
-        <p className="section-note">As últimas 60 mudanças: quem abriu, fechou ou pausou cada loja, e por quê.</p>
-        {board.log.length === 0 ? <p className="muted">Nada ainda.</p> : (
-          <ul className="stack-sm" style={{ listStyle: "none", padding: 0, margin: 0 }} aria-label="Histórico">
+      <section className="card stack">
+        <h2>Histórico de abertura e fechamento</h2>
+        <p className="muted">As últimas 60 mudanças: quem abriu, fechou ou pausou cada loja, e por quê.</p>
+        {board.log.length === 0 ? <p className="empty-line">Nenhuma mudança ainda.</p> : (
+          <ul className="log-list" aria-label="Histórico">
             {board.log.map((l, i) => (
-              <li key={i} className="small-up">
+              <li key={i}>
                 <span className="muted">{dateTime(l.at)}</span> · <strong>{clean(l.store)}</strong> {ACTION[l.action] ?? l.action}
                 {l.action.startsWith("central") ? (l.by_name ? ` (${l.by_name})` : "") : ` ${WHO[l.who] ?? ""}`}
                 {l.until ? ` ${closedUntilText(l.until)}` : ""}{l.reason ? ` · ${l.reason}` : ""}
@@ -213,14 +217,14 @@ function CloseStore({ store, onClose, onDone }: { store: BoardStore; onClose: ()
   return (
     <>
       <div className="row"><h2 className="h1">Fechar {clean(store.name)}</h2><button className="btn sm" onClick={onClose}>Voltar</button></div>
-      <p className="muted small-up">A loja some do app na hora e não consegue reabrir sozinha enquanto valer. Os pedidos que já estão na cozinha seguem normalmente.</p>
+      <p className="muted">A loja some do app na hora e não consegue reabrir sozinha enquanto valer. Os pedidos que já estão na cozinha seguem normalmente.</p>
       <div className="field">Por quanto tempo
         <div className="quick" role="radiogroup" aria-label="Por quanto tempo">
           {CITY_CLOSE_OPTIONS.map((o) => (
             <button key={o.label} type="button" role="radio" aria-checked={minutes === o.minutes} className={`chip${minutes === o.minutes ? " on" : ""}`} onClick={() => setMinutes(o.minutes)}>{o.label}</button>
           ))}
         </div>
-        <span className="muted small-up">“Até o fim do dia” vale até as 5h da manhã. No dia seguinte a loja volta a funcionar no horário dela.</span>
+        <span className="muted">“Até o fim do dia” vale até as 5h da manhã. No dia seguinte a loja volta a funcionar no horário dela.</span>
       </div>
       <div className="field">Motivo (a loja vê)
         <div className="quick" role="group" aria-label="Motivos prontos">
@@ -228,7 +232,7 @@ function CloseStore({ store, onClose, onDone }: { store: BoardStore; onClose: ()
         </div>
         <input className="input" value={reason} maxLength={120} onChange={(e) => setReason(e.target.value)} aria-label="Motivo" />
       </div>
-      <button className="btn danger" disabled={busy} onClick={close}>{busy ? "Fechando…" : "Fechar a loja"}</button>
+      <div className="row-left"><button className="btn danger" disabled={busy} onClick={close}>{busy ? "Fechando…" : "Fechar a loja"}</button></div>
     </>
   );
 }
@@ -254,15 +258,15 @@ function StoreHoursEditor({ store, cityHours, onClose, onDone }: { store: BoardS
   return (
     <>
       <div className="row"><h2 className="h1">Horário da {clean(store.name)}</h2><button className="btn sm" onClick={onClose}>Voltar</button></div>
-      <p className="muted small-up">Horário do app na cidade: {weekHoursText(cityHours)}.</p>
+      <p className="muted">Horário do app na cidade: {weekHoursText(cityHours)}.</p>
       {outside.length ? (
-        <div className="card" style={{ borderColor: "#F59E0B", margin: 0 }}>
-          <strong>Fora do horário do app</strong>
-          <p className="small-up" style={{ margin: "4px 0" }}>Nesses trechos o cliente não consegue pedir: {outside.join("; ")}.</p>
+        <div className="tip row">
+          <div><strong>Fora do horário do app</strong><span>Nesses trechos o cliente não consegue pedir: {outside.join("; ")}.</span></div>
           <button className="btn sm" onClick={() => setDays(toDays(clipToCityHours(rows, cityHours)))}>Ajustar ao horário do app</button>
         </div>
       ) : null}
       {err ? <p className="error">{err}</p> : null}
+      <div className="hours-list">
       {WEEK_ORDER.map((d) => (
         <div key={d} className="hours-row">
           <strong>{WEEKDAYS[d]}</strong>
@@ -280,6 +284,7 @@ function StoreHoursEditor({ store, cityHours, onClose, onDone }: { store: BoardS
           {days[d]!.length < 3 ? <button className="btn sm" onClick={() => setDays((x) => x.map((ps, k) => (k === d ? [...ps, { opens_at: "18:00", closes_at: "23:00" }] : ps)))}>+ período</button> : <span />}
         </div>
       ))}
+      </div>
       <div className="row-left">
         <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar horário"}</button>
         {cityHours.length ? <button className="btn" disabled={busy} onClick={() => setDays(toDays(cityHours))}>Copiar o horário do app</button> : null}
@@ -321,17 +326,23 @@ function CityHoursCard({ hours, cityName, cityId, isAdmin, stores, onDone }: {
     onDone(error, `Horário do app salvo: ${weekHoursText(rows)}.${sent ? " As lojas recebem o aviso com “Li e concordo”." : ""}`);
   };
   return (
-    <section className="card">
-      <h2 style={{ margin: 0 }}>Horário do app em {cityName}</h2>
-      <p className="section-note">Cada cidade tem o seu. Fora dele nenhuma loja recebe pedido, nem agendado, mesmo com o botão ligado. {isAdmin ? "" : "Só o franqueado muda."}</p>
-      <p><strong>Agora:</strong> {weekHoursText(hours)}</p>
+    <section className="card stack">
+      <div className="row">
+        <div>
+          <h2>Horário do app em {cityName}</h2>
+          <p className="muted">Cada cidade tem o seu. Fora dele nenhuma loja recebe pedido, nem agendado, mesmo com o botão ligado.{isAdmin ? "" : " Só o franqueado muda."}</p>
+        </div>
+        {isAdmin ? (
+          <div className="seg" role="radiogroup" aria-label="Limite de horário">
+            <button type="button" role="radio" aria-checked={!limit} className={!limit ? "on" : ""} onClick={() => setLimit(false)}>Sem horário (o dia todo)</button>
+            <button type="button" role="radio" aria-checked={limit} className={limit ? "on" : ""} onClick={() => setLimit(true)}>Com horário</button>
+          </div>
+        ) : null}
+      </div>
+      <p className="value-line"><span className="muted">Agora</span> <strong>{weekHoursText(hours)}</strong></p>
       {isAdmin ? (
         <>
-          <div className="quick" role="radiogroup" aria-label="Limite de horário">
-            <button type="button" role="radio" aria-checked={!limit} className={`chip${!limit ? " on" : ""}`} onClick={() => setLimit(false)}>Sem horário (o dia todo)</button>
-            <button type="button" role="radio" aria-checked={limit} className={`chip${limit ? " on" : ""}`} onClick={() => setLimit(true)}>Com horário de funcionamento</button>
-          </div>
-          {limit ? WEEK_ORDER.map((d) => {
+          {limit ? <div className="hours-list">{WEEK_ORDER.map((d) => {
             const f = form[d]!;
             const upd = (patch: Partial<DayForm>) => setForm((x) => x.map((y, k) => (k === d ? { ...y, ...patch } : y)));
             return (
@@ -347,11 +358,20 @@ function CityHoursCard({ hours, cityName, cityId, isAdmin, stores, onDone }: {
                 <span />
               </div>
             );
-          }) : null}
-          <p className="small-up">Vai ficar: <strong>{weekHoursText(rows)}</strong></p>
-          {affected.length ? <p className="small-up" style={{ color: "#B45309" }}>{affected.length} {affected.length === 1 ? "loja tem" : "lojas têm"} horário fora desse: {affected.slice(0, 5).map((s) => clean(s.name)).join(", ")}{affected.length > 5 ? "…" : ""}. Elas são avisadas e podem ajustar; você também pode usar “Horário” ou copiar o horário da cidade nelas.</p> : null}
-          <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Avisar todas as lojas da cidade (aviso com “Li e concordo”)</label>
-          <div><button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar horário do app"}</button></div>
+          })}</div> : null}
+          <p className="value-line"><span className="muted">Vai ficar</span> <strong>{weekHoursText(rows)}</strong></p>
+          {affected.length ? (
+            <div className="tip row">
+              <div>
+                <strong>{affected.length} {affected.length === 1 ? "loja tem" : "lojas têm"} horário fora desse</strong>
+                <span>{affected.slice(0, 5).map((s) => clean(s.name)).join(", ")}{affected.length > 5 ? "…" : ""}. Elas são avisadas e podem ajustar. Você também pode usar “Horário” na lista ou copiar o horário da cidade nelas.</span>
+              </div>
+            </div>
+          ) : null}
+          <div className="row-left">
+            <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Avisar todas as lojas (aviso com “Li e concordo”)</label>
+          </div>
+          <div className="row-left"><button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar horário do app"}</button></div>
         </>
       ) : null}
     </section>
@@ -380,10 +400,10 @@ function SpecialDaysCard({ special, stores, cityId, isAdmin, onDone }: {
     onDone(error, "Data especial removida.");
   };
   return (
-    <section className="card">
-      <h2 style={{ margin: 0 }}>Datas especiais</h2>
-      <p className="section-note">Feriado, festa da cidade ou reforma: horário diferente ou fechado o dia todo, só naquele dia. Vale para a cidade inteira ou para uma loja. Feriado que bloqueia entrega continua em Taxas e regras.</p>
-      {special.length === 0 ? <p className="muted">Nenhuma data especial daqui para a frente.</p> : (
+    <section className="card stack">
+      <h2>Datas especiais</h2>
+      <p className="muted">Feriado, festa da cidade ou reforma: horário diferente ou fechado o dia todo, só naquele dia. Vale para a cidade inteira ou para uma loja. Feriado que bloqueia entrega continua em Taxas e regras.</p>
+      {special.length === 0 ? <p className="empty-line">Nenhuma data especial daqui para a frente.</p> : (
         <table className="table" aria-label="Datas especiais">
           <thead><tr><th>Dia</th><th>Para</th><th>Horário</th><th>Nota</th><th /></tr></thead>
           <tbody>
@@ -399,7 +419,8 @@ function SpecialDaysCard({ special, stores, cityId, isAdmin, onDone }: {
           </tbody>
         </table>
       )}
-      <div className="fields-2" style={{ marginTop: 10 }}>
+      <h3 className="sub-title">Nova data especial</h3>
+      <div className="form-grid" style={GRID}>
         <label className="field">Data<input className="input" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} /></label>
         <label className="field">Para
           <select value={form.store} onChange={(e) => setForm({ ...form, store: e.target.value })}>
@@ -408,20 +429,22 @@ function SpecialDaysCard({ special, stores, cityId, isAdmin, onDone }: {
             {stores.map((s) => <option key={s.id} value={s.id}>{clean(s.name)}</option>)}
           </select>
         </label>
+        <label className="field">Nota (opcional)<input className="input" maxLength={80} placeholder="Ex.: Natal, Festa do Divino" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
       </div>
-      <div className="quick" role="radiogroup" aria-label="Como fica o dia">
-        <button type="button" role="radio" aria-checked={form.closed} className={`chip${form.closed ? " on" : ""}`} onClick={() => setForm({ ...form, closed: true })}>Fechado o dia todo</button>
-        <button type="button" role="radio" aria-checked={!form.closed} className={`chip${!form.closed ? " on" : ""}`} onClick={() => setForm({ ...form, closed: false })}>Horário especial</button>
-      </div>
-      {!form.closed ? (
-        <div className="period" style={{ marginTop: 8 }}>
-          <input className="input" type="time" aria-label="Abre" value={form.opens_at} onChange={(e) => setForm({ ...form, opens_at: e.target.value })} />
-          <span className="muted">até</span>
-          <input className="input" type="time" aria-label="Fecha" value={form.closes_at} onChange={(e) => setForm({ ...form, closes_at: e.target.value })} />
+      <div className="row-left">
+        <div className="seg" role="radiogroup" aria-label="Como fica o dia">
+          <button type="button" role="radio" aria-checked={form.closed} className={form.closed ? "on" : ""} onClick={() => setForm({ ...form, closed: true })}>Fechado o dia todo</button>
+          <button type="button" role="radio" aria-checked={!form.closed} className={!form.closed ? "on" : ""} onClick={() => setForm({ ...form, closed: false })}>Horário especial</button>
         </div>
-      ) : null}
-      <label className="field">Nota (opcional)<input className="input" maxLength={80} placeholder="Ex.: Natal, Festa do Divino" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
-      <div><button className="btn primary" disabled={busy || (!isAdmin && !form.store)} onClick={save}>{busy ? "Salvando…" : "Salvar data especial"}</button></div>
+        {!form.closed ? (
+          <div className="period">
+            <input className="input" type="time" aria-label="Abre" value={form.opens_at} onChange={(e) => setForm({ ...form, opens_at: e.target.value })} />
+            <span className="muted">até</span>
+            <input className="input" type="time" aria-label="Fecha" value={form.closes_at} onChange={(e) => setForm({ ...form, closes_at: e.target.value })} />
+          </div>
+        ) : null}
+      </div>
+      <div className="row-left"><button className="btn primary" disabled={busy || (!isAdmin && !form.store)} onClick={save}>{busy ? "Salvando…" : "Salvar data especial"}</button></div>
     </section>
   );
 }
@@ -438,15 +461,19 @@ function AutoCloseCard({ value, cityId, isAdmin, onDone }: { value: number; city
     onDone(error, n ? `A loja fecha sozinha depois de ${n} ${n === 1 ? "pedido perdido" : "pedidos perdidos seguidos"}.` : "Fechamento automático desligado.");
   };
   return (
-    <section className="card">
-      <h2 style={{ margin: 0 }}>Loja que esqueceu de fechar</h2>
-      <p className="section-note">Se a loja deixa passar pedidos seguidos sem aceitar (o pedido cancela sozinho e o cliente recebe de volta), o botão dela desliga sozinho para não chegar mais pedido. A loja religa quando voltar, e fica no histórico.</p>
-      <label className="field">Fechar a loja depois de
+    <section className="card stack">
+      <div className="row">
+        <div>
+          <h2>Loja que esqueceu de fechar</h2>
+          <p className="muted">Se a loja deixa passar pedidos seguidos sem aceitar (o pedido cancela sozinho e o cliente recebe de volta), o botão dela desliga sozinho para não chegar mais pedido. A loja religa quando voltar, e fica no histórico.</p>
+        </div>
+        <label className="field inline-field">Fechar a loja depois de
         <select value={value} disabled={busy || !isAdmin} onChange={(e) => void save(Number(e.target.value))}>
           <option value={0}>Desligado</option>
           {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "pedido perdido" : "pedidos perdidos seguidos"}{n === 2 ? " (recomendado)" : ""}</option>)}
         </select>
-      </label>
+        </label>
+      </div>
     </section>
   );
 }
