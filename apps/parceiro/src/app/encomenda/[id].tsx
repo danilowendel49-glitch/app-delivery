@@ -1,6 +1,7 @@
 // Encomenda do entregador: para onde ir agora (coleta ou entrega), o que levar, quanto receber e onde,
 // as 4 etapas e o código de quem recebe em 4 quadradinhos. Mesmo jeito da rota do pedido de loja.
-import { RIDE_PROBLEMS, RIDE_STEPS, formatBRL, rideCollectText, rideStep, type RideMode, type RidePayment } from "@app/shared";
+import { RIDE_PROBLEMS, RIDE_STEPS, formatBRL, packageCategoryTitle, rideCollectText, rideStep, type RideMode, type RidePayment } from "@app/shared";
+import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -17,12 +18,13 @@ type Place = { label?: string | null; street?: string; number?: string | null; c
 type Ride = {
   id: string; number: number; mode: RideMode; status: string; pickup: Place; dropoff: Place; distance_km: number;
   price_cents: number; partner_cents: number; commission_cents: number; payment_method: RidePayment; change_for_cents: number | null;
-  package: { description?: string; size?: string; declared_cents?: number }; notes: string | null;
+  package: { description?: string; size?: string; category?: string; declared_cents?: number }; notes: string | null;
   contact_name: string | null; contact_phone: string | null; code_attempts: number;
   customer: { name: string; phone: string | null };
   partner: { pix_key: string | null } | null;
   arrived_pickup_at: string | null; arrived_dropoff_at: string | null;
   wait_cents: number; return_cents: number; total_cents: number; wait_free_minutes: number;
+  pickup_code_required: boolean; photo_required: boolean; pickup_photo: string | null; dropoff_photo: string | null; chat_open: boolean;
 };
 
 function mapsLinks(p: Place) {
@@ -45,6 +47,9 @@ export default function EncomendaDoEntregador() {
   const [dropping, setDropping] = useState(false);
   const [problem, setProblem] = useState(false);
   const codeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [pickupCode, setPickupCode] = useState("");
+  const [sending, setSending] = useState(false);
+  const pickupRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc("ride_detail", { ride: id });
@@ -78,6 +83,8 @@ export default function EncomendaDoEntregador() {
     ? (atPickup ? { name: ride.customer.name, phone: ride.customer.phone, role: "Quem envia" } : { name: ride.contact_name, phone: ride.contact_phone, role: "Quem recebe" })
     : (atPickup ? { name: ride.contact_name, phone: ride.contact_phone, role: "Quem entrega o item" } : { name: ride.customer.name, phone: ride.customer.phone, role: "Quem recebe" });
   const collectHere = (ride.mode === "enviar") === atPickup;
+  const needPhoto = !returning && ride.photo_required && ((step === 1 && !ride.pickup_photo) || (step === 3 && !ride.dropoff_photo));
+  const needPickupCode = !returning && step === 1 && ride.pickup_code_required && pickupCode.length < 4;
 
   async function report(kind: string) {
     setError(null);
@@ -88,6 +95,38 @@ export default function EncomendaDoEntregador() {
     setProblem(false);
     await load();
     await refreshHome();
+  }
+
+  // Foto do item: câmera no celular (no navegador abre a galeria); sobe para o Storage e grava na encomenda
+  async function takePhoto(stage: "coleta" | "entrega") {
+    setError(null);
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.4, exif: false };
+    let res: ImagePicker.ImagePickerResult;
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      res = perm.granted ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    } catch {
+      res = await ImagePicker.launchImageLibraryAsync(opts);
+    }
+    const asset = res.canceled ? null : res.assets[0];
+    if (!asset) return;
+    setSending(true);
+    try {
+      const mime = asset.mimeType ?? "image/jpeg";
+      const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+      const path = `${ride!.id}/${stage}-${Date.now().toString(36)}.${ext}`;
+      const body = await (await fetch(asset.uri)).arrayBuffer();
+      const { error: up } = await supabase.storage.from("ride-photos").upload(path, body, { contentType: mime });
+      if (up) throw new Error("Não conseguimos enviar a foto. Confira a internet e tente de novo.");
+      const { error: err } = await supabase.rpc("partner_ride_photo", { ride: ride!.id, stage, path });
+      if (err) throw new Error(friendly(err));
+      buzz("leve");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não conseguimos enviar a foto.");
+    } finally {
+      setSending(false);
+    }
   }
 
   async function act() {
@@ -104,11 +143,16 @@ export default function EncomendaDoEntregador() {
     }
     const steps = ["cheguei_coleta", "coletei", "cheguei_entrega", "entreguei"] as const;
     if (step === 3 && !/^\d{4}$/.test(code)) { setBusy(false); return setError("Digite os 4 números do código de quem recebe"); }
-    const { data, error: err } = await supabase.rpc("partner_ride_step", { ride: ride!.id, step: steps[step], code: step === 3 ? code : undefined });
+    if (step === 1 && ride!.pickup_code_required && !/^\d{4}$/.test(pickupCode)) { setBusy(false); return setError("Digite os 4 números do código de coleta"); }
+    const { data, error: err } = await supabase.rpc("partner_ride_step", { ride: ride!.id, step: steps[step], code: step === 3 ? code : step === 1 && ride!.pickup_code_required ? pickupCode : undefined });
     setBusy(false);
     if (err) return setError(friendly(err));
     const res = data as { ok: boolean; attempts_left?: number };
     if (!res.ok) {
+      if (step === 1) {
+        setPickupCode("");
+        return setError(res.attempts_left && res.attempts_left > 0 ? `Código de coleta errado. Mais ${res.attempts_left} tentativas.` : "Código de coleta errado muitas vezes. Ligue para a central.");
+      }
       setCode("");
       return setError(res.attempts_left && res.attempts_left > 0 ? `Código errado. Mais ${res.attempts_left} tentativas.` : "Código errado muitas vezes. Ligue para a central confirmar a entrega.");
     }
@@ -183,10 +227,15 @@ export default function EncomendaDoEntregador() {
               <View style={s.row}>
                 <Icon name="person-outline" size={18} color={theme.muted} />
                 <T v="small" style={{ flex: 1, color: theme.text }}>{who.role}: {who.name ?? "—"}{who.phone ? ` · ${who.phone}` : ""}</T>
+                {ride.chat_open ? (
+                  <Pressable style={s.chatBtn} onPress={() => router.push({ pathname: "/conversa-corrida/[id]", params: { id: ride.id } })} accessibilityRole="button" accessibilityLabel="Conversar com o cliente">
+                    <Icon name="chatbubble-ellipses-outline" size={18} /><T v="title" style={{ fontSize: 13 }}>Conversar</T>
+                  </Pressable>
+                ) : null}
               </View>
               <View style={s.row}>
                 <Icon name="cube-outline" size={18} color={theme.muted} />
-                <T v="small" style={{ flex: 1, color: theme.text }}>{ride.package.description ?? "Encomenda"}{ride.package.size ? ` · tamanho ${ride.package.size}` : ""}</T>
+                <T v="small" style={{ flex: 1, color: theme.text }}>{ride.package.category ? `${packageCategoryTitle(ride.package.category)}: ` : ""}{ride.package.description ?? "Encomenda"}{ride.package.size ? ` · tamanho ${ride.package.size}` : ""}</T>
               </View>
               {ride.notes ? <T v="small">Obs.: {ride.notes}</T> : null}
               <View style={s.pay}>
@@ -204,6 +253,35 @@ export default function EncomendaDoEntregador() {
           <Card style={{ gap: 6 }}>
             <T v="title">Devolva o item para quem enviou</T>
             <T v="small">A volta soma {formatBRL(ride.return_cents)} ao valor. Entregue na mão de quem enviou e deslize para finalizar.</T>
+          </Card>
+        ) : null}
+
+        {!cancelled && !returning && (step === 1 || step === 3) && ride.photo_required ? (
+          <Card style={{ gap: 10 }}>
+            <View style={s.row}>
+              <Icon name={(step === 1 ? ride.pickup_photo : ride.dropoff_photo) ? "checkmark-circle" : "camera-outline"} size={22}
+                color={(step === 1 ? ride.pickup_photo : ride.dropoff_photo) ? theme.greenText : theme.text} />
+              <T v="title" style={{ flex: 1 }}>{step === 1 ? "Foto do item na coleta" : "Foto do item entregue"}</T>
+            </View>
+            <T v="small">{step === 1 ? "Mostre o item e a embalagem. Protege você se disserem que veio diferente." : "Mostre o item na mão de quem recebe ou no local. Protege você se disserem que não chegou."}</T>
+            <Button label={sending ? "Enviando a foto…" : (step === 1 ? ride.pickup_photo : ride.dropoff_photo) ? "Tirar outra foto" : "Tirar foto"}
+              kind={(step === 1 ? ride.pickup_photo : ride.dropoff_photo) ? "secondary" : undefined} onPress={() => void takePhoto(step === 1 ? "coleta" : "entrega")} busy={sending} />
+          </Card>
+        ) : null}
+
+        {step === 1 && !cancelled && !returning && ride.pickup_code_required ? (
+          <Card style={{ gap: 10 }}>
+            <T v="title">Peça o código de coleta</T>
+            <T v="small">São 4 números que {ride.mode === "enviar" ? "aparecem no app de quem envia" : "o cliente passou para quem entrega o item"}. Confere que você pegou o item certo.</T>
+            <Pressable onPress={() => pickupRef.current?.focus()} style={s.codeRow} accessibilityRole="button" accessibilityLabel="Digitar o código de coleta">
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} style={[s.codeBox, pickupCode.length === i && s.codeBoxOn, pickupCode[i] ? s.codeBoxFilled : null]}>
+                  <T v="h1" style={{ fontSize: 30 }}>{pickupCode[i] ?? ""}</T>
+                </View>
+              ))}
+            </Pressable>
+            <TextInput ref={pickupRef} value={pickupCode} onChangeText={(v) => setPickupCode(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad"
+              maxLength={4} style={s.hiddenInput} accessibilityLabel="Código de coleta" />
           </Card>
         ) : null}
 
@@ -281,8 +359,8 @@ export default function EncomendaDoEntregador() {
           <SwipeButton label={ride.arrived_dropoff_at ? "Deslize: devolvi o item" : "Deslize: cheguei para devolver"}
             color={ride.arrived_dropoff_at ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} />
         ) : (
-          <SwipeButton label={step === 3 ? (code.length === 4 ? "Deslize para entregar" : "Digite o código acima") : `Deslize: ${RIDE_STEPS[step].button.toLowerCase()}`}
-            color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={step === 3 && code.length < 4} />
+          <SwipeButton label={needPhoto ? "Tire a foto acima" : needPickupCode ? "Digite o código de coleta" : step === 3 ? (code.length === 4 ? "Deslize para entregar" : "Digite o código acima") : `Deslize: ${RIDE_STEPS[step].button.toLowerCase()}`}
+            color={step === 3 ? theme.green : theme.accent} onConfirm={() => void act()} busy={busy} disabled={needPhoto || needPickupCode || (step === 3 && code.length < 4)} />
         )
       ) : (
         <Button label="Voltar ao início" kind="secondary" onPress={() => router.replace("/")} />
@@ -311,6 +389,7 @@ const s = StyleSheet.create({
   tlDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
   tlLine: { flex: 1, width: 2, backgroundColor: theme.border, marginVertical: 2 },
   problem: { backgroundColor: theme.surface2, borderRadius: 14, padding: 12, gap: 2 },
+  chatBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.surface2 },
   dropLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
 });

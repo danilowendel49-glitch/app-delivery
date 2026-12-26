@@ -5,6 +5,10 @@ set search_path = public, extensions;
 
 select plan(25);
 
+-- Código de coleta e fotos (lote de 26/12) têm teste próprio (118); aqui seguem desligados
+update ride_settings set pickup_code = false, photo_proof = false;
+delete from audit_log where table_name = 'ride_settings';
+
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);
