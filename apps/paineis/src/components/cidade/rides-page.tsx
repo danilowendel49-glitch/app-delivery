@@ -43,14 +43,19 @@ const MONEY: [string, string][] = [
   ["base_cents", "Saída (R$)"], ["per_km_cents", "Por km (R$)"], ["min_cents", "Mínimo (R$)"], ["extra_cents", "Taxa da encomenda (R$)"],
   ["size_m_cents", "Adicional pacote médio (R$)"], ["size_g_cents", "Adicional pacote grande (R$)"],
   ["wait_per_minute_cents", "Espera por minuto (R$)"], ["max_declared_cents", "Valor máximo do item (R$)"],
+  ["cancel_fee_cents", "Taxa de cancelamento (R$)"], ["flat_cents", "Preço único (R$)"], ["stop_cents", "Parada a mais (R$)"],
 ];
+// Campos que ficam em outra caixa, fora do "Preço da corrida"
+const OUTSIDE_PRICE = ["wait_per_minute_cents", "max_declared_cents", "cancel_fee_cents", "flat_cents", "stop_cents"];
 const PCT: [string, string][] = [
   ["night_bp", "Noite (%)"], ["holiday_bp", "Feriado (%)"], ["rain_bp", "Chuva (%)"], ["max_surcharge_bp", "Teto dos adicionais (%)"],
-  ["return_bp", "Volta do item (% da corrida)"],
+  ["return_bp", "Volta do item (% da corrida)"], ["round_trip_bp", "Ida e volta (% da ida)"],
 ];
 // Colunas de largura fixa: um campo sozinho na linha não estica até o fim
 const GRID = { gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" } as const;
-const INT: [string, string][] = [["wait_free_minutes", "Minutos de espera grátis"], ["max_km", "Distância máxima (km)"], ["search_minutes", "Procurar entregador por (min)"]];
+const INT: [string, string][] = [["wait_free_minutes", "Minutos de espera grátis"], ["max_km", "Distância máxima (km)"], ["search_minutes", "Procurar entregador por (min)"],
+  ["cancel_free_minutes", "Minutos para cancelar grátis"]];
+const SAFETY_INT = ["wait_free_minutes", "max_km", "search_minutes"];
 
 function downloadReport(cityName: string, kind: Kind, r: Report) {
   const brl = (c: number) => (c / 100).toFixed(2).replace(".", ",");
@@ -199,6 +204,8 @@ export function RidesPage() {
       {tab === "regras" ? (
         !enc ? <p className="muted">Carregando…</p> : (
           <>
+            <InsuranceCard cityId={city.id} network={network} version={version}
+              onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} />
             <h2 className="h2">Encomendas</h2>
             <SettingsForm key={`${city.id}:e:${JSON.stringify(enc)}`} kind="encomenda" network={network} cityId={city.id} settings={enc}
               onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} />
@@ -253,12 +260,83 @@ export function RidesPage() {
   );
 }
 
+type Policy = { policy_number: string; insurer: string | null; valid_until: string; ok: boolean };
+const POLICY_KINDS = [
+  { kind: "acidentes_pessoais", title: "Seguro de acidentes pessoais (mototáxi)", none: "Sem apólice: o mototáxi não liga nesta cidade." },
+  { kind: "carga", title: "Seguro de carga (encomendas)", none: "Sem apólice: o valor do item fica em até R$ 500,00." },
+] as const;
+const dateBR = (iso: string) => iso.split("-").reverse().join("/");
+
+/** Apólices da cidade: a rede marca número e validade; o franqueado só vê. */
+function InsuranceCard({ cityId, network, version, onSaved, onError }: {
+  cityId: string; network: boolean; version: number; onSaved: (text: string) => void; onError: (m: string) => void;
+}) {
+  const [data, setData] = useState<Record<string, Policy> | null>(null);
+  const [edit, setEdit] = useState<{ kind: string; number: string; insurer: string; until: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void getSupabase().rpc("city_insurance_get", { city: cityId }).then(({ data: d }) => { if (active) setData((d ?? {}) as unknown as Record<string, Policy>); });
+    return () => { active = false; };
+  }, [cityId, version]);
+  const save = async (kind: string, number: string | null, until: string | null, insurer: string | null) => {
+    setBusy(true);
+    const { error } = await getSupabase().rpc("network_set_insurance", {
+      city: cityId, kind, policy_number: number ?? "", valid_until: until as string, insurer: insurer ?? undefined,
+    });
+    setBusy(false);
+    if (error) return onError(error.message);
+    setEdit(null);
+    onSaved(number ? "Apólice salva." : "Apólice retirada.");
+  };
+  return (
+    <section className="card stack">
+      <h2>Seguros da cidade</h2>
+      <p className="muted">Só a rede marca as apólices. Com a apólice vencida, o mototáxi para de aceitar corridas novas.</p>
+      {POLICY_KINDS.map((p) => {
+        const cur = data?.[p.kind];
+        return (
+          <div key={p.kind} className="stack" style={{ gap: 6 }}>
+            <div className="row-left">
+              <b>{p.title}</b>
+              {cur ? <StatusTag tone={cur.ok ? "ok" : "warn"}>{cur.ok ? `Em dia até ${dateBR(cur.valid_until)}` : `Vencida em ${dateBR(cur.valid_until)}`}</StatusTag> : <StatusTag tone="off">Sem apólice</StatusTag>}
+            </div>
+            <p className="muted">{cur ? `Apólice ${cur.policy_number}${cur.insurer ? ` · ${cur.insurer}` : ""}` : p.none}</p>
+            {network && edit?.kind === p.kind ? (
+              <div className="form-grid" style={GRID}>
+                <label>Número da apólice<input className="input" aria-label="Número da apólice" value={edit.number} onChange={(e) => setEdit({ ...edit, number: e.target.value })} /></label>
+                <label>Seguradora (opcional)<input className="input" aria-label="Seguradora" value={edit.insurer} onChange={(e) => setEdit({ ...edit, insurer: e.target.value })} /></label>
+                <label>Válida até<input className="input" type="date" aria-label="Válida até" value={edit.until} onChange={(e) => setEdit({ ...edit, until: e.target.value })} /></label>
+              </div>
+            ) : null}
+            {network ? (
+              <div className="row-left">
+                {edit?.kind === p.kind ? (
+                  <>
+                    <button className="btn primary" disabled={busy || !edit.number.trim() || !edit.until} onClick={() => void save(p.kind, edit.number, edit.until, edit.insurer)}>Salvar apólice</button>
+                    <button className="btn" disabled={busy} onClick={() => setEdit(null)}>Voltar</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn" onClick={() => setEdit({ kind: p.kind, number: cur?.policy_number ?? "", insurer: cur?.insurer ?? "", until: cur?.valid_until ?? "" })}>{cur ? "Trocar apólice" : "Marcar apólice"}</button>
+                    {cur ? <button className="btn" disabled={busy} onClick={() => void save(p.kind, null, null, null)}>{p.kind === "carga" ? "Tirar apólice (item volta a R$ 500)" : "Tirar apólice (desliga o mototáxi)"}</button> : null}
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
   kind: Kind; network: boolean; cityId: string; settings: Settings; onSaved: (text: string) => void; onError: (m: string) => void;
 }) {
   const moto = kind === "moto";
-  const money = moto ? MONEY.filter(([k]) => !["extra_cents", "size_m_cents", "size_g_cents", "max_declared_cents"].includes(k)) : MONEY;
-  const pct = PCT.filter(([k]) => !moto || k !== "return_bp");
+  const money = moto ? MONEY.filter(([k]) => !["extra_cents", "size_m_cents", "size_g_cents", "max_declared_cents"].includes(k)) : MONEY.filter(([k]) => k !== "flat_cents");
+  const pct = PCT.filter(([k]) => !moto || !["return_bp", "round_trip_bp"].includes(k));
   const initial = useMemo(() => {
     const f: Record<string, string> = {};
     for (const [k] of money) f[k] = toReais(settings[k]);
@@ -267,6 +345,7 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
     f.commission_bp = toPct(settings.commission_bp);
     f.commission_fixed_cents = toReais(settings.commission_fixed_cents);
     f.pause_note = settings.pause_note ?? "";
+    f.flat_km = String(settings.flat_km ?? "3").replace(".", ",");
     return f;
   }, [settings]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState(initial);
@@ -298,6 +377,11 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
       if (!Number.isInteger(v) || v < 0) return onError(`Confira o campo "${label}": use um número inteiro.`);
       changes[k] = v;
     }
+    if (moto) {
+      const km = parseNum(form.flat_km ?? "");
+      if (!Number.isFinite(km) || km < 0.5 || km > 10) return onError('Confira o campo "Preço único até (km)": de 0,5 a 10.');
+      changes.flat_km = km;
+    }
     void save(changes, moto ? "Preço e regras do mototáxi salvos." : "Preço e regras das encomendas salvos.");
   };
   const field = (k: string, label: string) => (
@@ -324,8 +408,27 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
       <section className="card stack">
         <h2>Preço da corrida</h2>
         <p className="muted">Preço = saída + km × valor por km, nunca abaixo do mínimo. Os adicionais de noite, feriado e chuva somam, até o teto.</p>
-        <div className="form-grid" style={GRID}>{money.filter(([k]) => !["wait_per_minute_cents", "max_declared_cents"].includes(k)).map(([k, l]) => field(k, l))}</div>
-        <div className="form-grid" style={GRID}>{pct.filter(([k]) => k !== "return_bp").map(([k, l]) => field(k, l))}</div>
+        <div className="form-grid" style={GRID}>{money.filter(([k]) => !OUTSIDE_PRICE.includes(k)).map(([k, l]) => field(k, l))}</div>
+        <div className="form-grid" style={GRID}>{pct.filter(([k]) => !["return_bp", "round_trip_bp"].includes(k)).map(([k, l]) => field(k, l))}</div>
+        {moto ? (
+          <>
+            <label className="check"><input type="checkbox" aria-label="Preço único em corrida curta" checked={!!settings.flat_enabled} disabled={busy}
+              onChange={(e) => void save({ flat_enabled: e.target.checked }, e.target.checked ? "Preço único ligado nas corridas curtas." : "Preço único desligado.")} /> Preço único em corrida curta (sem adicional de noite, feriado ou chuva)</label>
+            <div className="form-grid" style={GRID}>{field("flat_cents", "Preço único (R$)")}{field("flat_km", "Preço único até (km)")}</div>
+          </>
+        ) : null}
+      </section>
+
+      <section className="card stack">
+        <h2>{moto ? "Paradas" : "Paradas e ida e volta"}</h2>
+        <p className="muted">Até 3 paradas por {moto ? "corrida" : "encomenda"}. Cada parada soma este valor e os km a mais do caminho.{moto ? " O passageiro também pode mudar o destino no meio da corrida: vê o novo preço antes de confirmar." : " Na ida e volta, a volta para a coleta custa esta porcentagem do preço da ida."}</p>
+        <div className="form-grid" style={GRID}>{field("stop_cents", "Parada a mais (R$)")}{moto ? null : field("round_trip_bp", "Ida e volta (% da ida)")}</div>
+      </section>
+
+      <section className="card stack">
+        <h2>Cancelamento</h2>
+        <p className="muted">Se o cliente cancelar depois desses minutos do aceite, paga a taxa. Ela vai inteira para o {moto ? "piloto" : "entregador"} que estava indo e entra no próximo pedido do cliente. Antes disso, é grátis.{moto ? " Piloto sem capacete para o passageiro nunca gera taxa." : ""}</p>
+        <div className="form-grid" style={GRID}>{field("cancel_free_minutes", "Minutos para cancelar grátis")}{field("cancel_fee_cents", "Taxa de cancelamento (R$)")}</div>
       </section>
 
       <section className="card stack">
@@ -340,7 +443,7 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
 
       <section className="card stack">
         <h2>{moto ? "Espera e segurança" : "Espera, volta e segurança"}</h2>
-        <div className="form-grid" style={GRID}>{INT.map(([k, l]) => field(k, moto ? l.replace("entregador", "piloto") : l))}{field("wait_per_minute_cents", "Espera por minuto (R$)")}{moto ? null : field("return_bp", "Volta do item (% da corrida)")}</div>
+        <div className="form-grid" style={GRID}>{INT.filter(([k]) => SAFETY_INT.includes(k)).map(([k, l]) => field(k, moto ? l.replace("entregador", "piloto") : l))}{field("wait_per_minute_cents", "Espera por minuto (R$)")}{moto ? null : field("return_bp", "Volta do item (% da corrida)")}</div>
         {moto ? (
           <div className="row-left">
             <label className="check"><input type="checkbox" aria-label="Primeira corrida com piloto bem avaliado" checked={!!settings.first_ride_top_rated} disabled={busy}

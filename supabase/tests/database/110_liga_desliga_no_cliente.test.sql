@@ -7,6 +7,9 @@ set search_path = public, extensions;
 
 select plan(14);
 
+-- Seguro de acidentes do mototáxi (decisão 8 de 26/12) marcado pela rede: teste próprio no 121
+insert into city_insurance (city_id, kind, policy_number, valid_until) select id, 'acidentes_pessoais', 'AP-TESTE', '2030-12-31' from cities;
+
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);

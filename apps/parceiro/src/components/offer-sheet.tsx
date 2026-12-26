@@ -209,6 +209,9 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
               {d.size ? <Chip icon="cube-outline" label={SIZE_LABEL[d.size]} /> : null}
               {d.first_ride ? <Chip icon="sparkles-outline" label="Primeira corrida do passageiro no app" /> : null}
               {d.quiet ? <Chip icon="volume-mute-outline" label="Prefere viagem tranquila" /> : null}
+              {d.stop_count ? <Chip icon="git-commit-outline" label={`${d.stop_count} parada${d.stop_count === 1 ? "" : "s"} no caminho`} /> : null}
+              {d.round_trip ? <Chip icon="repeat-outline" label="Ida e volta: termina de volta na coleta" /> : null}
+              {d.prior_fee_cents ? <Chip icon="information-circle-outline" label={`Inclui ${formatBRL(d.prior_fee_cents)} de taxa de cancelamento: o app repassa a quem estava indo`} /> : null}
               <Chip icon="pricetag-outline" label={`Parte do app ${formatBRL(d.commission_cents)} sai do repasse`} />
             </View>
             <ErrorText>{error}</ErrorText>

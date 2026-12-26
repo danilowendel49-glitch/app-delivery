@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AddressPick } from "../../components/address-pick";
 import { RequireLogin } from "../../components/require-login";
 import { SchedulePicker } from "../../components/schedule-picker";
+import { StopsPicker } from "../../components/stops-picker";
 import { useRideServices } from "../../components/ride-services";
 import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
 import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
@@ -15,7 +16,7 @@ import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme";
 
-type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
+type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; stops_cents?: number; stop_count?: number; stop_cents?: number; round_trip_cents?: number; round_trip_bp?: number; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
 
 function NovaEncomenda() {
   const { city } = useCity();
@@ -35,6 +36,10 @@ function NovaEncomenda() {
   const [change, setChange] = useState("");
   const [rulesOk, setRulesOk] = useState(false);
   const [when, setWhen] = useState<string | null>(null);
+  const [stops, setStops] = useState<string[]>([]);
+  const [roundTrip, setRoundTrip] = useState(false);
+  // Com paradas ou ida e volta o pedido é para agora (o agendamento guarda só origem e destino)
+  const extras = stops.length > 0 || roundTrip;
   // Pedir de novo: mesmos endereços, mesmo item e mesmo contato de uma encomenda antiga
   const { repetir } = useLocalSearchParams<{ repetir?: string }>();
   useEffect(() => {
@@ -87,16 +92,16 @@ function NovaEncomenda() {
   }, [city]));
 
   // Cotação sempre que muda o caminho, o tamanho ou a situação do serviço na cidade
-  const key = `${from}|${to}|${size}`;
+  const key = `${from}|${to}|${size}|${stops.join(",")}|${roundTrip}`;
   const svcState = `${svc?.enabled ?? false}|${svc?.paused ?? false}`;
   useEffect(() => {
     if (!from || !to || off) return;
     let active = true;
-    void supabase.rpc("ride_quote", { kind: "encomenda", from_address: from, to_address: to, size }).then(({ data, error: err }) => {
-      if (active) setQuoted({ key: `${from}|${to}|${size}`, quote: err ? null : (data as unknown as Quote), error: err?.message ?? null });
+    void supabase.rpc("ride_quote", { kind: "encomenda", from_address: from, to_address: to, size, stops: stops.length ? stops : undefined, round_trip: roundTrip }).then(({ data, error: err }) => {
+      if (active) setQuoted({ key, quote: err ? null : (data as unknown as Quote), error: err?.message ?? null });
     });
     return () => { active = false; };
-  }, [from, to, size, svcState, quoteTick, off]);
+  }, [from, to, size, key, stops, roundTrip, svcState, quoteTick, off]);
   const quote = quoted?.key === key ? quoted.quote : null;
   const quoteError = quoted?.key === key ? quoted.error : null;
 
@@ -120,7 +125,7 @@ function NovaEncomenda() {
     if (payment === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
     if (!rulesOk) return setError("Confirme que o item não é proibido e cabe na bag");
     setBusy(true);
-    if (when) {
+    if (when && !extras) {
       const { error: err } = await supabase.rpc("ride_schedule", {
         kind: "encomenda", scheduled_for: when,
         args: {
@@ -140,6 +145,7 @@ function NovaEncomenda() {
       contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: payment,
       expected_price_cents: quote.price_cents, change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined,
       notes: notes.trim() || undefined,
+      stops: stops.length ? stops : undefined, round_trip: roundTrip,
     });
     setBusy(false);
     if (err) {
@@ -173,7 +179,10 @@ function NovaEncomenda() {
           <T v="accent">Cadastrar outro endereço (ex.: Casa da Maria)</T>
         </Pressable>
 
-        <SchedulePicker value={when} onChange={setWhen} noun="o entregador" />
+        <StopsPicker list={addresses} from={from} to={to} stops={stops} onChange={setStops} stopCents={quote?.stop_cents}
+          roundTrip={roundTrip} onRoundTrip={setRoundTrip} roundTripBp={quote?.round_trip_bp} />
+
+        {extras ? <T v="small">Com paradas ou ida e volta, a encomenda sai agora.</T> : <SchedulePicker value={when} onChange={setWhen} noun="o entregador" />}
 
         <View style={s.card}>
           <T v="title">O que vai ser levado</T>
@@ -237,12 +246,15 @@ function NovaEncomenda() {
         {quote && !off ? (
           <View style={s.total}>
             <View style={{ flex: 1 }}>
-              <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T>
+              <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.flat ? " · preço único da cidade" : ""}{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T>
+              {quote.stops_cents ? <T v="small">Inclui {quote.stop_count} parada{quote.stop_count === 1 ? "" : "s"} ({formatBRL(quote.stops_cents)} + km a mais)</T> : null}
+              {quote.round_trip_cents ? <T v="small">Inclui a volta para a coleta ({formatBRL(quote.round_trip_cents)})</T> : null}
+              {quote && quote.prior_fee_cents ? <T v="small">Mais {formatBRL(quote.prior_fee_cents)} da taxa de um cancelamento anterior, que vai para quem estava indo.</T> : null}
               <T v="h2">{formatBRL(quote.price_cents)}</T>
             </View>
           </View>
         ) : null}
-        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when ? `Agendar · cerca de ${formatBRL(quote.price_cents)}` : `Pedir encomenda · ${formatBRL(quote.price_cents)}`) : "Escolha de onde e para onde"}
+        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when && !extras ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
       </View>
     </SafeAreaView>

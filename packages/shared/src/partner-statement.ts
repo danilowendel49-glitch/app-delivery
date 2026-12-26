@@ -20,6 +20,7 @@ const KIND_LABEL: Record<string, string> = {
   bonus: "Bônus",
   meta: "Meta batida",
   dinheiro_recebido: "Dinheiro recebido do cliente",
+  taxa_cancelamento: "Taxa de cancelamento do cliente",
   dinheiro_entregue: "Dinheiro devolvido à loja",
   vale: "Vale",
   bonificacao: "Bonificação",
@@ -39,7 +40,7 @@ export function statementLineTitle(l: Pick<StatementLine, "kind" | "order_number
 export function statementGroups(lines: Pick<StatementLine, "kind" | "amount_cents">[]) {
   const g = { deliveries: 0, bonus: 0, cash: 0, adjustments: 0 };
   for (const l of lines) {
-    if (l.kind === "entrega") g.deliveries += l.amount_cents;
+    if (l.kind === "entrega" || l.kind === "taxa_cancelamento") g.deliveries += l.amount_cents;
     else if (l.kind === "bonus" || l.kind === "meta") g.bonus += l.amount_cents;
     else if (l.kind === "dinheiro_recebido" || l.kind === "dinheiro_entregue") g.cash += l.amount_cents;
     else g.adjustments += l.amount_cents;

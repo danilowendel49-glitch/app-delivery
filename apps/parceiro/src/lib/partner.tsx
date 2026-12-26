@@ -28,6 +28,8 @@ export type RideOfferDetails = {
   payment_method: "dinheiro" | "pix_direto"; collect_cents: number; collect_at: "coleta" | "entrega";
   quiet?: boolean; first_ride?: boolean;
   price_cents: number; commission_cents: number;
+  prior_fee_cents?: number;
+  stop_count?: number; round_trip?: boolean; stop_neighborhoods?: (string | null)[];
 };
 export type ActiveRide = { id: string; number: number; kind: "encomenda" | "moto"; mode: string; status: string; pickup: string | null; dropoff: string | null; partner_cents: number };
 export type ActiveOrder = { id: string; number: number; status: string; store_name: string; neighborhood: string | null };

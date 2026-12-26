@@ -93,11 +93,14 @@ export function ridePaymentLabel(method: RidePayment, kind: RideKind = "encomend
 }
 
 /** Texto para o entregador: "Receber R$ 10,50 em dinheiro na coleta (troco para R$ 50,00)". */
-export function rideCollectText(r: { mode: RideMode; payment_method: RidePayment; price_cents: number; change_for_cents?: number | null }, brl: (c: number) => string): string {
+export function rideCollectText(r: { mode: RideMode; payment_method: RidePayment; price_cents: number; change_for_cents?: number | null; prior_fee_cents?: number | null }, brl: (c: number) => string): string {
   const where = rideCollectAt(r.mode);
-  if (r.payment_method === "pix_direto") return `Receber ${brl(r.price_cents)} por Pix na sua chave, na ${where}`;
-  const change = r.change_for_cents && r.change_for_cents > r.price_cents ? ` (troco para ${brl(r.change_for_cents)}: levar ${brl(r.change_for_cents - r.price_cents)})` : "";
-  return `Receber ${brl(r.price_cents)} em dinheiro na ${where}${change}`;
+  // Taxa de um cancelamento anterior do cliente vem junto (o app repassa a quem estava indo)
+  const total = r.price_cents + (r.prior_fee_cents ?? 0);
+  const fee = r.prior_fee_cents ? `, com ${brl(r.prior_fee_cents)} de taxa de cancelamento` : "";
+  if (r.payment_method === "pix_direto") return `Receber ${brl(total)} por Pix na sua chave, na ${where}${fee}`;
+  const change = r.change_for_cents && r.change_for_cents > total ? ` (troco para ${brl(r.change_for_cents)}: levar ${brl(r.change_for_cents - total)})` : "";
+  return `Receber ${brl(total)} em dinheiro na ${where}${fee}${change}`;
 }
 
 /** Telefone digitado pelo cliente: só números, com DDD (10 ou 11), aceita +55. */

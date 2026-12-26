@@ -61,7 +61,7 @@ export function OrderReview({ orderId, storeName, delivery }: { orderId: string;
           </>
         )}
       </View>
-      {tip && (tip.available || tip.tipped_cents) ? <Tip orderId={orderId} tip={tip} onDone={load} /> : null}
+      {tip && (tip.available || tip.tipped_cents) ? <Tip tip={tip} onDone={load} onDeclare={(c) => supabase.rpc("order_tip_declare", { order_id: orderId, amount_cents: c })} /> : null}
     </>
   );
 }
@@ -84,13 +84,16 @@ function Stars({ label, value, onChange }: { label: string; value: number; onCha
   );
 }
 
-function Tip({ orderId, tip, onDone }: { orderId: string; tip: TipInfo; onDone: () => void }) {
+/** Gorjeta por Pix direto. Serve ao pedido e à corrida de mototáxi (quem chama diz como gravar o aviso). */
+export function Tip({ tip, onDone, onDeclare, who = "o entregador" }: {
+  tip: TipInfo; onDone: () => void; onDeclare: (cents: number) => PromiseLike<{ error: { message: string } | null }>; who?: string;
+}) {
   const [cents, setCents] = useState(0);
   const [other, setOther] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const name = tip.partner_name ?? "o entregador";
+  const name = tip.partner_name ?? who;
 
   if (tip.tipped_cents) {
     return (
@@ -120,7 +123,7 @@ function Tip({ orderId, tip, onDone }: { orderId: string; tip: TipInfo; onDone: 
   const done = async () => {
     setBusy(true);
     setError(null);
-    const { error: e } = await supabase.rpc("order_tip_declare", { order_id: orderId, amount_cents: cents });
+    const { error: e } = await onDeclare(cents);
     setBusy(false);
     if (e) return setError(e.message);
     onDone();
