@@ -70,7 +70,7 @@ export function storeCourierLine(o: {
   courier?: { name: string; atStoreAt: string | null } | null;
   /** Quando o despacho começou a chamar entregadores. Vazio = a cidade só chama perto de ficar pronto. */
   dispatch_started_at?: string | null;
-}): { text: string; tone: "ok" | "wait" | "info" } | null {
+}, now?: number): { text: string; tone: "ok" | "wait" | "info" } | null {
   if (o.type !== "entrega" || o.own_delivery) return null;
   const c = o.courier;
   if (o.status === "coletado") return c ? { text: `Saiu com ${c.name}`, tone: "info" } : null;
@@ -78,6 +78,11 @@ export function storeCourierLine(o: {
   // A cidade chama o entregador quando a comida fica pronta: antes disso não está "procurando"
   if (!c && o.dispatch_started_at === null && o.status !== "pronto") return { text: "Entregador é chamado quando ficar pronto", tone: "info" };
   if (!c) return { text: "Procurando entregador", tone: "wait" };
-  if (c.atStoreAt) return { text: `${c.name} está na loja`, tone: "ok" };
+  if (c.atStoreAt) {
+    // Com o relógio, mostra há quanto tempo ele espera no balcão (como nos apps grandes); 5 min ou mais pede atenção
+    const min = now != null ? Math.floor((now - Date.parse(c.atStoreAt)) / 60000) : NaN;
+    if (Number.isFinite(min) && min >= 1) return { text: `${c.name} espera na loja há ${min} min`, tone: min >= 5 ? "wait" : "ok" };
+    return { text: `${c.name} está na loja`, tone: "ok" };
+  }
   return { text: `${c.name} está indo para a loja`, tone: "info" };
 }

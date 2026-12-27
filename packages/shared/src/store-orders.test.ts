@@ -47,6 +47,14 @@ describe("storeCourierLine", () => {
     expect(storeCourierLine({ ...base, status: "pronto", courier: { name: "Carlos", atStoreAt: "2026-12-23T12:00:00Z" } })).toEqual({ text: "Carlos está na loja", tone: "ok" });
     expect(storeCourierLine({ ...base, status: "coletado", courier: { name: "Carlos", atStoreAt: "x" } })?.text).toBe("Saiu com Carlos");
   });
+  it("com o relógio, mostra há quanto tempo o entregador espera no balcão", () => {
+    const at = "2026-12-23T12:00:00Z"; const t0 = Date.parse(at);
+    const o = { ...base, status: "em_preparo" as const, courier: { name: "Carlos", atStoreAt: at } };
+    expect(storeCourierLine(o, t0 + 30_000)).toEqual({ text: "Carlos está na loja", tone: "ok" });
+    expect(storeCourierLine(o, t0 + 3 * 60_000)).toEqual({ text: "Carlos espera na loja há 3 min", tone: "ok" });
+    expect(storeCourierLine(o, t0 + 7 * 60_000)).toEqual({ text: "Carlos espera na loja há 7 min", tone: "wait" });
+    expect(storeCourierLine({ ...o, courier: { name: "Carlos", atStoreAt: "ruim" } }, t0)?.text).toBe("Carlos está na loja");
+  });
   it("não aparece em pedido novo, retirada, motoboy da loja ou encerrado", () => {
     expect(storeCourierLine({ ...base, status: "enviado_loja" })).toBeNull();
     expect(storeCourierLine({ ...base, type: "retirada", status: "pronto" })).toBeNull();

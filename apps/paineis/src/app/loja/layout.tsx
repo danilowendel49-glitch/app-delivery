@@ -169,7 +169,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           </div>
         ) : live?.state === "cidade_fechada" ? (
           <div className="visit-bar" role="status">
-            <span>O app está fechado agora na cidade (horário de funcionamento da cidade). Os pedidos voltam a chegar quando o app abrir.{outside ? ` A loja também está fora do horário cadastrado (${outside}).` : ""}</span>
+            <span>O app está fechado na cidade agora. Os pedidos voltam quando ele abrir.{outside ? ` Sua loja: ${outside}.` : ""}</span>
           </div>
         ) : null}
         {blocked ? (

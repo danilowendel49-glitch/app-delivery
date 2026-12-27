@@ -42,6 +42,8 @@ export function OrdersPage() {
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Encerrados: entregues e cancelados separados (como as abas de cancelamento dos apps grandes)
+  const [closedKind, setClosedKind] = useState<"todos" | "entregues" | "cancelados">("todos");
   // Aviso "feito"/erro: o mesmo de todo o painel (lib/ask.ts)
   const setToast = (t: { text: string; error?: boolean }) => notify(t.text, { error: t.error });
   const [launching, setLaunching] = useState(false);
@@ -236,7 +238,7 @@ export function OrdersPage() {
                     <div className="lane-body">
                       <AnimatePresence initial={false} mode="popLayout">
                         {items.map((o) => (
-                          <BoardCard key={o.id} o={o} lane={l.key} u={orderUrgency(o, target, now)} busy={busyId === o.id}
+                          <BoardCard key={o.id} o={o} lane={l.key} now={now} u={orderUrgency(o, target, now)} busy={busyId === o.id}
                             countdown={l.key === "novos" && !o.scheduled_for ? autoCancelCountdown(sentAt(o), pace?.auto_cancel_minutes ?? 6, now) : null}
                             onOpen={(mode = "none") => setOpened({ id: o.id, mode })} onAct={() => void act(o)} onRush={() => void rush(o)} />
                         ))}
@@ -250,8 +252,17 @@ export function OrdersPage() {
           </LayoutGroup>
         </>
       ) : (
-        <OrderRows orders={(view === "lista" ? open : closed).filter(match)} target={target} now={now} closed={view === "encerrados"}
+        <>
+        {view === "encerrados" && closed.length > 0 ? (
+          <div className="row-left fw" role="group" aria-label="Quais encerrados mostrar">
+            {([["todos", `Todos · ${closed.length}`], ["entregues", `Entregues · ${closed.filter((o) => !isCancelled(o)).length}`], ["cancelados", `Cancelados ou recusados · ${closed.filter(isCancelled).length}`]] as const).map(([k, label]) => (
+              <button key={k} className={`chip${closedKind === k ? " on" : ""}`} aria-pressed={closedKind === k} onClick={() => setClosedKind(k)}>{label}</button>
+            ))}
+          </div>
+        ) : null}
+        <OrderRows orders={(view === "lista" ? open : closed.filter((o) => closedKind === "todos" || (closedKind === "cancelados") === isCancelled(o))).filter(match)} target={target} now={now} closed={view === "encerrados"}
           busyId={busyId} onOpen={(o) => setOpened({ id: o.id, mode: "none" })} onAct={(o) => void act(o)} />
+        </>
       )}
 
       {current ? (
@@ -302,6 +313,9 @@ const EMPTY: Record<BoardLaneKey, string> = {
   rota: "Nenhum pedido a caminho.",
 };
 
+/** Pedido que terminou sem entrega (cancelado pela loja, pela central, pelo cliente ou recusado). */
+const isCancelled = (o: StoreOrder) => o.status !== "entregue";
+
 /** Texto curto do botão no cartão (o texto completo fica no detalhe do pedido). */
 function CARD_LABEL(o: StoreOrder, lane: BoardLaneKey): string | null {
   if (lane === "novos") return "Aceitar";
@@ -334,15 +348,15 @@ type StorePace = { accept_minutes: number; auto_cancel_minutes: number; kitchen_
 /** Quando o pedido chegou à loja (o último "enviado_loja"; Pix pago depois chega mais tarde que a criação). */
 const sentAt = (o: StoreOrder) => [...o.order_events].reverse().find((e) => e.status === "enviado_loja")?.at ?? o.created_at;
 
-function BoardCard({ o, lane, u, busy, countdown, onOpen, onAct, onRush }: {
-  o: StoreOrder; lane: BoardLaneKey; u: Urgency | null; busy: boolean; countdown?: ReturnType<typeof autoCancelCountdown>;
+function BoardCard({ o, lane, now, u, busy, countdown, onOpen, onAct, onRush }: {
+  o: StoreOrder; lane: BoardLaneKey; now: number; u: Urgency | null; busy: boolean; countdown?: ReturnType<typeof autoCancelCountdown>;
   onOpen: (mode?: "none" | "code" | "reject") => void; onAct: () => void; onRush: () => void;
 }) {
   const a = storePrimaryAction(o, "Aceitar e imprimir");
   // Na raia "Saíram" quem conclui é o entregador do app; a loja só conclui quando o motoboy é dela
   const showAction = a && !(lane === "rota" && !o.own_delivery);
   const charge = chargeText(o);
-  const courier = storeCourierLine(o);
+  const courier = storeCourierLine(o, now);
   const badges = o.has_drink || o.own_delivery || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink);
   return (
     <motion.article layout layoutId={o.id} className={`bcard ${u?.level ?? "ok"}`}
