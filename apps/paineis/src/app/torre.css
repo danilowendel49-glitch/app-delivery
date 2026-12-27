@@ -206,7 +206,7 @@ html[data-theme="dark"] .table th { background: transparent; }
 .tw-map { position: relative; min-height: 0; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); background: var(--map-bg); }
 .tw-kpis { position: absolute; top: 12px; left: 12px; right: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; pointer-events: none; }
 .tw-kpi { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); min-width: 0; pointer-events: auto; }
-.tw-kpi span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tw-kpi > span { font-size: 12px; color: var(--muted); font-weight: 600; }
 .tw-kpi strong { font-size: 22px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tw-kpi strong em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .tw-kpi small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
