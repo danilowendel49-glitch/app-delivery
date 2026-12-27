@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, realtimeTopic, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic, type LiveStatus, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -68,16 +68,30 @@ export default function StoreOrders() {
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  // Ao vivo, com conferência a cada 15 s para internet fraca
+  // Ao vivo (aviso do banco, junta o que vem em 1 s), com conferência a cada 60 s; se o aviso cair
+  // (internet fraca), a cada 15 s
   useEffect(() => {
     if (!storeId) return;
-    const channel = supabase.channel(realtimeTopic(`loja-app-${storeId}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `store_id=eq.${storeId}` }, () => { void load(); })
-      .subscribe();
-    const timer = setInterval(() => { void load(); }, 15_000);
+    let live: LiveStatus = "desligado";
+    let last = Date.now();
+    let soon: ReturnType<typeof setTimeout> | null = null;
+    const loadSoon = () => {
+      if (soon) return;
+      soon = setTimeout(() => { soon = null; last = Date.now(); void load(); }, 1000);
+    };
+    const stop = listenLive(supabase, liveTopic.store(storeId), loadSoon, (st) => {
+      if (st === "ligado" && live === "desligado" && Date.now() - last > 5000) loadSoon();
+      live = st;
+    });
+    const timer = setInterval(() => {
+      if (Date.now() - last < (live === "ligado" ? 59_000 : 14_000)) return;
+      last = Date.now();
+      void load();
+    }, 5_000);
     return () => {
       clearInterval(timer);
-      void supabase.removeChannel(channel);
+      if (soon) clearTimeout(soon);
+      stop();
     };
   }, [storeId, load]);
 

@@ -1,6 +1,6 @@
 import {
   ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentWithKind, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderEtaWindow, orderTracking, scheduleText,
-  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, realtimeTopic, dedupeOrderEvents,
+  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, listenLive, liveTopic, dedupeOrderEvents,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
@@ -106,14 +106,12 @@ function PedidoScreen() {
   const live = order ? isActive(order.status) : true;
   useEffect(() => {
     if (!live) return;
-    const channel = supabase.channel(realtimeTopic(`pedido-${id}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` }, reload)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_events", filter: `order_id=eq.${id}` }, reload)
-      .subscribe();
+    // O aviso do banco chega quando o pedido muda ou ganha um passo novo na linha do tempo
+    const stop = listenLive(supabase, liveTopic.order(id), reload);
     const timer = setInterval(reload, 20_000);
     return () => {
       clearInterval(timer);
-      void supabase.removeChannel(channel);
+      stop();
     };
   }, [id, live, reload]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey, realtimeTopic } from "@app/shared";
+import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey, listenLive, liveTopic, type LiveStatus } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -52,8 +52,8 @@ export function startOfTodaySP(now = new Date()) {
 }
 
 /**
- * Pedidos de hoje da loja + os ainda abertos de ontem. Atualiza sozinho (canal ao vivo),
- * com conferência a cada 20 s caso a internet da loja oscile.
+ * Pedidos de hoje da loja + os ainda abertos de ontem. Atualiza sozinho (aviso ao vivo do banco),
+ * com conferência a cada 60 s (20 s se o aviso cair).
  */
 export function useStoreOrders(storeId: string) {
   const [state, setState] = useState<{ storeId: string; list: StoreOrder[]; scheduled: StoreOrder[] } | null>(null);
@@ -88,15 +88,31 @@ export function useStoreOrders(storeId: string) {
     };
   }, [storeId, version]);
 
+  // Aviso do banco quando um pedido da loja muda (junta o que vem em 1 s) + conferência:
+  // a cada 60 s com o aviso ligado, a cada 20 s se ele cair (internet da loja oscilando)
   useEffect(() => {
     const sb = getSupabase();
-    const channel = sb.channel(realtimeTopic(`loja-${storeId}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `store_id=eq.${storeId}` }, reload)
-      .subscribe();
-    const timer = setInterval(reload, 20_000);
+    let live: LiveStatus = "desligado";
+    let last = Date.now();
+    let soon: ReturnType<typeof setTimeout> | null = null;
+    const reloadSoon = () => {
+      if (soon) return;
+      soon = setTimeout(() => { soon = null; last = Date.now(); reload(); }, 1000);
+    };
+    const stop = listenLive(sb, liveTopic.store(storeId), reloadSoon, (s) => {
+      // Voltou a ligar depois de cair: confere na hora o que pode ter passado
+      if (s === "ligado" && live === "desligado" && Date.now() - last > 5000) reloadSoon();
+      live = s;
+    });
+    const timer = setInterval(() => {
+      if (Date.now() - last < (live === "ligado" ? 59_000 : 19_000)) return;
+      last = Date.now();
+      reload();
+    }, 10_000);
     return () => {
       clearInterval(timer);
-      void sb.removeChannel(channel);
+      if (soon) clearTimeout(soon);
+      stop();
     };
   }, [storeId, reload]);
 
