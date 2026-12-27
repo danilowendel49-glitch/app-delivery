@@ -5,7 +5,7 @@
 // A camada fica isolada aqui para dar para trocar de fornecedor de mapa sem mexer nas telas.
 import { useEffect, useMemo, useRef, useState } from "react";
 
-export type MapPoint = { id: string; lat: number; lng: number; color: string; label: string; detail?: string; big?: boolean; shape?: "store" | "partner" | "order" };
+export type MapPoint = { id: string; lat: number; lng: number; color: string; label: string; detail?: string; big?: boolean; shape?: "store" | "partner" | "order" | "ride"; glyph?: string };
 /** Linha da loja até o cliente (só no desenho da torre de controle). */
 export type MapRoute = { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; alert?: boolean };
 
@@ -224,6 +224,12 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
         {points.filter((p) => p.shape === "order").map((p) => (
           <g key={p.id}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
             <circle cx={x(p.lng)} cy={y(p.lat)} r="7" className={`pm-dest${p.color ? "" : " plain"}`} style={p.color ? { stroke: p.color } : undefined} />
+          </g>
+        ))}
+        {points.filter((p) => p.shape === "ride").map((p) => (
+          <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+            <rect x="-11" y="-11" width="22" height="22" rx="5" transform="rotate(45)" fill={p.color} className="pm-pin" />
+            <text y="4.5" textAnchor="middle" className="pm-pin-text pm-ride-text">{p.glyph ?? ""}</text>
           </g>
         ))}
         {storePts.map((p) => (

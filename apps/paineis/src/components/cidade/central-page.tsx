@@ -12,7 +12,8 @@ import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
 import { DeliveryPhoto, useOrderDeliveryPhoto } from "./delivery-photo";
-import { TowerMap, TowerQueue, TowerStepper, type TowerLevel } from "./control-tower";
+import { OPEN_RIDE, TowerMap, TowerQueue, TowerStepper, type TowerLevel, type TowerRide, type TowerService } from "./control-tower";
+import { useRouter } from "next/navigation";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { Ico } from "@/components/viz";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
@@ -91,6 +92,9 @@ export function CentralPage() {
     setLatePending(0);
   };
   const [capacity, setCapacity] = useState<Capacity | null>(null);
+  const [rides, setRides] = useState<TowerRide[]>([]);
+  const [service, setService] = useState<TowerService>("tudo");
+  const router = useRouter();
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // No pico chegam dezenas de mudanças por minuto: junta as que vêm em 2 s numa recarga só
   const soon = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -114,8 +118,10 @@ export function CentralPage() {
       db.rpc("city_dashboard", { city: city.id, period: "hoje" }),
       db.rpc("city_watch", { city: city.id }),
       db.rpc("city_capacity", { city: city.id }),
-    ]).then(([o, a, p, d, w, c]) => {
+      db.rpc("city_rides", { city: city.id, only_open: true }),
+    ]).then(([o, a, p, d, w, c, r]) => {
       if (!active) return;
+      setRides(((r.data ?? []) as unknown as TowerRide[]).filter((x) => OPEN_RIDE.includes(x.status)));
       setNow(Date.now());
       if (c.data) setCapacity(c.data as unknown as Capacity);
       if (w.data) setWatch(w.data as unknown as Watch);
@@ -272,9 +278,12 @@ export function CentralPage() {
       <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
 
       <div className="tower">
-        <TowerQueue orders={queue} levels={levels} reasons={reasons} partnerText={partnerText} now={now} onOpen={setSelected} />
-        <TowerMap cityId={city.id} cityName={city.name} version={version} stats={{
-          active: active.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
+        <TowerQueue orders={queue} rides={rides} service={service} onService={setService} levels={levels} reasons={reasons} partnerText={partnerText} now={now}
+          onOpen={setSelected} onOpenRide={() => router.push("/cidade/encomendas")} />
+        <TowerMap cityId={city.id} cityName={city.name} version={version} service={service} counts={{
+          comida: active.length, encomenda: rides.filter((r) => r.kind === "encomenda").length, moto: rides.filter((r) => r.kind === "moto").length,
+        }} stats={{
+          active: active.length + rides.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
           storesOpen: dash?.stores_open ?? 0, avgMin: dash?.today_avg_delivery_min ?? null, soldCents: dash?.today_sold_cents ?? 0, commissionCents: dash?.today_commission_cents ?? 0,
         }} />
       </div>
