@@ -37,7 +37,7 @@ export function NetworkTeam() {
     void load();
   }, [load]);
 
-  if (!team) return msg ? <p className="error">{msg.text}</p> : <Loading />;
+  if (!team) return msg ? <p className="error">{msg.text}</p> : <Loading kind="page" />;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, done: string) => {
     setBusy(true);

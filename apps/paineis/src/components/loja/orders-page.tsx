@@ -90,7 +90,7 @@ export function OrdersPage() {
   const busyExtra = store.busy_extra_minutes ?? 0;
   const peak = peakSuggestion({ novos: novos.length, prep: byLane.get("prep")?.length ?? 0, late, busyExtra });
 
-  if (!orders) return <Loading label="Carregando pedidos…" />;
+  if (!orders) return <Loading kind="cards" label="Carregando pedidos…" />;
 
   const valid = list.filter((o) => columnOf(o.status) !== null);
   const sales = valid.reduce((a, o) => a + o.subtotal_cents, 0);

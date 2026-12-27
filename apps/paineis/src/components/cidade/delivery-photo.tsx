@@ -37,7 +37,7 @@ export function DeliveryPhoto({ state, url }: { state: State | null; url: string
         <a href={url} target="_blank" rel="noreferrer">
           <img src={url} alt="Foto do pedido entregue" style={{ width: "100%", maxWidth: 320, aspectRatio: "1", objectFit: "cover", borderRadius: 12 }} />
         </a>
-      ) : <Loading label="Carregando a foto…" />}
+      ) : <Loading kind="block" label="Carregando a foto…" />}
     </section>
   );
 }

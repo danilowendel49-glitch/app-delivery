@@ -180,7 +180,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const segmentNames = useMemo(() => [...new Set((data?.stores ?? []).map((s) => s.segment).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR")), [data]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <Loading label="Carregando a rede…" />;
+  if (!data) return <Loading kind="page" label="Carregando a rede…" />;
   const i = data.indicators;
   const alerts: Alert[] = [...data.alerts, ...charges.filter((c) => c.overdue > 0).map((c): Alert => ({
     priority: 2, kind: "cobranca_vencida", city: c.name, city_id: c.city_id, title: "Cobrança de loja vencida",

@@ -27,7 +27,7 @@ export default function Page() {
     if (!access.loading && !access.session) router.replace(loginPath());
   }, [access.loading, access.session, router]);
 
-  if (access.loading || !access.session) return <main className="page"><Loading /></main>;
+  if (access.loading || !access.session) return <main className="page"><Loading kind="page" /></main>;
   if (!access.roles.some((r) => r.role === "rede_admin")) {
     return (
       <main className="page">

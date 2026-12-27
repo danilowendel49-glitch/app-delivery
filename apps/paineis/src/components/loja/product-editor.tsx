@@ -11,6 +11,7 @@ import { SuggestionsPicker, loadOptionSets } from "./menu-easy";
 import { MoneyInput } from "./money-input";
 import { uploadMenuPhoto } from "./photo";
 import { askConfirm, notify } from "@/lib/ask";
+import { Loading } from "@/components/ui";
 
 export type Category = { id: string; name: string };
 
@@ -117,7 +118,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       });
   }, [db, productId]);
 
-  if (!product) return <Drawer onClose={onClose}><p className="muted">{error ?? "Carregando…"}</p></Drawer>;
+  if (!product) return <Drawer onClose={onClose}>{error ? <p className="error">{error}</p> : <Loading rows={6} />}</Drawer>;
 
   const set = (patch: Partial<Product>) => setProduct({ ...product, ...patch });
   const setGroup = (i: number, patch: Partial<Group>) => setGroups(groups.map((g, j) => (j === i ? { ...g, ...patch } : g)));

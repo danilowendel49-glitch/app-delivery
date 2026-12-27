@@ -96,7 +96,7 @@ export function CustomersPage() {
         </form>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!data ? <Loading label="Carregando clientes…" /> : (
+      {!data ? <Loading kind="table" label="Carregando clientes…" /> : (
         <>
           <table className="table">
             <thead><tr><th>Cliente</th><th>Telefone</th><th className="num">Pedidos</th><th className="num">Total gasto</th><th>Último pedido</th><th>Cadastro</th></tr></thead>
@@ -200,7 +200,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
       {fileError ? <p className="error">{fileError}</p> : null}
 
       {tab === "resumo" ? (
-        !file || !st ? <Loading label="Carregando a ficha…" /> : (
+        !file || !st ? <Loading kind="table" label="Carregando a ficha…" /> : (
           <>
             <div className="kpis">
               <div className="card kpi"><p>Total gasto</p><strong>{brl(st.spent_cents)}</strong><p>{st.delivered} pedidos entregues</p></div>
@@ -265,7 +265,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
       {tab === "pedidos" ? (
         <section className="card stack">
           <h2>Últimos pedidos</h2>
-          {!orders ? <p>Carregando…</p> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
+          {!orders ? <Loading rows={2} /> : orders.length === 0 ? <p>Ainda não fez pedido.</p> : (
             <ul className="people">
               {orders.map((o) => {
                 const s = statusInfo(o.status);
@@ -403,7 +403,7 @@ export function FeesPage() {
     done(error?.code === "23505" ? { message: "Já existe um feriado nesse dia." } : error, "Feriado adicionado.");
   };
 
-  if (!hoods) return <Loading />;
+  if (!hoods) return <Loading kind="table" />;
   return (
     <>
       <div className="row">
@@ -649,7 +649,7 @@ export function CityReviewsPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <section className="card">
           {list.length === 0 ? <p>Nenhuma avaliação neste filtro.</p> : null}
           {list.slice(0, limit).map((r) => (

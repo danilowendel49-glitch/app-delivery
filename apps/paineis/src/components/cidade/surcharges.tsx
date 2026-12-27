@@ -40,7 +40,7 @@ export function Surcharges({ cityId, isAdmin }: { cityId: string; isAdmin: boole
   const setActive = async (r: Row, active: boolean) => done((await getSupabase().from("delivery_surcharges").update({ active }).eq("id", r.id)).error, active ? "Faixa ligada." : "Faixa desligada.");
   const remove = async (r: Row) => done((await getSupabase().from("delivery_surcharges").delete().eq("id", r.id)).error, "Faixa removida.");
 
-  if (!rows) return <Loading />;
+  if (!rows) return <Loading kind="table" />;
   const ready = form.days.length > 0 && Boolean(form.from && form.to) && form.from !== form.to && Boolean(form.extra);
   return (
     <section className="card stack">

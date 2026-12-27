@@ -54,10 +54,25 @@ export function StatusTag({ tone, children }: { tone: "ok" | "off" | "bad" | "wa
  * Loading: linhas cinza que brilham no lugar do texto "Carregando…", para a tela não pular quando os dados chegam.
  * Empty: caixa tracejada com ícone e uma frase do que fazer, quando a lista está vazia.
  */
-export function Loading({ label = "Carregando…", rows = 3 }: { label?: string; rows?: number }) {
+export function Loading({ label = "Carregando…", rows, kind = "lines" }: { label?: string; rows?: number; kind?: "lines" | "table" | "page" | "cards" | "block" }) {
+  const table = (n: number) => (
+    <div className="sk-table" aria-hidden>
+      <div className="sk-tr sk-th"><i /><i /><i /><i /></div>
+      {Array.from({ length: n }, (_, i) => <div key={i} className="sk-tr"><i /><i /><i /><i /></div>)}
+    </div>
+  );
   return (
-    <div className="state-loading" role="status" aria-live="polite" aria-label={label}>
-      {Array.from({ length: rows }, (_, i) => <i key={i} className="sk-line" />)}
+    <div className={`state-loading is-${kind}`} role="status" aria-live="polite" aria-label={label}>
+      {kind === "lines" ? Array.from({ length: rows ?? 3 }, (_, i) => <i key={i} className="sk-line" />) : null}
+      {kind === "table" ? table(rows ?? 5) : null}
+      {kind === "page" ? (
+        <>
+          <div className="sk-kpis" aria-hidden><i /><i /><i /><i /></div>
+          {table(rows ?? 6)}
+        </>
+      ) : null}
+      {kind === "cards" ? <div className="sk-cards" aria-hidden>{Array.from({ length: rows ?? 3 }, (_, i) => <i key={i} />)}</div> : null}
+      {kind === "block" ? <i className="sk-box" aria-hidden /> : null}
       <span className="sr-only">{label}</span>
     </div>
   );

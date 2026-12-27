@@ -118,7 +118,7 @@ export function MarketingPage() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <Loading />;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading kind="page" />;
   const campaigns = data.campaigns.map((c) => ({ ...c, ...(extras?.campaigns[c.id] ?? {}) }));
   const reload = () => setVersion((v) => v + 1);
   const admin = data.is_admin;

@@ -75,7 +75,7 @@ export function NoticesPage() {
 
       <section className="card">
         <h2>Avisos enviados</h2>
-        {!list ? <Loading /> : list.length === 0 ? <p className="muted empty-note">Nenhum aviso ainda.</p> : null}
+        {!list ? <Loading kind="table" /> : list.length === 0 ? <p className="muted empty-note">Nenhum aviso ainda.</p> : null}
         <ul className="people">
           {(list ?? []).map((n) => (
             <li className="d-block" key={n.id}>

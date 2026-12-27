@@ -102,7 +102,7 @@ export function ShiftsPage() {
         {ok ? <span className="ok-msg">{ok}</span> : null}
         {error ? <p className="error">{error}</p> : null}
       </section>
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <table className="table mt-16" aria-label="Turnos da semana">
           <thead><tr><th>Dia</th><th>Horário</th><th>Vagas</th><th>Preenchidas</th><th>Confirmados</th><th>Entregadores</th><th /></tr></thead>
           <tbody>

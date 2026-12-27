@@ -60,7 +60,7 @@ export function BillsPage() {
   const byCategory = useMemo(() => billTotals(bills ?? [], month, "category"), [bills, month]);
 
   if (!isAdmin) return <><h1 className="h1">Contas a pagar</h1><p className="muted">Só o franqueado da cidade vê as contas da operação.</p></>;
-  if (!bills) return error ? <p className="error">{error}</p> : <Loading label="Carregando as contas…" />;
+  if (!bills) return error ? <p className="error">{error}</p> : <Loading kind="page" label="Carregando as contas…" />;
 
   const visible = bills.filter((b) => !b.canceled_at);
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {

@@ -12,9 +12,15 @@ export const metadata: Metadata = {
   description: "Painel da loja, da cidade e da rede",
 };
 
+const THEME_BOOT = `try{if(/^\\/(loja|cidade|rede)(\\/|$)/.test(location.pathname)){var t=localStorage.getItem("painel-tema")||localStorage.getItem("loja-tema");if(t==="escuro"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={jakarta.variable}>
+    <html lang="pt-BR" className={jakarta.variable} suppressHydrationWarning>
+      <head>
+        {/* Põe o tema escuro antes de desenhar a tela, só nos painéis (a tela de espera não pisca branco à noite). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         {children}
         {/* Cada painel pode virar um app instalado (ícone próprio, janela sem a barra do navegador). */}

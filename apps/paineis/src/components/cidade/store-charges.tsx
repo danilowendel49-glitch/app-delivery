@@ -52,7 +52,7 @@ export function StoreCharges() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <table className="table" aria-label="Cobranças das lojas">
           <thead><tr><th>Loja</th><th>Período</th><th>Prazo</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th /></tr></thead>
           <tbody>

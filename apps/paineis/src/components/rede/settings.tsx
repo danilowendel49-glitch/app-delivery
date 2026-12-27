@@ -47,7 +47,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
   }, []);
   useEffect(() => { load(true); }, [load]);
 
-  if (!data) return msg ? <p className="error">{msg.text}</p> : <Loading />;
+  if (!data) return msg ? <p className="error">{msg.text}</p> : <Loading kind="page" />;
 
   const save = async () => {
     const commission = parsePercentBp(form.commission);

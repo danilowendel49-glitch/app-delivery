@@ -30,7 +30,7 @@ export function RainCard({ cityId }: { cityId: string }) {
     return () => { active = false; stopPoll(); };
   }, [cityId, version]);
 
-  if (!rain) return <Loading />;
+  if (!rain) return <Loading kind="table" />;
   const nothing = rain.bonus_cents === 0 && rain.extra_cents === 0;
   const flip = async (turnOn: boolean) => {
     setBusy(true);

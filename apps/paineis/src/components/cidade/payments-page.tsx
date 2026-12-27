@@ -53,7 +53,7 @@ export function PaymentsPage() {
   const machine = data?.machines.find((m) => m.active && m.is_default) ?? null;
   const summary = useMemo(() => summarizeOnDelivery(data?.on_delivery ?? [], machine), [data, machine]);
 
-  if (!data) return error ? <><h1 className="h1">Pagamentos</h1><p className="error">{error}</p></> : <Loading label="Carregando os pagamentos…" />;
+  if (!data) return error ? <><h1 className="h1">Pagamentos</h1><p className="error">{error}</p></> : <Loading kind="page" label="Carregando os pagamentos…" />;
   const admin = data.is_admin;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok?: string) => {

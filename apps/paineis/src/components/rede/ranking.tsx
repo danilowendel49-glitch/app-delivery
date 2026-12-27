@@ -88,7 +88,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
   }, [data, sort]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <Loading label="Carregando o ranking…" />;
+  if (!data) return <Loading kind="page" label="Carregando o ranking…" />;
 
   const live = rows.filter((r) => r.orders > 0);
   const best = (f: (r: Row) => number | null, list = live) =>

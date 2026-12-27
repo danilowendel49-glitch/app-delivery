@@ -57,7 +57,7 @@ export function TeamPage() {
   }, [isAdmin, load]);
 
   if (!isAdmin) return <><h1 className="h1">Equipe</h1><p className="muted">Só o franqueado da cidade cuida da equipe.</p></>;
-  if (!team) return error ? <p className="error">{error}</p> : <Loading />;
+  if (!team) return error ? <p className="error">{error}</p> : <Loading kind="page" />;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null; data?: unknown }>, done: string | ((data: unknown) => string)) => {
     setBusy(true);

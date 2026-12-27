@@ -84,7 +84,7 @@ function MoneyTab() {
     return () => { active = false; };
   }, [city.id, day, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Somando o dinheiro do dia…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading kind="page" label="Somando o dinheiro do dia…" />;
 
   const all = data.partners.flatMap((p) => p.orders);
   const totals = cashTotals(all);
@@ -320,7 +320,7 @@ function AdjustmentsTab() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <Loading label="Carregando os lançamentos…" />;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading kind="page" label="Carregando os lançamentos…" />;
 
   const cents = form ? reais(form.value) : null;
   const parts = form && cents ? splitInstallments(cents, form.installments) : [];

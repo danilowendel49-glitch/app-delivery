@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import dynamic from "next/dynamic";
+import { Loading } from "@/components/ui";
 // Gráfico carregado só quando aparece, para as telas que só usam o botão de PDF não baixarem a biblioteca de gráficos
 const CompareBars = dynamic(() => import("@/components/charts").then((m) => m.CompareBars), { ssr: false, loading: () => <div className="h-220" /> });
 
@@ -83,7 +84,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
   }, [cityId, storeId, from, to]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <p className="muted">Montando os relatórios detalhados…</p>;
+  if (!data) return <Loading kind="table" label="Montando os relatórios detalhados…" />;
 
   const points = data.months.map((m) => ({ key: m.month, label: monthLabel(m.month), value: m.sold_cents, prev: m.prev_year_sold_cents }));
   const year = data.months.reduce((s, m) => s + m.sold_cents, 0);

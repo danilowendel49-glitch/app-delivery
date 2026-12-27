@@ -182,7 +182,7 @@ export function PeoplePage() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return <Loading />;
+  if (!data) return <Loading kind="page" />;
   const reload = () => setVersion((v) => v + 1);
   // A central abre o painel de uma loja da cidade (visita de 2 horas, registrada)
   const enterStore = async (storeId: string) => {

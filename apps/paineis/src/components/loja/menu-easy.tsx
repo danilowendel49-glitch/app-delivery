@@ -134,7 +134,7 @@ export function OptionSetsDrawer({ storeId, products, categories, segmentNames, 
           {starters.map((d) => <button key={d.name} className="chip" onClick={() => setEditing(fromDraft(d))}>+ {d.name}</button>)}
         </div>
       )}
-      {sets == null ? <Loading /> : sets.length === 0 ? (
+      {sets == null ? <Loading kind="table" /> : sets.length === 0 ? (
         <p className="empty">Nenhum complemento pronto ainda.</p>
       ) : sets.map((s) => {
         const used = usedBy(s.id);

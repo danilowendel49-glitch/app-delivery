@@ -82,7 +82,7 @@ export function HoursPage() {
     atencao: stores.filter((s) => attention(s) || outsideCityHours(s.hours, board?.hours ?? []).length).length,
     central: stores.filter((s) => s.state === "fechada_central").length,
   }), [stores, board]);
-  if (!board) return msg && !msg.ok ? <p className="error">{msg.text}</p> : <Loading />;
+  if (!board) return msg && !msg.ok ? <p className="error">{msg.text}</p> : <Loading kind="page" />;
 
   const shown = stores.filter((s) => filter === "todas" ? true : filter === "abertas" ? s.state === "aberta"
     : filter === "fechadas" ? s.state !== "aberta" : Boolean(attention(s) || outsideCityHours(s.hours, board.hours).length));

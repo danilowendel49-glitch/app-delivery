@@ -69,7 +69,7 @@ export function CityMapPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!data ? <Loading label="Carregando o mapa…" /> : (
+      {!data ? <Loading kind="block" label="Carregando o mapa…" /> : (
         <>
           <div className="kpis">
             <div className="card kpi"><p>Entregadores no mapa</p><strong>{data.partners.length - pilots}</strong><p>{free} livres agora{pilots ? ` · mais ${pilots} mototaxista${pilots === 1 ? "" : "s"}` : ""}</p></div>

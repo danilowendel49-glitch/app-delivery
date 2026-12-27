@@ -139,7 +139,7 @@ export function CityReportsPage() {
         </div>
         <button className="btn" onClick={download} disabled={rows.length === 0}>Baixar planilha</button>
       </div>
-      {loading && !data ? <Loading label="Carregando os relatórios…" /> : (
+      {loading && !data ? <Loading kind="table" label="Carregando os relatórios…" /> : (
         <div className="ox-auto">
           <table className="table" aria-label={label}>
             <thead><tr>{cols.map((c) => <th key={c.header}>{c.header.replace(/ \((R\$|min|km)\)$/, "")}</th>)}</tr></thead>
