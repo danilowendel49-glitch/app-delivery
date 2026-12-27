@@ -1,5 +1,6 @@
 "use client";
 
+import { Ico } from "@/components/viz";
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storeCourierLine, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -139,14 +140,14 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
 
       {(() => {
         const c = storeCourierLine(order);
-        return c ? <div className={`bcard-courier ${c.tone}`} role="status">🛵 {c.text}</div> : null;
+        return c ? <div className={`bcard-courier ${c.tone}`} role="status"><Ico name="moto" size={14} className="ii" />{c.text}</div> : null;
       })()}
 
       {col && col !== "novos" && (
         <div className="steps">
           {STEPS.filter((s) => order.type === "entrega" || s.status !== "coletado").map((s) => (
             <div key={s.status} className="step">
-              <div className="bar" style={{ background: reached.has(s.status) ? "#15803D" : "#ECECF0" }} />
+              <div className="bar" data-on={reached.has(s.status) ? "1" : undefined} />
               <span>{s.label}</span>
               <span className="muted">{at(s.status) ? hm.format(new Date(at(s.status)!)) : ""}</span>
             </div>
@@ -177,12 +178,12 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
               <div>{i.product_snapshot?.name}</div>
               {i.options_snapshot?.length ? <div className="muted small-up">{i.options_snapshot.map((o) => o.name).join(", ")}</div> : null}
               {itemExtraLines(i.product_snapshot).map((l) => <div key={l} className="muted small-up">{l}</div>)}
-              {i.product_snapshot?.notes ? <div className="obs">✎ {i.product_snapshot.notes}</div> : null}
+              {i.product_snapshot?.notes ? <div className="obs"><Ico name="lapis" size={14} className="ii" />{i.product_snapshot.notes}</div> : null}
             </div>
             <span>{formatBRL(i.total_cents)}</span>
           </div>
         ))}
-        {order.notes ? <div className="obs">✎ “{order.notes}”</div> : null}
+        {order.notes ? <div className="obs"><Ico name="lapis" size={14} className="ii" />“{order.notes}”</div> : null}
       </div>
 
       <div className="totals">
@@ -251,12 +252,12 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
           )}
           {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}
           {col && col !== "novos" && (stations.length > 1 ? (
-            <RowMenu label="Imprimir de novo" text={printed ? "🖨 Enviado" : "🖨"} items={[
+            <RowMenu label="Imprimir de novo" text={printed ? "Enviado à impressora" : "Imprimir"} items={[
               { label: "Em todas as impressoras", onClick: () => void reprint() },
               ...stations.map((p) => ({ label: `Só ${p.name}`, onClick: () => void reprint(p.id) })),
             ]} />
           ) : (
-            <button className="btn" disabled={printed} title="Imprimir de novo" onClick={() => void reprint()}>{printed ? "🖨 Enviado" : "🖨"}</button>
+            <button className="btn" disabled={printed} title="Imprimir de novo" onClick={() => void reprint()}><Ico name="impressora" size={14} className="ii" />{printed ? "Enviado" : "Imprimir"}</button>
           ))}
           {action && <button className="btn primary grow" onClick={primary} disabled={busy}>{action.label}</button>}
         </div>

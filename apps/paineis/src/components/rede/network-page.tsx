@@ -44,21 +44,21 @@ type Overview = {
 
 export const TABS = [["geral", "Visão geral"], ["ranking", "Ranking das cidades"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
 export type Tab = (typeof TABS)[number][0];
-const CITY_STATUS: Record<string, { label: string; fg: string; bg: string }> = {
-  ativa: { label: "Ativa", fg: "#166534", bg: "#DCFCE7" },
-  implantacao: { label: "Em implantação", fg: "#92400E", bg: "#FEF3C7" },
-  pausada: { label: "Pausada", fg: "#991B1B", bg: "#FEE2E2" },
+const CITY_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
+  ativa: { label: "Ativa", tone: "ok" },
+  implantacao: { label: "Em implantação", tone: "warn" },
+  pausada: { label: "Pausada", tone: "bad" },
 };
-const STORE_STATUS: Record<string, { label: string; fg: string; bg: string }> = {
-  ativa: { label: "Ativa", fg: "#166534", bg: "#DCFCE7" },
-  em_analise: { label: "Em análise", fg: "#92400E", bg: "#FEF3C7" },
-  pausada: { label: "Pausada", fg: "#52525B", bg: "#ECECF0" },
-  bloqueada: { label: "Bloqueada", fg: "#991B1B", bg: "#FEE2E2" },
+const STORE_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
+  ativa: { label: "Ativa", tone: "ok" },
+  em_analise: { label: "Em análise", tone: "warn" },
+  pausada: { label: "Pausada", tone: "off" },
+  bloqueada: { label: "Bloqueada", tone: "bad" },
 };
-const PRIORITY: Record<number, { label: string; fg: string; bg: string }> = {
-  1: { label: "Agir agora", fg: "#991B1B", bg: "#FEE2E2" },
-  2: { label: "Olhar hoje", fg: "#92400E", bg: "#FEF3C7" },
-  3: { label: "Acompanhar", fg: "#52525B", bg: "#ECECF0" },
+const PRIORITY: Record<number, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
+  1: { label: "Agir agora", tone: "bad" },
+  2: { label: "Olhar hoje", tone: "warn" },
+  3: { label: "Acompanhar", tone: "off" },
 };
 const GATEWAY: Record<string, string> = { asaas: "Asaas", mercado_pago: "Mercado Pago" };
 const FREQUENCY: Record<string, string> = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal" };
@@ -76,8 +76,8 @@ function delta(cur: number | null, prev: number | null, goodDown = false) {
   return { text: `${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}%`, cls: p === 0 ? "" : good ? "up" : "down" };
 }
 
-function Tag({ s }: { s: { label: string; fg: string; bg: string } }) {
-  return <span className="tag" style={{ color: s.fg, background: s.bg }}>{s.label}</span>;
+function Tag({ s }: { s: { label: string; tone: "ok" | "warn" | "bad" | "off" } }) {
+  return <span className="tag" data-tone={s.tone}>{s.label}</span>;
 }
 
 function download(name: string, header: string[], rows: (string | number)[][]) {
@@ -242,7 +242,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               {data.cities.map((c) => (
                 <tr key={c.id}>
                   <td style={{ whiteSpace: "nowrap" }}><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name}</strong></button><div className="muted small-up">{c.state}</div></td>
-                  <td><Tag s={CITY_STATUS[c.status] ?? { label: c.status, fg: "#52525B", bg: "#ECECF0" }} /></td>
+                  <td><Tag s={CITY_STATUS[c.status] ?? { label: c.status, tone: "off" }} /></td>
                   <td>{c.managers.length ? c.managers.join(", ") : <span className="muted">Sem responsável</span>}</td>
                   <td>{c.stores_active}{c.stores_pending ? <span className="muted"> · {c.stores_pending} em análise</span> : null}</td>
                   <td>{c.partners_approved}{c.partners_pending ? <span className="muted"> · {c.partners_pending} pendentes</span> : null}</td>
@@ -292,7 +292,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
                   <td><strong>{s.name}</strong></td>
                   <td><button className="linkbtn" onClick={() => openCity(s.city_id)}>{s.city}</button></td>
                   <td>{s.segment ?? "—"}</td>
-                  <td><Tag s={STORE_STATUS[s.status] ?? { label: s.status, fg: "#52525B", bg: "#ECECF0" }} /></td>
+                  <td><Tag s={STORE_STATUS[s.status] ?? { label: s.status, tone: "off" }} /></td>
                   <td>{s.status !== "ativa" ? "—" : s.open_now ? "Aberta" : "Fechada"}</td>
                   <td>{(s.commission_bp / 100).toLocaleString("pt-BR")}%</td>
                   <td>{s.orders_month}</td>

@@ -172,7 +172,7 @@ export function FirstStepsCard({ compact = false }: { compact?: boolean }) {
     const next = list.find((s) => !s.done);
     return (
       <button className="steps-chip" onClick={() => setExpanded(true)} aria-label="Primeiros passos da loja">
-        <span className="steps-ring" style={{ background: `conic-gradient(var(--accent) ${(done / list.length) * 360}deg, #e7e5e0 0)` }}><i /></span>
+        <span className="steps-ring" style={{ background: `conic-gradient(var(--accent) ${(done / list.length) * 360}deg, var(--line) 0)` }}><i /></span>
         <strong>Primeiros passos: {done} de {list.length}</strong>
         {next ? <span className="muted">· Próximo: {next.label}</span> : null}
         <span className="steps-more">ver todos</span>
@@ -188,9 +188,9 @@ export function FirstStepsCard({ compact = false }: { compact?: boolean }) {
       <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))" }}>
         {list.map((s) => (
           <li key={s.key} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-            <span aria-hidden style={{ color: s.done ? "#15803d" : "#b45309", fontWeight: 800 }}>{s.done ? "✓" : "○"}</span>
-            <span style={s.done ? { color: "#6b7280", textDecoration: "line-through" } : undefined}>{s.label}</span>
-            {!s.done ? <Link href={WHERE[s.where] ?? "/loja"} style={{ fontSize: 13, fontWeight: 700, color: "#c2410c", whiteSpace: "nowrap" }}>abrir {s.where}</Link> : null}
+            <span aria-hidden className={s.done ? "t-ok" : "t-warn"} style={{ fontWeight: 800 }}>{s.done ? "✓" : "○"}</span>
+            <span className={s.done ? "t-muted" : undefined} style={s.done ? { textDecoration: "line-through" } : undefined}>{s.label}</span>
+            {!s.done ? <Link href={WHERE[s.where] ?? "/loja"} className="t-accent" style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>abrir {s.where}</Link> : null}
           </li>
         ))}
       </ul>

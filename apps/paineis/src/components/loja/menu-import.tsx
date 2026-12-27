@@ -265,7 +265,7 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
                     groups: r.groups.map((g, gi) => ({ ...g, id: String(gi), options: g.options.map((o, oi) => ({ ...o, id: String(oi) })) })),
                   }))}.</div>
                 )}
-                {notes.map((d) => <div key={d} className="warn-text small-up" style={{ background: "#fef3c7", borderRadius: 8, padding: "6px 8px" }}>{d}</div>)}
+                {notes.map((d) => <div key={d} className="warn-text small-up warn-box" style={{ borderRadius: 8, padding: "6px 8px" }}>{d}</div>)}
               </div>
             );
           })}

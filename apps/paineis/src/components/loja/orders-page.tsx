@@ -1,5 +1,6 @@
 "use client";
 
+import { Ico } from "@/components/viz";
 import {
   BOARD_LANES, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
   peakSuggestion, scheduleText, sortLane, storeCourierLine, storePrimaryAction, visibleColumns, type BoardLaneKey, type Urgency,
@@ -140,10 +141,10 @@ export function OrdersPage() {
           </button>
           {paused
             ? <button className="btn sm" onClick={() => setOpen(true, 0)}>▶ Voltar a receber</button>
-            : <button className="btn sm" onClick={() => setOpen(store.is_open, 30)} disabled={!store.is_open}>⏸ Pausar 30 min</button>}
+            : <button className="btn sm" onClick={() => setOpen(store.is_open, 30)} disabled={!store.is_open}><Ico name="pausa" size={14} className="ii" />Pausar 30 min</button>}
           <div className="busy-pick">
             <button className={`btn sm${busyExtra ? " busy-on" : ""}`} onClick={() => setBusyMenu((v) => !v)} aria-expanded={busyMenu}>
-              {busyExtra ? `🔥 Cozinha cheia +${busyExtra} min` : "Prazo normal"} ▾
+              {busyExtra ? <><Ico name="fogo" size={14} className="ii" />Cozinha cheia +{busyExtra} min</> : "Prazo normal"} ▾
             </button>
             {busyMenu ? (
               <div className="busy-menu" role="menu">
@@ -158,8 +159,8 @@ export function OrdersPage() {
             ) : null}
           </div>
           {!alarm.enabled
-            ? <button className="btn sm sound-off" onClick={alarm.enable} title="O navegador só toca som depois de um clique">🔕 Som desligado · Ativar</button>
-            : <span className="sound-on small-up">🔔 Som ligado</span>}
+            ? <button className="btn sm sound-off" onClick={alarm.enable} title="O navegador só toca som depois de um clique"><Ico name="sino-off" size={14} className="ii" />Som desligado · Ativar</button>
+            : <span className="sound-on small-up"><Ico name="sino" size={14} className="ii" />Som ligado</span>}
           <button className="btn sm primary" onClick={() => setLaunching(true)}>+ Lançar pedido</button>
         </div>
       </header>
@@ -168,7 +169,7 @@ export function OrdersPage() {
 
       {outside ? (
         <div className="peak-bar" role="status">
-          <span className="peak-ico" aria-hidden>🕒</span>
+          <span className="peak-ico" aria-hidden><Ico name="relogio" size={16} /></span>
           <span className="peak-text">A loja está ligada, mas fora do horário cadastrado: no app o cliente vê a loja fechada ({outside}). Para receber agora, ajuste em Horários e loja.</span>
           <a className="btn sm" href="/loja/dados">Ver horários</a>
         </div>
@@ -176,7 +177,7 @@ export function OrdersPage() {
 
       {pace?.kitchen_auto_kind ? (
         <div className="peak-bar city-hold" role="status">
-          <span className="peak-ico" aria-hidden>🏙️</span>
+          <span className="peak-ico" aria-hidden><Ico name="cidades" size={16} /></span>
           <span className="peak-text">
             {pace.kitchen_auto_kind === "pausa"
               ? `A cidade pausou a loja por alguns minutos: ${pace.kitchen_load} pedidos na cozinha (limite ${pace.kitchen_limit}). Volta sozinha quando a cozinha esvaziar.`
@@ -187,7 +188,7 @@ export function OrdersPage() {
 
       {peak ? (
         <div className="peak-bar" role="status">
-          <span className="peak-ico" aria-hidden>🔥</span>
+          <span className="peak-ico" aria-hidden><Ico name="fogo" size={16} /></span>
           <span className="peak-text">{peak.text}</span>
           <button className="btn sm primary" onClick={() => void setBusy(peak.extra)}>Somar +{peak.extra} min no prazo</button>
         </div>
@@ -207,8 +208,8 @@ export function OrdersPage() {
             if (hit) setOpened({ id: hit.id, mode: "none" });
           }} />
         <span className="grow" />
-        {late ? <span className="sla late">⚠ {late} {late === 1 ? "atrasado" : "atrasados"}</span> : null}
-        {scheduled.length ? <button className="btn sm" onClick={() => setShowScheduled(true)}>📅 {scheduled.length} {scheduled.length === 1 ? "agendado" : "agendados"}</button> : null}
+        {late ? <span className="sla late"><Ico name="alerta" size={14} className="ii" />{late} {late === 1 ? "atrasado" : "atrasados"}</span> : null}
+        {scheduled.length ? <button className="btn sm" onClick={() => setShowScheduled(true)}><Ico name="agenda" size={14} className="ii" />{scheduled.length} {scheduled.length === 1 ? "agendado" : "agendados"}</button> : null}
         <Link className="btn sm" href="/loja/cozinha">Tela da cozinha</Link>
       </div>
 
@@ -284,7 +285,7 @@ export function OrdersPage() {
                 <div className="row"><strong>#{o.number}</strong><strong>{capitalize(scheduleText(o.scheduled_for!, now))}</strong></div>
                 <div className="small-up">{itemsShort(o.order_items.map((i) => ({ quantity: i.quantity, name: i.product_snapshot?.name })), 4)}</div>
                 <div className="muted small-up">{o.type === "entrega" ? `Entrega${o.address_snapshot?.neighborhood ? ` · ${o.address_snapshot.neighborhood}` : ""}` : "Retirada no balcão"} · {paymentText(o).short} · {formatBRL(o.total_cents)}</div>
-                {o.notes ? <div className="obs">✎ {o.notes}</div> : null}
+                {o.notes ? <div className="obs"><Ico name="lapis" size={14} className="ii" />{o.notes}</div> : null}
               </div>
             ))}
           </aside>
@@ -334,7 +335,9 @@ function chargeText(o: StoreOrder): string | null {
 
 const hasNotes = (o: StoreOrder) => Boolean(o.notes || o.order_items.some((i) => i.product_snapshot?.notes));
 const shortItems = (o: StoreOrder) => itemsShort(o.order_items.map((i) => ({ quantity: i.quantity, name: i.product_snapshot?.name })));
-const where = (o: StoreOrder) => (o.type === "entrega" ? `🛵 ${o.address_snapshot?.neighborhood ?? "Entrega"}` : "🛍 Retirada no balcão");
+const where = (o: StoreOrder) => (o.type === "entrega"
+  ? <><Ico name="moto" size={14} className="ii" />{o.address_snapshot?.neighborhood ?? "Entrega"}</>
+  : <><Ico name="sacola" size={14} className="ii" />Retirada no balcão</>);
 
 type StorePace = { accept_minutes: number; auto_cancel_minutes: number; kitchen_mode: string; kitchen_limit: number; kitchen_load: number; kitchen_auto_kind: "prazo" | "pausa" | null; kitchen_auto_at: string | null };
 /** Quando o pedido chegou à loja (o último "enviado_loja"; Pix pago depois chega mais tarde que a criação). */
@@ -358,20 +361,20 @@ function BoardCard({ o, lane, u, busy, countdown, onOpen, onAct, onRush }: {
         <div className="bcard-top">
           <strong className="bcard-num">#{o.number}</strong>
           <span className="grow" />
-          {u ? <span className={`sla ${u.level}`}>⏱ {u.text}</span> : null}
+          {u ? <span className={`sla ${u.level}`}><Ico name="relogio" size={14} className="ii" />{u.text}</span> : null}
         </div>
         {lane === "prep" && u?.ratio !== undefined ? (
           <div className="bcard-bar" aria-hidden><i style={{ width: `${Math.round(u.ratio * 100)}%` }} /></div>
         ) : null}
-        {countdown ? <div className={`bcard-countdown ${countdown.level}`} role="timer">⏳ {countdown.text}</div> : null}
+        {countdown ? <div className={`bcard-countdown ${countdown.level}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.text}</div> : null}
         <div className="bcard-items">{shortItems(o)}</div>
         <div className="bcard-meta">
           <span>{where(o)}</span>
-          {hasNotes(o) ? <span className="bcard-note">✎ Observação</span> : null}
+          {hasNotes(o) ? <span className="bcard-note"><Ico name="lapis" size={14} className="ii" />Observação</span> : null}
           <span className="grow" />
           <span className="bcard-total">{formatBRL(o.total_cents)}</span>
         </div>
-        {courier ? <div className={`bcard-courier ${courier.tone}`}>🛵 {courier.text}</div> : null}
+        {courier ? <div className={`bcard-courier ${courier.tone}`}><Ico name="moto" size={14} className="ii" />{courier.text}</div> : null}
         {charge || badges ? (
           <div className="bcard-flags">
             {charge ? <span className={`pay ${charge.startsWith("Recebido") ? "paid" : "due"}`}>{charge}</span> : null}

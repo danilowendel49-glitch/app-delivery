@@ -3,6 +3,7 @@
 // Detalhe completo do pedido (central e loja), inspirado na tela "Visualizar" do painel antigo:
 // itens com adicionais, conta (subtotal, entrega, descontos, total), pagamento, cliente,
 // loja e entregador com WhatsApp, impressão completa ou só da cozinha e o histórico com quem fez.
+import { Ico } from "@/components/viz";
 import { HOLDER_LABEL, formatBRL, paymentWithKind, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { PrivatePhone } from "@/components/private-phone";
@@ -101,9 +102,9 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
 
   return (
     <>
-      <div className="card full-head" style={{ borderLeft: `6px solid ${st.fg}` }}>
+      <div className="card full-head">
         <div className="row">
-          <span className="tag" style={{ color: st.fg, background: st.bg }}>{st.label}</span>
+          <span className="tag status-tag" style={{ ["--st" as string]: st.fg }}>{st.label}</span>
           <span className="muted small-up">{dayHm(o.created_at)} · {closed ? `atendido em ${totalMin} min` : `há ${totalMin} min`}</span>
         </div>
         <div className="row-left wrap">
@@ -155,12 +156,12 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
               <div style={{ flex: 1 }}>
                 <div>{i.name}{i.is_drink ? <span className="tag badge-drink" style={{ marginLeft: 6 }}>Bebida</span> : null}</div>
                 {i.options?.length ? <div className="muted small-up">{optionsText(i)}</div> : null}
-                {i.notes ? <div className="obs">✎ {i.notes}</div> : null}
+                {i.notes ? <div className="obs"><Ico name="lapis" size={14} className="ii" />{i.notes}</div> : null}
               </div>
               <span>{formatBRL(i.total_cents)}</span>
             </div>
           ))}
-          {o.notes ? <div className="obs">✎ “{o.notes}”</div> : null}
+          {o.notes ? <div className="obs"><Ico name="lapis" size={14} className="ii" />“{o.notes}”</div> : null}
         </div>
         <div className="totals">
           <div><span>Subtotal</span><span>{formatBRL(o.subtotal_cents)}</span></div>

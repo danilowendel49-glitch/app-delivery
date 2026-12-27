@@ -27,8 +27,8 @@ const dayBr = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse
 const monthBr = (ym: string) => ym.split("-").reverse().join("/");
 const pctText = (bp: number) => `${bpToInput(bp)}%`;
 const moneyInput = (c: number | null) => (c == null ? "" : formatBRL(c).replace(/^R\$\s*/, ""));
-const STATUS: Record<Charge["status"], { label: string; fg: string; bg: string }> = {
-  aberta: { label: "Em aberto", fg: "#92400E", bg: "#FEF3C7" }, paga: { label: "Paga", fg: "#166534", bg: "#DCFCE7" }, perdoada: { label: "Perdoada", fg: "#52525B", bg: "#ECECF0" },
+const STATUS: Record<Charge["status"], { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
+  aberta: { label: "Em aberto", tone: "warn" }, paga: { label: "Paga", tone: "ok" }, perdoada: { label: "Perdoada", tone: "off" },
 };
 const FIELD_LABEL: Record<string, string> = {
   can_add_stores: "cadastrar loja", max_stores: "máximo de lojas", can_coupons: "cupons", coupon_max_bp: "teto do cupom", can_campaigns: "campanhas",
@@ -160,7 +160,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
             <section className="card" style={{ borderLeft: `6px solid ${k.blocked_at ? "#dc2626" : "#16a34a"}` }}>
               <div className="row">
                 <strong>{k.blocked_at ? "Gestão travada" : "Gestão liberada"}</strong>
-                {k.blocked_at ? <span className="tag" style={{ color: "#991B1B", background: "#FEE2E2" }}>desde {dayBr(k.blocked_at)}</span> : null}
+                {k.blocked_at ? <span className="tag" data-tone="bad">desde {dayBr(k.blocked_at)}</span> : null}
               </div>
               <p className="muted small-up">
                 {k.blocked_at
@@ -183,7 +183,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
                 {p.checklist.map((c) => (
                   <li key={c.key} className="row-left" style={{ gap: 8 }}>
-                    <span aria-hidden style={{ color: c.done ? "#16a34a" : "#a1a1aa", fontWeight: 800 }}>{c.done ? "✓" : "○"}</span>
+                    <span aria-hidden className={c.done ? "t-ok" : "t-muted"} style={{ fontWeight: 800 }}>{c.done ? "✓" : "○"}</span>
                     <span>{c.label}</span>{c.detail ? <span className="muted small-up">· {c.detail}</span> : null}
                   </li>
                 ))}
@@ -248,7 +248,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                       <tr key={r.id}>
                         <td>{monthBr(r.month)}</td><td>{formatBRL(r.sold_cents)}</td><td><strong>{formatBRL(r.amount_cents)}</strong><div className="muted small-up">{formatBRL(r.royalty_cents)} de {pctText(r.royalty_bp)}{r.support_cents ? ` + ${formatBRL(r.support_cents)} de suporte` : ""}</div></td>
                         <td>{dayBr(r.due_date)}{r.overdue ? <div className="error small-up" style={{ margin: 0 }}>vencida</div> : null}</td>
-                        <td><span className="tag" style={{ color: STATUS[r.status].fg, background: STATUS[r.status].bg }}>{STATUS[r.status].label}</span>{r.note ? <div className="muted small-up">{r.note}</div> : null}</td>
+                        <td><span className="tag" data-tone={STATUS[r.status].tone}>{STATUS[r.status].label}</span>{r.note ? <div className="muted small-up">{r.note}</div> : null}</td>
                         <td>
                           {r.status === "aberta" ? (
                             forgive?.id === r.id ? (

@@ -539,11 +539,11 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       {groups.length === 0 && <p className="muted" style={{ margin: 0 }}>Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;. Blocos usados em vários produtos ficam melhores em Complementos prontos.</p>}
       {isPizza && <div className="tip"><strong>Pizza do assistente</strong><span>Sabores, preços, massas e bordas mudam no botão &quot;Abrir assistente de pizzas&quot; da categoria. Aqui você muda foto, nome visível e o resto.</span></div>}
       {groups.map((g, gi) => locked(g) ? (
-        <div key={g.id} className="group-box" data-testid="locked-group" style={{ background: "#fafafa" }}>
+        <div key={g.id} className="group-box" data-testid="locked-group" style={{ background: "var(--surface-2, #f4f4f6)" }}>
           <div className="row">
             <div>
               <strong>{g.name}</strong>{" "}
-              <span className="tag" style={{ background: "#fff1ea", color: "#b4350f" }}>{g.set_id ? "complemento pronto" : "assistente de pizzas"}</span>
+              <span className="tag" data-tone="accent">{g.set_id ? "complemento pronto" : "assistente de pizzas"}</span>
               <div className="muted small-up">{describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}</div>
             </div>
             <div className="row-left">
@@ -559,7 +559,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       ) : (
         <div key={g.id} className="group-box">
           <div className="row">
-            <input className="field" style={{ flex: 1, font: "inherit", fontWeight: 700, padding: "8px 10px", border: "1px solid #dcdce1", borderRadius: 8 }}
+            <input className="field" style={{ flex: 1, font: "inherit", fontWeight: 700, padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, background: "var(--surface)", color: "var(--text)" }}
                    value={g.name} placeholder="Nome do grupo" onChange={(e) => setGroup(gi, { name: e.target.value })} />
             <button className="btn sm" disabled={gi === 0} onClick={() => setGroups(swap(groups, gi, gi - 1))} aria-label="Subir">↑</button>
             <button className="btn sm" disabled={gi === groups.length - 1} onClick={() => setGroups(swap(groups, gi, gi + 1))} aria-label="Descer">↓</button>

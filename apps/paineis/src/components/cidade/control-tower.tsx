@@ -52,6 +52,18 @@ function StoreMark({ name, logo }: { name: string; logo?: string | null }) {
   return <span className="tw-logo tw-logo-text" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>;
 }
 
+/** As 4 etapas do pedido com nome, para a gaveta do pedido (a fila usa a versão curta, só os tracinhos). */
+export function TowerStepper({ status, type }: { status: string; type: string }) {
+  const step = STEP_OF[status];
+  const labels = type === "entrega" ? STEPS : (["Loja", "Preparo", "Pronto", "Retirada"] as const);
+  if (step == null) return null;
+  return (
+    <ol className="tw-stepper" aria-label={`Etapa: ${STEP_TEXT[status] ?? status}`}>
+      {labels.map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""}><i />{s}</li>)}
+    </ol>
+  );
+}
+
 /** Fila da torre: um bilhete por pedido em andamento, com as 4 etapas e o anel do tempo. */
 export function TowerQueue<T extends TowerOrder>({ orders, levels, reasons, partnerText, now, onOpen }: {
   orders: T[]; levels: Map<string, TowerLevel>; reasons: Map<string, string>;

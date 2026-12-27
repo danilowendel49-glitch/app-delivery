@@ -12,8 +12,9 @@ import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
 import { DeliveryPhoto, useOrderDeliveryPhoto } from "./delivery-photo";
-import { TowerMap, TowerQueue, type TowerLevel } from "./control-tower";
+import { TowerMap, TowerQueue, TowerStepper, type TowerLevel } from "./control-tower";
 import { OrderBadges } from "@/components/pedidos/badges";
+import { Ico } from "@/components/viz";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
 import { statusInfo } from "@/components/pedidos/status";
@@ -393,6 +394,11 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const full = useOrderFull(order.id, new Date(order.updated_at).getTime());
   const photo = useOrderDeliveryPhoto(order.id, new Date(order.updated_at).getTime());
   const photoMissing = order.type === "entrega" && Boolean(order.partner_id) && Boolean(photo.state?.required_if_absent) && !photo.state?.photo;
@@ -410,8 +416,16 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
 
   return (
     <div className="drawer-bg" onClick={onClose}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={`Pedido ${order.number}`}>
-        <div className="row"><h2 className="h1">Pedido #{order.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
+      <aside className="drawer drawer-order" onClick={(e) => e.stopPropagation()} aria-label={`Pedido ${order.number}`}>
+        <header className="dw-head">
+          <div className="dw-title">
+            <h2>Pedido #{order.number}</h2>
+            <span className="muted small-up">{order.stores?.name ?? "Loja"}{order.type === "entrega" ? (order.address_snapshot?.neighborhood ? ` · ${order.address_snapshot.neighborhood}` : "") : " · retirada"}</span>
+          </div>
+          {open ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
+          <button className="btn icon dw-close" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)"><Ico name="fechar" size={18} /></button>
+        </header>
+        <TowerStepper status={order.status} type={order.type} />
         {waiting ? (
           <div className="card form">
             <h2>Passar para um entregador</h2>
@@ -428,7 +442,6 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
           </div>
         ) : null}
 
-        {open ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
         {error ? <p className="error">{error}</p> : null}
         {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}

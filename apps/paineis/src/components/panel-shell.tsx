@@ -224,6 +224,17 @@ export const PATHS: Record<string, string> = {
   pacote: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   relogio: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   cozinha: "M12 3c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.3-4 2.5-5 0 2 1 3.5 2.5 3.5 0-3-1-5.5 0-7.5zM4 21h16",
+  fechar: "M6 6l12 12M18 6L6 18",
+  moto: "M5 17a2.5 2.5 0 1 0 0-.01M19 17a2.5 2.5 0 1 0 0-.01M7.5 17h7l3-6h-4l-2-3H8M14 8h3l2 3",
+  sacola: "M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",
+  sino: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+  "sino-off": "M6 8a6 6 0 0 1 9.5-4.9M18 8c0 7 3 9 3 9H9M6 8c0 3-.6 5-1.3 6.5M10.3 21a1.94 1.94 0 0 0 3.4 0M3 3l18 18",
+  fogo: "M12 3c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.3-4 2.5-5 0 2 1 3.5 2.5 3.5 0-3-1-5.5 0-7.5z",
+  ampulheta: "M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9",
+  lapis: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  pausa: "M9 5v14M15 5v14",
+  brilho: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18",
+  medalha: "M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5",
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
   [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
