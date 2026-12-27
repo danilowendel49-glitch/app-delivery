@@ -143,7 +143,7 @@ export function OrdersPage() {
             : <button className="btn sm" onClick={() => setOpen(store.is_open, 30)} disabled={!store.is_open}><Ico name="pausa" size={14} className="ii" />Pausar 30 min</button>}
           <div className="busy-pick">
             <button className={`btn sm${busyExtra ? " busy-on" : ""}`} onClick={() => setBusyMenu((v) => !v)} aria-expanded={busyMenu}>
-              {busyExtra ? <><Ico name="fogo" size={14} className="ii" />Cozinha cheia +{busyExtra} min</> : "Prazo normal"} ▾
+              {busyExtra ? <><Ico name="fogo" size={14} className="ii" />Cozinha cheia +{busyExtra} min</> : "Prazo normal"}<Ico name="desce" size={14} />
             </button>
             {busyMenu ? (
               <div className="busy-menu" role="menu">

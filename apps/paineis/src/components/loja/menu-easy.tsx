@@ -338,8 +338,8 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
     onSaved(`${plural(Number(data ?? 0), "pizza montada", "pizzas montadas")} em "${category.name}", com ${plural(c.flavors.length, "sabor", "sabores")}.`);
   }
 
-  const cell = { padding: "6px 4px", borderBottom: "1px solid #ececf0", verticalAlign: "top" as const };
-  const small = { fontSize: 13, padding: "7px 8px", border: "1px solid #dcdce1", borderRadius: 8, width: "100%" };
+  const cell = { padding: "6px 4px", borderBottom: "1px solid var(--line)", verticalAlign: "top" as const };
+  const small = { fontSize: 13, padding: "7px 8px", border: "1px solid var(--line-strong, var(--line))", borderRadius: 8, background: "var(--surface)", color: "var(--text)", width: "100%" };
 
   return (
     <Drawer onClose={onClose} wide>

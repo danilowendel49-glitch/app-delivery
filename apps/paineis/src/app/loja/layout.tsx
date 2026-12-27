@@ -151,7 +151,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
                   {shown.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               ) : <strong>{store.name}</strong>}
-              <div className={statusOk ? "ok-text" : "muted small-up"}>● {statusText}</div>
+              <div className={statusOk ? "ok-text" : "muted small-up"}><span className="dot-inline" aria-hidden /> {statusText}</div>
             </div>
           </div>
           </>

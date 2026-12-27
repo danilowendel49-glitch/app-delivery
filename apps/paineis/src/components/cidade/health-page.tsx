@@ -96,7 +96,7 @@ export function HealthPage() {
     <>
       <div className="row">
         <div><p className="muted">{city.name} · atualiza sozinho a cada minuto</p><h1 className="h1">Saúde da operação</h1></div>
-        <span className="tag" style={bad ? { color: "#92400e", background: "#fff7e6" } : { color: "#15803D", background: "#E7F6EC" }}>
+        <span className="tag" data-tone={bad ? "warn" : "ok"}>
           {bad ? `${plural(bad, "ponto", "pontos")} de atenção` : "Tudo funcionando"}
         </span>
       </div>
@@ -106,7 +106,7 @@ export function HealthPage() {
           <section key={g.title} className="card" aria-label={g.title}>
             <div className="row">
               <h2 className="m-0">{g.title}</h2>
-              <span className="tag" style={g.lines.length ? { color: "#92400e", background: "#fff7e6" } : { color: "#15803D", background: "#E7F6EC" }}>
+              <span className="tag" data-tone={g.lines.length ? "warn" : "ok"}>
                 {g.lines.length ? "Atenção" : "Tudo certo"}
               </span>
             </div>

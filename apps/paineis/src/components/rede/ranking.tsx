@@ -158,7 +158,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
               <td style={{ minWidth: 130 }}>
                 {r.goal ? (
                   <>
-                    <div className="share" aria-label={`${r.goal.pct}% da meta`}><i style={{ width: `${Math.min(100, Math.max(2, r.goal.pct))}%`, background: r.goal.pace >= 100 ? "#16a34a" : r.goal.pace >= 80 ? "#f59e0b" : "#dc2626" }} /></div>
+                    <div className="share" aria-label={`${r.goal.pct}% da meta`}><i style={{ width: `${Math.min(100, Math.max(2, r.goal.pct))}%`, background: r.goal.pace >= 100 ? "var(--ok)" : r.goal.pace >= 80 ? "var(--warn)" : "var(--bad)" }} /></div>
                     <span className="muted small-up">{r.goal.pct}% · fecha em {brl(r.goal.projected_cents)}</span>
                   </>
                 ) : <button className="linkbtn small-up" onClick={() => onOpen(r.id)}>definir meta</button>}

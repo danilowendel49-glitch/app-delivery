@@ -159,7 +159,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
         {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
         {!p || !k || !form ? <Loading /> : (
           <>
-            <section className="card" style={{ borderLeft: `6px solid ${k.blocked_at ? "#dc2626" : "#16a34a"}` }}>
+            <section className="card" style={{ borderLeft: `6px solid ${k.blocked_at ? "var(--bad)" : "var(--ok)"}` }}>
               <div className="row">
                 <strong>{k.blocked_at ? "Gestão travada" : "Gestão liberada"}</strong>
                 {k.blocked_at ? <span className="tag" data-tone="bad">desde {dayBr(k.blocked_at)}</span> : null}
