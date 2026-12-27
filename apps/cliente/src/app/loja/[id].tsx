@@ -2,7 +2,7 @@ import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, ne
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Platform, Pressable, SectionList, StyleSheet, View } from "react-native";
+import { Animated, Platform, Pressable, SectionList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
 import { Icon, Loading, T } from "../../components/ui";
@@ -66,6 +66,8 @@ export default function Loja() {
   const wide = useWide();
   const [heart] = useState(() => new Animated.Value(1));
   const [scrollY] = useState(() => new Animated.Value(0));
+  // O topo que aparece ao rolar fica invisível no começo; sem isto ele tampava o coração e o voltar da capa.
+  const [barOn, setBarOn] = useState(false);
   const [tabX] = useState(() => new Animated.Value(0));
   const [tabsW, setTabsW] = useState(0);
   const TABS = ["produtos", "avaliacoes", "info"] as const;
@@ -176,7 +178,8 @@ export default function Loja() {
       <View style={wide ? s.wideMenu : { flex: 1 }}>
       <AnimatedSectionList
         ref={listRef}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web",
+          listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => { const on = e.nativeEvent.contentOffset.y > 150; setBarOn((was) => (was === on ? was : on)); } })}
         scrollEventThrottle={16}
         sections={tab === "produtos" ? rows : []}
         keyExtractor={(r) => (Array.isArray(r) ? r.map((p) => p.id).join("+") : r.id)}
@@ -258,7 +261,7 @@ export default function Loja() {
         onScrollToIndexFailed={() => undefined}
       />
       {/* Topo que aparece ao rolar: nome da loja sempre à vista, como nos apps grandes */}
-      <Animated.View pointerEvents="box-none" style={[s.bar, { opacity: scrollY.interpolate({ inputRange: [130, 190], outputRange: [0, 1], extrapolate: "clamp" }),
+      <Animated.View pointerEvents={barOn ? "box-none" : "none"} style={[s.bar, { opacity: scrollY.interpolate({ inputRange: [130, 190], outputRange: [0, 1], extrapolate: "clamp" }),
         transform: [{ translateY: scrollY.interpolate({ inputRange: [130, 190], outputRange: [-12, 0], extrapolate: "clamp" }) }] }]}>
         <SafeAreaView edges={["top"]} style={s.barInner}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.barBtn} accessibilityLabel="Voltar">
