@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { buildInvoiceReport, invoiceStores } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { Ico } from "@/components/viz";
 
 type Store = { id: string; name: string; orders: number; sales_cents: number; commission_cents: number; issued_at: string | null };
 type Month = { month: string; month_end: string; this_month: string; can_mark: boolean; city_name: string; stores: Store[] };
@@ -67,9 +68,9 @@ export function InvoicesPage() {
       <div className="row">
         <div>
           <p className="muted">
-            <button className="linkbtn" onClick={() => setMonth(addMonths(data.month, -1))} aria-label="Mês anterior">‹</button>{" "}
+            <button className="linkbtn" onClick={() => setMonth(addMonths(data.month, -1))} aria-label="Mês anterior"><Ico name="voltar" size={16} /></button>{" "}
             <strong>{monthName(data.month)}</strong>{partial ? " · mês em andamento" : ""}{" "}
-            <button className="linkbtn" disabled={data.month >= data.this_month} onClick={() => setMonth(addMonths(data.month, 1))} aria-label="Próximo mês">›</button>
+            <button className="linkbtn" disabled={data.month >= data.this_month} onClick={() => setMonth(addMonths(data.month, 1))} aria-label="Próximo mês"><Ico name="avancar" size={16} /></button>
           </p>
           <h1 className="h1">Notas do mês</h1>
         </div>

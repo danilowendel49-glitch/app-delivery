@@ -75,7 +75,7 @@ function delta(cur: number | null, prev: number | null, goodDown = false) {
   if (cur == null || prev == null || !prev) return { text: cur && !prev ? "novo" : "—", cls: "" };
   const p = Math.round(((cur - prev) / prev) * 100);
   const good = goodDown ? p <= 0 : p >= 0;
-  return { text: `${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}%`, cls: p === 0 ? "" : good ? "up" : "down" };
+  return { text: `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p)}%`, cls: p === 0 ? "" : good ? "up" : "down" };
 }
 
 function Tag({ s }: { s: { label: string; tone: "ok" | "warn" | "bad" | "off" } }) {

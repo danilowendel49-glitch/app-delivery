@@ -4,6 +4,7 @@ import { plural } from "@app/shared";
 
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { Ico } from "@/components/viz";
 
 type City = {
   id: string; name: string; status: string; gateway: string | null; stores_active: number; stores_no_pix: number; stores_no_hours: number;
@@ -74,7 +75,7 @@ function cityLines(c: City): Line[] {
   ];
 }
 
-const mark = (l: Line) => (l.ok ? "✓" : l.must ? "✕" : "!");
+const mark = (l: Line) => <Ico name={l.ok ? "pronto" : l.must ? "fechar" : "alerta"} size={16} />;
 const toneClass = (l: Line) => (l.ok ? "t-ok" : l.must ? "t-bad" : "t-warn");
 
 function List({ lines }: { lines: Line[] }) {
@@ -117,10 +118,10 @@ export function Readiness() {
 
   return (
     <div className="d-grid gap-12">
-      <p className="muted m-0">Confira esta lista antes de abrir uma cidade para clientes de verdade. O que está com ✕ precisa ser resolvido; o que está com ! é recomendado.</p>
+      <p className="muted m-0">Confira esta lista antes de abrir uma cidade para clientes de verdade. O que está com o X vermelho precisa ser resolvido; o que está com o triângulo amarelo é recomendado.</p>
       <section className="card" aria-label="Chaves e simulações">
         <h2 className="mt-0">Chaves e simulações</h2>
-        {DEMO ? <p className="t-bad fw-bold">✕ Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
+        {DEMO ? <p className="t-bad fw-bold"><Ico name="fechar" size={16} className="ico-inline" /> Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
         {keys === null ? <p className="muted">Conferindo o cofre…</p>
           : keys === "erro" ? <p className="muted">Não deu para conferir as chaves do cofre por aqui. A conferência das chaves ainda não foi publicada no servidor, ou a conexão falhou.</p>
           : <List lines={kl} />}

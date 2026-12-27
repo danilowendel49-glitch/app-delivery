@@ -304,8 +304,8 @@ const EMPTY: Record<BoardLaneKey, string> = {
 
 /** Texto curto do botão no cartão (o texto completo fica no detalhe do pedido). */
 function CARD_LABEL(o: StoreOrder, lane: BoardLaneKey): string | null {
-  if (lane === "novos") return "✓ Aceitar";
-  if (lane === "prep") return "✓ Pedido pronto";
+  if (lane === "novos") return "Aceitar";
+  if (lane === "prep") return "Pedido pronto";
   if (lane === "pronto") return o.type === "retirada" ? "Cliente retirou" : o.own_delivery ? "Saiu com nosso motoboy" : "Entreguei ao entregador";
   if (lane === "rota") return "Entregue";
   return null;
@@ -379,7 +379,7 @@ function BoardCard({ o, lane, u, busy, countdown, onOpen, onAct, onRush }: {
           {lane === "pronto" && canRushOrder(o) && u?.level !== "ok" ? <button className="btn sm" disabled={busy} onClick={onRush}>Pedir pressa</button> : null}
           {showAction ? (
             <button className="btn sm primary grow" disabled={busy} onClick={onAct}>
-              {busy ? "Aguarde…" : CARD_LABEL(o, lane) ?? a!.label}
+              {busy ? "Aguarde…" : <>{lane === "novos" || lane === "prep" ? <Ico name="pronto" size={15} /> : null}{CARD_LABEL(o, lane) ?? a!.label}</>}
             </button>
           ) : null}
         </div>

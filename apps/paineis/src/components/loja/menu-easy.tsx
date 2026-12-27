@@ -10,6 +10,7 @@ import { getSupabase } from "@/lib/supabase";
 import { MoneyInput } from "./money-input";
 import { Drawer } from "./product-editor";
 import { askConfirm, notify } from "@/lib/ask";
+import { Ico } from "@/components/viz";
 
 /** Mensagem do banco já em português (regra de negócio) ou uma genérica. */
 const dbMessage = (e: { message: string } | null, fallback: string) =>
@@ -234,7 +235,7 @@ function OptionSetEditor({ storeId, value, usedCount, onCancel, onSaved, onDelet
               <label className="check" title="Disponível (desmarque quando acabar)">
                 <input type="checkbox" checked={i.active} aria-label={`${i.name || "Opção"} disponível`} onChange={(e) => setItem(idx, { active: e.target.checked })} />
               </label>
-              <button className="btn sm danger" aria-label="Remover opção" onClick={() => setS({ ...s, items: s.items.filter((_, j) => j !== idx) })}>×</button>
+              <button className="btn sm danger" aria-label="Remover opção" onClick={() => setS({ ...s, items: s.items.filter((_, j) => j !== idx) })}><Ico name="fechar" size={14} /></button>
             </div>
             <input className="input" value={i.description ?? ""} placeholder="Texto curto (opcional), ex.: 150 g, 350 ml" aria-label="Descrição da opção" maxLength={200}
                    style={{ fontSize: 13, padding: "6px 10px", border: "1px solid var(--line)", borderRadius: 8 }} onChange={(e) => setItem(idx, { description: e.target.value })} />
@@ -371,7 +372,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
                     {Array.from({ length: PIZZA_MAX_FLAVORS }, (_, k) => k + 1).map((n) => <option key={n} value={n}>{n === 1 ? "1 sabor" : `até ${n} sabores`}</option>)}
                   </select>
                 </td>
-                <td style={{ ...cell, width: 40 }}><button className="btn sm danger" aria-label={`Tirar o tamanho ${s.name}`} onClick={() => setC({ ...c, sizes: c.sizes.filter((_, j) => j !== i) })}>×</button></td>
+                <td style={{ ...cell, width: 40 }}><button className="btn sm danger" aria-label={`Tirar o tamanho ${s.name}`} onClick={() => setC({ ...c, sizes: c.sizes.filter((_, j) => j !== i) })}><Ico name="fechar" size={14} /></button></td>
               </tr>
             ))}
           </tbody>
@@ -399,7 +400,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
                   </td>
                 ))}
                 <td style={cell}><input type="checkbox" checked={f.active !== false} aria-label={`${f.name} disponível`} onChange={(e) => setC({ ...c, flavors: c.flavors.map((x, j) => (j === i ? { ...x, active: e.target.checked } : x)) })} /></td>
-                <td style={cell}><button className="btn sm danger" aria-label={`Tirar o sabor ${f.name}`} onClick={() => setC({ ...c, flavors: c.flavors.filter((_, j) => j !== i) })}>×</button></td>
+                <td style={cell}><button className="btn sm danger" aria-label={`Tirar o sabor ${f.name}`} onClick={() => setC({ ...c, flavors: c.flavors.filter((_, j) => j !== i) })}><Ico name="fechar" size={14} /></button></td>
               </tr>
             ))}
           </tbody>
@@ -422,7 +423,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
                                 onChange={(v) => setC({ ...c, crusts: c.crusts.map((y, j) => (j === i ? setPrice(y, s.key, v) : y)) })} />
                   </td>
                 ))}
-                <td style={cell}><button className="btn sm danger" aria-label={`Tirar a borda ${x.name}`} onClick={() => setC({ ...c, crusts: c.crusts.filter((_, j) => j !== i) })}>×</button></td>
+                <td style={cell}><button className="btn sm danger" aria-label={`Tirar a borda ${x.name}`} onClick={() => setC({ ...c, crusts: c.crusts.filter((_, j) => j !== i) })}><Ico name="fechar" size={14} /></button></td>
               </tr>
             ))}
           </tbody>
@@ -436,7 +437,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
               <input value={x.name} aria-label="Nome da massa" maxLength={80} onChange={(e) => setC({ ...c, doughs: c.doughs.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)) })} />
               <MoneyInput value={x.price_cents} label={`Preço da massa ${x.name}`} onChange={(v) => setC({ ...c, doughs: c.doughs.map((y, j) => (j === i ? { ...y, price_cents: v ?? 0 } : y)) })} />
               <span />
-              <button className="btn sm danger" aria-label={`Tirar a massa ${x.name}`} onClick={() => setC({ ...c, doughs: c.doughs.filter((_, j) => j !== i) })}>×</button>
+              <button className="btn sm danger" aria-label={`Tirar a massa ${x.name}`} onClick={() => setC({ ...c, doughs: c.doughs.filter((_, j) => j !== i) })}><Ico name="fechar" size={14} /></button>
             </div>
           ))}
           <button className="btn sm" onClick={() => setC({ ...c, doughs: [...c.doughs, { key: pizzaKey(`massa ${c.doughs.length + 1}`, keys(c.doughs)), name: "", price_cents: 0 }] })}>+ Massa</button>
@@ -590,7 +591,7 @@ export function SuggestionsPicker({ products, value, excludeId, onChange, hint }
           <span key={id} className="chip on" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
             {byId.get(id)?.name ?? "Produto"}
             <button aria-label={`Tirar ${byId.get(id)?.name ?? "produto"} das sugestões`} onClick={() => onChange(value.filter((x) => x !== id))}
-                    style={{ border: 0, background: "none", color: "inherit", cursor: "pointer", font: "inherit", padding: 0 }}>×</button>
+                    style={{ border: 0, background: "none", color: "inherit", cursor: "pointer", font: "inherit", padding: 0 }}><Ico name="fechar" size={14} /></button>
           </span>
         ))}
       </div>

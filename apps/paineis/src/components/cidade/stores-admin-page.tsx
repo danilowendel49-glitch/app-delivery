@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { Ico } from "@/components/viz";
 
 type Row = { id: string; name: string; logo_url: string | null; cover_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[]; store_hours?: StoreHour[] };
 const STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
@@ -154,8 +155,8 @@ export function StoresAdminPage() {
                       <td className="num c-dest">
                         <span className="row-left gap-4">
                           <strong>{i + 1}º</strong>
-                          <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => setOrder((o) => moveItem(o, i, -1))}>↑</button>
-                          <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i === order.length - 1} onClick={() => setOrder((o) => moveItem(o, i, 1))}>↓</button>
+                          <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => setOrder((o) => moveItem(o, i, -1))}><Ico name="cima" size={14} /></button>
+                          <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i === order.length - 1} onClick={() => setOrder((o) => moveItem(o, i, 1))}><Ico name="baixo" size={14} /></button>
                         </span>
                       </td>
                     ) : mode === "misturada" ? (
@@ -167,8 +168,8 @@ export function StoresAdminPage() {
                             {featured.includes(id) ? <strong>{i + 1}º</strong> : <span className="muted">automática</span>}
                           </label>
                           {featured.includes(id) ? <>
-                            <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => moveShown(i, -1)}>↑</button>
-                            <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i >= featured.length - 1} onClick={() => moveShown(i, 1)}>↓</button>
+                            <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => moveShown(i, -1)}><Ico name="cima" size={14} /></button>
+                            <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i >= featured.length - 1} onClick={() => moveShown(i, 1)}><Ico name="baixo" size={14} /></button>
                           </> : null}
                         </span>
                       </td>

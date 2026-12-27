@@ -13,6 +13,7 @@ import { getSupabase } from "@/lib/supabase";
 import { Drawer } from "../loja/product-editor";
 import { brl, useCity } from "./city-context";
 import { askConfirm, askChoice } from "@/lib/ask";
+import { Ico } from "@/components/viz";
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
@@ -92,9 +93,9 @@ export function BillsPage() {
       <div className="row">
         <div>
           <p className="muted">
-            <button className="linkbtn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mês anterior">‹</button>{" "}
+            <button className="linkbtn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mês anterior"><Ico name="voltar" size={16} /></button>{" "}
             {monthName(month)}{" "}
-            <button className="linkbtn" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Próximo mês">›</button>
+            <button className="linkbtn" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Próximo mês"><Ico name="avancar" size={16} /></button>
           </p>
           <h1 className="h1">Contas a pagar</h1>
         </div>

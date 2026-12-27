@@ -35,6 +35,13 @@ export function Ico({ name, size = 18, className }: { name: keyof typeof PATHS |
   );
 }
 
+/** Estrela desenhada (cheia ou vazia) para notas, no lugar do caractere ★. */
+export const StarIco = ({ full = true, size = 14 }: { full?: boolean; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="star-ico" fill={full ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+    <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+  </svg>
+);
+
 /** Linha pequena com área por baixo, para mostrar a tendência dentro de um cartão. */
 export function Sparkline({ values, color = "var(--accent)", height = 40 }: { values: number[]; color?: string; height?: number }) {
   const id = `sp${useId().replace(/:/g, "")}`;

@@ -12,6 +12,7 @@ import { MoneyInput } from "./money-input";
 import { uploadMenuPhoto } from "./photo";
 import { askConfirm, notify } from "@/lib/ask";
 import { Loading } from "@/components/ui";
+import { Ico } from "@/components/viz";
 
 export type Category = { id: string; name: string };
 
@@ -475,7 +476,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
                    placeholder={f.type === "list" ? "Separe com ; (110 V; 220 V)" : "Valor"}
                    onChange={(e) => setField(i, { value: f.type === "number" ? e.target.value.replace(/[^\d.,-]/g, "") : e.target.value })} />
           )}
-          <button className="btn sm danger" aria-label="Remover campo" onClick={() => set({ custom_fields: product.custom_fields.filter((_, j) => j !== i) })}>×</button>
+          <button className="btn sm danger" aria-label="Remover campo" onClick={() => set({ custom_fields: product.custom_fields.filter((_, j) => j !== i) })}><Ico name="fechar" size={14} /></button>
         </div>
       ))}
 
@@ -550,8 +551,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
               <div className="muted small-up">{describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}</div>
             </div>
             <div className="row-left">
-              <button className="btn sm" disabled={gi === 0} onClick={() => setGroups(swap(groups, gi, gi - 1))} aria-label="Subir">↑</button>
-              <button className="btn sm" disabled={gi === groups.length - 1} onClick={() => setGroups(swap(groups, gi, gi + 1))} aria-label="Descer">↓</button>
+              <button className="btn sm" disabled={gi === 0} onClick={() => setGroups(swap(groups, gi, gi - 1))} aria-label="Subir"><Ico name="cima" size={14} /></button>
+              <button className="btn sm" disabled={gi === groups.length - 1} onClick={() => setGroups(swap(groups, gi, gi + 1))} aria-label="Descer"><Ico name="baixo" size={14} /></button>
               {g.set_id ? <button className="btn sm" title="Vira um bloco só deste produto, que não muda mais junto" onClick={() => setGroup(gi, { set_id: null, options: g.options.map((o) => ({ ...o, set_item_id: null })) })}>Editar só aqui</button> : null}
               {g.set_id ? <button className="btn sm danger" onClick={() => { if (!g.isNew) setRemovedGroups([...removedGroups, g.id]); setGroups(groups.filter((_, j) => j !== gi)); }}>Tirar</button> : null}
             </div>
@@ -564,8 +565,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           <div className="row">
             <input className="field" style={{ flex: 1, font: "inherit", fontWeight: 700, padding: "8px 10px", border: "1px solid var(--line)", borderRadius: 8, background: "var(--surface)", color: "var(--text)" }}
                    value={g.name} placeholder="Nome do grupo" onChange={(e) => setGroup(gi, { name: e.target.value })} />
-            <button className="btn sm" disabled={gi === 0} onClick={() => setGroups(swap(groups, gi, gi - 1))} aria-label="Subir">↑</button>
-            <button className="btn sm" disabled={gi === groups.length - 1} onClick={() => setGroups(swap(groups, gi, gi + 1))} aria-label="Descer">↓</button>
+            <button className="btn sm" disabled={gi === 0} onClick={() => setGroups(swap(groups, gi, gi - 1))} aria-label="Subir"><Ico name="cima" size={14} /></button>
+            <button className="btn sm" disabled={gi === groups.length - 1} onClick={() => setGroups(swap(groups, gi, gi + 1))} aria-label="Descer"><Ico name="baixo" size={14} /></button>
             <button className="btn sm danger" onClick={() => {
               if (!g.isNew) setRemovedGroups([...removedGroups, g.id]);
               setGroups(groups.filter((_, j) => j !== gi));
@@ -609,7 +610,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
               <button className="btn sm danger" aria-label="Remover opção" onClick={() => {
                 if (!o.isNew) setRemovedOptions([...removedOptions, o.id]);
                 setGroup(gi, { options: g.options.filter((_, j) => j !== oi) });
-              }}>×</button>
+              }}><Ico name="fechar" size={14} /></button>
             </div>
           ))}
           <button className="btn sm" onClick={() => setGroup(gi, { options: [...g.options, newOption()] })}>+ Opção</button>

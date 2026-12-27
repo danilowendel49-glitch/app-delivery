@@ -6,6 +6,7 @@ import { Loading } from "@/components/ui";
 import { bpToInput, checklistProgress, formatBRL, goalPace, parseBRL, parsePercentBp } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { Ico } from "@/components/viz";
 
 type Controls = {
   can_add_stores: boolean; max_stores: number | null; can_coupons: boolean; coupon_max_bp: number | null;
@@ -184,7 +185,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
                 {p.checklist.map((c) => (
                   <li key={c.key} className="row-left gap-8">
-                    <span aria-hidden className={c.done ? "t-ok" : "t-muted"} style={{ fontWeight: 800 }}>{c.done ? "✓" : "○"}</span>
+                    <Ico name={c.done ? "pronto" : "circulo"} size={16} className={c.done ? "t-ok" : "t-muted"} />
                     <span>{c.label}</span>{c.detail ? <span className="muted small-up">· {c.detail}</span> : null}
                   </li>
                 ))}
