@@ -218,7 +218,7 @@ export function OrdersPage() {
         <>
           <div className="lane-tabs" role="tablist" aria-label="Etapas">
             {lanes.map((l) => (
-              <button key={l.key} role="tab" aria-selected={lane === l.key} className={`lane-tab lane-${l.key}${lane === l.key ? " on" : ""}`} onClick={() => setLane(l.key)}>
+              <button key={l.key} role="tab" aria-selected={lane === l.key} className={`lane-tab lane-${l.key}${lane === l.key ? " on" : ""}${byLane.get(l.key)?.length ? " has" : ""}`} onClick={() => setLane(l.key)}>
                 {l.label} <span className="count">{byLane.get(l.key)?.length ?? 0}</span>
               </button>
             ))}

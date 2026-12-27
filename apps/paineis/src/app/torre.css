@@ -526,3 +526,29 @@ td.td-empty { white-space: normal !important; }
 .peak-tabs { justify-self: start; width: fit-content; max-width: 100%; }
 .show-more { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 0 4px; border-top: 1px solid var(--line); margin-top: 8px; font-size: 13px; flex-wrap: wrap; }
 .h-220 { height: 220px; }
+
+/* ---------- Item 6 da auditoria (27/12): quadro de pedidos da loja sem uma cor por coluna ----------
+   Só "Aceitar" fica laranja, porque é a única coluna que pede ação na hora. As outras ficam neutras;
+   a cor fica para o que é situação (atrasado, entregador chegou). */
+.shell.torre .lane { background: var(--soft); border: 1px solid var(--line); --lane: var(--muted); --lane-soft: var(--soft); }
+.shell.torre .lane-novos { --lane: var(--accent); --lane-soft: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.shell.torre .lane-head { font-size: 15px; }
+.shell.torre .lane:not(.lane-novos) .lane-dot { display: none; }
+.shell.torre .lane-count { background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: 13px; min-width: 26px; height: 26px; }
+.shell.torre .lane-novos.ringing .lane-count { background: var(--accent); color: #fff; border-color: var(--accent); }
+.shell.torre .lane.ringing { box-shadow: 0 0 0 1px var(--accent) inset; }
+.shell.torre .bcard { border: 1px solid var(--line); box-shadow: none; }
+.shell.torre .bcard.warn { border-color: var(--warn); }
+.shell.torre .bcard.late { border: 2px solid var(--bad); box-shadow: none; }
+.shell.torre .bcard-courier.info { color: var(--muted); background: var(--soft); }
+@media (max-width: 899px) {
+  .shell.torre .lane-tab .count { background: var(--soft); color: var(--text); }
+  .shell.torre .lane-tab.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .shell.torre .lane-tab.on .count { background: var(--surface); color: var(--text); }
+  .shell.torre .lane-tab.lane-novos.has .count { background: var(--accent); color: #fff; }
+}
+/* O tempo comprido ("Pronto há 118 min") descia para a linha de baixo em vez de empurrar o cartão para fora */
+.shell.torre .bcard-top { flex-wrap: wrap; row-gap: 4px; }
+.shell.torre .bcard-main { grid-template-columns: minmax(0, 1fr); }
+html[data-theme="dark"] .shell.torre .lane { background: var(--surface-2); }
+html[data-theme="dark"] .shell.torre .lane.ringing { background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
