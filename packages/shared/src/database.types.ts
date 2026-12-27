@@ -2145,14 +2145,14 @@ isOneToOne: false
                   ]
                 },"partners": {
                   Row: {
-                    "accept_rate": number | null,"address": string | null,"city_id": string,"contract_accepted_at": string | null,"created_at": string,"documents": NonNullable<Json>,"id": string,"moto_only": boolean,"online": boolean,"pix_key": string | null,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"review_note": string | null,"status": Database["public"]['Enums']["partner_status"],"tip_pix_key": string | null,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_color": string | null,"vehicle_model": string | null,"vehicle_year": number | null,"work_mode": string
+                    "accept_rate": number | null,"address": string | null,"city_id": string,"contract_accepted_at": string | null,"created_at": string,"documents": NonNullable<Json>,"id": string,"moto_only": boolean,"offline_auto_at": string | null,"online": boolean,"pix_key": string | null,"plate": string | null,"position": unknown,"position_updated_at": string | null,"rating": number | null,"review_note": string | null,"status": Database["public"]['Enums']["partner_status"],"tip_pix_key": string | null,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_color": string | null,"vehicle_model": string | null,"vehicle_year": number | null,"work_mode": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accept_rate"?: number | null,"address"?: string | null,"city_id": string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id": string,"moto_only"?: boolean,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
+                    "accept_rate"?: number | null,"address"?: string | null,"city_id": string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id": string,"moto_only"?: boolean,"offline_auto_at"?: string | null,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
                   }
                   Update: {
-                    "accept_rate"?: number | null,"address"?: string | null,"city_id"?: string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id"?: string,"moto_only"?: boolean,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
+                    "accept_rate"?: number | null,"address"?: string | null,"city_id"?: string,"contract_accepted_at"?: string | null,"created_at"?: string,"documents"?: NonNullable<Json>,"id"?: string,"moto_only"?: boolean,"offline_auto_at"?: string | null,"online"?: boolean,"pix_key"?: string | null,"plate"?: string | null,"position"?: unknown,"position_updated_at"?: string | null,"rating"?: number | null,"review_note"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"tip_pix_key"?: string | null,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_color"?: string | null,"vehicle_model"?: string | null,"vehicle_year"?: number | null,"work_mode"?: string
                   }
                   Relationships: [
                     {
@@ -3727,6 +3727,9 @@ isOneToOne: false
 "city_center_point":
 { Args: { "city": string }; Returns: Json
                            },
+"city_central":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_change_subtotal":
 { Args: { "new_subtotal_cents": number,"order_id": string,"reason": string }; Returns: Json
                            },
@@ -3843,6 +3846,9 @@ isOneToOne: false
                            },
 "city_moto_pilots":
 { Args: { "city": string }; Returns: Json
+                           },
+"city_nearest_partners":
+{ Args: { "order_id": string }; Returns: Json
                            },
 "city_neighborhoods":
 { Args: { "city": string }; Returns: Json
