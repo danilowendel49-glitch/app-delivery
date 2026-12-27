@@ -45,7 +45,7 @@ const COLS = [
 const PAY: Record<string, [string, string]> = {
   pix_online: ["Pix pago", "paid"], cartao_online: ["Cartão pago", "paid"], dinheiro_entrega: ["Dinheiro", "due"], cartao_entrega: ["Maquininha", "due"],
 };
-const LEVEL_COLOR = { late: "#dc2626", risk: "#f59e0b", ok: "#16a34a" } as const;
+const LEVEL_COLOR = { late: "var(--bad)", risk: "var(--warn)", ok: "var(--ok)" } as const;
 const startOfTodaySP = () => {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   return new Date(`${d}T00:00:00-03:00`).toISOString();

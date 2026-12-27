@@ -543,7 +543,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       {groups.length === 0 && <p className="muted m-0">Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;. Blocos usados em vários produtos ficam melhores em Complementos prontos.</p>}
       {isPizza && <div className="tip"><strong>Pizza do assistente</strong><span>Sabores, preços, massas e bordas mudam no botão &quot;Abrir assistente de pizzas&quot; da categoria. Aqui você muda foto, nome visível e o resto.</span></div>}
       {groups.map((g, gi) => locked(g) ? (
-        <div key={g.id} className="group-box" data-testid="locked-group" style={{ background: "var(--surface-2, #f4f4f6)" }}>
+        <div key={g.id} className="group-box" data-testid="locked-group" style={{ background: "var(--soft)" }}>
           <div className="row">
             <div>
               <strong>{g.name}</strong>{" "}
