@@ -2,6 +2,7 @@
 
 // Todos os pedidos da cidade, inspirado na tela "Pedidos" (lista) do painel antigo:
 // período, situação, loja e busca livre; faixa colorida por situação; selos; exportar planilha e imprimir.
+import { Loading } from "@/components/ui";
 import { centsToCsv, toCSV } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -196,7 +197,7 @@ function OrderDrawerReadOnly({ orderId, onClose }: { orderId: string; onClose: (
     <div className="drawer-bg" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label="Detalhe do pedido">
         <div className="row"><h2 className="h1">Pedido {full?.order ? `#${full.order.number}` : ""}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
-        {!full ? <p className="muted">Carregando…</p> : full.error ? <p className="error">{full.error}</p> : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
+        {!full ? <Loading /> : full.error ? <p className="error">{full.error}</p> : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
         <OrderChatLog orderId={orderId} />
       </aside>
     </div>

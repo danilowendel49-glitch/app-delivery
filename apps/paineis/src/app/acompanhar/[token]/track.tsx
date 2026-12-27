@@ -1,5 +1,7 @@
 "use client";
 
+import { everyWhileVisible } from "@/lib/poll";
+import { Loading } from "@/components/ui";
 import { ORDER_STATUS_LABEL, orderTracking, scheduleText, type OrderStatus } from "@app/shared";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,14 +24,14 @@ export function TrackPage() {
     let active = true;
     const load = () => getSupabase(null).rpc("track_order", { token }).then(({ data: d }) => { if (active) setData((d as unknown as Track | null) ?? null); });
     load();
-    const t = setInterval(load, 20_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 20_000);
+    return () => { active = false; stopPoll(); };
   }, [token]);
 
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: 20, display: "grid", gap: 14 }}>
-      <p className="muted" style={{ margin: 0, fontWeight: 700 }}>[MARCA]</p>
-      {data === undefined ? <p className="muted">Carregando o pedido…</p>
+      <p className="muted m-0 fw-bold">[MARCA]</p>
+      {data === undefined ? <Loading label="Carregando o pedido…" />
         : data === null ? <div className="card"><h1 className="h1">Link não encontrado</h1><p className="muted">Confira se o link veio inteiro na mensagem.</p></div>
         : data.expired ? <div className="card"><h1 className="h1">Este link já venceu</h1><p className="muted">O acompanhamento fica aberto até 12 horas depois da entrega.</p></div>
         : <Body t={data} />}
@@ -43,8 +45,8 @@ function Body({ t }: { t: Track }) {
   const at = (s: OrderStatus) => t.events.find((e) => e.status === s)?.at;
   return (
     <>
-      <div className="card" style={{ display: "grid", gap: 6 }}>
-        <p className="muted" style={{ margin: 0 }}>{t.customer ? `Olá, ${t.customer}. ` : ""}Pedido #{t.number} · {t.store}</p>
+      <div className="card d-grid gap-4">
+        <p className="muted m-0">{t.customer ? `Olá, ${t.customer}. ` : ""}Pedido #{t.number} · {t.store}</p>
         {cancelled ? <h1 className="h1">{ORDER_STATUS_LABEL[t.status]}</h1>
           : t.status === "entregue" ? <h1 className="h1">{t.type === "entrega" ? "Pedido entregue" : "Pedido retirado"}</h1>
           : t.status === "agendado" && t.scheduled_for ? <h1 className="h1">Agendado para {scheduleText(t.scheduled_for)}</h1>
@@ -52,10 +54,10 @@ function Body({ t }: { t: Track }) {
           : (
             <>
               <h1 className="h1">{tracking.stages[tracking.current]?.label ?? ORDER_STATUS_LABEL[t.status]}</h1>
-              <p style={{ margin: 0 }}>{tracking.now}{tracking.next ? ` ${tracking.next}` : ""}</p>
+              <p className="m-0">{tracking.now}{tracking.next ? ` ${tracking.next}` : ""}</p>
             </>
           )}
-        <p className="muted small-up" style={{ margin: 0 }}>
+        <p className="muted small-up m-0">
           {t.items} item(ns) · {t.type === "entrega" ? `entrega${t.neighborhood ? ` no bairro ${t.neighborhood}` : ""}` : "retirada na loja"}
           {t.partner && t.status === "coletado" ? ` · entregador: ${t.partner}` : ""}
         </p>
@@ -70,7 +72,7 @@ function Body({ t }: { t: Track }) {
           ))}
         </ol>
       ) : null}
-      <p className="muted small-up" style={{ margin: 0 }}>
+      <p className="muted small-up m-0">
         Pedido feito às {hm.format(new Date(t.created_at))}{at("entregue") ? ` e entregue às ${hm.format(new Date(at("entregue")!))}` : ""}. Esta página atualiza sozinha.
         Por segurança, o código de entrega e o endereço completo não aparecem aqui.
       </p>

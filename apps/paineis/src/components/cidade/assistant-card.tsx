@@ -39,7 +39,7 @@ export function AssistantCard({ cityId, enabled, canEdit, onToggle }: {
           precisa de gente, abre um chamado no Suporte já com o resumo. Cada cliente pode mandar até 30 mensagens por dia.
         </div>
         {w && w.chats > 0 ? (
-          <div className="small-up" style={{ marginTop: 6 }}>
+          <div className="small-up mt-4">
             Últimos 7 dias: <strong>{plural(w.chats, "conversa", "conversas")}</strong>, {plural(alone, "resolvida", "resolvidas")} sem
             precisar de gente e {plural(w.handed, "passada", "passadas")} para a central.
           </div>

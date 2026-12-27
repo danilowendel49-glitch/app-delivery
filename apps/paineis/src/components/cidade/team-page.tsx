@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { CITY_SCREENS, cityScreensText } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useCity } from "@/components/cidade/city-context";
@@ -16,7 +17,7 @@ function ScreenPicker({ all, onAll, value, onChange }: { all: boolean; onAll: (v
       <label className="check"><input type="radio" checked={all} onChange={() => onAll(true)} />Todas as telas (operador)</label>
       <label className="check"><input type="radio" checked={!all} onChange={() => onAll(false)} />Só algumas telas (subgerente)</label>
       {!all ? (
-        <div className="row-left" style={{ flexWrap: "wrap", gap: 6 }} role="group" aria-label="Telas liberadas">
+        <div className="row-left fw gap-4" role="group" aria-label="Telas liberadas">
           <span className="tag">Central</span><span className="tag">Pedidos</span>
           {CITY_SCREENS.map((s) => {
             const on = value.includes(s.key);
@@ -55,7 +56,7 @@ export function TeamPage() {
   }, [isAdmin, load]);
 
   if (!isAdmin) return <><h1 className="h1">Equipe</h1><p className="muted">Só o franqueado da cidade cuida da equipe.</p></>;
-  if (!team) return error ? <p className="error">{error}</p> : <p className="muted">Carregando…</p>;
+  if (!team) return error ? <p className="error">{error}</p> : <Loading />;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null; data?: unknown }>, done: string | ((data: unknown) => string)) => {
     setBusy(true);
@@ -129,14 +130,14 @@ export function TeamPage() {
       </section>
 
       <section className="card stack" aria-label="Colocar pessoa na equipe">
-        <h2 style={{ marginTop: 0 }}>Colocar pessoa na equipe</h2>
-        <div className="row-left" style={{ flexWrap: "wrap" }}>
+        <h2 className="mt-0">Colocar pessoa na equipe</h2>
+        <div className="row-left fw">
           <input className="input" inputMode="tel" placeholder="Telefone com DDD" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Telefone da pessoa" style={{ width: 200 }} />
           <input className="input" placeholder="Nome (opcional)" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} aria-label="Nome da pessoa" style={{ width: 240 }} />
         </div>
         <ScreenPicker all={all} onAll={setAll} value={screens} onChange={setScreens} />
         <div><button className="btn primary" disabled={busy || phone.replace(/\D/g, "").length < 10} onClick={add}>Colocar na equipe</button></div>
-        <p className="muted small-up" style={{ margin: 0 }}>
+        <p className="muted small-up m-0">
           A pessoa entra no painel com o próprio telefone. Mudar taxas, cupons, repasses e a equipe continua sendo só do franqueado.
         </p>
       </section>

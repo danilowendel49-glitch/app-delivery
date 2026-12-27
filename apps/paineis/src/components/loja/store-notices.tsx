@@ -41,7 +41,7 @@ export function StoreNotices({ storeId }: { storeId: string }) {
       <div className="card stack" role="alertdialog" aria-modal="true" aria-labelledby="aviso-titulo" style={{ width: "min(520px, 92vw)", maxHeight: "86vh", overflowY: "auto" }}>
         <p className="muted small-up">Aviso da central · {date}{list.length > 1 ? ` · 1 de ${list.length}` : ""}</p>
         <h2 id="aviso-titulo" className="h1">{n.title}</h2>
-        <p style={{ whiteSpace: "pre-wrap" }}>{n.body}</p>
+        <p className="prewrap">{n.body}</p>
         {error ? <p className="error">{error}</p> : null}
         <button className="btn primary" disabled={busy} onClick={() => void accept()}>{n.must_accept ? "Li e concordo" : "Entendi"}</button>
       </div>

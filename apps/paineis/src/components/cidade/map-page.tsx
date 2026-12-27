@@ -1,6 +1,8 @@
 "use client";
 
 // Mapa da cidade: lojas, entregadores e mototaxistas, o destino dos pedidos e as encomendas/corridas em andamento.
+import { everyWhileVisible } from "@/lib/poll";
+import { Loading } from "@/components/ui";
 import { useEffect, useMemo, useState } from "react";
 import { MapLegend, PointsMap, type MapPoint } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
@@ -39,8 +41,8 @@ export function CityMapPage() {
       if (err) setError(err.message); else { setData(d as unknown as CityMap); setError(null); }
     });
     void load();
-    const t = setInterval(load, 15_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 15_000);
+    return () => { active = false; stopPoll(); };
   }, [city.id]);
 
   const points = useMemo<MapPoint[]>(() => !data ? [] : [
@@ -67,7 +69,7 @@ export function CityMapPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!data ? <p className="muted">Carregando o mapa…</p> : (
+      {!data ? <Loading label="Carregando o mapa…" /> : (
         <>
           <div className="kpis">
             <div className="card kpi"><p>Entregadores no mapa</p><strong>{data.partners.length - pilots}</strong><p>{free} livres agora{pilots ? ` · mais ${pilots} mototaxista${pilots === 1 ? "" : "s"}` : ""}</p></div>
@@ -77,10 +79,10 @@ export function CityMapPage() {
           </div>
           <MapLegend items={[[COLORS.free, "Entregador livre"], [COLORS.busy, "Entregador em entrega"], [COLORS.order, "Destino do pedido"], [COLORS.waiting, "Sem entregador"], [COLORS.ride, "Encomenda ou corrida"], [COLORS.store, "Loja aberta"], [COLORS.closed, "Loja fechada"]]} />
           <PointsMap points={points} height={520} variant="torre" label={`Mapa de ${city.name}`} />
-          <table className="table" style={{ marginTop: 16 }} aria-label="Entregadores no mapa">
+          <table className="table mt-16" aria-label="Entregadores no mapa">
             <thead><tr><th>Entregador</th><th>Situação</th><th>Posição</th></tr></thead>
             <tbody>
-              {data.partners.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum entregador online com posição agora.</td></tr> : null}
+              {data.partners.length === 0 ? <tr><td colSpan={3} className="muted td-empty">Nenhum entregador online com posição agora.</td></tr> : null}
               {data.partners.map((p) => (
                 <tr key={p.id}><td><strong>{p.name}</strong></td>
                   <td>{p.work_mode === "moto" ? "Mototaxista · " : ""}{busyText(p).replace(/^l/, "L")}{p.online ? "" : " · offline"}</td>

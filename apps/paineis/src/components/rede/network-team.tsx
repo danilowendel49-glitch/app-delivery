@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { cityScreensText, formatBRL } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -35,7 +36,7 @@ export function NetworkTeam() {
     void load();
   }, [load]);
 
-  if (!team) return msg ? <p className="error">{msg.text}</p> : <p className="muted">Carregando…</p>;
+  if (!team) return msg ? <p className="error">{msg.text}</p> : <Loading />;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, done: string) => {
     setBusy(true);
@@ -55,7 +56,7 @@ export function NetworkTeam() {
     <>
       {msg ? <p className={msg.ok ? "muted" : "error"} role="status">{msg.text}</p> : null}
       <section className="card stack" aria-label="Usuários da rede">
-        <h2 style={{ marginTop: 0 }}>Usuários da rede</h2>
+        <h2 className="mt-0">Usuários da rede</h2>
         <p className="muted">Quem entra neste painel vê e muda tudo, em todas as cidades. Coloque só pessoas de confiança.</p>
         <table className="table" data-testid="network-admins">
           <thead><tr><th>Pessoa</th><th>Telefone</th><th /></tr></thead>
@@ -70,17 +71,17 @@ export function NetworkTeam() {
             ))}
           </tbody>
         </table>
-        <div className="row-left" style={{ flexWrap: "wrap" }}>
+        <div className="row-left fw">
           <input className="input" inputMode="tel" placeholder="Telefone com DDD" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Telefone do novo usuário da rede" style={{ width: 220 }} />
           <button className="btn primary sm" disabled={busy || digits(phone).length < 10} onClick={() => {
             if (window.confirm("Dar acesso total à rede para este telefone?")) void run(async () => { const r = await db.rpc("network_add_admin", { phone }); if (!r.error) setPhone(""); return r; }, "Usuário colocado na rede.");
           }}>Colocar na rede</button>
         </div>
-        <p className="muted small-up" style={{ margin: 0 }}>A pessoa precisa já ter entrado no app uma vez com esse telefone. Toda entrada e saída fica no registro de alterações.</p>
+        <p className="muted small-up m-0">A pessoa precisa já ter entrado no app uma vez com esse telefone. Toda entrada e saída fica no registro de alterações.</p>
       </section>
 
       <section className="card stack" aria-label="Acessos por cidade">
-        <h2 style={{ marginTop: 0 }}>Acessos por cidade</h2>
+        <h2 className="mt-0">Acessos por cidade</h2>
         <table className="table" data-testid="network-city-people">
           <thead><tr><th>Cidade</th><th>Pessoa</th><th>Papel</th><th>Telas</th><th /></tr></thead>
           <tbody>
@@ -102,7 +103,7 @@ export function NetworkTeam() {
       </section>
 
       <section className="card stack" aria-label="Padrão de cupom">
-        <h2 style={{ marginTop: 0 }}>Padrão de cupom</h2>
+        <h2 className="mt-0">Padrão de cupom</h2>
         <p className="muted">O cupom novo da cidade já abre preenchido assim. A cidade ainda pode mudar em cada cupom. Cupons que já existem não mudam.</p>
         <div className="row-left" style={{ flexWrap: "wrap", alignItems: "end" }}>
           <label className="field" style={{ width: 190 }}>Parte do desconto paga pela loja (%)

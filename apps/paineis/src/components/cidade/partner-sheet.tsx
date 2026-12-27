@@ -2,6 +2,7 @@
 
 // Ficha do entregador na cidade: endereço, dados da moto e restrições de despacho
 // (lojas, formas de pagamento, bairros e máximo próprio de entregas ao mesmo tempo).
+import { Loading } from "@/components/ui";
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -78,7 +79,7 @@ export function PartnerSheet({ partnerId, isAdmin, onClose }: { partnerId: strin
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label="Ficha do entregador">
         <div className="row"><h2 className="h1">{data ? clean(data.name ?? "Entregador") : "Entregador"}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
-        {!data || !form ? (msg ? null : <p className="muted">Carregando…</p>) : (
+        {!data || !form ? (msg ? null : <Loading />) : (
           <>
             {!isAdmin ? <p className="tip"><strong>Só para consulta</strong><span>Operador vê a ficha, mas só o franqueado altera.</span></p> : null}
             <section className="card stack">

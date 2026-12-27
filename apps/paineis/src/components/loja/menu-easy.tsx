@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import {
   MENU_KITS, PIZZA_MAX_FLAVORS, describeGroupRule, formatBRL, kitPlan, kitsForSegments, pizzaConfigProblems, pizzaKey, plural, starterPizzaConfig,
   type MenuKit, type OptionPricing, type OptionSetDraft, type PizzaConfig,
@@ -117,22 +118,22 @@ export function OptionSetsDrawer({ storeId, products, categories, segmentNames, 
   return (
     <Drawer onClose={onClose}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>Complementos prontos</h2>
+        <h2 className="h1 fs-lg">Complementos prontos</h2>
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted m-0">
         Crie uma vez blocos como &quot;Adicionais&quot;, &quot;Borda&quot; ou &quot;Escolha a bebida&quot; e coloque em vários produtos.
         Mudou um preço aqui, muda em todos os produtos que usam.
       </p>
-      {notice && <p className="muted" role="status" style={{ margin: 0 }}>{notice}</p>}
+      {notice && <p className="muted m-0" role="status">{notice}</p>}
       <button className="btn primary" onClick={() => setEditing({ ...fromDraft({ name: "", min: 0, max: 3, pricing: "soma", items: [] }), items: [newItem()] })}>+ Novo complemento pronto</button>
       {starters.length > 0 && (
-        <div className="row-left" style={{ flexWrap: "wrap" }} data-testid="set-starters">
+        <div className="row-left fw" data-testid="set-starters">
           <span className="muted small-up">Comuns no seu ramo:</span>
           {starters.map((d) => <button key={d.name} className="chip" onClick={() => setEditing(fromDraft(d))}>+ {d.name}</button>)}
         </div>
       )}
-      {sets == null ? <p className="muted">Carregando…</p> : sets.length === 0 ? (
+      {sets == null ? <Loading /> : sets.length === 0 ? (
         <p className="empty">Nenhum complemento pronto ainda.</p>
       ) : sets.map((s) => {
         const used = usedBy(s.id);
@@ -196,7 +197,7 @@ function OptionSetEditor({ storeId, value, usedCount, onCancel, onSaved, onDelet
   return (
     <Drawer onClose={onCancel}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>{s.isNew ? "Novo complemento pronto" : "Editar complemento pronto"}</h2>
+        <h2 className="h1 fs-lg">{s.isNew ? "Novo complemento pronto" : "Editar complemento pronto"}</h2>
         <button className="btn sm" onClick={onCancel}>Voltar</button>
       </div>
       {usedCount > 0 && <div className="tip"><strong>Usado em {plural(usedCount, "produto", "produtos")}</strong><span>O que você mudar aqui muda em todos eles ao salvar.</span></div>}
@@ -221,10 +222,10 @@ function OptionSetEditor({ storeId, value, usedCount, onCancel, onSaved, onDelet
           {(Object.keys(PRICING_TEXT) as OptionPricing[]).map((k) => <option key={k} value={k}>{PRICING_TEXT[k]}</option>)}
         </select>
       </label>
-      <p className="muted" style={{ margin: 0, fontSize: 12 }}>O cliente vê: {describeGroupRule({ min: s.min_choices, max: s.max_choices, required: s.required })}</p>
+      <p className="muted m-0 fs-xs">O cliente vê: {describeGroupRule({ min: s.min_choices, max: s.max_choices, required: s.required })}</p>
       <div className="group-box">
         {s.items.map((i, idx) => (
-          <div key={i.id} style={{ display: "grid", gap: 6 }}>
+          <div className="d-grid gap-4" key={i.id}>
             <div className="option-row">
               <input value={i.name} placeholder="Opção" aria-label="Nome da opção" maxLength={80} onChange={(e) => setItem(idx, { name: e.target.value })} />
               <MoneyInput value={i.price_cents} label={`Preço de ${i.name || "opção"}`} onChange={(v) => setItem(idx, { price_cents: v ?? 0 })} />
@@ -239,7 +240,7 @@ function OptionSetEditor({ storeId, value, usedCount, onCancel, onSaved, onDelet
         ))}
         <button className="btn sm" onClick={() => setS({ ...s, items: [...s.items, newItem()] })}>+ Opção</button>
       </div>
-      {free && <p className="muted" style={{ margin: 0 }}>Todas as opções estão em R$ 0,00 e saem grátis para o cliente. Se alguma é paga, coloque o preço.</p>}
+      {free && <p className="muted m-0">Todas as opções estão em R$ 0,00 e saem grátis para o cliente. Se alguma é paga, coloque o preço.</p>}
       {error && <p className="error">{error}</p>}
       <div className="row">
         {!s.isNew ? <button className="btn danger" onClick={remove} disabled={busy}>Apagar</button> : <span />}
@@ -264,7 +265,7 @@ function ProductPicker({ title, products, categories, initial, onCancel, onSave 
   return (
     <Drawer onClose={onCancel}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>{title}</h2>
+        <h2 className="h1 fs-lg">{title}</h2>
         <button className="btn sm" onClick={onCancel}>Voltar</button>
       </div>
       {groups.length === 0 && <p className="empty">Cadastre os produtos primeiro. Depois volte aqui para colocar o complemento neles.</p>}
@@ -340,10 +341,10 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
   return (
     <Drawer onClose={onClose} wide>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>Montar pizzas · {category.name}</h2>
+        <h2 className="h1 fs-lg">Montar pizzas · {category.name}</h2>
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted m-0">
         Cadastre os tamanhos, os sabores com o preço de cada tamanho, as massas e as bordas. O app monta uma pizza por tamanho e o cliente escolhe os sabores, a massa e a borda.
       </p>
 
@@ -376,7 +377,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
         {c.sizes.length < 8 && <button className="btn sm" onClick={() => setC({ ...c, sizes: [...c.sizes, { key: pizzaKey(`tamanho ${c.sizes.length + 1}`, keys(c.sizes)), name: "", slices: 8, max_flavors: 2 }] })}>+ Tamanho</button>}
       </div>
 
-      <div className="group-box" data-testid="pizza-flavors" style={{ overflowX: "auto" }}>
+      <div className="group-box ox-auto" data-testid="pizza-flavors">
         <strong>Sabores e preços</strong>
         <span className="muted small-up">Deixe vazio o tamanho em que o sabor não é vendido. Desmarque &quot;Tem&quot; quando o sabor acabar.</span>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 520 }}>
@@ -404,7 +405,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
         <button className="btn sm" onClick={() => setC({ ...c, flavors: [...c.flavors, { key: pizzaKey(`sabor ${c.flavors.length + 1}`, keys(c.flavors)), name: "", prices: {} }] })}>+ Sabor</button>
       </div>
 
-      <div className="group-box" style={{ overflowX: "auto" }} data-testid="pizza-crusts">
+      <div className="group-box ox-auto" data-testid="pizza-crusts">
         <strong>Bordas (opcional para o cliente)</strong>
         <span className="muted small-up">Preço da borda em cada tamanho. Vazio = não tem a borda nesse tamanho. Borda grátis: coloque 0,00.</span>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 520 }}>
@@ -440,7 +441,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
         </div>
 
       <div className="group-box" data-testid="pizza-preview">
-        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Como o cliente vai ver</p>
+        <p className="muted m-0 fs-xs">Como o cliente vai ver</p>
         {c.sizes.map((s) => {
           const prices = c.flavors.filter((f) => f.active !== false && Number.isInteger(f.prices[s.key])).map((f) => f.prices[s.key]!);
           return (
@@ -452,7 +453,7 @@ export function PizzaWizard({ category, onClose, onSaved }: { category: MiniCate
         })}
       </div>
 
-      {problems.length > 0 && <p className="muted" style={{ margin: 0 }}>Para salvar, falta: {problems.join("; ")}.</p>}
+      {problems.length > 0 && <p className="muted m-0">Para salvar, falta: {problems.join("; ")}.</p>}
       {error && <p className="error">{error}</p>}
       <div className="row">
         <span className="muted small-up">Pedidos antigos continuam com o nome e o preço da época.</span>
@@ -525,11 +526,11 @@ export function KitDrawer({ storeId, segmentNames, categories, nextPosition, onC
   return (
     <Drawer onClose={onClose}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>Modelo do seu ramo</h2>
+        <h2 className="h1 fs-lg">Modelo do seu ramo</h2>
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>Comece o cardápio com as categorias e os complementos que lojas do seu ramo usam. Marque só o que serve para você. Nada tem preço: você coloca os seus.</p>
-      <div className="row-left" style={{ flexWrap: "wrap" }} data-testid="kit-choices">
+      <p className="muted m-0">Comece o cardápio com as categorias e os complementos que lojas do seu ramo usam. Marque só o que serve para você. Nada tem preço: você coloca os seus.</p>
+      <div className="row-left fw" data-testid="kit-choices">
         {matched.map((k) => <button key={k.key} className={`chip${k.key === kit.key ? " on" : ""}`} onClick={() => setKit(k)}>{k.name}</button>)}
         <select className="input" style={{ width: 220 }} value={matched.includes(kit) ? "" : kit.key} aria-label="Outro ramo"
                 onChange={(e) => { const k = MENU_KITS.find((x) => x.key === e.target.value); if (k) setKit(k); }}>
@@ -582,7 +583,7 @@ export function SuggestionsPicker({ products, value, excludeId, onChange, hint }
     <div className="group-box" data-testid="suggestions-picker">
       <strong>Peça também</strong>
       <span className="muted small-up">{hint}</span>
-      <div className="row-left" style={{ flexWrap: "wrap" }}>
+      <div className="row-left fw">
         {value.map((id) => (
           <span key={id} className="chip on" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
             {byId.get(id)?.name ?? "Produto"}

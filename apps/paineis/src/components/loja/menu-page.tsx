@@ -1,6 +1,6 @@
 "use client";
 
-import { RowMenu } from "@/components/ui";
+import { RowMenu, Loading } from "@/components/ui";
 import { endOfTodayISO, formatGrams, isProductSoldOut, formatBRL, percentPriceCents, saleUnitSuffix, startingPriceCents, stockAlerts, type OptionPricing, plural } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { MenuImport } from "@/components/loja/menu-import";
@@ -97,7 +97,7 @@ export function MenuPage() {
     };
   }, [db, store.id]);
 
-  if (!categories) return <p className="muted">Carregando cardápio…</p>;
+  if (!categories) return <Loading label="Carregando cardápio…" />;
 
   // Ordem do menu: cada categoria principal seguida das subcategorias dela
   const tops = categories.filter((c) => !c.parent_id || !categories.some((x) => x.id === c.parent_id));
@@ -160,7 +160,7 @@ export function MenuPage() {
     <>
       <div className="row">
         <h1 className="h1">Cardápio</h1>
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row gap-8">
           <RowMenu label="Ferramentas do cardápio" text="Ferramentas" items={[
             { label: "Modelo do ramo", onClick: () => setKitOpen(true) },
             { label: "Complementos prontos", onClick: () => setSetsOpen(true) },
@@ -176,7 +176,7 @@ export function MenuPage() {
         <div className="tip" data-testid="kit-start">
           <strong>Comece pelo modelo do seu ramo</strong>
           <span>Em um toque, o cardápio ganha as categorias e os complementos que lojas como a sua usam (ex.: adicionais do lanche, sabores e bordas da pizza). Depois é só colocar os produtos e os preços.</span>
-          <div style={{ marginTop: 8 }}><button className="btn sm primary" onClick={() => setKitOpen(true)}>Ver o modelo do meu ramo</button></div>
+          <div className="mt-8"><button className="btn sm primary" onClick={() => setKitOpen(true)}>Ver o modelo do meu ramo</button></div>
         </div>
       )}
       {noPhoto > 0 && (
@@ -204,7 +204,7 @@ export function MenuPage() {
             <div key={c.id} style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
               <button className={`cat-item${isSub ? " sub" : ""}${selected === c.id ? " active" : ""}`} style={{ flex: 1, opacity: c.active ? 1 : 0.5 }}
                       onClick={() => setSelected(c.id)} onDoubleClick={() => setEditingCategory(c)}>
-                {c.name}{c.pizza_config ? <span className="tag" style={{ marginLeft: 6 }} data-tone="accent">pizzas</span> : null}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
+                {c.name}{c.pizza_config ? <span className="tag ml-4" data-tone="accent">pizzas</span> : null}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
               </button>
               {selected === c.id && (
                 <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
@@ -233,7 +233,7 @@ export function MenuPage() {
               <span>{selectedCategory.pizza_config
                 ? "Para mudar tamanhos, sabores, preços, massas e bordas, abra o assistente. Ele atualiza todas as pizzas desta categoria."
                 : "Cadastre os tamanhos e uma tabela de sabores com o preço de cada tamanho. O app monta uma pizza por tamanho."}</span>
-              <div style={{ marginTop: 8 }}><button className="btn sm primary" onClick={() => setPizzaFor(selectedCategory)}>{selectedCategory.pizza_config ? "Abrir assistente de pizzas" : "Montar pizzas"}</button></div>
+              <div className="mt-8"><button className="btn sm primary" onClick={() => setPizzaFor(selectedCategory)}>{selectedCategory.pizza_config ? "Abrir assistente de pizzas" : "Montar pizzas"}</button></div>
             </div>
           ) : null}
           {inCategory.length > 0 && (
@@ -364,7 +364,7 @@ function BulkBar({ count, allPicked, onAll, categories, sample, onApply }: {
   const pct = /^-?\d{1,3}$/.test(percent) ? Number(percent) : null;
   return (
     <div className="bulk-bar" data-testid="bulk-bar">
-      <label className="check" style={{ margin: 0 }}>
+      <label className="check m-0">
         <input type="checkbox" checked={allPicked} onChange={(e) => onAll(e.target.checked)} aria-label="Selecionar todos da lista" />
         {count === 0 ? "Marque produtos para mudar vários de uma vez" : `${plural(count, "marcado", "marcados")}`}
       </label>
@@ -438,7 +438,7 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
   return (
     <Drawer onClose={onClose}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>{category ? "Editar categoria" : "Nova categoria"}</h2>
+        <h2 className="h1 fs-lg">{category ? "Editar categoria" : "Nova categoria"}</h2>
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
       <label className="field">Nome
@@ -446,7 +446,7 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
         <datalist id="categorias-da-plataforma">{suggested.map((x) => <option key={x.id} value={x.name} />)}</datalist>
       </label>
       {suggested.length > 0 && !category ? (
-        <div className="row-left" style={{ flexWrap: "wrap" }} data-testid="category-suggestions">
+        <div className="row-left fw" data-testid="category-suggestions">
           <span className="muted small-up">Sugestões do seu segmento:</span>
           {suggested.slice(0, 12).map((x) => <button key={x.id} className="btn sm" onClick={() => setName(x.name)}>{x.name}</button>)}
         </div>
@@ -472,7 +472,7 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
           <input type="checkbox" checked={pizza} onChange={(e) => setPizza(e.target.checked)} />
           É uma categoria de pizzas: montar com o assistente depois de salvar
         </label>
-      ) : <p className="muted small-up" style={{ margin: 0 }}>As pizzas desta categoria são montadas pelo assistente de pizzas.</p>}
+      ) : <p className="muted small-up m-0">As pizzas desta categoria são montadas pelo assistente de pizzas.</p>}
       <SuggestionsPicker products={products} value={suggestedIds} onChange={setSuggestedIds}
         hint="Vale para os produtos desta categoria que não têm sugestão própria. Ex.: nos lanches, sugerir refrigerante e batata." />
       {error && <p className="error">{error}</p>}

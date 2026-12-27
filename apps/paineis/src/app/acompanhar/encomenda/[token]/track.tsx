@@ -1,5 +1,7 @@
 "use client";
 
+import { everyWhileVisible } from "@/lib/poll";
+import { Loading } from "@/components/ui";
 import { rideStatusLabel } from "@app/shared";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,13 +22,13 @@ export function RideTrackPage() {
     let active = true;
     const load = () => getSupabase(null).rpc("track_ride", { token }).then(({ data: d }) => { if (active) setData((d as unknown as Track | null) ?? null); });
     load();
-    const t = setInterval(load, 20_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 20_000);
+    return () => { active = false; stopPoll(); };
   }, [token]);
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: 20, display: "grid", gap: 14 }}>
-      <p className="muted" style={{ margin: 0, fontWeight: 700 }}>[MARCA]</p>
-      {data === undefined ? <p className="muted">Carregando a encomenda…</p>
+      <p className="muted m-0 fw-bold">[MARCA]</p>
+      {data === undefined ? <Loading label="Carregando a encomenda…" />
         : data === null ? <div className="card"><h1 className="h1">Link não encontrado</h1><p className="muted">Confira se o link veio inteiro na mensagem.</p></div>
         : data.expired ? <div className="card"><h1 className="h1">Este link já venceu</h1><p className="muted">O acompanhamento fica aberto até 12 horas depois da entrega.</p></div>
         : <Body t={data} />}
@@ -38,20 +40,20 @@ function Body({ t }: { t: Track }) {
   const maps = t.partner?.lat != null && t.partner?.lng != null ? `https://www.google.com/maps?q=${t.partner.lat},${t.partner.lng}` : null;
   return (
     <>
-      <div className="card" style={{ display: "grid", gap: 6 }}>
-        <p className="muted" style={{ margin: 0 }}>{t.contact ? `Olá, ${t.contact}. ` : ""}Encomenda #{t.number}{t.description ? ` · ${t.description}` : ""}</p>
+      <div className="card d-grid gap-4">
+        <p className="muted m-0">{t.contact ? `Olá, ${t.contact}. ` : ""}Encomenda #{t.number}{t.description ? ` · ${t.description}` : ""}</p>
         <h1 className="h1">{rideStatusLabel(t.status)}</h1>
-        <p className="muted" style={{ margin: 0 }}>De {t.pickup ?? "—"} para {t.dropoff ?? "—"}</p>
-        {t.status !== "finalizada" && t.status !== "cancelada" ? <p style={{ margin: 0 }}>Tenha o código de 4 números em mãos: o entregador pede na hora de entregar.</p> : null}
+        <p className="muted m-0">De {t.pickup ?? "—"} para {t.dropoff ?? "—"}</p>
+        {t.status !== "finalizada" && t.status !== "cancelada" ? <p className="m-0">Tenha o código de 4 números em mãos: o entregador pede na hora de entregar.</p> : null}
       </div>
       {t.partner ? (
-        <div className="card" style={{ display: "grid", gap: 4 }}>
+        <div className="card d-grid gap-4">
           <strong>Entregador: {t.partner.name}</strong>
           <span className="muted">{[t.partner.vehicle_model, t.partner.plate].filter(Boolean).join(" · ") || "Moto"}</span>
           {maps ? <a href={maps} target="_blank" rel="noreferrer">Ver onde ele está agora no mapa</a> : null}
         </div>
       ) : null}
-      <div className="card" style={{ display: "grid", gap: 6 }}>
+      <div className="card d-grid gap-4">
         <strong>Linha do tempo</strong>
         {t.events.map((e, i) => (
           <div key={i} style={{ display: "flex", gap: 10 }}><span className="muted" style={{ width: 44 }}>{hm.format(new Date(e.at))}</span><span>{e.note ?? rideStatusLabel(e.status)}</span></div>

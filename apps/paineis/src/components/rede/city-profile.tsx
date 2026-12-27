@@ -2,6 +2,7 @@
 
 // Ficha da cidade no painel da rede: situação e trava, passos para abrir, dados e contrato, meta,
 // o que o franqueado pode fazer sozinho, royalties de cada mês e histórico de mudanças.
+import { Loading } from "@/components/ui";
 import { bpToInput, checklistProgress, formatBRL, goalPace, parseBRL, parsePercentBp } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -155,7 +156,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
       <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={p ? `Ficha de ${p.name}` : "Ficha da cidade"}>
         <div className="row"><h2>{p ? `${p.name} · ${p.state}` : "Ficha da cidade"}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
-        {!p || !k || !form ? <p className="muted">Carregando…</p> : (
+        {!p || !k || !form ? <Loading /> : (
           <>
             <section className="card" style={{ borderLeft: `6px solid ${k.blocked_at ? "#dc2626" : "#16a34a"}` }}>
               <div className="row">
@@ -169,7 +170,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
               </p>
               {k.blocked_at ? <button className="btn sm primary" disabled={busy} onClick={() => block(false)}>Liberar a gestão</button>
                 : askBlock ? (
-                  <div className="row-left" style={{ gap: 8, flexWrap: "wrap" }}>
+                  <div className="row-left gap-8 fw">
                     <input className="input" placeholder="Motivo (o franqueado vai ver)" value={blockNote} onChange={(e) => setBlockNote(e.target.value)} aria-label="Motivo da trava" />
                     <button className="btn sm danger" disabled={busy || !blockNote.trim()} onClick={() => block(true)}>Travar agora</button>
                     <button className="linkbtn small-up" onClick={() => setAskBlock(false)}>cancelar</button>
@@ -182,7 +183,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
               <div className="share"><i style={{ width: `${Math.max(2, checklistProgress(p.checklist))}%` }} /></div>
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
                 {p.checklist.map((c) => (
-                  <li key={c.key} className="row-left" style={{ gap: 8 }}>
+                  <li key={c.key} className="row-left gap-8">
                     <span aria-hidden className={c.done ? "t-ok" : "t-muted"} style={{ fontWeight: 800 }}>{c.done ? "✓" : "○"}</span>
                     <span>{c.label}</span>{c.detail ? <span className="muted small-up">· {c.detail}</span> : null}
                   </li>
@@ -223,7 +224,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                 <label>Comissão mínima das lojas (%)<input className="input" inputMode="decimal" value={form.commission_min} onChange={(e) => set({ commission_min: e.target.value })} placeholder="vazio = sem piso" /></label>
                 <label>Comissão máxima das lojas (%)<input className="input" inputMode="decimal" value={form.commission_max} onChange={(e) => set({ commission_max: e.target.value })} placeholder="vazio = sem teto" /></label>
               </div>
-              <h3 style={{ marginTop: 8 }}>Royalties atrasados</h3>
+              <h3 className="mt-8">Royalties atrasados</h3>
               <div className="form-grid">
                 <label>Quando vencer
                   <select className="input" value={form.block_mode} onChange={(e) => set({ block_mode: e.target.value as Form["block_mode"] })}>
@@ -241,23 +242,23 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
             <section className="card">
               <div className="row"><h3>Royalties</h3><button className="btn sm" disabled={busy} onClick={closeLastMonth}>Gerar cobrança do mês passado</button></div>
               {p.royalties.length === 0 ? <p className="muted small-up">Nenhuma cobrança ainda. Todo dia 1º o sistema fecha o mês anterior sozinho.</p> : (
-                <div className="table-wrap"><table className="table" aria-label="Royalties da cidade" style={{ fontSize: 13 }}>
+                <div className="table-wrap"><table className="table fs-sm" aria-label="Royalties da cidade">
                   <thead><tr><th>Mês</th><th>Vendido</th><th>A pagar</th><th>Vence</th><th>Situação</th><th /></tr></thead>
                   <tbody>
                     {p.royalties.map((r) => (
                       <tr key={r.id}>
                         <td>{monthBr(r.month)}</td><td>{formatBRL(r.sold_cents)}</td><td><strong>{formatBRL(r.amount_cents)}</strong><div className="muted small-up">{formatBRL(r.royalty_cents)} de {pctText(r.royalty_bp)}{r.support_cents ? ` + ${formatBRL(r.support_cents)} de suporte` : ""}</div></td>
-                        <td>{dayBr(r.due_date)}{r.overdue ? <div className="error small-up" style={{ margin: 0 }}>vencida</div> : null}</td>
+                        <td>{dayBr(r.due_date)}{r.overdue ? <div className="error small-up m-0">vencida</div> : null}</td>
                         <td><span className="tag" data-tone={STATUS[r.status].tone}>{STATUS[r.status].label}</span>{r.note ? <div className="muted small-up">{r.note}</div> : null}</td>
                         <td>
                           {r.status === "aberta" ? (
                             forgive?.id === r.id ? (
-                              <span className="row-left" style={{ gap: 6, flexWrap: "wrap" }}>
+                              <span className="row-left gap-4 fw">
                                 <input className="input" placeholder="Motivo" value={forgive.note} onChange={(e) => setForgive({ id: r.id, note: e.target.value })} aria-label="Motivo de perdoar" />
                                 <button className="btn sm" disabled={busy || !forgive.note.trim()} onClick={() => mark(r.id, "perdoada", forgive.note)}>Perdoar</button>
                               </span>
                             ) : (
-                              <span className="row-left" style={{ gap: 6 }}>
+                              <span className="row-left gap-4">
                                 <button className="btn sm primary" disabled={busy} onClick={() => mark(r.id, "paga")}>Recebi</button>
                                 <button className="linkbtn small-up" onClick={() => setForgive({ id: r.id, note: "" })}>perdoar</button>
                               </span>

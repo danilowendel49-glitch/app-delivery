@@ -99,7 +99,7 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
   }, [points, simple, variant]);
 
   if (!simple && variant === "torre") return <div ref={box} role="application" aria-label={label} className="pm-box pm-fill" />;
-  if (!simple) return <div ref={box} role="application" aria-label={label} style={{ height, borderRadius: 16, overflow: "hidden", background: "#E9E7E4" }} />;
+  if (!simple) return <div ref={box} role="application" aria-label={label} style={{ height, borderRadius: 12, overflow: "hidden", background: "#E9E7E4" }} />;
   if (variant === "torre") return <TowerDrawing points={points} routes={routes} label={label} fill={fill} height={height} />;
 
   // Desenho simples: mesma posição relativa dos pontos, sem ruas
@@ -113,7 +113,7 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
   const x = (lng: number) => (pad + ((lng - minLng) / spanLng) * (1 - 2 * pad)) * W;
   const y = (lat: number) => (pad + (1 - (lat - minLat) / spanLat) * (1 - 2 * pad)) * H;
   return (
-    <div style={{ borderRadius: 16, overflow: "hidden", background: "#EEF1EE", border: "1px solid #E4E4E7" }}>
+    <div style={{ borderRadius: 12, overflow: "hidden", background: "#EEF1EE", border: "1px solid #E4E4E7" }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} (desenho simples, sem ruas)`} style={{ display: "block", width: "100%", height }}>
         {points.length === 0 ? <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="18" fill="#71717A">Nenhum ponto para mostrar agora.</text> : null}
         {points.map((p) => (

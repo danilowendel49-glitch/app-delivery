@@ -24,7 +24,7 @@ export function MenuTurbo({ storeId, products, categories, onOpen, onClose, onSa
   return (
     <Drawer onClose={onClose} wide>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>Turbinar cardápio</h2>
+        <h2 className="h1 fs-lg">Turbinar cardápio</h2>
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
       <div className="seg">
@@ -46,13 +46,13 @@ function Audit({ products, categories, onOpen }: { products: Product[]; categori
   const catName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? "Sem categoria";
   return (
     <>
-      <div className="kpis" style={{ marginTop: 0 }}>
+      <div className="kpis mt-0">
         <div className="card kpi"><p>Nota do cardápio</p><strong className={audit.score < 70 ? "warn-text" : "ok-text"}>{audit.score}</strong><p>de 100, nos {audit.total} produtos ativos</p></div>
         {AUDIT_ORDER.filter((k) => audit.byIssue[k] > 0).slice(0, 3).map((k) => (
           <div key={k} className="card kpi"><p>{AUDIT_LABEL[k]}</p><strong>{audit.byIssue[k]}</strong></div>
         ))}
       </div>
-      <p className="muted small-up" style={{ margin: 0 }}>Produto com foto e descrição vende mais. Comece pelos de cima: são os que mais pesam para o cliente.</p>
+      <p className="muted small-up m-0">Produto com foto e descrição vende mais. Comece pelos de cima: são os que mais pesam para o cliente.</p>
       {audit.rows.length === 0 ? <p className="ok-msg">Tudo certo: todos os produtos ativos têm preço, foto e descrição.</p> : (
         <table className="table">
           <thead><tr><th>Produto</th><th>O que falta</th><th></th></tr></thead>
@@ -117,10 +117,10 @@ function BulkPrice({ storeId, products, categories, onSaved }: { storeId: string
           </select>
         </label>
       </div>
-      <p className="muted small-up" style={{ margin: 0 }}>De −50% a +100%. Produto com preço só nas escolhas (pizza por tamanho, por exemplo) fica de fora: ajuste as opções dentro do produto.</p>
+      <p className="muted small-up m-0">De −50% a +100%. Produto com preço só nas escolhas (pizza por tamanho, por exemplo) fica de fora: ajuste as opções dentro do produto.</p>
       {pct && tenths == null ? <p className="error">Percentual inválido. Use um número de −50 a 100, como 10 ou 7,5.</p> : null}
       {tenths != null ? (
-        preview.length === 0 ? <p className="muted">Nenhum preço muda com esse reajuste.</p> : (
+        preview.length === 0 ? <p className="muted empty-note">Nenhum preço muda com esse reajuste.</p> : (
           <table className="table">
             <thead><tr><th></th><th>Produto</th><th>Hoje</th><th>Novo</th></tr></thead>
             <tbody>
@@ -191,11 +191,11 @@ function Descriptions({ storeId, products, categories, onSaved }: { storeId: str
   if (!drafts) {
     return (
       <>
-        <p style={{ margin: 0 }}>
+        <p className="m-0">
           {missing.length === 0 ? "Todos os produtos ativos já têm descrição." : `${missing.length} ${missing.length === 1 ? "produto está" : "produtos estão"} sem descrição.`}
           {missing.length > MAX_DESCRIBE ? ` A IA escreve ${MAX_DESCRIBE} por vez.` : ""}
         </p>
-        <p className="muted small-up" style={{ margin: 0 }}>A IA escreve uma frase curta a partir do nome e da categoria, sem inventar ingrediente nem tamanho. Você confere e corrige cada uma antes de salvar. Conta como uma leitura no limite do dia.</p>
+        <p className="muted small-up m-0">A IA escreve uma frase curta a partir do nome e da categoria, sem inventar ingrediente nem tamanho. Você confere e corrige cada uma antes de salvar. Conta como uma leitura no limite do dia.</p>
         {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
         <div className="row"><span /><button className="btn primary" disabled={busy || missing.length === 0} onClick={write}>{busy ? "Escrevendo…" : "Escrever descrições"}</button></div>
       </>

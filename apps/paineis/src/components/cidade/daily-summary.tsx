@@ -1,6 +1,7 @@
 "use client";
 
 // Resumo do dia por WhatsApp (Taxas e regras > Regras): chave de ligar e prévia do que sai às 8h.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -56,7 +57,7 @@ export function DailySummaryCard({ cityId, enabled, canEdit, onToggle }: {
       </div>
       {open ? (
         <div className="stack" aria-label="Prévia do resumo do dia">
-          {!preview ? <p className="muted">Carregando…</p> : preview.error || !preview.data ? <p className="error-text">{preview.error}</p> : (
+          {!preview ? <Loading /> : preview.error || !preview.data ? <p className="error-text">{preview.error}</p> : (
             <>
               <div className="tip">
                 <strong>Para o franqueado</strong>

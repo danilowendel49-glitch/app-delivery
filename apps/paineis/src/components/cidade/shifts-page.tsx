@@ -2,6 +2,7 @@
 
 // Escala de entregadores: a cidade abre vagas por dia e horário; o entregador escolhe no app e confirma
 // até 2 horas antes. No horário de um turno, a oferta automática só vai para quem está confirmado.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
@@ -101,11 +102,11 @@ export function ShiftsPage() {
         {ok ? <span className="ok-msg">{ok}</span> : null}
         {error ? <p className="error">{error}</p> : null}
       </section>
-      {!rows ? <p className="muted">Carregando…</p> : (
-        <table className="table" style={{ marginTop: 16 }} aria-label="Turnos da semana">
+      {!rows ? <Loading /> : (
+        <table className="table mt-16" aria-label="Turnos da semana">
           <thead><tr><th>Dia</th><th>Horário</th><th>Vagas</th><th>Preenchidas</th><th>Confirmados</th><th>Entregadores</th><th /></tr></thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={7} className="muted">Nenhum turno de {from.split("-").reverse().join("/")} a {addDays(from, 6).split("-").reverse().join("/")}. Sem turno, qualquer entregador online recebe pedido.</td></tr> : null}
+            {rows.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhum turno de {from.split("-").reverse().join("/")} a {addDays(from, 6).split("-").reverse().join("/")}. Sem turno, qualquer entregador online recebe pedido.</td></tr> : null}
             {rows.map((s, n) => {
               const day = dayLabel(s.starts_at);
               const show = n === 0 || dayLabel(rows[n - 1]!.starts_at) !== day;
@@ -117,7 +118,7 @@ export function ShiftsPage() {
                   <td><input className="input" style={{ width: 70 }} inputMode="numeric" aria-label={`Vagas de ${day} ${hour(s.starts_at)}`} defaultValue={s.capacity} key={`${s.id}-${s.capacity}`}
                     onBlur={(e) => void setCapacity(s, Number(e.target.value))} /></td>
                   <td>{s.taken} de {s.capacity}</td>
-                  <td>{s.confirmed}{missing > 0 ? <span className="sla warn" style={{ marginLeft: 8 }}>faltam {missing}</span> : <span className="sla ok" style={{ marginLeft: 8 }}>completo</span>}</td>
+                  <td>{s.confirmed}{missing > 0 ? <span className="sla warn ml-8">faltam {missing}</span> : <span className="sla ok ml-8">completo</span>}</td>
                   <td>{s.people.length === 0 ? <span className="muted">Ninguém escolheu ainda</span> : s.people.map((p) => (
                     <div key={p.partner_id}>{p.name} <span className={STATUS[p.status]?.cls ?? "sla"}>{STATUS[p.status]?.label ?? p.status}</span></div>
                   ))}</td>

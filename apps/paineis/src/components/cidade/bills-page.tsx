@@ -3,6 +3,7 @@
 // Contas a pagar da operação da cidade (lote 10, vindo do MD Financeiro): contas do mês com repetição
 // mensal, calendário, cartões de vencidas/hoje/7 dias e soma por tipo e por conta de origem.
 // Só o franqueado vê: é o dinheiro da operação dele.
+import { Loading } from "@/components/ui";
 import {
   BILL_CATEGORIES, BILL_SOURCES, billCategoryLabel, billSourceLabel, billState, billSummary, billTotals, monthGrid, parseBRL,
   shiftMonth, todayInSaoPaulo, type Bill, type BillState,
@@ -58,7 +59,7 @@ export function BillsPage() {
   const byCategory = useMemo(() => billTotals(bills ?? [], month, "category"), [bills, month]);
 
   if (!isAdmin) return <><h1 className="h1">Contas a pagar</h1><p className="muted">Só o franqueado da cidade vê as contas da operação.</p></>;
-  if (!bills) return error ? <p className="error">{error}</p> : <p className="muted">Carregando as contas…</p>;
+  if (!bills) return error ? <p className="error">{error}</p> : <Loading label="Carregando as contas…" />;
 
   const visible = bills.filter((b) => !b.canceled_at);
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>) => {
@@ -119,7 +120,7 @@ export function BillsPage() {
         <table className="table">
           <thead><tr><th>Vencimento</th><th>Conta</th><th>Tipo</th><th>Sai de</th><th>Valor</th><th>Situação</th><th>Ação</th></tr></thead>
           <tbody>
-            {visible.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma conta neste mês. Use “+ Nova conta”.</td></tr> : null}
+            {visible.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhuma conta neste mês. Use “+ Nova conta”.</td></tr> : null}
             {visible.map((b) => {
               const st = billState(b, today);
               return (
@@ -134,7 +135,7 @@ export function BillsPage() {
                     {st === "paga" ? (
                       <button className="linkbtn small-up" disabled={busy} onClick={() => run(() => getSupabase().rpc("city_pay_bill", { bill_id: b.id, paid: false }))}>desfazer</button>
                     ) : (
-                      <div className="row" style={{ gap: 6 }}>
+                      <div className="row gap-4">
                         <button className="btn sm primary" disabled={busy} onClick={() => run(() => getSupabase().rpc("city_pay_bill", { bill_id: b.id, paid: true }))}>Paguei</button>
                         <button className="btn sm" disabled={busy} onClick={() => edit(b)}>Editar</button>
                       </div>

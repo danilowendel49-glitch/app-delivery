@@ -2,6 +2,7 @@
 
 // Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
 // números do dia e os pedidos ao vivo em kanban ou lista.
+import { Loading } from "@/components/ui";
 import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, realtimeTopic } from "@app/shared";
 import { CapacityBanner, type Capacity } from "./capacity-banner";
@@ -201,7 +202,7 @@ export function CentralPage() {
     reload();
   };
 
-  if (!orders) return <p className="muted">Carregando a central…</p>;
+  if (!orders) return <Loading label="Carregando a central…" />;
 
   const partnerText = (o: Order) => {
     if (o.type === "retirada") return { text: "Retirada no balcão", cls: "muted" };
@@ -452,7 +453,7 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
         ) : null}
 
         {error ? <p className="error">{error}</p> : null}
-        {!full ? <p className="muted">Carregando o pedido…</p> : full.error ? <p className="error">{full.error}</p>
+        {!full ? <Loading label="Carregando o pedido…" /> : full.error ? <p className="error">{full.error}</p>
           : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
         <DeliveryPhoto state={photo.state} url={photo.url} />
         <OrderChatLog orderId={order.id} />

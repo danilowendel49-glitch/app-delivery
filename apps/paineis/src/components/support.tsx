@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "@/components/cidade/city-context";
@@ -45,12 +46,12 @@ function AssistantTranscript({ chatId }: { chatId: string }) {
   return (
     <div className="stack">
       <div><button className="linkbtn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Fechar a conversa com a assistente" : "Ver a conversa com a assistente virtual"}</button></div>
-      {open ? (!rows ? <p className="muted">Carregando…</p> : (
+      {open ? (!rows ? <Loading /> : (
         <div className="stack" aria-label="Conversa do cliente com a assistente virtual">
           {rows.map((m) => (
             <div key={m.id} className="tip">
               <strong>{m.role === "user" ? "Cliente" : "Assistente virtual"} · {when(m.created_at)}</strong>
-              <span style={{ whiteSpace: "pre-wrap" }}>{m.body}</span>
+              <span className="prewrap">{m.body}</span>
             </div>
           ))}
         </div>
@@ -67,9 +68,9 @@ function TicketCard({ t, showStore, children }: { t: Ticket; showStore?: boolean
         <span className="muted">{t.category === "sos" ? "SOS" : SUPPORT_CATEGORY[t.category] ?? t.category}{showStore && t.stores ? ` · ${t.stores.name}` : ""} · {when(t.created_at)}</span>
         <span className={STATUS[t.status]?.cls ?? "sla"}>{STATUS[t.status]?.label ?? t.status}</span>
       </div>
-      {t.body ? <div style={{ whiteSpace: "pre-wrap" }}>{t.body}</div> : null}
+      {t.body ? <div className="prewrap">{t.body}</div> : null}
       {showStore && t.assistant_chat_id ? <AssistantTranscript chatId={t.assistant_chat_id} /> : null}
-      {t.reply ? <div className="tip"><strong>Resposta da central{t.replied_at ? ` · ${when(t.replied_at)}` : ""}</strong><span style={{ whiteSpace: "pre-wrap" }}>{t.reply}</span></div> : null}
+      {t.reply ? <div className="tip"><strong>Resposta da central{t.replied_at ? ` · ${when(t.replied_at)}` : ""}</strong><span className="prewrap">{t.reply}</span></div> : null}
       {children}
     </div>
   );
@@ -117,15 +118,15 @@ export function StoreSupportPage() {
           <select className="input" aria-label="Tipo do chamado" value={category} onChange={(e) => setCategory(e.target.value)}>
             {Object.entries(SUPPORT_CATEGORY).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
-          <input className="input" style={{ flex: 1 }} aria-label="Assunto" placeholder="Assunto" maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <input className="input flex-1" aria-label="Assunto" placeholder="Assunto" maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
         </div>
         <textarea className="input" aria-label="Mensagem" placeholder="Conte o que aconteceu ou o que você precisa" rows={4} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} />
         <div className="row-left"><button className="btn primary" disabled={sending} onClick={() => void send()}>{sending ? "Enviando…" : "Enviar chamado"}</button>
           {ok ? <span className="ok-msg">{ok}</span> : null}</div>
         {error ? <p className="error">{error}</p> : null}
       </section>
-      {!rows ? <p className="muted">Carregando…</p> : (
-        <section className="card" style={{ marginTop: 16 }}>
+      {!rows ? <Loading /> : (
+        <section className="card mt-16">
           {rows.length === 0 ? <p>Nenhum chamado aberto por esta loja.</p> : null}
           {rows.map((t) => <TicketCard key={t.id} t={t} />)}
         </section>
@@ -192,7 +193,7 @@ export function CitySupportPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <section className="card">
           {shown.length === 0 ? <p>{filter === "aberto" ? "Nenhum chamado esperando resposta." : "Nenhum chamado aqui."}</p> : null}
           {shown.map((t) => (
@@ -201,12 +202,12 @@ export function CitySupportPage() {
                 <div className="tip" aria-live="polite">
                   <strong>Resumo da inteligência artificial{ai[t.id]?.simulated ? " (demonstração)" : ""}</strong>
                   <span>{ai[t.id]?.summary}</span>
-                  <span className="muted small-up" style={{ display: "block", marginTop: 4 }}>O rascunho da resposta está no campo abaixo. Confira e ajuste antes de enviar.</span>
+                  <span className="muted small-up d-block mt-4">O rascunho da resposta está no campo abaixo. Confira e ajuste antes de enviar.</span>
                 </div>
               ) : null}
               {ai[t.id]?.error ? <p className="error-text">{ai[t.id]?.error}</p> : null}
               {t.status !== "fechado" ? (
-                <div className="row-left" style={{ flexWrap: "wrap" }} aria-label="Respostas prontas">
+                <div className="row-left fw" aria-label="Respostas prontas">
                   {copilotOn ? (
                     <button className="btn sm" disabled={ai[t.id]?.busy} onClick={() => void suggest(t)}>
                       {ai[t.id]?.busy ? "Preparando…" : "Sugerir resposta com IA"}
@@ -220,7 +221,7 @@ export function CitySupportPage() {
               ) : null}
               {t.status !== "fechado" ? (
                 <div className="row-left">
-                  <input className="input" style={{ flex: 1 }} aria-label={`Resposta para ${t.subject}`} placeholder={t.reply ? "Escrever outra resposta" : "Responder"} maxLength={2000}
+                  <input className="input flex-1" aria-label={`Resposta para ${t.subject}`} placeholder={t.reply ? "Escrever outra resposta" : "Responder"} maxLength={2000}
                     value={draft[t.id] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [t.id]: e.target.value }))} />
                   <button className="btn primary" disabled={!(draft[t.id] ?? "").trim()} onClick={() => void update(t, { reply: draft[t.id]!.trim() })}>Responder</button>
                   <button className="btn" onClick={() => void update(t, { status: "fechado" })}>Encerrar</button>

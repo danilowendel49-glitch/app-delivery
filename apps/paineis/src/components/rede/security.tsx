@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { TwoFactorCard } from "@/components/two-factor";
 import { getSupabase } from "@/lib/supabase";
@@ -52,7 +53,7 @@ export function NetworkSecurity() {
       <section className="card stack" aria-label="Segundo fator da equipe">
         <h2>Segundo fator da equipe</h2>
         <p className="muted small-up">Vale para as contas da rede, dos franqueados e dos operadores das cidades. Lojas, entregadores e clientes não precisam.</p>
-        {!data ? <p className="muted">Carregando…</p> : (
+        {!data ? <Loading /> : (
           <>
             <div className="row-left">
               <strong>{data.required ? "Exigido de todos" : "Opcional (cada um ativa na própria conta)"}</strong>

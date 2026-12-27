@@ -116,11 +116,11 @@ export function Readiness() {
   const blocking = (ls: Line[]) => ls.filter((l) => !l.ok && l.must).length;
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <p className="muted" style={{ margin: 0 }}>Confira esta lista antes de abrir uma cidade para clientes de verdade. O que está com ✕ precisa ser resolvido; o que está com ! é recomendado.</p>
+    <div className="d-grid gap-12">
+      <p className="muted m-0">Confira esta lista antes de abrir uma cidade para clientes de verdade. O que está com ✕ precisa ser resolvido; o que está com ! é recomendado.</p>
       <section className="card" aria-label="Chaves e simulações">
-        <h2 style={{ marginTop: 0 }}>Chaves e simulações</h2>
-        {DEMO ? <p className="t-bad" style={{ fontWeight: 700 }}>✕ Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
+        <h2 className="mt-0">Chaves e simulações</h2>
+        {DEMO ? <p className="t-bad fw-bold">✕ Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
         {keys === null ? <p className="muted">Conferindo o cofre…</p>
           : keys === "erro" ? <p className="muted">Não deu para conferir as chaves do cofre por aqui. A conferência das chaves ainda não foi publicada no servidor, ou a conexão falhou.</p>
           : <List lines={kl} />}
@@ -135,7 +135,7 @@ export function Readiness() {
         return (
           <section key={c.id} className="card" aria-label={c.name}>
             <div className="row">
-              <h2 style={{ margin: 0 }}>{c.name}</h2>
+              <h2 className="m-0">{c.name}</h2>
               <span className="tag" data-tone={n ? "bad" : "ok"}>
                 {n ? `Faltam ${plural(n, "ponto", "pontos")}` : "Cadastro pronto"}
               </span>

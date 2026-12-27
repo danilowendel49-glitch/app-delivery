@@ -53,9 +53,9 @@ export function PlatformCategories() {
   const list = (rows ?? []).filter((r) => r.segment === segment);
   return (
     <section className="card stack" aria-label="Categorias da plataforma">
-      <h2 style={{ marginTop: 0 }}>Categorias de produto por segmento</h2>
+      <h2 className="mt-0">Categorias de produto por segmento</h2>
       <p className="muted">A loja vê esta lista como sugestão quando cria uma categoria no cardápio. Ela ainda pode criar a própria.</p>
-      <div className="row-left" style={{ flexWrap: "wrap" }}>
+      <div className="row-left fw">
         <select className="input" value={segment} onChange={(e) => setSegment(e.target.value)} aria-label="Segmento" style={{ width: 200 }}>
           {segments.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
@@ -66,7 +66,7 @@ export function PlatformCategories() {
       <table className="table" data-testid="platform-categories">
         <thead><tr><th>Categoria</th><th>Situação</th><th /></tr></thead>
         <tbody>
-          {rows && list.length === 0 ? <tr><td colSpan={3} className="muted">Nenhuma categoria neste segmento ainda.</td></tr> : null}
+          {rows && list.length === 0 ? <tr><td colSpan={3} className="muted td-empty">Nenhuma categoria neste segmento ainda.</td></tr> : null}
           {list.map((r) => (
             <tr key={r.id}><td>{r.name}</td><td>{r.active ? "Aparece para as lojas" : "Escondida"}</td>
               <td className="num">

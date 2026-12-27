@@ -3,6 +3,7 @@
 // Aba Pagamentos da cidade (pedido do Danilo, 23/12): gateway do pagamento online, maquininhas do
 // franqueado com as taxas de cada forma (só para controle), com quem fica o dinheiro recebido na
 // entrega em cada loja e o resumo do período.
+import { Loading } from "@/components/ui";
 import {
   CARD_KINDS, CARD_OPERATORS, HOLDER_LABEL, bpToPercent, cardKindLabel, cardOperatorLabel, percentToBp, summarizeOnDelivery,
   todayInSaoPaulo, type CardMachine, type Holder, type OnDeliveryRow,
@@ -51,7 +52,7 @@ export function PaymentsPage() {
   const machine = data?.machines.find((m) => m.active && m.is_default) ?? null;
   const summary = useMemo(() => summarizeOnDelivery(data?.on_delivery ?? [], machine), [data, machine]);
 
-  if (!data) return error ? <><h1 className="h1">Pagamentos</h1><p className="error">{error}</p></> : <p className="muted">Carregando os pagamentos…</p>;
+  if (!data) return error ? <><h1 className="h1">Pagamentos</h1><p className="error">{error}</p></> : <Loading label="Carregando os pagamentos…" />;
   const admin = data.is_admin;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok?: string) => {
@@ -147,7 +148,7 @@ export function PaymentsPage() {
           <thead><tr><th>Maquininha</th><th>Operadora</th><th>Crédito</th><th>Débito</th><th>Pix</th><th>Situação</th><th></th></tr></thead>
           <tbody>
             {data.machines.length === 0 ? (
-              <tr><td colSpan={7} className="muted">Nenhuma maquininha cadastrada. Sem maquininha, o cliente escolhe só “Maquininha na entrega”, sem dizer se é crédito, débito ou Pix.</td></tr>
+              <tr><td colSpan={7} className="muted td-empty">Nenhuma maquininha cadastrada. Sem maquininha, o cliente escolhe só “Maquininha na entrega”, sem dizer se é crédito, débito ou Pix.</td></tr>
             ) : null}
             {data.machines.map((m) => (
               <tr key={m.id} className={m.active ? "" : "muted"}>
@@ -189,7 +190,7 @@ export function PaymentsPage() {
         <table className="table">
           <thead><tr><th>Loja</th><th>Dinheiro em espécie</th><th>Maquininha</th></tr></thead>
           <tbody>
-            {data.stores.length === 0 ? <tr><td colSpan={3} className="muted">Nenhuma loja na cidade.</td></tr> : null}
+            {data.stores.length === 0 ? <tr><td colSpan={3} className="muted td-empty">Nenhuma loja na cidade.</td></tr> : null}
             {data.stores.map((s) => (
               <tr key={s.id}>
                 <td><strong>{s.name}</strong></td>
@@ -214,7 +215,7 @@ export function PaymentsPage() {
       <section className="card stack">
         <div className="row">
           <h2 className="h2">Resumo de {ddmm(from)} a {ddmm(to)}</h2>
-          <div className="row" style={{ gap: 6 }}>
+          <div className="row gap-4">
             <input className="input" type="date" value={from} max={to} aria-label="De" onChange={(e) => e.target.value && setFrom(e.target.value)} />
             <input className="input" type="date" value={to} min={from} max={today} aria-label="Até" onChange={(e) => e.target.value && setTo(e.target.value)} />
           </div>
@@ -261,7 +262,7 @@ export function PaymentsPage() {
           </label>
           <p className="muted small-up">Formas que esta maquininha aceita e a taxa de cada uma (%):</p>
           {([["accepts_credit", "credit", "Crédito à vista"], ["accepts_debit", "debit", "Débito"], ["accepts_pix", "pix", "Pix na maquininha"]] as const).map(([flag, rate, label]) => (
-            <div key={flag} className="row" style={{ gap: 10 }}>
+            <div key={flag} className="row gap-8">
               <label className="check" style={{ minWidth: 170 }}>
                 <input type="checkbox" checked={form[flag]} onChange={(e) => setForm({ ...form, [flag]: e.target.checked })} /> {label}
               </label>

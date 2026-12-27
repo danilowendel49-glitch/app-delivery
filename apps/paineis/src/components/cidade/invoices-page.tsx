@@ -97,7 +97,7 @@ export function InvoicesPage() {
       <table className="table">
         <thead><tr><th>Loja</th><th>Pedidos entregues</th><th>Vendas (produtos)</th><th>Comissão (valor da nota)</th><th>Situação</th><th /></tr></thead>
         <tbody>
-          {data.stores.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma loja com pedido entregue neste mês.</td></tr> : null}
+          {data.stores.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma loja com pedido entregue neste mês.</td></tr> : null}
           {data.stores.map((s) => (
             <tr key={s.id}>
               <td><strong>{s.name}</strong></td>

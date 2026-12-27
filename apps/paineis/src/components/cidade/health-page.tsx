@@ -1,5 +1,6 @@
 "use client";
 
+import { everyWhileVisible } from "@/lib/poll";
 import { formatBRL, plural } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -46,8 +47,8 @@ export function HealthPage() {
     });
     load();
     loadCapacity();
-    const t = setInterval(() => { load(); loadCapacity(); }, 60_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(() => { load(); loadCapacity(); }, 60_000);
+    return () => { active = false; stopPoll(); };
   }, [city.id]);
 
   if (error) return <p className="error">{error}</p>;
@@ -100,19 +101,19 @@ export function HealthPage() {
         </span>
       </div>
       <p className="muted">{plural(data.online_partners, "entregador online", "entregadores online")} agora.</p>
-      <div style={{ display: "grid", gap: 12 }}>
+      <div className="d-grid gap-12">
         {groups.map((g) => (
           <section key={g.title} className="card" aria-label={g.title}>
             <div className="row">
-              <h2 style={{ margin: 0 }}>{g.title}</h2>
+              <h2 className="m-0">{g.title}</h2>
               <span className="tag" style={g.lines.length ? { color: "#92400e", background: "#fff7e6" } : { color: "#15803D", background: "#E7F6EC" }}>
                 {g.lines.length ? "Atenção" : "Tudo certo"}
               </span>
             </div>
-            {g.lines.length === 0 ? <p className="muted" style={{ margin: 0 }}>{g.ok}</p> : (
+            {g.lines.length === 0 ? <p className="muted m-0">{g.ok}</p> : (
               <>
                 <ul style={{ margin: "8px 0", paddingLeft: 18 }}>{g.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-                <p className="muted small-up" style={{ margin: 0 }}>{g.fix}</p>
+                <p className="muted small-up m-0">{g.fix}</p>
               </>
             )}
           </section>

@@ -299,7 +299,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   return (
     <Drawer onClose={onClose}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>{productId ? "Editar produto" : "Novo produto"}</h2>
+        <h2 className="h1 fs-lg">{productId ? "Editar produto" : "Novo produto"}</h2>
         <div className="row-left">
           {productId ? <button className="btn sm" onClick={duplicate} disabled={busy} title="Cria uma cópia escondida do app, para você ajustar">Duplicar</button> : null}
           <button className="btn sm" onClick={onClose}>Fechar</button>
@@ -379,12 +379,12 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
                 </label>
               </div>
               {product.price_cents != null ? (
-                <p className="muted small-up" style={{ margin: 0 }}>
+                <p className="muted small-up m-0">
                   Exemplo: {formatGrams(product.weight_min_grams ?? product.weight_step_grams!)} sai por {formatBRL(weightPriceCents(product.price_cents, product.weight_min_grams ?? product.weight_step_grams!))}.
                 </p>
               ) : null}
             </>
-          ) : <p className="muted small-up" style={{ margin: 0 }}>Desmarcado, o cliente compra de quilo em quilo.</p>}
+          ) : <p className="muted small-up m-0">Desmarcado, o cliente compra de quilo em quilo.</p>}
         </div>
       ) : null}
       <div className="fields-2">
@@ -408,7 +408,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           </>
         )}
       </div>
-      <p className="muted small-up" style={{ margin: 0 }}>Com estoque preenchido, cada pedido baixa a quantidade sozinho, e pedido cancelado antes da coleta devolve.</p>
+      <p className="muted small-up m-0">Com estoque preenchido, cada pedido baixa a quantidade sozinho, e pedido cancelado antes da coleta devolve.</p>
       <div className="fields-2">
         <label className="field">Validade (opcional)
           <input type="date" value={product.expires_on ?? ""} onChange={(e) => set({ expires_on: e.target.value || null })} aria-label="Validade" />
@@ -451,11 +451,11 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       </label>
 
       <div className="row">
-        <h3 style={{ margin: 0 }}>Campos próprios</h3>
+        <h3 className="m-0">Campos próprios</h3>
         <button className="btn sm" disabled={product.custom_fields.length >= CUSTOM_FIELDS_MAX}
                 onClick={() => set({ custom_fields: [...product.custom_fields, { label: "", type: "text", value: "" }] })}>+ Campo</button>
       </div>
-      {product.custom_fields.length === 0 ? <p className="muted" style={{ margin: 0 }}>Ex.: voltagem, cor, tecido, peso da embalagem. O cliente vê na página do produto.</p> : null}
+      {product.custom_fields.length === 0 ? <p className="muted m-0">Ex.: voltagem, cor, tecido, peso da embalagem. O cliente vê na página do produto.</p> : null}
       {product.custom_fields.map((f, i) => (
         <div key={i} className="option-row fields">
           <input value={f.label} placeholder="Nome do campo" aria-label="Nome do campo" maxLength={40} onChange={(e) => setField(i, { label: e.target.value })} />
@@ -477,16 +477,16 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       ))}
 
       <div className="row">
-        <h3 style={{ margin: 0 }}>Combo</h3>
+        <h3 className="m-0">Combo</h3>
       </div>
-      <p className="muted small-up" style={{ margin: 0 }}>
+      <p className="muted small-up m-0">
         Para vender vários produtos juntos por um preço só, escolha aqui o que o combo inclui. O preço do combo é o preço deste produto.
       </p>
       {components.map((c, i) => (
         <div key={c.component_id} className="row-left">
           <input className="input" style={{ width: 72 }} inputMode="numeric" aria-label="Quantidade no combo" value={c.quantity}
                  onChange={(e) => setComponents(components.map((x, j) => (j === i ? { ...x, quantity: Math.min(20, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)) } : x)))} />
-          <span style={{ flex: 1 }}>{pickOf(c.component_id)?.name ?? "Produto"}</span>
+          <span className="flex-1">{pickOf(c.component_id)?.name ?? "Produto"}</span>
           <button className="btn sm" aria-label="Tirar do combo" onClick={() => setComponents(components.filter((_, j) => j !== i))}>Tirar</button>
         </div>
       ))}
@@ -514,7 +514,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
             </label>
           ) : null}
           {shownPrice != null ? (
-            <p className="muted small-up" style={{ margin: 0 }}>
+            <p className="muted small-up m-0">
               Separados, esses produtos somam {formatBRL(comboSum)}.{" "}
               {comboSum > shownPrice ? `No combo o cliente paga ${formatBRL(shownPrice)} e economiza ${formatBRL(comboSum - shownPrice)}.` : "O combo não está mais barato que comprar separado."}
               {comboAuto ? " Se o preço de um produto mudar, o combo acompanha sozinho." : ""}
@@ -524,7 +524,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       ) : null}
 
       <div className="row">
-        <h3 style={{ margin: 0 }}>Blocos de escolha</h3>
+        <h3 className="m-0">Blocos de escolha</h3>
         <div className="row-left">
           {optionSets.length > 0 && !isPizza ? (
             <select className="input" value="" aria-label="Usar complemento pronto" style={{ width: 230 }} onChange={(e) => e.target.value && addSet(e.target.value)}>
@@ -536,7 +536,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           <button className="btn sm" onClick={() => setGroups([...groups, newGroup()])}>+ Bloco de escolha</button>
         </div>
       </div>
-      {groups.length === 0 && <p className="muted" style={{ margin: 0 }}>Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;. Blocos usados em vários produtos ficam melhores em Complementos prontos.</p>}
+      {groups.length === 0 && <p className="muted m-0">Ex.: &quot;Escolha a bebida&quot;, &quot;Adicionais&quot;, &quot;Sabores da pizza&quot;. Blocos usados em vários produtos ficam melhores em Complementos prontos.</p>}
       {isPizza && <div className="tip"><strong>Pizza do assistente</strong><span>Sabores, preços, massas e bordas mudam no botão &quot;Abrir assistente de pizzas&quot; da categoria. Aqui você muda foto, nome visível e o resto.</span></div>}
       {groups.map((g, gi) => locked(g) ? (
         <div key={g.id} className="group-box" data-testid="locked-group" style={{ background: "var(--surface-2, #f4f4f6)" }}>
@@ -554,7 +554,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
             </div>
           </div>
           <div className="muted small-up">{g.options.map((o) => `${o.name}${o.price_cents > 0 ? ` (${g.pricing === "soma" ? "+ " : ""}${formatBRL(o.price_cents)})` : ""}${o.active ? "" : " (esgotado)"}`).join(" · ")}</div>
-          {g.set_id ? <span className="muted" style={{ fontSize: 12 }}>Para mudar nomes e preços em todos os produtos, use o botão &quot;Complementos prontos&quot; do cardápio.</span> : null}
+          {g.set_id ? <span className="muted fs-xs">Para mudar nomes e preços em todos os produtos, use o botão &quot;Complementos prontos&quot; do cardápio.</span> : null}
         </div>
       ) : (
         <div key={g.id} className="group-box">
@@ -587,7 +587,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
               {(Object.keys(PRICING_TEXT) as OptionPricing[]).map((k) => <option key={k} value={k}>{PRICING_TEXT[k]}</option>)}
             </select>
           </label>
-          <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+          <p className="muted m-0 fs-xs">
             O cliente vê: {describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}
           </p>
           {g.options.map((o, oi) => (
@@ -611,7 +611,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           ))}
           <button className="btn sm" onClick={() => setGroup(gi, { options: [...g.options, newOption()] })}>+ Opção</button>
           {g.options.some((o) => o.price_cents > 0) && (
-            <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+            <p className="muted m-0 fs-xs">
               Opções de {formatBRL(Math.min(...g.options.map((o) => o.price_cents)))} a {formatBRL(Math.max(...g.options.map((o) => o.price_cents)))}
             </p>
           )}
@@ -622,7 +622,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         hint="O cliente vê estas sugestões logo depois de pôr este produto na sacola. Ex.: com o lanche, sugerir a bebida e a batata. Sem nada aqui, vale a sugestão da categoria." />
 
       <div className="group-box" data-testid="product-preview">
-        <p className="muted" style={{ margin: 0, fontSize: 12 }}>Como o cliente vai ver</p>
+        <p className="muted m-0 fs-xs">Como o cliente vai ver</p>
         <div className="photo-box">
           <div className="thumb">{product.photo_url ? <img src={product.photo_url} alt="" /> : "Sem foto"}</div>
           <div>
@@ -633,7 +633,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
             {product.available_from && product.available_to ? <div className="muted small-up">Vendido das {product.available_from.slice(0, 5)} às {product.available_to.slice(0, 5)}</div> : null}
           </div>
         </div>
-        {!product.photo_url ? <p className="muted" style={{ margin: 0, fontSize: 12 }}>Produto com foto vende mais. Envie uma foto quando puder.</p> : null}
+        {!product.photo_url ? <p className="muted m-0 fs-xs">Produto com foto vende mais. Envie uma foto quando puder.</p> : null}
         {groups.map((g) => (
           <div key={g.id} className="small-up">
             <strong>{g.name.trim() || "Bloco sem nome"}</strong> · {describeGroupRule({ min: g.min_choices, max: g.max_choices, required: g.required })}
@@ -642,7 +642,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
         ))}
       </div>
 
-      {missing.length > 0 ? <p className="muted" style={{ margin: 0 }}>Para publicar, falta: {missing.join("; ")}.</p> : null}
+      {missing.length > 0 ? <p className="muted m-0">Para publicar, falta: {missing.join("; ")}.</p> : null}
       {error && <p className="error">{error}</p>}
       <div className="row">
         {productId ? <button className="btn danger" onClick={remove} disabled={busy}>Apagar produto</button> : <span />}

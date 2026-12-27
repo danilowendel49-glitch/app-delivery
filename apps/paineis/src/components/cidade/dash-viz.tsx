@@ -131,8 +131,8 @@ export function Meter({ label, value, text, goal, goalText, max }: { label: stri
 export function DashSkeleton() {
   return (
     <div className="dz" aria-busy="true" aria-label="Carregando o dashboard">
-      <div className="dz-skel" style={{ height: 150, borderRadius: 24 }} />
-      <div className="dz-skel" style={{ height: 420, borderRadius: 24 }} />
+      <div className="dz-skel" style={{ height: 150, borderRadius: 12 }} />
+      <div className="dz-skel" style={{ height: 420, borderRadius: 12 }} />
       <div className="dz-grid-4">{[0, 1, 2, 3].map((k) => <div key={k} className="dz-skel" style={{ height: 130 }} />)}</div>
     </div>
   );

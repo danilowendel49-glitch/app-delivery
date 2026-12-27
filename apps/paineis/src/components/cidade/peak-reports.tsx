@@ -62,7 +62,7 @@ export function PeakReportsCard({ cityId, version }: { cityId: string; version: 
   const data = usePeakReports(cityId, version);
   if (!data) return null;
   return (
-    <section className="card stack" id="resumos" style={{ marginTop: 16 }}>
+    <section className="card stack mt-16" id="resumos">
       <strong>Resumos do pico</strong>
       <span className="muted small-up">Quando o pico acaba (horário cadastrado, movimento alto ou bônus ligado na hora), o resumo aparece aqui e vai para o seu WhatsApp. Pico de menos de 15 minutos não conta.</span>
       {data.current ? (
@@ -71,7 +71,7 @@ export function PeakReportsCard({ cityId, version }: { cityId: string; version: 
           <Numbers s={data.current.summary} />
         </div>
       ) : null}
-      {data.reports.length === 0 && !data.current ? <p className="muted">Nenhum pico ainda. O primeiro resumo aparece quando o próximo pico acabar.</p> : null}
+      {data.reports.length === 0 && !data.current ? <p className="muted empty-note">Nenhum pico ainda. O primeiro resumo aparece quando o próximo pico acabar.</p> : null}
       {data.reports.map((r, i) => (
         <details key={r.id} className="peak-report" open={i === 0}>
           <summary className="peak-when">

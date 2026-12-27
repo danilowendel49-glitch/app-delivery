@@ -71,7 +71,7 @@ export function LoyaltyPage() {
         <div className="card kpi"><p>Usado nos pedidos</p><strong>{formatBRL(-debit)}</strong><p>descontado da carteira</p></div>
         {totals.map(([k, t]) => <div key={k} className="card kpi"><p>{kindLabel(k)}</p><strong>{formatBRL(t.cents)}</strong><p>{t.count} {t.count === 1 ? "lançamento" : "lançamentos"}</p></div>)}
       </div>
-      <div className="row" style={{ marginTop: 20 }}>
+      <div className="row mt-20">
         <label className="field">Tipo
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="todos">Todos</option>
@@ -80,11 +80,11 @@ export function LoyaltyPage() {
         </label>
         <button className="btn" onClick={download} disabled={rows.length === 0}>Baixar planilha</button>
       </div>
-      <div style={{ overflowX: "auto" }}>
+      <div className="ox-auto">
         <table className="table" aria-label="Extrato da fidelidade">
           <thead><tr>{COLS.map((c) => <th key={c.header}>{c.header.replace(" (R$)", "")}</th>)}</tr></thead>
           <tbody>
-            {!data ? <tr><td colSpan={COLS.length} className="muted">Carregando…</td></tr> : rows.length === 0 ? <tr><td colSpan={COLS.length} className="muted">Nada neste período.</td></tr> : null}
+            {!data ? <tr><td colSpan={COLS.length} className="muted td-loading">Carregando…</td></tr> : rows.length === 0 ? <tr><td colSpan={COLS.length} className="muted">Nada neste período.</td></tr> : null}
             {rows.map((e) => (
               <tr key={e.id}>
                 <td>{when(e.at)}</td><td>{kindLabel(e.kind)}</td><td>{shortName(e.customer)}</td><td>{e.order_number ? `#${e.order_number}` : ""}</td>

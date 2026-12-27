@@ -2,6 +2,8 @@
 
 // Horários de pico: a cidade avisa quando precisa de mais entregadores, pode pagar um bônus por entrega
 // nesses horários e, se quiser, limitar quantos recebem pedido ao mesmo tempo (os outros esperam a vez).
+import { everyWhileVisible } from "@/lib/poll";
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { formatBRL } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
@@ -33,8 +35,8 @@ export function PeakPage() {
       if (err) setError(err.message); else setData(d as unknown as Peak);
     });
     void load();
-    const t = setInterval(load, 30_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 30_000);
+    return () => { active = false; stopPoll(); };
   }, [city.id, version]);
 
   const done = (err: { message: string; code?: string } | null, text: string) => {
@@ -102,7 +104,7 @@ export function PeakPage() {
       </div>
       {error ? <p className="error">{error}</p> : null}
       {ok ? <p><span className="ok-msg">{ok}</span></p> : null}
-      {!data ? <p className="muted">Carregando…</p> : (
+      {!data ? <Loading /> : (
         <>
           <div className="kpis">
             <div className="card kpi"><p>Agora</p><strong>{data.now ? "Em pico" : "Fora do pico"}</strong><p>{data.now ? `até ${hm(data.now.end_time)}${data.now.max_partners ? ` · limite de ${data.now.max_partners}` : " · sem limite"}` : "nenhum horário de pico valendo"}</p></div>
@@ -131,7 +133,7 @@ export function PeakPage() {
           <table className="table" aria-label="Horários de pico">
             <thead><tr><th>Dia</th><th>Horário</th><th>Limite de entregadores</th><th /></tr></thead>
             <tbody>
-              {data.windows.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum horário de pico ainda. Sem horário de pico não há bônus nem fila.</td></tr> : null}
+              {data.windows.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhum horário de pico ainda. Sem horário de pico não há bônus nem fila.</td></tr> : null}
               {data.windows.map((w) => (
                 <tr key={w.id}>
                   <td><strong>{DAYS[w.weekday]}</strong>{data.now?.id === w.id ? <> <span className="sla ok">valendo agora</span></> : null}</td>
@@ -179,7 +181,7 @@ export function PeakPage() {
           <table className="table" aria-label="Entregadores online">
             <thead><tr><th>Entregador online</th><th>Online desde</th><th>Entregas em andamento</th><th>Situação</th></tr></thead>
             <tbody>
-              {couriers.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum entregador online agora.</td></tr> : null}
+              {couriers.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhum entregador online agora.</td></tr> : null}
               {couriers.map((p) => (
                 <tr key={p.id}><td><strong>{p.name}</strong></td><td>{since(p.since)}</td><td>{p.active_orders}</td>
                   <td>{p.waiting ? <span className="sla warn">esperando a vez</span> : <span className="sla ok">recebendo pedidos</span>}</td></tr>

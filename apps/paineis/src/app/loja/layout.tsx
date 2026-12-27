@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import Link from "next/link";
 import { STORE_SCREENS, closedUntilText, isStoreOwner, storeScreensFor, storeStateLabel, type StoreScreen } from "@app/shared";
 import { usePathname, useRouter } from "next/navigation";
@@ -99,7 +100,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   // Em visita, a única loja do painel é a visitada
   const shown = visit ? [visit.store] : stores;
   const shownId = visit ? visit.store.id : storeId;
-  if (!noStores && (access.loading || !access.session || !shown)) return <main className="page"><p className="muted">Carregando…</p></main>;
+  if (!noStores && (access.loading || !access.session || !shown)) return <main className="page"><Loading /></main>;
   const store = shown?.find((s) => s.id === shownId);
   if (!store || !shown) {
     return (

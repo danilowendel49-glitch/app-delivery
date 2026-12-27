@@ -1,6 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
+import { Loading } from "@/components/ui";
 import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
@@ -236,11 +237,11 @@ export function StoreCouponsPage() {
         <button className="btn primary" onClick={() => setEditing(blankCoupon())}>Novo cupom</button>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <table className="table">
           <thead><tr><th>Código</th><th>Desconto</th><th>Regras</th><th>Validade</th><th>Situação</th><th /></tr></thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={6} className="muted">Nenhum cupom ainda. Crie o primeiro para atrair clientes.</td></tr> : null}
+            {rows.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhum cupom ainda. Crie o primeiro para atrair clientes.</td></tr> : null}
             {rows.map((c) => (
               <tr key={c.id}>
                 <td><strong>{c.code}</strong>{c.title ? <div className="muted">{c.title}</div> : null}</td>
@@ -400,7 +401,7 @@ export function StoreReviewsPage() {
     <>
       <div className="row">
         <div><p className="muted">O que os clientes falaram dos pedidos</p><h1 className="h1">Avaliações</h1></div>
-        {avg != null ? <div className="card hero"><strong style={{ fontSize: 28 }}>{avg.toFixed(1).replace(".", ",")}</strong> <span className="muted">média de {rated.length} avaliações</span></div> : null}
+        {avg != null ? <div className="card hero"><strong className="fs-2xl">{avg.toFixed(1).replace(".", ",")}</strong> <span className="muted">média de {rated.length} avaliações</span></div> : null}
       </div>
       {error ? <p className="error">{error}</p> : null}
       {lowOpen.length > 0 ? (
@@ -410,7 +411,7 @@ export function StoreReviewsPage() {
           <button className="btn sm" onClick={() => setFilter("baixas")}>Ver notas baixas</button>
         </p>
       ) : null}
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <section className="card">
           <div className="tabs" role="group" aria-label="Filtrar avaliações">
             {([["todas", "Todas", rows.length], ["baixas", "Nota baixa (1 e 2)", rated.filter((r) => isLowRating(r.store_rating)).length],
@@ -419,7 +420,7 @@ export function StoreReviewsPage() {
             ))}
           </div>
           {rows.length === 0 ? <p>Ainda não há avaliações. Elas aparecem aqui depois que o cliente recebe o pedido.</p> : null}
-          {rows.length > 0 && shown.length === 0 ? <p className="muted">Nenhuma avaliação neste filtro.</p> : null}
+          {rows.length > 0 && shown.length === 0 ? <p className="muted empty-note">Nenhuma avaliação neste filtro.</p> : null}
           {shown.map((r) => (
             <div key={r.id} className={`review${isLowRating(r.store_rating) && !r.store_reply ? " low" : ""}`}>
               <div className="row-left"><Stars n={r.store_rating} /><strong>Pedido #{r.orders?.number ?? "—"}</strong><span className="muted">{dateBR(r.created_at)}</span>
@@ -481,7 +482,7 @@ export function StorePayoutsPage() {
     <>
       <div><p className="muted">O repasse fecha no prazo escolhido em Horários e loja: toda semana, a cada quinze dias ou uma vez por mês</p><h1 className="h1">Repasses</h1></div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <>
           <div className="kpis">
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
@@ -503,7 +504,7 @@ export function StorePayoutsPage() {
           <table className="table">
             <thead><tr><th>Período</th><th>Saldo</th><th>Situação</th><th /></tr></thead>
             <tbody>
-              {rows.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum fechamento ainda. O primeiro aparece quando o período escolhido terminar.</td></tr> : null}
+              {rows.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhum fechamento ainda. O primeiro aparece quando o período escolhido terminar.</td></tr> : null}
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>{dateBR(`${r.week}T12:00:00Z`)} a {dateBR(`${r.period_end}T12:00:00Z`)}</td>
@@ -567,7 +568,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
           </div>
         </section>
       ) : !payout ? <p className="tip"><strong>Prévia</strong><span>O valor final sai no fechamento. Aqui estão os pedidos entregues até agora neste período.</span></p> : null}
-      {!d ? (error ? null : <p className="muted">Carregando os pedidos…</p>) : (
+      {!d ? (error ? null : <Loading label="Carregando os pedidos…" />) : (
         <>
           <section className="card">
             <h2>Pedidos entregues ({d.orders.length})</h2>
@@ -658,7 +659,7 @@ export function StoreDataPage() {
     return () => { active = false; };
   }, [store.id, store.city_id]);
 
-  if (!data) return <p className="muted">Carregando…</p>;
+  if (!data) return <Loading />;
   // Até quatro segmentos: o primeiro escolhido é o principal (aparece no cartão da loja)
   const chosen = [data.segment_id, ...data.extra_segment_ids].filter((x): x is string => Boolean(x));
   const toggleSegment = (id: string) => {
@@ -718,7 +719,7 @@ export function StoreDataPage() {
             <div className="field">Logo da loja
               <div className="row-left">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {data.logo_url ? <img src={data.logo_url} alt="Logo atual" style={{ width: 64, height: 64, borderRadius: 16, objectFit: "cover" }} /> : <div className="store-logo" style={{ width: 64, height: 64 }}>Logo</div>}
+                {data.logo_url ? <img src={data.logo_url} alt="Logo atual" style={{ width: 64, height: 64, borderRadius: 12, objectFit: "cover" }} /> : <div className="store-logo" style={{ width: 64, height: 64 }}>Logo</div>}
                 <label className="btn sm">{data.logo_url ? "Trocar" : "Enviar logo"}<input type="file" accept="image/*" hidden disabled={busy} aria-label="Enviar logo da loja" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void savePhoto("logo_url", f); }} /></label>
                 {data.logo_url ? <button type="button" className="btn sm" disabled={busy} onClick={() => void savePhoto("logo_url", null)}>Remover</button> : null}
               </div>
@@ -934,7 +935,7 @@ export function StoreTeamPage() {
           <button className="btn primary sm" disabled={busy || phone.replace(/\D/g, "").length < 10} onClick={add}>Adicionar</button>
         </div>
       </section>
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <table className="table">
           <thead><tr><th>Nome</th><th>Telefone</th><th>Função</th><th>Desde</th><th /></tr></thead>
           <tbody>

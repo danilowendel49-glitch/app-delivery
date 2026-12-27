@@ -3,6 +3,7 @@
 // Topo da "Visão geral" do painel da rede, no mesmo jeito do dashboard da cidade (22/12):
 // faixa "agora" ao vivo, indicadores que viram gráfico (30 dias × 30 dias antes), cidades lado a lado,
 // lojas que mais vendem na rede, mapa de calor e a saúde da rede com meta.
+import { everyWhileVisible } from "@/lib/poll";
 import { WeekAiCard } from "@/components/cidade/week-ai";
 import "../cidade/dashboard.css";
 import { useEffect, useState } from "react";
@@ -38,15 +39,15 @@ export function NetworkDashboard({ i, brl, onOpenCity, urgent }: { i: NetIndicat
     let active = true;
     const load = () => getSupabase().rpc("network_dashboard_more").then(({ data }) => { if (active && data) setM(data as unknown as More); });
     load();
-    const t = window.setInterval(load, 60_000);
-    return () => { active = false; window.clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 60_000);
+    return () => { active = false; stopPoll(); };
   }, []);
 
   const open = m ? m.live.na_loja + m.live.preparando + m.live.prontos + m.live.a_caminho : 0;
   const cancelRate = i.orders_month + i.cancelled_month ? Math.round((i.cancelled_month / (i.orders_month + i.cancelled_month)) * 100) : null;
 
   return (
-    <div className="dz" style={{ marginTop: 4 }}>
+    <div className="dz mt-4">
       <section className="dz-now" aria-label="Agora na rede">
         <div>
           <span className="dz-now-label">Vendido hoje na rede <Live label="ao vivo" /></span>
@@ -136,7 +137,7 @@ function Body({ m, metric, setMetric, brl, onOpenCity, i, cancelRate }: {
                     <td><button className="linkbtn" style={{ color: "var(--text)" }} onClick={(e) => { e.stopPropagation(); onOpenCity(c.id); }}><span className="dz-rank-name">{c.name} · {c.state}</span></button>
                       <span className="dz-rank-sub">{STATUS[c.status] ?? c.status}</span>
                       <div className="dz-share"><span style={{ width: `${total ? Math.max(2, (c.cents / total) * 100) : 0}%` }} /></div></td>
-                    <td className="r"><strong>{brl(c.cents)}</strong><br /><span className="muted" style={{ fontSize: 12 }}>{total ? Math.round((c.cents / total) * 100) : 0}% da rede</span></td>
+                    <td className="r"><strong>{brl(c.cents)}</strong><br /><span className="muted fs-xs">{total ? Math.round((c.cents / total) * 100) : 0}% da rede</span></td>
                     <td className="r hide-sm">{count(c.orders)}</td>
                     <td className={`r hide-sm${rate != null && rate > 5 ? " dz-warn-txt" : ""}`}>{rate != null ? `${rate}%` : "—"}</td>
                     <td className="r hide-sm">{c.rating != null ? <><span className="dz-star">★</span> {String(c.rating).replace(".", ",")}</> : <span className="muted">—</span>}</td>
@@ -175,7 +176,7 @@ function Body({ m, metric, setMetric, brl, onOpenCity, i, cancelRate }: {
         </section>
         <section className="card dz-card">
           <div className="dz-card-head"><h2>Quando a rede vende</h2><span className="muted">últimas 4 semanas</span></div>
-          {peak ? <p style={{ margin: 0, fontSize: 13.5 }}>Horário mais forte: <strong>{WEEKDAYS_MON_LONG[peak.day]} às {peak.hour}h</strong>. <Ico name="raio" size={14} /> Bom momento para campanhas.</p> : null}
+          {peak ? <p className="m-0 fs-sm">Horário mais forte: <strong>{WEEKDAYS_MON_LONG[peak.day]} às {peak.hour}h</strong>. <Ico name="raio" size={14} /> Bom momento para campanhas.</p> : null}
           <Heatmap heat={m.heat} days={WEEKDAYS_MON} fromHour={8} toHour={23} />
         </section>
       </div>

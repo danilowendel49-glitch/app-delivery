@@ -2,6 +2,7 @@
 
 // Cobranças das lojas: fechamentos com saldo negativo, com vencimento. Sem multa nem juros;
 // a loja é avisada no vencimento e bloqueada sozinha no dia seguinte, e volta quando a central recebe.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
@@ -42,7 +43,7 @@ export function StoreCharges() {
   const count = (s: string) => (rows ?? []).filter((r) => r.state === s).length;
   const shown = (rows ?? []).filter((r) => r.state === filter);
   return (
-    <section style={{ marginTop: 32 }}>
+    <section className="mt-32">
       <div className="row">
         <div><h2 className="h2">Cobranças das lojas</h2>
           <p className="muted">Loja que ficou com mais dinheiro do que era dela. Vence no prazo de repasse da loja, sem multa nem juros. No vencimento a loja é avisada e no dia seguinte é bloqueada sozinha; ao marcar como recebida, ela volta.</p></div>
@@ -51,14 +52,14 @@ export function StoreCharges() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <table className="table" aria-label="Cobranças das lojas">
           <thead><tr><th>Loja</th><th>Período</th><th>Prazo</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th /></tr></thead>
           <tbody>
-            {shown.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma cobrança aqui.</td></tr> : null}
+            {shown.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhuma cobrança aqui.</td></tr> : null}
             {shown.map((r) => (
               <tr key={r.id}>
-                <td><strong>{r.store}</strong>{r.store_blocked ? <span className="sla late" style={{ marginLeft: 8 }}>loja bloqueada</span> : null}</td>
+                <td><strong>{r.store}</strong>{r.store_blocked ? <span className="sla late ml-8">loja bloqueada</span> : null}</td>
                 <td>{day(r.week)} a {day(r.period_end)}</td>
                 <td>{FREQUENCY[r.frequency] ?? r.frequency}</td>
                 <td><strong>{brl(r.amount_cents)}</strong></td>

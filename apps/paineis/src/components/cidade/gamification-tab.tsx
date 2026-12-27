@@ -3,6 +3,7 @@
 // Missões e selos: o franqueado liga os giros extras da roleta (boas-vindas, volta e indicação), a cartela de selos,
 // as missões da semana e os níveis do cliente. Os prêmios viram cupons só do cliente, pagos pela operação.
 // As três últimas não têm sorte: o cliente sabe o que ganha antes de pedir.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { bpToInput, parsePercentBp, wheelPrizeText } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
@@ -77,12 +78,12 @@ export function GamificationTab() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Carregando…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading />;
   const reload = () => setVersion((v) => v + 1);
   const st = data.stats;
   return (
     <>
-      <div className="kpis" style={{ marginTop: 0 }}>
+      <div className="kpis mt-0">
         <div className="card kpi"><p>Giros extras (30 dias)</p><strong>{st.extra_spins}</strong>
           <p>{st.welcome} de boas-vindas · {st.comeback} de volta · {st.referral} por indicação</p></div>
         <div className="card kpi"><p>Prêmios entregues (30 dias)</p><strong>{st.rewards}</strong>
@@ -142,7 +143,7 @@ function SettingsCard({ data, onChange }: { data: Data; onChange: () => void }) 
         <input value={comeback} inputMode="numeric" disabled={!admin} placeholder="desligado" onChange={(e) => setComeback(e.target.value.replace(/\D/g, ""))} aria-label="Dias sem pedir para ganhar o giro de volta" />
       </label>
 
-      <h2 className="h2" style={{ marginTop: 12 }}>Cartela de selos</h2>
+      <h2 className="h2 mt-12">Cartela de selos</h2>
       <p className="muted small-up">Cada pedido do app entregue vale 1 selo. Com a cartela cheia, o cliente ganha o prêmio e a cartela recomeça.</p>
       <label className="check"><input type="checkbox" checked={stamps} disabled={!admin} onChange={(e) => setStamps(e.target.checked)} /> Cartela ligada</label>
       <div className="fields-2">
@@ -157,7 +158,7 @@ function SettingsCard({ data, onChange }: { data: Data; onChange: () => void }) 
         <input value={days} inputMode="numeric" disabled={!admin} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} aria-label="Validade dos prêmios em dias" /></label>
       {error ? <p className="error">{error}</p> : null}
       {saved ? <p className="muted small-up" role="status">Salvo.</p> : null}
-      {admin ? <button className="btn primary" disabled={busy} style={{ justifySelf: "start" }} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button> : null}
+      {admin ? <button className="btn primary js-start" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button> : null}
     </section>
   );
 }
@@ -203,7 +204,7 @@ function MissionsCard({ data, onChange }: { data: Data; onChange: () => void }) 
         <table className="table">
           <thead><tr><th>Missão</th><th>Pedidos</th><th>Pedido mínimo</th><th>Prêmio</th><th>Cumpriram esta semana</th><th /></tr></thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma missão. Toque em &quot;Nova missão&quot; para criar a primeira.</td></tr> : null}
+            {rows.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma missão. Toque em &quot;Nova missão&quot; para criar a primeira.</td></tr> : null}
             {rows.map((r) => (
               <tr key={r.key} className={r.active ? "" : "faded"}>
                 <td><input value={r.title} maxLength={60} disabled={!admin} onChange={(e) => set(r.key, { title: e.target.value })} aria-label="Nome da missão" style={{ minWidth: 200 }} />
@@ -286,7 +287,7 @@ function LevelsCard({ data, onChange }: { data: Data; onChange: () => void }) {
         <table className="table">
           <thead><tr><th>Nível</th><th>Pedidos no mês a partir de (R$)</th><th>Prêmio</th><th>Chegaram este mês</th><th /></tr></thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={5} className="muted">Nenhum nível. Use o modelo bronze, prata e ouro ou crie os seus.</td></tr> : null}
+            {rows.length === 0 ? <tr><td colSpan={5} className="muted td-empty">Nenhum nível. Use o modelo bronze, prata e ouro ou crie os seus.</td></tr> : null}
             {rows.map((r) => (
               <tr key={r.key}>
                 <td><input value={r.name} maxLength={20} disabled={!admin} onChange={(e) => set(r.key, { name: e.target.value })} aria-label="Nome do nível" style={{ width: 120 }} /></td>
