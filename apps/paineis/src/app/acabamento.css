@@ -221,4 +221,4 @@
 }
 
 /* No escuro a etiqueta de situação do pedido mantém a cor da situação */
-html[data-theme="dark"] .tag.st-tag { color: color-mix(in srgb, var(--st) 55%, #fff); background: color-mix(in srgb, var(--st) 24%, transparent); border-color: transparent; }
+html[data-theme="dark"] .tag.st-tag { color: color-mix(in srgb, var(--st) 40%, #fff); background: color-mix(in srgb, var(--st) 42%, transparent) !important; border-color: transparent; }
