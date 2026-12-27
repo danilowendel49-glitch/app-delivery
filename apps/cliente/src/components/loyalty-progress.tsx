@@ -6,8 +6,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
-import { Gradient, PopIn, Pulse } from "./game-fx";
+import { PopIn, Pulse } from "./game-fx";
 import { Icon, T } from "./ui";
+
+// Um laranja só para todos os desafios (antes cada bloco tinha a sua cor: roxo, azul, laranja tracejado)
+const FILL = "#C83C14";
 
 type Kind = "valor" | "percentual" | "frete_gratis";
 type Loyalty = {
@@ -40,12 +43,8 @@ export function LoyaltyProgress() {
   return (
     <View style={s.card}>
       <View style={s.head}>
-        <Gradient from="#7C3AED" to="#E8461A" />
-        <View style={{ flex: 1 }}>
-          <Text style={s.headTitle}>Seus desafios</Text>
-          <Text style={s.headSub}>Peça, junte e ganhe prêmios.</Text>
-        </View>
-        <View style={s.headIcon}><Icon name="game-controller" size={22} color="#7C3AED" /></View>
+        <T v="h2">Seus desafios</T>
+        <T v="small">Peça, junte e ganhe prêmios.</T>
       </View>
 
       <View style={s.body}>
@@ -79,7 +78,7 @@ export function LoyaltyProgress() {
           return (
             <View key={m.id} style={[s.tile, done && s.tileDone]}>
               <View style={s.row}>
-                <View style={[s.iconTile, { backgroundColor: done ? "#16A34A" : "#2563EB" }]}>
+                <View style={[s.iconTile, { backgroundColor: done ? "#16A34A" : FILL }]}>
                   <Icon name={done ? "checkmark-done" : "flag"} size={20} color="#FFFFFF" />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -101,9 +100,9 @@ export function LoyaltyProgress() {
         })}
 
         {d.stamps ? (
-          <View style={s.cartela}>
+          <View style={s.tile}>
             <View style={s.row}>
-              <View style={[s.iconTile, { backgroundColor: "#E8461A" }]}><Icon name="ribbon" size={20} color="#FFFFFF" /></View>
+              <View style={[s.iconTile, { backgroundColor: FILL }]}><Icon name="ribbon" size={20} color="#FFFFFF" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={s.kicker}>CARTELA DE SELOS</Text>
                 <Text style={s.tileTitle}>
@@ -176,7 +175,7 @@ function prizeLower(kind: Kind, value: number): string {
 }
 
 /** Barra que enche devagar quando a tela abre. */
-function Bar({ value, max, color = "#E8461A" }: { value: number; max: number; color?: string }) {
+function Bar({ value, max, color = FILL }: { value: number; max: number; color?: string }) {
   const pct = Math.max(0, Math.min(100, max > 0 ? (value / max) * 100 : 0));
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -195,31 +194,28 @@ function Bar({ value, max, color = "#E8461A" }: { value: number; max: number; co
 
 /** Passos da missão: um quadradinho por pedido (até 10); acima disso, barra. */
 function Steps({ value, max, done }: { value: number; max: number; done: boolean }) {
-  if (max > 10) return <Bar value={value} max={max} color={done ? "#16A34A" : "#2563EB"} />;
+  if (max > 10) return <Bar value={value} max={max} color={done ? "#16A34A" : FILL} />;
   return (
     <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max, now: Math.min(value, max) }}>
       {Array.from({ length: max }, (_, i) => (
-        <View key={i} style={[s.step, i < value && { backgroundColor: done ? "#16A34A" : "#2563EB" }]} />
+        <View key={i} style={[s.step, i < value && { backgroundColor: done ? "#16A34A" : FILL }]} />
       ))}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
-  head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, overflow: "hidden" },
-  headTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 22, color: "#FFFFFF", letterSpacing: -0.4 },
-  headSub: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: "#F3E8FF" },
-  headIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", transform: [{ rotate: "-8deg" }] },
+  card: { backgroundColor: theme.surface, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
+  head: { paddingHorizontal: 16, paddingTop: 16, gap: 2 },
   body: { padding: 14, gap: 12 },
   tile: { backgroundColor: theme.soft, borderRadius: 16, padding: 12, gap: 10 },
   tileDone: { backgroundColor: theme.successSoft },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  kicker: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 10, color: theme.muted, letterSpacing: 1 },
+  kicker: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 11, color: theme.muted, letterSpacing: 0.6 },
   tileTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 17, color: theme.text },
   strong: { fontFamily: "PlusJakartaSans_700Bold", color: theme.text },
   iconTile: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  count: { backgroundColor: "#2563EB", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  count: { backgroundColor: FILL, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   countText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 13, color: "#FFFFFF" },
   step: { flex: 1, height: 12, borderRadius: 6, backgroundColor: theme.dark ? theme.control : "#DCE3F0" },
   reward: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
@@ -227,7 +223,6 @@ const s = StyleSheet.create({
   bar: { height: 14, borderRadius: 7, backgroundColor: theme.dark ? theme.control : "#E4E4EA", overflow: "hidden" },
   fill: { height: 14, borderRadius: 7, overflow: "hidden" },
   fillShine: { position: "absolute", left: 0, right: 0, top: 2, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.35)" },
-  cartela: { backgroundColor: theme.dark ? theme.tint : "#FFF7ED", borderRadius: 16, padding: 12, gap: 10, borderWidth: 2, borderStyle: "dashed", borderColor: "#FDBA74" },
   stamps: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   stamp: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderStyle: "dashed", borderColor: "#FDBA74", backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   stampOn: { backgroundColor: "#E8461A", borderColor: "#C2310B", borderStyle: "solid" },

@@ -73,7 +73,7 @@ function CustomerChatScreen() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="chevron-back" size={22} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="arrow-back" size={22} /></Pressable>
           <View style={{ flex: 1 }}>
             <T v="h2">Conversa · pedido #{order.number}</T>
             <T v="small">Ninguém vê seu telefone. A central da cidade pode ler para ajudar.</T>

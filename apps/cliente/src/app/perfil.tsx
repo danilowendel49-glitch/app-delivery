@@ -1,6 +1,6 @@
 import { BRAND_NAME, formatPhoneBR } from "@app/shared";
 import { router } from "expo-router";
-import { useState } from "react";
+import { Children, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChangePhone } from "../components/change-phone";
@@ -40,30 +40,26 @@ export default function Perfil() {
           <LoginPrompt title="Você ainda não entrou" text="Dá para ver as lojas e montar a sacola sem conta. Para pagar e acompanhar o pedido, entre com seu celular." next="/" />
         )}
         {session ? (
-          <Row icon="sparkles-outline" title="Minha retrospectiva" text="Seu ano de pedidos: loja preferida, o que mais pediu e mais" onPress={() => router.push("/retrospectiva")} />
+          <Group title="Sua conta">
+            <Row icon="shield-checkmark-outline" title="Meus dados" text="Ver, corrigir, baixar e escolher o que você aceita" onPress={() => router.push("/meus-dados")} />
+            <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
+            <Row icon="notifications-outline" title="Notificações" text="Avisos do pedido, promoções e lembretes" onPress={() => router.push("/notificacoes")} />
+          </Group>
         ) : null}
         {session ? (
-          <Row icon="gift-outline" title="Roleta e sorteios" text="Seus giros, seus números e os prêmios que você ganhou" onPress={() => router.push("/premios")} />
+          <Group title="Pedidos e prêmios">
+            <Row icon="gift-outline" title="Roleta e sorteios" text="Seus giros, seus números e os prêmios que você ganhou" onPress={() => router.push("/premios")} />
+            <Row icon="bookmark-outline" title="Listas da casa" text="Suas compras de sempre, com lembrete de repor" onPress={() => router.push("/listas")} />
+            <Row icon="sparkles-outline" title="Minha retrospectiva" text="Seu ano de pedidos: loja preferida, o que mais pediu e mais" onPress={() => router.push("/retrospectiva")} />
+            <Row icon="people-outline" title="Segurança nas corridas" text="Contatos de confiança para acompanhar seu mototáxi" onPress={() => router.push("/seguranca")} />
+          </Group>
         ) : null}
-        {session ? (
-          <Row icon="notifications-outline" title="Notificações" text="Avisos do pedido, promoções e lembretes" onPress={() => router.push("/notificacoes")} />
-        ) : null}
-        {session ? (
-          <Row icon="bookmark-outline" title="Listas da casa" text="Suas compras de sempre, com lembrete de repor" onPress={() => router.push("/listas")} />
-        ) : null}
-        {session ? (
-          <Row icon="people-outline" title="Segurança nas corridas" text="Contatos de confiança para acompanhar seu mototáxi" onPress={() => router.push("/seguranca")} />
-        ) : null}
-        {session ? (
-          <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
-        ) : null}
-        <Row icon="help-circle-outline" title="Precisa de ajuda?" text="Dúvidas, problema com um pedido ou falar com a central" onPress={() => setHelp(true)} />
-        <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Cidade" onPress={() => router.push("/cidade")} />
-        <AppearancePicker />
-        {session ? (
-          <Row icon="shield-checkmark-outline" title="Meus dados" text="Ver, corrigir, baixar e escolher o que você aceita" onPress={() => router.push("/meus-dados")} />
-        ) : null}
-        <Row icon="document-text-outline" title="Termos e privacidade" text="Como usamos seus dados" onPress={() => router.push("/termos")} />
+        <Group title="O app">
+          <Row icon="help-circle-outline" title="Precisa de ajuda?" text="Dúvidas, problema com um pedido ou falar com a central" onPress={() => setHelp(true)} />
+          <Row icon="location-outline" title={city ? `${city.name} · ${city.state}` : "Escolher cidade"} text="Trocar de cidade" onPress={() => router.push("/cidade")} />
+          <Row icon="document-text-outline" title="Termos e privacidade" text="Como usamos seus dados" onPress={() => router.push("/termos")} />
+          <AppearancePicker />
+        </Group>
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         {session ? <Button label="Sair" secondary onPress={() => { clear(); void Promise.all([forgetPushToken(), endAllLiveOrders()]).then(() => supabase.auth.signOut()); router.replace("/"); }} /> : null}
         {session ? <DeleteAccount onDone={() => { clear(); void supabase.auth.signOut(); router.replace("/"); }} /> : null}
@@ -74,10 +70,23 @@ export default function Perfil() {
   );
 }
 
+/** Grupo de opções: um título e um cartão só, com as linhas dentro (antes eram muitos cartões soltos). */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const rows = Children.toArray(children);
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="small" style={s.groupTitle}>{title.toUpperCase()}</T>
+      <View style={s.group}>
+        {rows.map((r, i) => <View key={i} style={i > 0 ? s.groupLine : undefined}>{r}</View>)}
+      </View>
+    </View>
+  );
+}
+
 function Row({ icon, title, text, onPress }: { icon: React.ComponentProps<typeof Icon>["name"]; title: string; text: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[s.card, s.row]} accessibilityRole="button" accessibilityLabel={title}>
-      <View style={s.rowIcon}><Icon name={icon} color={theme.accent} size={20} /></View>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: theme.soft }]} accessibilityRole="button" accessibilityLabel={`${title}. ${text}`}>
+      <View style={s.rowIcon}><Icon name={icon} color={theme.accentText} size={20} /></View>
       <View style={{ flex: 1 }}>
         <T v="title">{title}</T>
         <T v="small">{text}</T>
@@ -103,9 +112,9 @@ function AppearancePicker() {
     if ((await saveMode(m)) === "reabra") setReopen(true);
   };
   return (
-    <View style={s.card}>
+    <View style={s.pick}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={s.rowIcon}><Icon name="contrast-outline" color={theme.accent} size={20} /></View>
+        <View style={s.rowIcon}><Icon name="contrast-outline" color={theme.accentText} size={20} /></View>
         <View style={{ flex: 1 }}>
           <T v="title">Aparência</T>
           <T v="small">{reopen ? "Feche e abra o app para ver as cores novas" : "Escolha como o app fica na tela"}</T>
@@ -168,10 +177,14 @@ function DeleteAccount({ onDone }: { onDone: () => void }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 6 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 },
+  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 6, borderWidth: 1, borderColor: theme.line },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10 },
+  group: { backgroundColor: theme.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" },
+  groupLine: { borderTopWidth: 1, borderTopColor: theme.line },
+  groupTitle: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.5, paddingHorizontal: 4, marginTop: 6 },
+  pick: { padding: 14, gap: 6 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: 18, padding: 16 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: theme.line },
   avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   modes: { flexDirection: "row", gap: 8, marginTop: 6 },
   mode: { flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1.5, borderColor: theme.line, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4 },
