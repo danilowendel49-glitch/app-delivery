@@ -1,4 +1,4 @@
-import { realtimeTopic } from "@app/shared";
+import { listenLive, liveTopic } from "@app/shared";
 // Estado do entregador: online/offline, GPS, oferta aberta e pedidos em andamento.
 // Recebe as ofertas ao vivo (Realtime) e também confere a cada 10 s, para internet fraca.
 import type { Database } from "@app/shared";
@@ -126,17 +126,15 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
     return () => clearTimeout(first);
   }, [uid, refresh, loadOffers]);
 
-  // Ofertas ao vivo + conferência a cada 10 s
+  // Ofertas ao vivo (aviso do banco) + conferência a cada 10 s
   useEffect(() => {
     if (!uid) return;
-    const channel = supabase.channel(realtimeTopic(`ofertas-${uid}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "dispatch_offers", filter: `partner_id=eq.${uid}` }, () => {
-        void loadOffers();
-        void refresh();
-      })
-      .subscribe();
+    const stop = listenLive(supabase, liveTopic.offers(uid), () => {
+      void loadOffers();
+      void refresh();
+    });
     const timer = setInterval(() => { void loadOffers(); void refresh(); }, 10000);
-    return () => { clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { clearInterval(timer); stop(); };
   }, [uid, loadOffers, refresh]);
 
   // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 5 min e devolve no próximo sinal).

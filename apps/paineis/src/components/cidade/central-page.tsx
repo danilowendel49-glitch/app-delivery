@@ -4,7 +4,7 @@
 // (agir agora, de olho, no prazo), o mapa e as alavancas da cidade ao lado, e embaixo todos os pedidos do dia.
 import { Loading } from "@/components/ui";
 import { TrackLinkButton } from "@/components/pedidos/track-link";
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, realtimeTopic } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, listenLive, liveTopic, type LiveStatus } from "@app/shared";
 import { CapacityBanner, type Capacity } from "./capacity-banner";
 import { CityPulse } from "./pulse";
 import { type CentralAlert, type WatchItem, type WatchRow, type StoreToday } from "./attention-view";
@@ -113,13 +113,17 @@ export function CentralPage() {
   const [capacity, setCapacity] = useState<Capacity | null>(null);
   const [rides, setRides] = useState<TowerRide[]>([]);
   const [service, setService] = useState<TowerService>("tudo");
+  // `version` recarrega tudo (ações da central e a conferência de 30 s). `liveVersion` recarrega só a fila
+  // (city_central): no pico chegam dezenas de mudanças por minuto e o mapa, o painel de entregadores e os
+  // números do dia não precisam ser buscados a cada uma.
+  const [liveVersion, setLiveVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  // No pico chegam dezenas de mudanças por minuto: junta as que vêm em 2 s numa recarga só
+  // Junta as mudanças que vêm em 2 s numa recarga só
   const soon = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reloadSoon = useCallback(() => {
     if (soon.current) return;
-    soon.current = setTimeout(() => { soon.current = null; reload(); }, 2000);
-  }, [reload]);
+    soon.current = setTimeout(() => { soon.current = null; setLiveVersion((v) => v + 1); }, 2000);
+  }, []);
   useEffect(() => () => { if (soon.current) clearTimeout(soon.current); }, []);
 
   useEffect(() => {
@@ -127,11 +131,7 @@ export function CentralPage() {
     let active = true;
     // Uma chamada só para a fila (city_central): pedidos de hoje, avisos, atenção, capacidade, encomendas e marcas.
     // Antes eram 7 pedidos ao servidor a cada mudança; no 4G fraco isso pesava.
-    Promise.all([
-      db.rpc("city_central", { city: city.id }),
-      db.rpc("city_people", { city: city.id }),
-      db.rpc("city_dashboard", { city: city.id, period: "hoje" }),
-    ]).then(([c, p, d]) => {
+    void db.rpc("city_central", { city: city.id }).then((c) => {
       // Sem internet (ou servidor fora) a resposta volta vazia: mantém o último dado na tela em vez de zerar
       if (!active || c.error || !c.data) return;
       const all = c.data as unknown as Central;
@@ -142,6 +142,16 @@ export function CentralPage() {
       setOrders(all.orders ?? []);
       setAlerts(all.alerts ?? []);
       setFlags(Object.fromEntries((all.flags ?? []).map((x) => [x.id, x])));
+    });
+    return () => { active = false; };
+  }, [city.id, version, liveVersion]);
+
+  // Entregadores e números do dia: na abertura, nas ações da central e na conferência de 30 s
+  useEffect(() => {
+    const db = getSupabase();
+    let active = true;
+    Promise.all([db.rpc("city_people", { city: city.id }), db.rpc("city_dashboard", { city: city.id, period: "hoje" })]).then(([p, d]) => {
+      if (!active) return;
       if (!p.error) setPartners(((p.data as { partners?: Partner[] } | null)?.partners ?? []));
       if (!d.error) setDash(d.data as unknown as Dash);
     });
@@ -153,14 +163,21 @@ export function CentralPage() {
       .then(({ data }) => setAllStores(data ?? []));
   }, [city.id]);
 
-  // Ao vivo + conferência a cada 20 s
+  // Ao vivo (aviso do banco) + conferência: a fila a cada 20 s, o resto a cada 30 s com a aba à vista.
+  // Com o aviso ao vivo desligado (internet oscilando), a fila é conferida a cada 10 s.
   useEffect(() => {
     const db = getSupabase();
-    const channel = db.channel(realtimeTopic(`central-${city.id}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `city_id=eq.${city.id}` }, reloadSoon)
-      .subscribe();
-    const t = setInterval(() => { reload(); setNow(Date.now()); }, 20_000);
-    return () => { clearInterval(t); void db.removeChannel(channel); };
+    let live: LiveStatus = "desligado";
+    let last = Date.now();
+    const stop = listenLive(db, liveTopic.city(city.id), reloadSoon, (st) => { live = st; });
+    const fast = setInterval(() => {
+      setNow(Date.now());
+      if (live === "ligado" && Date.now() - last < 19_000) return;
+      last = Date.now();
+      setLiveVersion((v) => v + 1);
+    }, 10_000);
+    const slow = setInterval(() => { if (document.visibilityState === "visible") reload(); }, 30_000);
+    return () => { clearInterval(fast); clearInterval(slow); stop(); };
   }, [city.id, reload, reloadSoon]);
 
   const hidden = ignored[city.id] ?? readIgnored(city.id);
