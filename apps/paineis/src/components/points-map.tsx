@@ -102,30 +102,32 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
   if (!simple) return <div ref={box} role="application" aria-label={label} style={{ height, borderRadius: 12, overflow: "hidden", background: "#E9E7E4" }} />;
   if (variant === "torre") return <TowerDrawing points={points} routes={routes} label={label} fill={fill} height={height} />;
 
-  // Desenho simples: mesma posição relativa dos pontos, sem ruas
-  const W = 1000;
-  const H = Math.round((height / 420) * 420);
+  // Desenho simples: mesma posição relativa dos pontos, sem ruas.
+  // Em HTML com posição em %, para a letra manter o tamanho no celular.
   const lats = points.map((p) => p.lat);
   const lngs = points.map((p) => p.lng);
   const pad = 0.15;
   const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
   const spanLat = Math.max(maxLat - minLat, 0.004), spanLng = Math.max(maxLng - minLng, 0.004);
-  const x = (lng: number) => (pad + ((lng - minLng) / spanLng) * (1 - 2 * pad)) * W;
-  const y = (lat: number) => (pad + (1 - (lat - minLat) / spanLat) * (1 - 2 * pad)) * H;
+  const x = (lng: number) => (pad + ((lng - minLng) / spanLng) * (1 - 2 * pad)) * 100;
+  const y = (lat: number) => (pad + (1 - (lat - minLat) / spanLat) * (1 - 2 * pad)) * 100;
   return (
-    <div style={{ borderRadius: 12, overflow: "hidden", background: "#EEF1EE", border: "1px solid #E4E4E7" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} (desenho simples, sem ruas)`} style={{ display: "block", width: "100%", height }}>
-        {points.length === 0 ? <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="18" fill="#71717A">Nenhum ponto para mostrar agora.</text> : null}
-        {points.map((p) => (
-          <g key={p.id}>
-            <title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
-            <circle cx={x(p.lng)} cy={y(p.lat)} r={p.big ? 13 : 9} fill={p.color} stroke="#fff" strokeWidth="3" />
-            {/* No pico os nomes se sobrepõem: com muitos pontos o nome aparece ao passar o mouse */}
-            {points.length <= 15 ? <text x={x(p.lng) + 16} y={y(p.lat) + 5} fontSize="15" fill="#1B1B1F">{p.label}</text> : null}
-          </g>
-        ))}
-      </svg>
-      <p className="muted small-up" style={{ margin: 0, padding: "6px 12px" }}>Desenho simples, sem ruas. O mapa do Google aparece onde a chave estiver configurada.</p>
+    <div className="pm-simple">
+      <div className="pm-plane" role="img" aria-label={`${label} (desenho simples, sem ruas)`} style={{ height }}>
+        {points.length === 0 ? <p className="pm-empty">Nenhum ponto para mostrar agora.</p> : null}
+        {points.map((p) => {
+          const px = x(p.lng);
+          return (
+            <span key={p.id} className={`pm-pt${p.big ? " big" : ""}${px > 60 ? " left" : ""}`} style={{ left: `${px}%`, top: `${y(p.lat)}%`, ["--pt" as string]: p.color }}
+              title={`${p.label}${p.detail ? ` · ${p.detail}` : ""}`}>
+              <i className="pm-dot" />
+              {/* No pico os nomes se sobrepõem: com muitos pontos o nome aparece ao passar o mouse */}
+              {points.length <= 15 ? <span className="pm-name">{p.label}</span> : null}
+            </span>
+          );
+        })}
+      </div>
+      <p className="pm-simple-note">Desenho simples, sem ruas. O mapa do Google aparece onde a chave estiver configurada.</p>
     </div>
   );
 }

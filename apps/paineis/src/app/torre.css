@@ -652,3 +652,20 @@ html[data-theme="dark"] .app-toast svg { color: var(--ok); filter: brightness(.7
   .rv-sum > div:nth-child(n+3) { border-top: 1px solid var(--line); }
   .rv-actions .btn { flex: 1; height: 40px; }
 }
+
+/* ---------- Lista para o 10, item 7 (27/12): mapa da rede no tema ----------
+   O desenho simples (sem chave do Google) segue o claro/escuro; o título e a legenda ficam dentro do bloco. */
+.pm-simple { border-radius: var(--r-lg); overflow: hidden; background: var(--soft); border: 1px solid var(--line); }
+.pm-plane { position: relative; }
+.pm-pt { position: absolute; display: flex; align-items: center; gap: 6px; transform: translate(-8px, -50%); white-space: nowrap; }
+.pm-pt.left { flex-direction: row-reverse; transform: translate(calc(-100% + 8px), -50%); }
+.pm-pt .pm-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--pt); border: 3px solid var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .25); flex: none; }
+.pm-pt.big .pm-dot { width: 22px; height: 22px; }
+.pm-pt .pm-name { font-size: 13px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--surface) 85%, transparent); padding: 2px 7px; border-radius: var(--r-sm); }
+.pm-simple .pm-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); }
+.pm-simple-note { margin: 0; padding: 8px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: var(--surface); }
+.net-map { margin-top: 24px; }
+.net-map .dz-card-head { flex-wrap: wrap; }
+.net-map .dz-card-head .row-left { margin: 0 0 0 auto !important; }
+/* Barras finas de participação: neutras, a cor fica para o que pede atenção */
+.dz-share span { background: color-mix(in srgb, var(--text) 35%, transparent) !important; }

@@ -203,12 +203,14 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
         <>
           <NetworkDashboard i={i} brl={brl} onOpenCity={openCity} urgent={urgent} />
 
-          <h3 className="mt-24">Mapa das cidades</h3>
-          <MapLegend items={[[CITY_COLOR.ativa!, "Ativa"], [CITY_COLOR.implantacao!, "Em implantação"], [CITY_COLOR.pausada!, "Pausada"]]} />
-          <PointsMap label="Mapa das cidades da rede" height={380} points={cityPoints.filter((c) => c.lat != null && c.lng != null).map((c) => ({
-            id: c.city_id, lat: c.lat!, lng: c.lng!, big: true, color: CITY_COLOR[c.status] ?? "#A1A1AA", label: `${c.name} · ${c.state}`,
-            detail: `${c.orders_24h} pedidos em 24 horas · ${c.partners_online} entregadores online`,
-          }))} />
+          <section className="card dz-card net-map">
+            <div className="dz-card-head"><h2>Mapa das cidades</h2>
+              <MapLegend items={[[CITY_COLOR.ativa!, "Ativa"], [CITY_COLOR.implantacao!, "Em implantação"], [CITY_COLOR.pausada!, "Pausada"]]} /></div>
+            <PointsMap label="Mapa das cidades da rede" height={380} points={cityPoints.filter((c) => c.lat != null && c.lng != null).map((c) => ({
+              id: c.city_id, lat: c.lat!, lng: c.lng!, big: true, color: CITY_COLOR[c.status] ?? "#A1A1AA", label: `${c.name} · ${c.state}`,
+              detail: `${c.orders_24h} pedidos em 24 horas · ${c.partners_online} entregadores online`,
+            }))} />
+          </section>
 
           <div className="dash-grid">
             <section className="card">
