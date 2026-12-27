@@ -6,7 +6,7 @@
 // Nada de regra nova: os prazos vêm de order-watch.ts e os sinais de encomenda/mototáxi de rideLevel.
 import { elapsedText, plural } from "@app/shared";
 import { AnimatePresence, motion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useConnection } from "@/lib/connection";
 import { PrivatePhone } from "@/components/private-phone";
@@ -18,7 +18,7 @@ import {
   limitOf, minsSince, rideLevel, rideWho, type TowerLevel, type TowerOrder, type TowerRide, type TowerService,
 } from "./control-tower";
 
-export type DeskOrder = TowerOrder & { partner_id: string | null; dispatch_alert: boolean };
+export type DeskOrder = TowerOrder & { partner_id: string | null; dispatch_alert: boolean; own_delivery?: boolean };
 /** O que a faixa do topo filtra na fila. */
 export type DeskFocus = "tudo" | "late" | "risk" | "loja" | "sem";
 
@@ -70,7 +70,7 @@ export function Count({ n, tone }: { n: number; tone?: "bad" }) {
 
 export function OpsQueue<T extends DeskOrder>({
   orders, rides, watched, alerts, service, onService, focus, onClearFocus, partnerText, now, busy, isAdmin,
-  onOpen, onOpenRide, onAct, onIgnore, toolbar,
+  onOpen, onOpenRide, onAct, onIgnore, toolbar, reminders, clock, onRemind,
 }: {
   orders: T[]; rides: TowerRide[]; watched: Map<string, WatchItem>; alerts: CentralAlert[];
   service: TowerService; onService: (s: TowerService) => void; focus: DeskFocus; onClearFocus: () => void;
@@ -78,6 +78,8 @@ export function OpsQueue<T extends DeskOrder>({
   onOpen: (id: string) => void; onOpenRide: (id: string) => void;
   onAct: (key: string, fn: () => PromiseLike<{ error: { message: string } | null }>) => void; onIgnore: (a: CentralAlert) => void;
   toolbar?: ReactNode;
+  /** "Me lembra em 5 min": quando volta (ms) de cada linha guardada. */
+  reminders: Record<string, number>; clock: number; onRemind: (key: string, minutes: number | null) => void;
 }) {
   const { online } = useConnection();
   const db = getSupabase();
@@ -98,12 +100,22 @@ export function OpsQueue<T extends DeskOrder>({
   const lateOf = (k: TowerService) => all.filter((e) => e.level === "late" && inService(e, k)).length;
   const shown = all.filter((e) => inService(e, service) && inFocus(e))
     .sort((a, b) => RANK[a.level] - RANK[b.level] || (b.watch?.watch.score ?? 0) - (a.watch?.watch.score ?? 0) || a.at - b.at);
-  const late = shown.filter((e) => e.level === "late");
-  const risk = shown.filter((e) => e.level === "risk");
+  // Guardado com "Me lembra em 5 min": sai de Agir agora/De olho até a hora e volta destacado
+  const sleeping = (e: E) => e.level !== "ok" && (reminders[e.key] ?? 0) > clock;
+  const parked = shown.filter(sleeping);
+  const late = shown.filter((e) => e.level === "late" && !sleeping(e));
+  const risk = shown.filter((e) => e.level === "risk" && !sleeping(e));
   const ok = shown.filter((e) => e.level === "ok");
 
   // Avisos da central que não viraram linha da fila (ex.: sem entregador ainda no prazo) e reembolsos para aprovar
   const listed = new Set(shown.filter((e) => e.level !== "ok").map((e) => e.key));
+  const due = (key: string) => reminders[key] !== undefined && reminders[key] <= clock;
+  const remindBtn = (key: string) => due(key) ? (
+    <button className="btn sm" onClick={() => onRemind(key, null)}>Visto</button>
+  ) : (
+    <button className="btn sm ghost" title="Tira da frente por 5 minutos e avisa de novo se ainda estiver atrasado"
+      onClick={() => onRemind(key, 5)}>Me lembra em 5 min</button>
+  );
   const foodOn = service === "tudo" || service === "comida";
   const byOrder = new Map<string, CentralAlert[]>();
   for (const a of alerts) byOrder.set(a.order_id, [...(byOrder.get(a.order_id) ?? []), a]);
@@ -130,7 +142,7 @@ export function OpsQueue<T extends DeskOrder>({
     const extra = w ? w.reasons.slice(1).map((r) => r.text) : [];
     const p = partnerText(o);
     return (
-      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level}`}>
+      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level}${due(e.key) ? " remind" : ""}`}>
         <button type="button" className="cx-row-open" onClick={() => onOpen(o.id)} aria-label={`Abrir pedido ${o.number}`}>
           <Ring value={minsSince(o.created_at, now)} max={limitOf(o.status)} level={e.level} />
           <span className="cx-row-main">
@@ -149,6 +161,7 @@ export function OpsQueue<T extends DeskOrder>({
           </span>
         </button>
         <div className="cx-acts">
+          {due(e.key) ? <span className="cx-remind">Lembrete das {hm.format(new Date(reminders[e.key]))}: confira de novo</span> : null}
           {i?.claimed_at ? (
             <span className={`cx-claim${i.claimed_by_me ? " me" : ""}`}>{i.claimed_by_me ? "Você está cuidando" : `${i.claimed_by} cuidando`} · {hm.format(new Date(i.claimed_at))}</span>
           ) : null}
@@ -157,8 +170,10 @@ export function OpsQueue<T extends DeskOrder>({
               <button className="btn sm primary" disabled={busy === o.id}
                 onClick={() => onAct(o.id, () => db.rpc("city_dispatch_bonus", { order_id: o.id, bonus_cents: 200 }))}>+ R$ 2,00 na oferta</button>
             ) : null}
+            {waitsPartner(o) ? <PassNearest orderId={o.id} busy={busy} onAct={onAct} /> : null}
             {storeStop?.phone ? <PrivatePhone key={o.id} masked={storeStop.phone} person={storeStop.person_id} orderId={o.id} whatsappLabel="WhatsApp da loja" /> : null}
             {i ? claimBtn(i) : null}
+            {remindBtn(e.key)}
           </div>
         </div>
       </motion.div>
@@ -209,7 +224,7 @@ export function OpsQueue<T extends DeskOrder>({
       );
     }
     return (
-      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level} svc-${r.kind}`}>
+      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level} svc-${r.kind}${due(e.key) ? " remind" : ""}`}>
         <button type="button" className="cx-row-open" onClick={() => onOpenRide(r.id)} aria-label={`Abrir ${r.kind === "moto" ? "corrida" : "encomenda"} ${r.number}`}>
           <Ring value={m} max={r.status === "procurando" ? 5 : 40} level={e.level} />
           <span className="cx-row-main">
@@ -222,7 +237,10 @@ export function OpsQueue<T extends DeskOrder>({
             <span className="cx-meta"><span>{RIDE_TEXT[r.status] ?? r.status} · {route}</span><span>{who}</span></span>
           </span>
         </button>
-        <div className="cx-acts"><div className="cx-acts-btns"><button className="btn sm" onClick={() => onOpenRide(r.id)}>Abrir</button></div></div>
+        <div className="cx-acts">
+          {due(e.key) ? <span className="cx-remind">Lembrete das {hm.format(new Date(reminders[e.key]))}: confira de novo</span> : null}
+          <div className="cx-acts-btns"><button className="btn sm" onClick={() => onOpenRide(r.id)}>Abrir</button>{remindBtn(e.key)}</div>
+        </div>
       </motion.div>
     );
   }
@@ -268,6 +286,7 @@ export function OpsQueue<T extends DeskOrder>({
           <button className="btn sm primary" disabled={busy === a.order_id}
             onClick={() => onAct(a.order_id, () => db.rpc("city_dispatch_bonus", { order_id: a.order_id, bonus_cents: 200 }))}>+ R$ 2,00 na oferta</button>
         ) : null}
+        {a.kind === "sem_entregador" ? <PassNearest orderId={a.order_id} busy={busy} onAct={onAct} /> : null}
         {a.kind === "loja_parada" && a.phone ? <PrivatePhone masked={a.phone} person={a.person_id} orderId={a.order_id} whatsappLabel="WhatsApp da loja" /> : null}
         {a.kind === "reembolso" && isAdmin && a.refund_id ? (
           <button className="btn sm primary" disabled={busy === a.order_id}
@@ -280,6 +299,19 @@ export function OpsQueue<T extends DeskOrder>({
   );
 
   const nowCount = late.length + loose.length;
+  const parkedLine = (e: E) => {
+    const num = e.order?.number ?? e.ride?.number;
+    const name = e.order ? e.order.stores?.name ?? "Loja" : e.ride?.kind === "moto" ? "Mototáxi" : e.ride?.description ?? "Encomenda";
+    return (
+      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-park ${e.level}`}>
+        <button type="button" className="cx-park-open" onClick={() => (e.order ? onOpen(e.order.id) : onOpenRide(e.ride!.id))}>
+          <strong className="cx-num">#{num}</strong><span className="cx-store">{name}</span>
+          <span className="cx-park-when">volta às {hm.format(new Date(reminders[e.key]))}</span>
+        </button>
+        <button className="btn sm ghost" onClick={() => onRemind(e.key, null)}>Voltar agora</button>
+      </motion.div>
+    );
+  };
   const FOCUS_TEXT: Record<DeskFocus, string> = { tudo: "", late: "só atrasados", risk: "só quase atrasando", loja: "só esperando a loja", sem: "só sem entregador" };
 
   return (
@@ -322,6 +354,12 @@ export function OpsQueue<T extends DeskOrder>({
           <div className="cx-list"><AnimatePresence initial={false} mode="popLayout">{risk.map(hot)}</AnimatePresence></div>
         </div>
       ) : null}
+      {parked.length ? (
+        <div className="cx-sec park">
+          <h3 className="cx-sec-head"><span>Lembretes</span><Count n={parked.length} /><small>você pediu para lembrar daqui a pouco</small></h3>
+          <div className="cx-list"><AnimatePresence initial={false} mode="popLayout">{parked.map(parkedLine)}</AnimatePresence></div>
+        </div>
+      ) : null}
       {ok.length ? (
         <div className="cx-sec ok">
           <h3 className="cx-sec-head"><span>No prazo</span><Count n={ok.length} /><small>não precisa de você agora</small></h3>
@@ -329,6 +367,61 @@ export function OpsQueue<T extends DeskOrder>({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Entrega que espera entregador (a central pode passar direto). Motoboy próprio da loja fica de fora. */
+function waitsPartner(o: DeskOrder): boolean {
+  return o.type === "entrega" && !o.partner_id && !o.own_delivery && ["aceito", "em_preparo", "pronto"].includes(o.status);
+}
+
+type Near = { id: string; name: string; meters: number; active: number };
+const kmText = (m: number) => (m < 1000 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+
+/** "Passar": os 3 entregadores livres mais perto da loja, num toque, sem abrir o pedido. */
+function PassNearest({ orderId, busy, onAct }: {
+  orderId: string; busy: string | null; onAct: (key: string, fn: () => PromiseLike<{ error: { message: string } | null }>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<Near[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const out = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("keydown", key);
+    window.addEventListener("mousedown", out);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", out); };
+  }, [open]);
+  const toggle = async () => {
+    if (open) return setOpen(false);
+    setOpen(true);
+    setList(null);
+    setError(null);
+    const { data, error: err } = await getSupabase().rpc("city_nearest_partners", { order_id: orderId });
+    if (err) setError(err.message);
+    else setList((data ?? []) as unknown as Near[]);
+  };
+  return (
+    <div className="cx-pass" ref={box}>
+      <button type="button" className="btn sm" aria-expanded={open} aria-haspopup="true" onClick={() => void toggle()}>Passar</button>
+      {open ? (
+        <div className="cx-pass-pop" role="group" aria-label="Entregadores livres mais perto da loja">
+          <p className="cx-pass-title">Livres mais perto da loja</p>
+          {error ? <p className="error">{error}</p>
+            : !list ? <p className="cx-pass-empty">Procurando…</p>
+            : !list.length ? <p className="cx-pass-empty">Ninguém livre perto agora. Ofereça + R$ 2,00 ou abra o pedido para escolher outro.</p>
+            : list.map((p) => (
+              <button key={p.id} type="button" className="cx-pass-opt" disabled={busy === orderId}
+                onClick={() => { setOpen(false); onAct(orderId, () => getSupabase().rpc("city_assign_partner", { order_id: orderId, partner_id: p.id })); }}>
+                <strong>{p.name}</strong>
+                <span>{kmText(p.meters)} da loja · {p.active ? plural(p.active, "entrega em andamento", "entregas em andamento") : "sem entrega agora"}</span>
+              </button>
+            ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

@@ -14,14 +14,15 @@ import { StatusTag, Loading } from "@/components/ui";
 import { Ico } from "@/components/viz";
 import { RideEvidence } from "./ride-evidence";
 
-type Ride = {
+export type Ride = {
   id: string; number: number; kind: string; mode: string; status: string; price_cents: number; commission_cents: number;
   payment_method: string; pickup: string | null; dropoff: string | null; distance_km: number; description: string | null;
   size: string | null; declared_cents: number | null; customer: string | null; partner: string | null; dispatch_alert: boolean;
   created_at: string; accepted_at: string | null; finished_at: string | null; cancel_reason: string | null;
   sos_at?: string | null; women_only?: boolean;
 };
-type Partner = { id: string; name: string; online: boolean; busy: boolean; status: string };
+export type RidePartner = { id: string; name: string; online: boolean; busy: boolean; status: string };
+type Partner = RidePartner;
 type Settings = Record<string, unknown> & {
   enabled: boolean; paused: boolean; pause_note: string | null; commission_mode: "pct" | "fixo"; loss_paid_by: "operacao" | "entregador";
 };
@@ -494,7 +495,8 @@ function SettingsForm({ kind, network, cityId, settings, onSaved, onError }: {
   );
 }
 
-function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partners: Partner[]; onClose: () => void; onChanged: () => void }) {
+/** Gaveta da encomenda/corrida: usada aqui e na Central (melhoria 3 do levantamento de 27/12). */
+export function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partners: Partner[]; onClose: () => void; onChanged: () => void }) {
   const [pick, setPick] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);

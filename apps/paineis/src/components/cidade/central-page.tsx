@@ -15,7 +15,7 @@ import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
 import { DeliveryPhoto, useOrderDeliveryPhoto } from "./delivery-photo";
 import { OPEN_RIDE, TowerMap, TowerStepper, rideLevel, type TowerRide, type TowerService } from "./control-tower";
-import { useRouter } from "next/navigation";
+import { RideDrawer, type Ride } from "./rides-page";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { Ico } from "@/components/viz";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
@@ -34,6 +34,11 @@ type Flags = Record<string, { has_drink: boolean; first_order: boolean }>;
 type Alert = CentralAlert;
 type Watch = { rules: Record<string, unknown>; orders: WatchRow[]; stores_today: StoreToday[] };
 type Partner = { id: string; name: string; online: boolean; busy: boolean; status: string };
+/** Resposta de city_central: tudo que a fila precisa numa chamada só. */
+type Central = {
+  orders: Order[]; alerts: Alert[]; watch: Watch | null; capacity: Capacity | null; rides: TowerRide[];
+  flags: { id: string; has_drink: boolean; first_order: boolean }[];
+};
 type Dash = { today_sold_cents: number; today_commission_cents: number; today_avg_delivery_min: number | null; partners_online: number; partners_free: number; partners_total: number; stores_open: number };
 
 const COLS = [
@@ -47,11 +52,17 @@ const PAY: Record<string, [string, string]> = {
   pix_online: ["Pix pago", "paid"], cartao_online: ["Cartão pago", "paid"], dinheiro_entrega: ["Dinheiro", "due"], cartao_entrega: ["Maquininha", "due"],
 };
 const LEVEL_COLOR = { late: "var(--bad)", risk: "var(--warn)", ok: "var(--ok)" } as const;
-const startOfTodaySP = () => {
-  const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  return new Date(`${d}T00:00:00-03:00`).toISOString();
-};
+/** Etapas em que o pedido ainda anda (lembrete de pedido encerrado não toca). */
+const STEP_OPEN = ["enviado_loja", "aceito", "em_preparo", "pronto", "coletado"];
 const mins = (iso: string, now: number) => Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+/** Lembretes guardados neste computador (some sozinho depois de 2 h). */
+function readReminders(cityId: string): Record<string, number> {
+  if (typeof window === "undefined") return {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(`central-lembretes-${cityId}`) ?? "{}") as Record<string, number>;
+    return Object.fromEntries(Object.entries(saved).filter(([, t]) => typeof t === "number" && t > Date.now() - 2 * 3600_000));
+  } catch { return {}; }
+}
 function readIgnored(cityId: string): string[] {
   if (typeof window === "undefined") return [];
   try { return JSON.parse(localStorage.getItem(`alertas-ignorados-${cityId}`) ?? "[]"); } catch { return []; }
@@ -69,6 +80,11 @@ export function CentralPage() {
   const [watch, setWatch] = useState<Watch | null>(null);
   const [storeFilter, setStoreFilter] = useState("todas");
   const [selected, setSelected] = useState<string | null>(null);
+  // Encomenda e mototáxi abrem aqui mesmo, sem trocar de tela
+  const [rideSel, setRideSel] = useState<string | null>(null);
+  // "Me lembra em 5 min": fica só neste computador (é um lembrete de quem está na tela, não muda o pedido)
+  const [savedReminders, setSavedReminders] = useState<Record<string, Record<string, number>>>({});
+  const [clock, setClock] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [ignored, setIgnored] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -97,7 +113,6 @@ export function CentralPage() {
   const [capacity, setCapacity] = useState<Capacity | null>(null);
   const [rides, setRides] = useState<TowerRide[]>([]);
   const [service, setService] = useState<TowerService>("tudo");
-  const router = useRouter();
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // No pico chegam dezenas de mudanças por minuto: junta as que vêm em 2 s numa recarga só
   const soon = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,36 +125,25 @@ export function CentralPage() {
   useEffect(() => {
     const db = getSupabase();
     let active = true;
-    const since = startOfTodaySP();
+    // Uma chamada só para a fila (city_central): pedidos de hoje, avisos, atenção, capacidade, encomendas e marcas.
+    // Antes eram 7 pedidos ao servidor a cada mudança; no 4G fraco isso pesava.
     Promise.all([
-      db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at, scheduled_for,
-        dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, own_delivery, stores(name, logo_url)`).eq("city_id", city.id)
-        .or(`status.in.(enviado_loja,aceito,em_preparo,pronto,coletado),created_at.gte.${since}`)
-        .order("created_at", { ascending: false }).limit(300),
-      db.rpc("city_alerts", { city: city.id }),
+      db.rpc("city_central", { city: city.id }),
       db.rpc("city_people", { city: city.id }),
       db.rpc("city_dashboard", { city: city.id, period: "hoje" }),
-      db.rpc("city_watch", { city: city.id }),
-      db.rpc("city_capacity", { city: city.id }),
-      db.rpc("city_rides", { city: city.id, only_open: true }),
-    ]).then(([o, a, p, d, w, c, r]) => {
-      // Sem internet (ou servidor fora) os pedidos voltam vazios: mantém o último dado na tela em vez de zerar
-      if (!active || o.error || w.error) return;
-      setRides(((r.data ?? []) as unknown as TowerRide[]).filter((x) => OPEN_RIDE.includes(x.status)));
+    ]).then(([c, p, d]) => {
+      // Sem internet (ou servidor fora) a resposta volta vazia: mantém o último dado na tela em vez de zerar
+      if (!active || c.error || !c.data) return;
+      const all = c.data as unknown as Central;
+      setRides((all.rides ?? []).filter((x) => OPEN_RIDE.includes(x.status)));
       setNow(Date.now());
-      if (c.data) setCapacity(c.data as unknown as Capacity);
-      if (w.data) setWatch(w.data as unknown as Watch);
-      setOrders((o.data ?? []) as unknown as Order[]);
-      setAlerts((a.data ?? []) as unknown as Alert[]);
-      setPartners(((p.data as { partners?: Partner[] } | null)?.partners ?? []));
-      setDash(d.data as unknown as Dash);
-      const ids = ((o.data ?? []) as unknown as Order[]).map((x) => x.id);
-      if (ids.length) {
-        db.rpc("city_order_flags", { city: city.id, ids }).then(({ data: f }) => {
-          if (!active) return;
-          setFlags(Object.fromEntries(((f ?? []) as unknown as { id: string; has_drink: boolean; first_order: boolean }[]).map((x) => [x.id, x])));
-        });
-      }
+      if (all.capacity) setCapacity(all.capacity);
+      if (all.watch) setWatch(all.watch);
+      setOrders(all.orders ?? []);
+      setAlerts(all.alerts ?? []);
+      setFlags(Object.fromEntries((all.flags ?? []).map((x) => [x.id, x])));
+      if (!p.error) setPartners(((p.data as { partners?: Partner[] } | null)?.partners ?? []));
+      if (!d.error) setDash(d.data as unknown as Dash);
     });
     return () => { active = false; };
   }, [city.id, version]);
@@ -160,6 +164,8 @@ export function CentralPage() {
   }, [city.id, reload, reloadSoon]);
 
   const hidden = ignored[city.id] ?? readIgnored(city.id);
+  const reminders = savedReminders[city.id] ?? readReminders(city.id);
+  const hasReminders = Object.keys(reminders).length > 0;
 
   const partnerName = useMemo(() => new Map(partners.map((p) => [p.id, p.name.replace(/\s*\(teste\)/i, "").split(" ")[0]])), [partners]);
   const list = orders ?? [];
@@ -168,6 +174,7 @@ export function CentralPage() {
   const active = list.filter((o) => ["enviado_loja", "aceito", "em_preparo", "pronto", "coletado"].includes(o.status));
   const visibleAlerts = alerts.filter((a) => !hidden.includes(`${a.kind}:${a.order_id}`));
   const current = list.find((o) => o.id === selected) ?? null;
+  const currentRide = (rides.find((r) => r.id === rideSel) ?? null) as unknown as Ride | null;
   const waitingStore = list.filter((o) => o.status === "enviado_loja");
   const rules = useMemo(() => watchRules(watch?.rules), [watch]);
   const watched: WatchItem[] = useMemo(
@@ -179,8 +186,11 @@ export function CentralPage() {
   const attentionAlerts = visibleAlerts.filter((a) => storeFilter === "todas" || list.find((o) => o.id === a.order_id)?.store_id === storeFilter);
   const slowStores = storesToSlowDown(watched);
   // Toca enquanto houver pedido esperando a loja ou pedido atrasado que ninguém marcou "Estou cuidando"
-  const unclaimedLate = watched.filter((w) => w.watch.level === "late" && !w.claimed_at).length;
-  const alarm = useNewOrderAlarm(waitingStore.length > 0 || unclaimedLate > 0);
+  // Quem foi guardado com "Me lembra em 5 min" não toca até a hora; quando a hora chega, toca até alguém marcar "Visto"
+  const unclaimedLate = watched.filter((w) => w.watch.level === "late" && !w.claimed_at && !((reminders[w.id] ?? 0) > clock)).length;
+  const openKeys = new Set([...list.filter((o) => STEP_OPEN.includes(o.status)).map((o) => o.id), ...rides.map((r) => `r${r.id}`)]);
+  const remindersDue = Object.entries(reminders).filter(([k, t]) => t <= clock && openKeys.has(k)).length;
+  const alarm = useNewOrderAlarm(waitingStore.length > 0 || unclaimedLate > 0 || remindersDue > 0);
 
   // Aba do navegador avisa quando tem pedido esperando a loja, como o "NOVO PEDIDO (1)" do painel antigo
   useEffect(() => {
@@ -188,6 +198,21 @@ export function CentralPage() {
     document.title = waitingStore.length ? `(${waitingStore.length}) Novo pedido · ${base}` : base;
     return () => { document.title = base; };
   }, [waitingStore.length]);
+
+  // Lembretes: confere a hora a cada 10 s enquanto tiver algum
+  useEffect(() => {
+    if (!hasReminders) return;
+    const t = setInterval(() => setClock(Date.now()), 10_000);
+    return () => clearInterval(t);
+  }, [hasReminders]);
+  const remind = (key: string, minutes: number | null) => {
+    setClock(Date.now());
+    const next = { ...reminders };
+    if (minutes === null) delete next[key];
+    else next[key] = Date.now() + minutes * 60_000;
+    setSavedReminders((cur) => ({ ...cur, [city.id]: next }));
+    localStorage.setItem(`central-lembretes-${city.id}`, JSON.stringify(next));
+  };
 
   const ignore = (a: Alert) => {
     const next = [...hidden, `${a.kind}:${a.order_id}`];
@@ -309,7 +334,8 @@ export function CentralPage() {
         <OpsQueue orders={queue} rides={storeFilter === "todas" ? rides : []} watched={watchById} alerts={attentionAlerts}
           service={service} onService={setService} focus={focus} onClearFocus={() => setFocus("tudo")}
           partnerText={partnerText} now={now} busy={busy} isAdmin={isAdmin}
-          onOpen={setSelected} onOpenRide={() => router.push("/cidade/encomendas")} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore}
+          onOpen={setSelected} onOpenRide={setRideSel} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore}
+          reminders={reminders} clock={clock} onRemind={remind}
           toolbar={<>
             {storePicker}
             {latePending > 0 ? (
@@ -377,6 +403,9 @@ export function CentralPage() {
 
       {current ? (
         <OrderDrawer order={current} partners={partners} onClose={() => setSelected(null)} onChanged={reload} />
+      ) : null}
+      {currentRide ? (
+        <RideDrawer ride={currentRide} partners={partners} onClose={() => setRideSel(null)} onChanged={() => { setRideSel(null); reload(); }} />
       ) : null}
       {launching ? (
         <div className="drawer-bg" onClick={() => setLaunching(false)}>
