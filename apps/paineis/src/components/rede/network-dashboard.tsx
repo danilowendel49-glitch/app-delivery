@@ -159,8 +159,9 @@ function Body({ m, metric, setMetric, brl, onOpenCity, i, cancelRate }: {
         </section>
       </div>
 
-      <div className="dz-grid-2">
-        <section className="card dz-card">
+      {/* Mapa de calor na largura toda; o resumo da IA vem embaixo, numa faixa (lado a lado sobrava meio bloco vazio) */}
+      <div className="dz dz-stack">
+        <section className="card dz-card dz-heat-wide">
           <div className="dz-card-head"><h2>Quando a rede vende</h2><span className="muted">últimas 4 semanas</span></div>
           {peak ? <p className="m-0 fs-sm">Horário mais forte: <strong>{WEEKDAYS_MON_LONG[peak.day]} às {peak.hour}h</strong>. Bom momento para campanhas.</p> : null}
           <Heatmap heat={m.heat} days={WEEKDAYS_MON} fromHour={8} toHour={23} />

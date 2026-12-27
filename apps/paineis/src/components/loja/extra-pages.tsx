@@ -177,15 +177,7 @@ export function StoreNumbersPage() {
         </section>
         <section className="card dz-card">
           <div className="dz-card-head"><h2>Clientes mais fiéis</h2><Link className="muted" href="/loja/cupons">Criar cupom</Link></div>
-          {d.top_customers.length === 0 ? <Empty>Sem vendas no período.</Empty> : (
-            <table className="dz-rank">
-              <thead><tr><th /><th>Cliente</th><th className="r">Pedidos</th><th className="r">Gastou</th></tr></thead>
-              <tbody>{d.top_customers.map((c, k) => (
-                <tr key={k}><td><span className="dz-rank-pos">{k + 1}</span></td><td><span className="dz-rank-name">{cleanName(c.name)}</span></td>
-                  <td className="r">{c.orders}</td><td className="r"><strong>{formatBRL(c.cents)}</strong></td></tr>
-              ))}</tbody>
-            </table>
-          )}
+          {d.top_customers.length === 0 ? <Empty>Sem vendas no período.</Empty> : <LoyalCustomers list={d.top_customers} fit={Math.max(5, d.top_products.length)} />}
         </section>
       </div>
       <div className="dz-grid-2">
@@ -1085,6 +1077,24 @@ export function StoreTeamPage() {
           </div>
         </section>
       ))}
+    </>
+  );
+}
+
+/** Clientes mais fiéis: mostra o mesmo tanto de linhas do bloco ao lado (mínimo 5), e o resto num toque, para os dois blocos ficarem do mesmo tamanho. */
+function LoyalCustomers({ list, fit }: { list: { name: string | null; orders: number; cents: number }[]; fit: number }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, fit);
+  return (
+    <>
+      <table className="dz-rank">
+        <thead><tr><th /><th>Cliente</th><th className="r">Pedidos</th><th className="r">Gastou</th></tr></thead>
+        <tbody>{shown.map((c, k) => (
+          <tr key={k}><td><span className="dz-rank-pos">{k + 1}</span></td><td><span className="dz-rank-name">{cleanName(c.name)}</span></td>
+            <td className="r">{c.orders}</td><td className="r"><strong>{formatBRL(c.cents)}</strong></td></tr>
+        ))}</tbody>
+      </table>
+      {list.length > fit ? <button type="button" className="linkbtn dz-more-link" onClick={() => setAll((v) => !v)}>{all ? "Mostrar menos" : `Ver os ${list.length}`}</button> : null}
     </>
   );
 }

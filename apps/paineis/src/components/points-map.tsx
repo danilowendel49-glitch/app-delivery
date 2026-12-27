@@ -197,18 +197,37 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
     }
     return out;
   }, [W, H]);
-  // nome da loja só onde não encosta em outro nome (no pico, os nomes aparecem ao passar o mouse)
+  // nome da loja só onde não encosta em outro nome nem em outro ponto (no pico, os nomes aparecem ao passar o mouse)
   const storePts = points.filter((p) => p.shape === "store" || !p.shape);
+  // lojas muito perto uma da outra se afastam um pouco, para um quadrado não esconder o outro
+  const pos = new Map<string, { x: number; y: number }>();
+  const placed: { x: number; y: number }[] = [];
+  for (const p of storePts) {
+    let px = x(p.lng), py = y(p.lat);
+    for (let i = 0; i < 12 && placed.some((q) => Math.hypot(q.x - px, q.y - py) < 34); i++) {
+      const a = (i * Math.PI) / 3, rr = 36 + Math.floor(i / 6) * 34;
+      px = x(p.lng) + Math.cos(a) * rr; py = y(p.lat) + Math.sin(a) * rr;
+    }
+    placed.push({ x: px, y: py });
+    pos.set(p.id, { x: px, y: py });
+  }
+  const at = (p: MapPoint) => pos.get(p.id) ?? { x: x(p.lng), y: y(p.lat) };
+  // todos os pontos que um nome não pode cobrir
+  const dots = points.map((p) => (p.shape === "store" || !p.shape ? at(p) : { x: x(p.lng), y: y(p.lat) }));
   // perto da beira direita o nome vai para o lado esquerdo do ponto, para não ficar cortado
   const labeled = new Map<string, "right" | "left">();
   const taken: { x: number; y: number; w: number }[] = [];
   for (const p of storePts) {
-    const px = x(p.lng), py = y(p.lat), w = 30 + p.label.length * 8.2;
-    const side = px + w > W - 8 && px - w > 8 ? "left" : "right";
-    const from = side === "left" ? px - w : px;
-    if (px + w > W - 8 && side === "right") continue;
-    if (taken.some((t) => Math.abs(t.y - py) < 26 && from < t.x + t.w && t.x < from + w)) continue;
-    taken.push({ x: from, y: py, w });
+    const { x: px, y: py } = at(p), w = 30 + p.label.length * 8.2;
+    const fits = (sd: "right" | "left") => {
+      const from = sd === "left" ? px - w : px + 18;
+      if (from < 8 || from + w - 18 > W - 8) return false;
+      if (taken.some((t) => Math.abs(t.y - py) < 26 && from < t.x + t.w && t.x < from + w)) return false;
+      return !dots.some((d) => !(d.x === px && d.y === py) && Math.abs(d.y - py) < 22 && d.x > from - 14 && d.x < from + w - 4);
+    };
+    const side = fits("right") ? "right" : fits("left") ? "left" : null;
+    if (!side) continue;
+    taken.push({ x: side === "left" ? px - w : px + 18, y: py, w });
     labeled.set(p.id, side);
   }
   const river = `M-20 ${H * 0.82} C ${W * 0.2} ${H * 0.74}, ${W * 0.3} ${H * 0.95}, ${W * 0.5} ${H * 0.88} S ${W * 0.8} ${H * 0.7}, ${W + 20} ${H * 0.76}`;
@@ -235,10 +254,9 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
           </g>
         ))}
         {storePts.map((p) => (
-          <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+          <g key={p.id} transform={`translate(${at(p).x} ${at(p).y})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
             <rect x="-15" y="-15" width="30" height="30" rx="9" fill={p.color} className="pm-pin" />
             <text y="5" textAnchor="middle" className="pm-pin-text">{p.label.trim().charAt(0).toUpperCase()}</text>
-            {labeled.has(p.id) ? <text x={labeled.get(p.id) === "left" ? -22 : 22} y="5" textAnchor={labeled.get(p.id) === "left" ? "end" : "start"} className="pm-label">{p.label}</text> : null}
           </g>
         ))}
         {points.filter((p) => p.shape === "partner").map((p) => (
@@ -246,6 +264,10 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
             <circle r="14" fill={p.color} className="pm-halo" />
             <circle r="7" fill={p.color} className="pm-pin" />
           </g>
+        ))}
+        {/* nomes por último: nenhum ponto fica por cima de um nome */}
+        {storePts.filter((p) => labeled.has(p.id)).map((p) => (
+          <text key={`n-${p.id}`} x={at(p).x + (labeled.get(p.id) === "left" ? -22 : 22)} y={at(p).y + 5} textAnchor={labeled.get(p.id) === "left" ? "end" : "start"} className="pm-label" aria-hidden="true">{p.label}</text>
         ))}
       </svg>
       <p className="pm-note">Desenho ilustrativo. O mapa com as ruas aparece onde a chave do Google estiver configurada.</p>

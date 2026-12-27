@@ -10,6 +10,8 @@ import { useConnection } from "@/lib/connection";
 import { getSupabase } from "@/lib/supabase";
 import { brl } from "./city-context";
 import { Ico } from "@/components/viz";
+import { AnimatePresence, motion } from "motion/react";
+import { Ticker } from "@/components/ui";
 
 export type TowerOrder = {
   id: string; number: number; status: string; type: string; store_id: string; created_at: string;
@@ -65,6 +67,17 @@ const RANK: Record<TowerLevel, number> = { late: 0, risk: 1, ok: 2 };
 const limitOf = (status: string) => (status === "enviado_loja" ? 3 : 45);
 const minsSince = (iso: string, now: number) => Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
 
+/**
+ * Pedido novo entra na fila descendo do topo, com um brilho laranja que some em pouco mais de 1 segundo;
+ * quando a ordem muda, os cartões deslizam para o lugar novo (nada pula de repente).
+ */
+const TICKET_MOTION = {
+  layout: "position" as const,
+  initial: { opacity: 0, y: -14, boxShadow: "0 0 0 3px rgba(232, 70, 26, 0.55)" },
+  animate: { opacity: 1, y: 0, boxShadow: "0 0 0 0px rgba(232, 70, 26, 0)", transition: { type: "spring" as const, stiffness: 420, damping: 32, boxShadow: { duration: 1.4, ease: "easeOut" as const } } },
+  exit: { opacity: 0, x: 24, transition: { duration: 0.18 } },
+};
+
 function Ring({ value, max, level }: { value: number; max: number; level: TowerLevel }) {
   const r = 17;
   const c = 2 * Math.PI * r;
@@ -75,7 +88,8 @@ function Ring({ value, max, level }: { value: number; max: number; level: TowerL
         <circle cx="22" cy="22" r={r} className="tw-ring-bg" />
         <circle cx="22" cy="22" r={r} className="tw-ring-fg" strokeDasharray={c} strokeDashoffset={c * (1 - part)} transform="rotate(-90 22 22)" />
       </svg>
-      <b>{value}&prime;</b>
+      {/* até 99 minutos cabe no anel; daí para cima mostra em horas */}
+      <b>{value < 100 ? <>{value}&prime;</> : `${Math.floor(value / 60)}h`}</b>
     </span>
   );
 }
@@ -138,7 +152,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
             <p>{online ? "Tudo em dia. Os pedidos novos aparecem aqui assim que o cliente paga." : "Sem conexão: não dá para saber se chegou pedido novo. A fila volta quando a internet voltar."}</p>
           </div>
-        ) : shown.map((e) => {
+        ) : <AnimatePresence initial={false} mode="popLayout">{shown.map((e) => {
           if (e.ride) {
             const r = e.ride;
             const steps = RIDE_STEPS[r.kind];
@@ -146,7 +160,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
             const m = minsSince(r.created_at, now);
             const who = r.partner ? `${r.kind === "moto" ? "Piloto" : "Entregador"}: ${r.partner.replace(/\s*\(teste\)/i, "")}` : `Procurando ${rideWho(r)}`;
             return (
-              <button key={e.key} type="button" className={`tw-ticket ${e.level} svc-${r.kind}`} onClick={() => onOpenRide?.(r.id)}>
+              <motion.button {...TICKET_MOTION} key={e.key} type="button" className={`tw-ticket ${e.level} svc-${r.kind}`} onClick={() => onOpenRide?.(r.id)}>
                 <ServiceMark kind={r.kind} />
                 <span className="tw-ticket-main">
                   <span className="tw-ticket-top"><strong>#{r.number}</strong><span>{r.kind === "moto" ? "Mototáxi" : r.description ?? "Encomenda"}</span></span>
@@ -158,7 +172,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
                     : <span className={`tw-ticket-who ${r.partner ? "" : "warn"}`}>{who}</span>}
                 </span>
                 <Ring value={m} max={r.status === "procurando" ? 5 : 40} level={e.level} />
-              </button>
+              </motion.button>
             );
           }
           const o = e.order!;
@@ -168,7 +182,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
           const p = partnerText(o);
           const reason = e.reason;
           return (
-            <button key={o.id} type="button" className={`tw-ticket ${level}`} onClick={() => onOpen(o.id)}>
+            <motion.button {...TICKET_MOTION} key={o.id} type="button" className={`tw-ticket ${level}`} onClick={() => onOpen(o.id)}>
               <StoreMark name={o.stores?.name ?? "Loja"} logo={o.stores?.logo_url} />
               <span className="tw-ticket-main">
                 <span className="tw-ticket-top"><strong>#{o.number}</strong><span>{o.stores?.name ?? "Loja"}</span></span>
@@ -182,9 +196,9 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
                   : <span className={`tw-ticket-who ${p.cls}`}>{p.text}</span>}
               </span>
               <Ring value={m} max={limitOf(o.status)} level={level} />
-            </button>
+            </motion.button>
           );
-        })}
+        })}</AnimatePresence>}
       </div>
     </section>
   );
@@ -233,16 +247,16 @@ export function TowerMap({ cityId, cityName, stats, version, service = "tudo", c
     <section className="tw-map" aria-label={`Mapa de ${cityName}`}>
       <PointsMap points={points} routes={routes} fill variant="torre" label={`Mapa de ${cityName}`} />
       <div className="tw-kpis">
-        <div className="tw-kpi"><span>{service === "tudo" ? "Em andamento" : `${SERVICE_LABEL[service]} agora`}</span><strong>{counts && service !== "tudo" ? counts[service] : stats.active}</strong>
+        <div className="tw-kpi"><span>{service === "tudo" ? "Em andamento" : `${SERVICE_LABEL[service]} agora`}</span><strong><Ticker value={counts && service !== "tudo" ? counts[service] : stats.active} /></strong>
           <small className={counts && (counts.encomenda || counts.moto) ? "tw-mix" : undefined}>{counts && (counts.encomenda || counts.moto) ? `${counts.comida} comida · ${counts.encomenda} encom. · ${counts.moto} moto` : `${stats.storesOpen} ${stats.storesOpen === 1 ? "loja aberta" : "lojas abertas"}`}</small></div>
         {motoTab ? (
-          <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Mototaxistas livres</span><strong>{pilotsFree}<em> de {pilots.length} online</em></strong><small>entregadores: {stats.partnersFree} de {stats.partnersOnline}</small></div>
+          <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Mototaxistas livres</span><strong><Ticker value={pilotsFree} /><em> de {pilots.length} online</em></strong><small>entregadores: {stats.partnersFree} de {stats.partnersOnline}</small></div>
         ) : (
-          <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Entregadores livres</span><strong>{stats.partnersFree}<em> de {stats.partnersOnline}</em></strong>
+          <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Entregadores livres</span><strong><Ticker value={stats.partnersFree} /><em> de {stats.partnersOnline}</em></strong>
             <small>{pilots.length ? `+ ${pilotsFree} ${pilotsFree === 1 ? "mototaxista livre" : "mototaxistas livres"}` : `${stats.partnersTotal} cadastrados`}</small></div>
         )}
         <div className={`tw-kpi${(stats.avgMin ?? 0) > 40 ? " bad" : ""}`}><span>Entrega média hoje</span><strong>{stats.avgMin != null ? `${stats.avgMin} min` : "—"}</strong><small>meta até 40 min</small></div>
-        <div className="tw-kpi"><span>Vendido hoje</span><strong>{brl(stats.soldCents)}</strong><small>comissão {brl(stats.commissionCents)}</small></div>
+        <div className="tw-kpi"><span>Vendido hoje</span><strong><Ticker value={brl(stats.soldCents)} /></strong><small>comissão {brl(stats.commissionCents)}</small></div>
       </div>
       <div className="tw-legend" aria-hidden="true">
         <span><i className="sq lg-store" />Loja</span>

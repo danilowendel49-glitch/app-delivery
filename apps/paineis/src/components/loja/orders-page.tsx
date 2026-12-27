@@ -219,7 +219,7 @@ export function OrdersPage() {
           <div className="lane-tabs" role="tablist" aria-label="Etapas">
             {lanes.map((l) => (
               <button key={l.key} role="tab" aria-selected={lane === l.key} className={`lane-tab lane-${l.key}${lane === l.key ? " on" : ""}${byLane.get(l.key)?.length ? " has" : ""}`} onClick={() => setLane(l.key)}>
-                {l.label} <span className="count">{byLane.get(l.key)?.length ?? 0}</span>
+                {TAB_SHORT[l.key] ?? l.label} <span className="count">{byLane.get(l.key)?.length ?? 0}</span>
               </button>
             ))}
           </div>
@@ -232,7 +232,8 @@ export function OrdersPage() {
                     <div className="lane-head">
                       <span className="lane-dot" aria-hidden />
                       <strong>{l.label}</strong>
-                      <span className="lane-count">{items.length}</span>
+                      {/* o número da etapa dá um pulinho quando muda: chegou ou saiu pedido */}
+                      <motion.span key={items.length} className="lane-count" initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 600, damping: 18 }}>{items.length}</motion.span>
                     </div>
                     <p className="lane-hint">{l.hint}</p>
                     <div className="lane-body">
@@ -326,7 +327,13 @@ function CARD_LABEL(o: StoreOrder, lane: BoardLaneKey): string | null {
 }
 
 /** O que a loja precisa cobrar na entrega. Pedido já pago não mostra nada (menos coisa para ler no pico). */
-function chargeText(o: StoreOrder): string | null {
+// nome curto da etapa nas abas do celular (as quatro cabem lado a lado)
+const TAB_SHORT: Partial<Record<string, string>> = { prep: "Preparo" };
+
+// valor em reais nunca quebra entre o "R$" e o número
+const chargeText = (o: StoreOrder): string | null => chargeLine(o)?.replace(/R\$ /g, "R$\u00a0").replace(/p\/ /g, "p/\u00a0") ?? null;
+
+function chargeLine(o: StoreOrder): string | null {
   const p = paymentText(o);
   if (p.paid) return null;
   // Pedido encerrado: não há mais nada a cobrar (o "Cobrar" em vermelho confundia na lista de encerrados)
@@ -360,7 +367,9 @@ function BoardCard({ o, lane, now, u, busy, countdown, onOpen, onAct, onRush }: 
   const badges = o.has_drink || o.own_delivery || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink);
   return (
     <motion.article layout layoutId={o.id} className={`bcard ${u?.level ?? "ok"}`}
-      initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
+      initial={{ opacity: 0, y: -18, scale: 0.97, boxShadow: "0 0 0 4px rgba(232, 70, 26, 0.5)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, boxShadow: "0 0 0 0px rgba(232, 70, 26, 0)", transition: { type: "spring", stiffness: 420, damping: 30, boxShadow: { duration: 1.6, ease: "easeOut" } } }}
+      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.16 } }}
       transition={{ type: "spring", stiffness: 420, damping: 34 }} aria-label={`Pedido ${o.number}`}>
       <button className="bcard-main" onClick={() => onOpen()}>
         <div className="bcard-top">

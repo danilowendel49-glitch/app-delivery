@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Ico } from "@/components/viz";
+import { Ticker } from "@/components/ui";
 import { dashTrend } from "@app/shared";
 
 /** Pílula de variação contra o período anterior (▲ verde, ▼ vermelho). `goodDown` para tempo e cancelamento. */
@@ -24,7 +25,7 @@ export function LiveStrip({ label, note, cells, action }: { label: string; note?
       <div className="dz-live-grid">
         {cells.map((c) => (
           <div key={c.label} className={`dz-live-cell${c.tone ? ` ${c.tone}` : ""}`}>
-            <span>{c.label}</span><strong>{c.value}</strong>{c.sub ? <small>{c.sub}</small> : null}
+            <span>{c.label}</span><strong>{typeof c.value === "string" || typeof c.value === "number" ? <Ticker value={c.value} /> : c.value}</strong>{c.sub ? <small>{c.sub}</small> : null}
           </div>
         ))}
       </div>
