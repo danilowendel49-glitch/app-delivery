@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 // Topo da "Visão geral" do painel da rede. 27/12 (auditoria): "Agora" em quadros, as cidades lado a lado
 // logo abaixo (é o que faz a cara de rede), depois o gráfico; sem capa com degradê e sem mini gráficos.
@@ -56,7 +57,7 @@ export function NetworkDashboard({ i, brl, onOpenCity, urgent }: { i: NetIndicat
         { label: "Vendido hoje", value: <CountUp value={i.sold_today_cents} format={brl} />,
           sub: <>{plural(i.orders_today, "pedido", "pedidos")} · ontem até agora {brl(i.sold_yesterday_same_time_cents)} <Trend cur={i.sold_today_cents} prev={i.sold_yesterday_same_time_cents} /></> },
         { label: "Em andamento", value: m ? open : "–", tone: m?.live.oldest_min != null && open && m.live.oldest_min > 40 ? "bad" : undefined,
-          sub: m && open ? `${m.live.oldest_min != null ? `mais antigo há ${m.live.oldest_min} min · ` : ""}${STAGES.filter(([k]) => m.live[k]).map(([k, label]) => `${m.live[k]} ${label.toLowerCase()}`).join(" · ")}` : "nenhum pedido aberto" },
+          sub: m && open ? `${m.live.oldest_min != null ? `mais antigo há ${elapsedText(m.live.oldest_min)} · ` : ""}${STAGES.filter(([k]) => m.live[k]).map(([k, label]) => `${m.live[k]} ${label.toLowerCase()}`).join(" · ")}` : "nenhum pedido aberto" },
         { label: "Lojas abertas", value: <>{i.stores.aberta_agora ?? 0}<em> de {i.stores.ativa ?? 0}</em></>,
           sub: <>{plural(i.cities.ativa ?? 0, "cidade ativa", "cidades ativas")}{i.cities.implantacao ? ` · ${i.cities.implantacao} em implantação` : ""}</> },
         { label: "Entregadores online", value: <>{i.partners.online ?? 0}<em> de {i.partners.aprovado ?? 0}</em></>, tone: noPartner ? "bad" : undefined,

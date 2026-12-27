@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 // Dashboard da cidade. 27/12 (auditoria): primeiro o que está acontecendo agora e o que pede ação, depois os
 // números do período; bairros, mais vendidos, clientes, pagamento e cancelamentos ficam num bloco com abas.
@@ -162,7 +163,7 @@ export function DashboardPage() {
       {/* 1. O que está acontecendo agora */}
       <LiveStrip label="Agora na cidade" note="atualiza a cada minuto" action={<Link className="btn sm" href="/cidade">Abrir a central</Link>} cells={[
         { label: "Em andamento", value: open, tone: m.live.oldest_min != null && open && m.live.oldest_min > 40 ? "bad" : undefined,
-          sub: open ? `${m.live.oldest_min != null ? `mais antigo há ${m.live.oldest_min} min · ` : ""}${STAGES.filter(([k]) => m.live[k]).map(([k, label]) => `${m.live[k]} ${label.toLowerCase()}`).join(" · ")}` : "nenhum pedido aberto" },
+          sub: open ? `${m.live.oldest_min != null ? `mais antigo há ${elapsedText(m.live.oldest_min)} · ` : ""}${STAGES.filter(([k]) => m.live[k]).map(([k, label]) => `${m.live[k]} ${label.toLowerCase()}`).join(" · ")}` : "nenhum pedido aberto" },
         { label: "Entregadores livres", value: <>{d.partners_free}<em> de {d.partners_online} online</em></>, tone: noFree ? "bad" : undefined, sub: `${d.partners_total} cadastrados` },
         { label: "Lojas abertas", value: <>{d.stores_open}<em> de {d.stores_total}</em></> },
         { label: "Vendido hoje", value: <CountUp value={m.live.today_sold} format={brl} />,

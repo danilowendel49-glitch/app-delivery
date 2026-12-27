@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 // Detalhe completo do pedido (central e loja), inspirado na tela "Visualizar" do painel antigo:
 // itens com adicionais, conta (subtotal, entrega, descontos, total), pagamento, cliente,
@@ -105,7 +106,7 @@ export function OrderFullView({ order: o, mode }: { order: OrderFull; mode: "cid
       <div className="card full-head">
         <div className="row">
           <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{st.label}</span>
-          <span className="muted small-up">{dayHm(o.created_at)} · {closed ? `atendido em ${totalMin} min` : `há ${totalMin} min`}</span>
+          <span className="muted small-up">{dayHm(o.created_at)} · {closed ? `atendido em ${elapsedText(totalMin)}` : `há ${elapsedText(totalMin)}`}</span>
         </div>
         <div className="row-left wrap">
           <OrderBadges hasDrink={o.has_drink} firstOrder={o.first_order} source={o.source} refunded={o.payment?.refund?.status === "feito"} />

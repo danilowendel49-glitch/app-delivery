@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 import { everyWhileVisible } from "@/lib/poll";
 import { formatBRL, plural } from "@app/shared";
@@ -24,7 +25,7 @@ type Health = {
 const REFUND: Record<string, string> = { falhou: "falhou depois de 5 tentativas", pendente: "na fila há mais de 30 minutos", aguardando_aprovacao: "esperando a sua aprovação há mais de 2 horas" };
 const ago = (iso: string, now: number) => {
   const m = Math.max(1, Math.round((now - new Date(iso).getTime()) / 60000));
-  return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${plural(Math.round(m / 1440), "dia", "dias")}`;
+  return m < 60 ? `há ${m} min` : m < 1440 ? `há ${elapsedText(m)}` : `há ${plural(Math.round(m / 1440), "dia", "dias")}`;
 };
 
 /** Saúde da operação: uma tela só com o que está parado e precisa de alguém olhar. */
