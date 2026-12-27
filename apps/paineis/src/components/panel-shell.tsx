@@ -4,6 +4,7 @@
 // No celular: barra fina no topo e, embaixo, as 4 telas principais e "Mais" com o resto.
 import { ConnectionBar, LiveBadge } from "@/components/connection-bar";
 import { AskHost } from "@/components/ask-host";
+import { useTableCards } from "@/lib/table-cards";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
@@ -44,6 +45,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
   const initials = (userName ?? "?").replace(/\(.*\)/, "").trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   const isOn = (i: NavItem) => i.active ?? pathname === i.href;
   const screenKey = `${pathname}:${nav.find(isOn)?.label ?? ""}`;
+  useTableCards(screenKey);
 
   const item = (i: NavItem, cls: string) => {
     const body = (

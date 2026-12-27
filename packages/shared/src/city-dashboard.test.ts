@@ -45,6 +45,10 @@ describe("cityInsights", () => {
     expect(r).toHaveLength(1);
     expect(r[0]!.id).toBe("tudo-certo");
   });
+  it("pedido aberto há muito tempo aparece em horas, não em minutos", () => {
+    expect(cityInsights(base({ liveOpen: 1, oldestOpenMin: 1010 })).find((x) => x.id === "pedido-antigo")!.title).toBe("Tem pedido aberto há 16h50");
+    expect(cityInsights(base({ liveOpen: 1, oldestOpenMin: 55 })).find((x) => x.id === "pedido-antigo")!.title).toBe("Tem pedido aberto há 55 min");
+  });
   it("pedido aberto sem entregador vem primeiro", () => {
     const r = cityInsights(base({ liveOpen: 2, partnersOnline: 0, avgAcceptMin: 5, ratingLow: 1 }));
     expect(r[0]!.id).toBe("sem-entregador");

@@ -37,8 +37,8 @@ function rideLevel(r: TowerRide, now: number): { level: TowerLevel; reason?: str
   const m = minsSince(r.created_at, now);
   if (r.sos_at) return { level: "late", reason: "Emergência acionada" };
   if (r.dispatch_alert) return { level: "late", reason: `Ninguém aceitou: chame um ${rideWho(r)}` };
-  if (r.status === "procurando" && m >= 5) return { level: "risk", reason: `Procurando ${rideWho(r)} há ${m} min` };
-  if (m >= 40) return { level: "late", reason: `Há ${m} min em andamento` };
+  if (r.status === "procurando" && m >= 5) return { level: "risk", reason: `Procurando ${rideWho(r)} há ${elapsedText(m)}` };
+  if (m >= 40) return { level: "late", reason: `Há ${elapsedText(m)} em andamento` };
   return { level: "ok" };
 }
 

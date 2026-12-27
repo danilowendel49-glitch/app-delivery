@@ -3,6 +3,7 @@
 // Todos os pedidos da cidade, inspirado na tela "Pedidos" (lista) do painel antigo:
 // período, situação, loja e busca livre; faixa colorida por situação; selos; exportar planilha e imprimir.
 import { Loading } from "@/components/ui";
+import Link from "next/link";
 import { centsToCsv, toCSV } from "@app/shared";
 import { useEffect, useState } from "react";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -93,6 +94,7 @@ export function OrdersSearchPage() {
     URL.revokeObjectURL(url);
   };
 
+  const emptyToday = !!(res && res.total === 0 && query.from === today && query.to === today && !query.q);
   return (
     <>
       <div className="row">
@@ -142,7 +144,17 @@ export function OrdersSearchPage() {
 
       {error ? <p className="error">{error}</p> : null}
       {!res && !error ? <Loading kind="table" label="Buscando…" /> : null}
-      {res ? (
+      {emptyToday ? (
+        <div className="state-empty">
+          <strong>Nenhum pedido feito hoje{query.status !== "todos" ? " com essa situação" : ""}.</strong>
+          <span className="muted">Pedido de outro dia que ainda está aberto aparece na Central. Para procurar nos últimos dias, mude o período.</span>
+          <div className="row-left">
+            <button type="button" className="btn sm" onClick={() => { const from = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() - 6 * 86400000)); setForm({ ...form, from }); setQuery({ ...query, from, page: 1 }); }}>Ver os últimos 7 dias</button>
+            <Link className="btn sm" href="/cidade">Abrir a Central</Link>
+          </div>
+        </div>
+      ) : null}
+      {res && !emptyToday ? (
         <>
           <div className="row">
             <span className="muted">

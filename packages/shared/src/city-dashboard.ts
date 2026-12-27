@@ -1,3 +1,4 @@
+import { elapsedText } from "./store-prep";
 // Regras do dashboard da cidade: comparação com o período anterior, nomes dos pontos do gráfico,
 // pico do mapa de calor e as recomendações "O que fazer agora" (no estilo das Insights do Uber Eats Manager).
 // Tudo puro, sem banco, para dar para testar.
@@ -95,7 +96,7 @@ export function cityInsights(i: InsightInput): DashInsight[] {
       href: "/cidade/pico", cta: "Abrir horários de pico" });
   }
   if (i.oldestOpenMin != null && i.oldestOpenMin >= 50) {
-    out.push({ rank: 1, id: "pedido-antigo", tone: "bad", title: `Tem pedido aberto há ${i.oldestOpenMin} min`,
+    out.push({ rank: 1, id: "pedido-antigo", tone: "bad", title: `Tem pedido aberto há ${elapsedText(i.oldestOpenMin)}`,
       text: "É o mais antigo em andamento na cidade. Veja se a loja ou o entregador precisam de ajuda.",
       href: "/cidade", cta: "Ver na central" });
   }

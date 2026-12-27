@@ -838,3 +838,26 @@ html[data-theme="dark"] .stars-n .star-ico, html[data-theme="dark"] .people-valu
   .shell.torre .lane.ringing, .app-toast, .app-toast > svg:first-child, .ask-box { animation: none; }
   .btn:active:not(:disabled), .chip:active, .quick-chip:active, .seg > button:active, .rail-btn:active { transform: none; }
 }
+
+/* ===== Tabela que não cabe no celular vira cartões (27/12, quinta auditoria) =====
+   lib/table-cards.ts marca com .as-cards só a tabela que passaria da borda e põe o nome da coluna em cada célula. */
+@media (max-width: 600px) {
+  .table.as-cards { display: block; width: 100%; min-width: 0; border: 0; background: transparent; }
+  .table.as-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table.as-cards tbody { display: flex; flex-direction: column; gap: 8px; }
+  .table.as-cards tr { display: grid; gap: 6px; height: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .table.as-cards.as-cards tr > td { display: flow-root; width: auto; min-width: 0; max-width: none; height: auto; min-height: 0; padding: 0; border: 0; white-space: normal; text-align: right; background: transparent; overflow-wrap: anywhere; line-height: 1.4; }
+  .table.as-cards tr > td::before { content: attr(data-label); float: left; max-width: 48%; margin-right: 12px; text-align: left; font-size: 12px; font-weight: 600; line-height: 1.7; color: var(--muted); }
+  .table.as-cards tr > td[data-label=""]::before { content: none; }
+  /* 1ª célula = título do cartão */
+  .table.as-cards tr > td:first-child { text-align: left; font-weight: 700; font-size: 15px; padding-bottom: 2px; }
+  .table.as-cards tr > td:first-child::before { content: none; }
+  /* linha de aviso ("Nenhum cupom ainda...") */
+  .table.as-cards tr > td[colspan] { text-align: center; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .table.as-cards tr:has(> td[colspan]:only-child) { background: transparent; border-style: dashed; }
+  .table.as-cards tr > td:empty { display: none; }
+  .table.as-cards tr > td :is(.row, .row-left, .cell-actions) { justify-content: flex-end; flex-wrap: wrap; }
+  /* célula sem nome de coluna (botões): fica à esquerda, quebrando linha, nunca sai do cartão */
+  .table.as-cards tr > td[data-label=""]:not(:first-child) { text-align: left; padding-top: 4px; }
+  .table.as-cards tr > td[data-label=""]:not(:first-child) :is(.row, .row-left, .cell-actions) { justify-content: flex-start; }
+}

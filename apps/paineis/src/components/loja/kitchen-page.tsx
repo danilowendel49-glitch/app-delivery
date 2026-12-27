@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 // Modo cozinha: tela cheia para o tablet ou a TV da cozinha, só com o que precisa ser preparado agora.
 import { prepStartedAt, prepState } from "@app/shared";
@@ -54,7 +55,7 @@ export function KitchenPage() {
         <header>
           <strong className="kitchen-num">#{o.number}</strong>
           <span className="kitchen-type">{o.type === "retirada" ? "Retirada" : "Entrega"}</span>
-          <span className={`kitchen-time${late ? " late" : ""}`}>{prep ? prep.text : `Chegou há ${minutesWaiting(o, now)} min`}</span>
+          <span className={`kitchen-time${late ? " late" : ""}`}>{prep ? prep.text : `Chegou há ${elapsedText(minutesWaiting(o, now))}`}</span>
         </header>
         <ul>
           {o.order_items.map((i) => (

@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 // Encomendas da cidade: acompanhar as que estão andando, passar para um entregador, cancelar, confirmar a entrega ou a volta,
 // ver o resumo do mês e mudar preço, parte do app e regras. O mototáxi aparece só como "desligado" (quem liga é a rede).
@@ -159,7 +160,7 @@ export function RidesPage() {
                 {open.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhuma encomenda andando agora.</td></tr> : null}
                 {open.map((r) => (
                   <tr key={r.id}>
-                    <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
+                    <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {elapsedText((now - new Date(r.created_at).getTime()) / 60000)}</span></td>
                     <td>{r.sos_at ? <StatusTag tone="bad">Emergência</StatusTag> : r.dispatch_alert ? <StatusTag tone="bad">{r.kind === "moto" ? "Sem piloto" : "Sem entregador"}</StatusTag> : <StatusTag tone={r.status === "devolvendo" ? "warn" : r.status === "procurando" ? "off" : "ok"}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</StatusTag>}</td>
                     <td>{r.pickup ?? "—"} <Ico name="seta" size={12} className="ico-inline muted" /> {r.dropoff ?? "—"}<br /><span className="muted">{String(r.distance_km).replace(".", ",")} km · {r.kind === "moto" ? "corrida" : r.mode === "buscar" ? "buscar" : "levar"}</span></td>
                     <td>{r.kind === "moto" ? <>Passageiro{r.women_only ? <span className="muted"> · piloto mulher</span> : null}</> : <>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</>}</td>

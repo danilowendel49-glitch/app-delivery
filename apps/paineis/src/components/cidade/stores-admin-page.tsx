@@ -3,7 +3,7 @@
 // Gerenciar lojas (lote 7): ordem no app (modo misturado com destaques, mais perto ou manual), ações em massa,
 // divulgar com QR Code e link,
 // colunas escondidas no kanban da loja e copiar loja para esta cidade ou outra.
-import { RowMenu, StatusTag, Loading } from "@/components/ui";
+import { RowMenu, StatusTag, Loading, Switch } from "@/components/ui";
 import { isStoreOpenNow, KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreHour, type StoreOrderMode } from "@app/shared";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
@@ -162,11 +162,9 @@ export function StoresAdminPage() {
                     ) : mode === "misturada" ? (
                       <td className="c-dest">
                         <span className="row-left gap-4">
-                          <label className="check" title={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES ? `No máximo ${MAX_FEATURED_STORES} destaques` : undefined}>
-                            <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES}
-                              onChange={() => toggleFeatured(id)} aria-label={`Destaque: ${clean(r.name)}`} />
-                            {featured.includes(id) ? <strong>{i + 1}º</strong> : <span className="muted">automática</span>}
-                          </label>
+                          <Switch checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES}
+                            onChange={() => toggleFeatured(id)} label={`Destaque: ${clean(r.name)}`}
+                            text={featured.includes(id) ? `Destaque ${i + 1}º` : featured.length >= MAX_FEATURED_STORES ? `Máximo de ${MAX_FEATURED_STORES}` : "Destaque"} />
                           {featured.includes(id) ? <>
                             <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => moveShown(i, -1)}><Ico name="cima" size={14} /></button>
                             <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i >= featured.length - 1} onClick={() => moveShown(i, 1)}><Ico name="baixo" size={14} /></button>

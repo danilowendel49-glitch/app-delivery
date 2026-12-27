@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da cidade trazidas do inventário: clientes, taxas e regras, e moderação das avaliações.
-import { Loading, ShowMore } from "@/components/ui";
+import { Loading, RowMenu, ShowMore } from "@/components/ui";
 import { HOLIDAY_BLOCKS, whatsappGroupLink, type HolidayBlock } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -623,6 +623,8 @@ export function CityReviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [limit, setLimit] = useState(PAGE);
+  const [days, setDays] = useState<7 | 30 | 90 | 0>(30);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
@@ -637,21 +639,28 @@ export function CityReviewsPage() {
     if (err) setError(err.message);
     setVersion((v) => v + 1);
   };
-  const list = (rows ?? []).filter((r) => (only === "baixas" ? (r.store_rating ?? 5) <= 2 || (r.partner_rating ?? 5) <= 2 : only === "escondidas" ? r.hidden : true));
+  const list = (rows ?? []).filter((r) => !days || now - new Date(r.created_at).getTime() <= days * 86400000).filter((r) => (only === "baixas" ? (r.store_rating ?? 5) <= 2 || (r.partner_rating ?? 5) <= 2 : only === "escondidas" ? r.hidden : true));
   return (
     <>
       <div className="row">
         <div><p className="muted">{city.name} · o que os clientes falaram de lojas e entregadores</p><h1 className="h1">Avaliações</h1></div>
-        <div className="seg">
+        <div className="seg" aria-label="Período">
+          {([[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Todas"]] as const).map(([k, label]) => (
+            <button key={k} className={days === k ? "on" : ""} aria-pressed={days === k} onClick={() => { setDays(k); setLimit(PAGE); }}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="row-left">
+        <div className="seg" aria-label="Quais avaliações">
           {([["todas", "Todas"], ["baixas", "Notas baixas"], ["escondidas", "Escondidas"]] as const).map(([k, label]) => (
-            <button key={k} className={only === k ? "on" : ""} onClick={() => { setOnly(k); setLimit(PAGE); }}>{label}</button>
+            <button key={k} className={only === k ? "on" : ""} aria-pressed={only === k} onClick={() => { setOnly(k); setLimit(PAGE); }}>{label}</button>
           ))}
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
       {!rows ? <Loading kind="table" /> : (
         <section className="card">
-          {list.length === 0 ? <p>Nenhuma avaliação neste filtro.</p> : null}
+          {list.length === 0 ? <p className="empty-note">Nenhuma avaliação neste período e filtro.</p> : null}
           {list.slice(0, limit).map((r) => (
             <div key={r.id} className="review">
               <div className="row">
@@ -659,7 +668,7 @@ export function CityReviewsPage() {
                   {r.partner_rating != null ? <span className="muted">entregador: {r.partner_rating}/5</span> : null}
                   <span className="muted">Pedido #{r.orders?.number ?? "—"} · {dateBR(r.created_at)}</span>
                   {r.hidden ? <span className="sla warn">escondida</span> : null}</div>
-                <button className="btn sm" onClick={() => toggle(r)}>{r.hidden ? "Mostrar de novo" : "Esconder do app"}</button>
+                <RowMenu label={`Ações da avaliação do pedido #${r.orders?.number ?? ""}`} items={[{ label: r.hidden ? "Mostrar de novo no app" : "Esconder do app", onClick: () => void toggle(r) }]} />
               </div>
               {r.comment ? <div>{r.comment}</div> : <div className="muted">Sem comentário.</div>}
               {r.store_reply ? <div className="reply"><strong>Resposta da loja:</strong> {r.store_reply}</div> : null}

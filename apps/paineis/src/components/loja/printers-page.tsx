@@ -1,4 +1,5 @@
 "use client";
+import { elapsedText } from "@app/shared";
 
 // Impressoras da loja: caixa, cozinha, bar... Cada uma recebe só o que precisa.
 // O banco divide cada pedido aceito entre elas; o programa do computador ou o app do celular
@@ -39,7 +40,7 @@ function seenText(p: StorePrinter, now: number): { tone: "ok" | "off" | "bad" | 
   const ago = now - new Date(p.last_seen_at).getTime();
   if (ago < ONLINE_MS) return { tone: "ok", text: "Conectada" };
   const min = Math.round(ago / 60_000);
-  return { tone: "bad", text: min < 60 ? `Sem sinal há ${min} min` : `Sem sinal há ${Math.round(min / 60)} h` };
+  return { tone: "bad", text: min < 60 ? `Sem sinal há ${min} min` : `Sem sinal há ${elapsedText(min)}` };
 }
 
 function whatText(p: StorePrinter, cats: Category[]): string {
