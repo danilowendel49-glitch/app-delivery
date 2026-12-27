@@ -11,6 +11,7 @@ import { NewPartnerForm, PartnerInvitesList } from "./new-partner";
 import { InvitesList, NewStoreForm } from "./new-store";
 import { PartnerSheet } from "./partner-sheet";
 import { OpenCaseForm, PartnerCases } from "./partner-cases";
+import { StarIco } from "@/components/viz";
 
 type Pending = { kind: "loja" | "entregador"; id: string; name: string; since: string; detail: string; documents: { label: string; path: string }[] };
 type Store = { id: string; name: string; status: string; segment: string | null; open_now: boolean; sales_cents: number; cancels_30d: number; no_photo: number };
@@ -262,7 +263,7 @@ export function PeoplePage() {
                 <StatusTag tone={p.status === "suspenso" ? "bad" : p.online ? (p.busy ? "warn" : "ok") : "off"}>
                   {p.status === "suspenso" ? "Suspenso" : p.online ? (p.busy ? "Em entrega" : "Online") : "Offline"}
                 </StatusTag>
-                <strong className="num people-value">{p.rating ? `★ ${String(p.rating).replace(".", ",")}` : "—"}</strong>
+                <strong className="num people-value">{p.rating ? <><StarIco size={13} /> {String(p.rating).replace(".", ",")}</> : "—"}</strong>
                 <RowMenu label={clean(p.name)} items={[
                   { label: "Ficha e restrições", onClick: () => setSheet(p.id) },
                   { label: "Abrir caso (bloqueio com defesa)", onClick: () => { setCaseFor(p.id); setPartnerNotice(null); }, danger: true },

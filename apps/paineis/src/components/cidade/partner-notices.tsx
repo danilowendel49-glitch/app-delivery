@@ -6,6 +6,7 @@ import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { Ico } from "@/components/viz";
 
 type Notice = {
   id: string; title: string; body: string; created_at: string; archived_at: string | null;
@@ -85,7 +86,7 @@ export function PartnerNotices() {
                 <div className="stack mt-8">
                   <p className="prewrap">{n.body}</p>
                   <div><strong className="small-up">Leram</strong>
-                    {n.read.length === 0 ? <p className="muted small-up">Ninguém ainda.</p> : n.read.map((r) => <div key={r.partner_id} className="small-up">✓ {clean(r.name)} · {when(r.read_at)}</div>)}
+                    {n.read.length === 0 ? <p className="muted small-up">Ninguém ainda.</p> : n.read.map((r) => <div key={r.partner_id} className="small-up"><Ico name="pronto" size={12} className="ico-inline t-ok" /> {clean(r.name)} · {when(r.read_at)}</div>)}
                   </div>
                   <div><strong className="small-up">Faltam</strong>
                     {n.missing.length === 0 ? <p className="muted small-up">Todos leram.</p> : n.missing.map((r) => <div key={r.partner_id} className="small-up warn-text">{clean(r.name)}</div>)}

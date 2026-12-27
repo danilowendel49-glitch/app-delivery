@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
+import { Ico } from "@/components/viz";
 
 const SLA: Record<HealthTone, string> = { ok: "ok", warn: "warn", bad: "late" };
 const TONE_TEXT: Record<HealthTone, string> = { ok: "bom", warn: "atenção", bad: "ruim" };
@@ -188,7 +189,7 @@ export function FirstStepsCard({ compact = false }: { compact?: boolean }) {
       <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gap: 6, gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))" }}>
         {list.map((s) => (
           <li key={s.key} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-            <span aria-hidden className={s.done ? "t-ok" : "t-warn"} style={{ fontWeight: 800 }}>{s.done ? "✓" : "○"}</span>
+            <Ico name={s.done ? "pronto" : "circulo"} size={16} className={s.done ? "t-ok" : "t-warn"} />
             <span className={s.done ? "t-muted" : undefined} style={s.done ? { textDecoration: "line-through" } : undefined}>{s.label}</span>
             {!s.done ? <Link href={WHERE[s.where] ?? "/loja"} className="t-accent" style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>abrir {s.where}</Link> : null}
           </li>

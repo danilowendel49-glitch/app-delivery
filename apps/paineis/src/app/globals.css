@@ -66,7 +66,7 @@ a.card:hover { outline: 2px solid var(--accent); }
 .context-chip .store-logo { width: 32px; height: 32px; border-radius: var(--r-md); }
 .user-chip { display: flex; align-items: center; gap: 8px; }
 .user-avatar { width: 34px; height: 34px; border-radius: var(--r-lg); background: var(--text); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
-.store-logo { width: 40px; height: 40px; border-radius: var(--r-lg); background: #f4f4f6; color: #a1a1aa; font-size: 9px; display: grid; place-items: center; overflow: hidden; flex: none; }
+.store-logo { width: 40px; height: 40px; border-radius: var(--r-lg); background: #f4f4f6; color: #a1a1aa; font-size: 11px; display: grid; place-items: center; overflow: hidden; flex: none; }
 .store-logo img { width: 100%; height: 100%; object-fit: cover; }
 .ok-text { color: #15803d; font-weight: 700; font-size: 12px; }
 @media (max-width: 900px) {
@@ -95,7 +95,7 @@ a.card:hover { outline: 2px solid var(--accent); }
 .products { flex: 999 1 420px; min-width: 0; background: var(--surface); border: 1px solid #ececf0; border-radius: var(--r-lg); padding: 6px 16px; }
 .product-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f0f0f2; }
 .product-row.off { opacity: .55; }
-.thumb { width: 56px; height: 56px; border-radius: var(--r-lg); background: #f1efea; flex: none; overflow: hidden; display: grid; place-items: center; color: #a1a1aa; font-size: 10px; }
+.thumb { width: 56px; height: 56px; border-radius: var(--r-lg); background: #f1efea; flex: none; overflow: hidden; display: grid; place-items: center; color: #a1a1aa; font-size: 11px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .product-main { flex: 1; min-width: 0; cursor: pointer; }
 .product-main strong { font-size: 16px; }
@@ -690,7 +690,7 @@ body { font-size: 16px; }
 .hero-split { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); margin-top: 16px; align-items: start; }
 .hero-split .hero-side { display: grid; gap: 14px; align-content: start; }
 .card.big { padding: 22px; display: flex; flex-direction: column; gap: 4px; }
-.big-value { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.big-value { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .city-card { display: flex; flex-direction: column; gap: 10px; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform .15s, box-shadow .15s; }
 .city-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgb(0 0 0 / 8%); }
 .share { height: 8px; border-radius: var(--r-sm); background: var(--surface-2, #f1f0ee); overflow: hidden; }
@@ -752,9 +752,9 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
   .print-only { display: block; margin: 0 0 8px; font-size: 11px; color: #555; }
   .side, .mbar, .btn, .seg, .field, .no-print { display: none !important; }
   .card { break-inside: avoid; box-shadow: none !important; }
-  .table { font-size: 10px; width: 100% !important; }
+  .table { font-size: 11px; width: 100% !important; }
   .table th, .table td { padding: 4px 5px !important; }
-  .table th { white-space: normal !important; font-size: 9px; }
+  .table th { white-space: normal !important; font-size: 11px; }
   [style*="overflow-x"] { overflow: visible !important; }
   body { background: #fff !important; }
 }
@@ -965,7 +965,7 @@ html[data-theme="dark"] .area-chart .rgrid line { stroke: rgb(255 255 255 / 9%);
 .side-toggle:disabled { cursor: default; }
 .side-toggle span:first-child { flex: 1; }
 .side-toggle svg { transition: transform .15s ease; }
-.side-count { font-size: 10px; font-weight: 800; letter-spacing: 0; padding: 1px 6px; border-radius: 99px; background: var(--line); color: var(--muted); }
+.side-count { font-size: 11px; font-weight: 800; letter-spacing: 0; padding: 1px 6px; border-radius: 99px; background: var(--line); color: var(--muted); }
 .msheet .side-title { margin-top: 4px; }
 
 /* Entregador no cartão do pedido da loja: quem vem buscar e se já chegou */
@@ -1201,7 +1201,7 @@ div:has(> h1.h1) > p { margin: 0; font-size: 14px; color: var(--muted); }
 /* Cartões: 20 px de respiro, o título do bloco com 16 px, o que vem dentro com 16 px de distância */
 .card { padding: 20px; }
 .card.stack, .card > .stack { gap: 16px; }
-.card h2, .card h3, .card > strong:first-child { font-size: 16px; font-weight: 750; letter-spacing: -.01em; margin: 0; }
+.card h2, .card h3, .card > strong:first-child { font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin: 0; }
 .card h2 + p, .card h3 + p, .card h2 + .muted, .card h3 + .muted { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .card.stack > h2 + p, .card.stack > h3 + p, .card.stack > h2 + .muted, .card.stack > h3 + .muted { margin-top: -10px; }
 .card .card { padding: 16px; border-radius: var(--radius-sm); }
@@ -1212,7 +1212,7 @@ div:has(> h1.h1) > p { margin: 0; font-size: 14px; color: var(--muted); }
 .kpis > .kpi, .kpis > .kpi:first-child, .card.hero { padding: 16px 18px; border-radius: var(--radius); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: none; animation: none; }
 .kpis > .kpi:first-child::before, .card.hero::before { display: none; }
 .kpis > .kpi p:first-child, .kpis > .kpi:first-child p:first-child { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
-.kpis > .kpi strong, .kpis > .kpi:first-child strong, .card.hero strong { display: block; font-size: 28px; font-weight: 750; letter-spacing: -.02em; margin: 8px 0 2px; color: var(--text); line-height: 1.1; }
+.kpis > .kpi strong, .kpis > .kpi:first-child strong, .card.hero strong { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 8px 0 2px; color: var(--text); line-height: 1.1; }
 .kpis > .kpi p:last-child:not(:first-child), .kpis > .kpi:first-child p:last-child:not(:first-child) { font-size: 13px; color: var(--muted); margin: 0; }
 
 /* Notas "Como funciona": discretas, cinza, com um fio na esquerda. Amarelo só para alerta de verdade (.tip.row com ação) */
@@ -1237,7 +1237,7 @@ div:has(> h1.h1) > p { margin: 0; font-size: 14px; color: var(--muted); }
 .field input, .field select, .input { min-height: 40px; height: 40px; padding: 0 12px; font-size: 14px; }
 .field textarea { padding: 10px 12px; font-size: 14px; }
 .input.sm, .table .input, .table input:not([type=checkbox]), .table select { height: 34px; min-height: 34px; font-size: 13px; padding: 0 10px; }
-.field { gap: 8px; font-size: 13px; font-weight: 650; color: var(--muted); }
+.field { gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .field > span, .field > small { font-weight: 500; }
 input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16px; height: 16px; }
 
@@ -1282,7 +1282,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .row:has(> div:first-child > :is(h2, h3)) > div:first-child { flex: 1; min-width: 0; }
 .row:has(> div:first-child > :is(h2, h3)) > :is(.btn, .row-left, div:last-child:not(:first-child)) { flex: none; }
 /* Campos montados como "label.stack" (rótulo em cima do campo): mesmo formato do .field */
-:is(label, div).stack:has(> :is(input, select, textarea, .input-wrap, .row-left)) { display: grid; gap: 8px; align-content: start; font-size: 13px; font-weight: 650; color: var(--muted); }
+:is(label, div).stack:has(> :is(input, select, textarea, .input-wrap, .row-left)) { display: grid; gap: 8px; align-content: start; font-size: 13px; font-weight: 600; color: var(--muted); }
 .row-left:has(> :is(label, div).stack, > .field) { align-items: flex-end; gap: 12px; }
 .row-left > label.check, .stack > .row-left > label.check { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface); font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
@@ -1302,7 +1302,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .stat-ico, .tone-accent .stat-ico, .tone-green .stat-ico, .tone-gold .stat-ico, .tone-danger .stat-ico { width: 18px; height: 18px; border-radius: 0; background: none; color: var(--muted); }
 .stat-ico svg { width: 16px; height: 16px; }
 .stat-head { gap: 8px; }
-.stat-value, .tone-accent .stat-value { font-size: 28px; font-weight: 750; color: var(--text); margin-top: 4px; }
+.stat-value, .tone-accent .stat-value { font-size: 28px; font-weight: 700; color: var(--text); margin-top: 4px; }
 .field { align-content: start; }
 :where(.content) input[type=time] { min-width: 116px; padding: 0 10px; }
 :where(.content) input[type=date] { min-width: 150px; padding: 0 10px; }
@@ -1417,7 +1417,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .card > .empty-line { color: var(--muted); }
 .value-line { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .card .value-line strong { color: var(--text); }
-.sub-title { margin: 4px 0 0; font-size: 13px; font-weight: 750; color: var(--text); }
+.sub-title { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--text); }
 .card .sub-title { font-size: 13px; }
 .log-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .log-list li { font-size: 13px; padding: 9px 0; border-top: 1px solid var(--line); }

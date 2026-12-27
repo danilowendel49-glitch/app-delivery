@@ -9,6 +9,7 @@ import { PointsMap, type MapPoint, type MapRoute } from "@/components/points-map
 import { useConnection } from "@/lib/connection";
 import { getSupabase } from "@/lib/supabase";
 import { brl } from "./city-context";
+import { Ico } from "@/components/viz";
 
 export type TowerOrder = {
   id: string; number: number; status: string; type: string; store_id: string; created_at: string;
@@ -152,7 +153,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
                   <span className="tw-steps" aria-label={`Etapa: ${RIDE_TEXT[r.status] ?? r.status}`}>
                     {steps.map((x, i) => <i key={x} className={i < step ? "done" : i === step ? "now" : ""} />)}
                   </span>
-                  <span className="tw-ticket-sub">{RIDE_TEXT[r.status] ?? r.status} · {r.pickup ?? "—"} → {r.dropoff ?? "—"}</span>
+                  <span className="tw-ticket-sub">{RIDE_TEXT[r.status] ?? r.status} · {r.pickup ?? "—"} <Ico name="seta" size={11} className="ico-inline" /> {r.dropoff ?? "—"}</span>
                   {e.level !== "ok" && e.reason ? <span className={`tw-ticket-why ${e.level}`}>{e.reason}</span>
                     : <span className={`tw-ticket-who ${r.partner ? "" : "warn"}`}>{who}</span>}
                 </span>

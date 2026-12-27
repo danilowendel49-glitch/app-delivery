@@ -11,6 +11,7 @@ import { SheetImport } from "@/components/loja/sheet-import";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
 import { askConfirm, notify } from "@/lib/ask";
+import { Ico } from "@/components/viz";
 
 type Category = { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null; platform_category_id: string | null; pizza_config: unknown; suggested_ids: string[] };
 type PlatformCategory = { id: string; name: string };
@@ -209,8 +210,8 @@ export function MenuPage() {
               </button>
               {selected === c.id && (
                 <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
-                  <button className="btn sm" aria-label="Subir categoria" title="Subir na ordem do cardápio" disabled={i === 0} onClick={() => moveCategory(c, -1)}>↑</button>
-                  <button className="btn sm" aria-label="Descer categoria" title="Descer na ordem do cardápio" disabled={i === siblings.length - 1} onClick={() => moveCategory(c, 1)}>↓</button>
+                  <button className="btn sm" aria-label="Subir categoria" title="Subir na ordem do cardápio" disabled={i === 0} onClick={() => moveCategory(c, -1)}><Ico name="cima" size={14} /></button>
+                  <button className="btn sm" aria-label="Descer categoria" title="Descer na ordem do cardápio" disabled={i === siblings.length - 1} onClick={() => moveCategory(c, 1)}><Ico name="baixo" size={14} /></button>
                   <button className="btn sm" aria-label="Editar categoria" title="Renomear ou esconder" onClick={() => setEditingCategory(c)}>Editar</button>
                 </div>
               )}

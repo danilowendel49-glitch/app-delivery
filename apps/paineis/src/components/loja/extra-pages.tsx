@@ -23,6 +23,7 @@ import "@/components/cidade/dashboard.css";
 const TrendChart = dynamic(() => import("@/components/cidade/dash-viz").then((m) => m.TrendChart), { ssr: false, loading: () => <div className="dz-trend" style={{ height: 260 }} /> });
 import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
 import { todaySP } from "@/components/pedidos/status";
+import { Ico, StarIco } from "@/components/viz";
 
 const shiftDay = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -244,7 +245,7 @@ function StoreReport({ r }: { r: Report | null }) {
           {starsTotal === 0 ? <p>Sem avaliações no período.</p> : (
             <ol className="stars-list">
               {[5, 4, 3, 2, 1].map((n) => (
-                <li key={n}><span className="stars-n">{n} ★</span>
+                <li key={n}><span className="stars-n">{n} <StarIco size={12} /></span>
                   <span className="meter"><span className={n <= 2 ? "low" : ""} style={{ width: `${(r.ratings.by_star[n - 1] / starMax) * 100}%` }} /></span>
                   <strong>{r.ratings.by_star[n - 1]}</strong></li>
               ))}
@@ -417,7 +418,12 @@ function CouponForm({ item, onDone, onClose }: { item: Partial<Coupon>; onDone: 
 // Avaliações com resposta da loja
 // ---------------------------------------------------------------------------
 type Review = { id: string; store_rating: number | null; comment: string | null; store_reply: string | null; hidden: boolean; created_at: string; orders: { number: number } | null };
-export const Stars = ({ n }: { n: number | null }) => <span className="stars" aria-label={`${n ?? 0} de 5`}>{"★".repeat(n ?? 0)}{"☆".repeat(5 - (n ?? 0))}</span>;
+/** Estrelas da nota em desenho (não em letra), cheias até a nota e vazias depois. */
+export const Stars = ({ n }: { n: number | null }) => (
+  <span className="stars" role="img" aria-label={`${n ?? 0} de 5`}>
+    {Array.from({ length: 5 }, (_, i) => <StarIco key={i} full={i < (n ?? 0)} />)}
+  </span>
+);
 
 // Avaliações aparecem 20 por vez, com "Mostrar mais"
 const REVIEWS_PAGE = 20;
@@ -602,7 +608,7 @@ export function StorePayoutsPage() {
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
             <div className="card kpi"><p>Fechamentos</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
             <button className="card kpi plain as-button" onClick={() => setStatement({ from: runningFrom, to: today })}>
-              <p>Período em andamento</p><strong style={{ fontSize: 18, color: "var(--accent-text)" }}>Ver extrato ›</strong><p><span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje</span></p>
+              <p>Período em andamento</p><strong style={{ fontSize: 18, color: "var(--accent-text)" }}>Ver extrato <Ico name="avancar" size={16} className="ico-inline" /></strong><p><span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje</span></p>
             </button>
           </div>
           {rows.filter((r) => r.amount_cents < 0 && r.status !== "recebido" && r.due_date).map((r) => {

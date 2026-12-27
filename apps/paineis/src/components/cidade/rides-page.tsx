@@ -154,14 +154,14 @@ export function RidesPage() {
             <h2>Andando agora</h2>
             <div className="table-wrap">
             <table className="table" aria-label="Encomendas andando">
-              <thead><tr><th>Nº</th><th>Situação</th><th>De → para</th><th>Item</th><th>Entregador</th><th>Valor</th><th /></tr></thead>
+              <thead><tr><th>Nº</th><th>Situação</th><th>Trajeto</th><th>Item</th><th>Entregador</th><th>Valor</th><th /></tr></thead>
               <tbody>
                 {open.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhuma encomenda andando agora.</td></tr> : null}
                 {open.map((r) => (
                   <tr key={r.id}>
                     <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
                     <td>{r.sos_at ? <StatusTag tone="bad">Emergência</StatusTag> : r.dispatch_alert ? <StatusTag tone="bad">{r.kind === "moto" ? "Sem piloto" : "Sem entregador"}</StatusTag> : <StatusTag tone={r.status === "devolvendo" ? "warn" : r.status === "procurando" ? "off" : "ok"}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</StatusTag>}</td>
-                    <td>{r.pickup ?? "—"} → {r.dropoff ?? "—"}<br /><span className="muted">{String(r.distance_km).replace(".", ",")} km · {r.kind === "moto" ? "corrida" : r.mode === "buscar" ? "buscar" : "levar"}</span></td>
+                    <td>{r.pickup ?? "—"} <Ico name="seta" size={12} className="ico-inline muted" /> {r.dropoff ?? "—"}<br /><span className="muted">{String(r.distance_km).replace(".", ",")} km · {r.kind === "moto" ? "corrida" : r.mode === "buscar" ? "buscar" : "levar"}</span></td>
                     <td>{r.kind === "moto" ? <>Passageiro{r.women_only ? <span className="muted"> · piloto mulher</span> : null}</> : <>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</>}</td>
                     <td>{r.partner ? first(r.partner) : <span className="muted">procurando…</span>}</td>
                     <td>{formatBRL(r.price_cents)}<br /><span className="muted">{r.payment_method === "dinheiro" ? "dinheiro" : "Pix direto"}</span></td>
@@ -178,13 +178,13 @@ export function RidesPage() {
               <p className="muted">O sistema começa a procurar quem leva 15 minutos antes da hora marcada.</p>
               <div className="table-wrap">
               <table className="table" aria-label="Agendadas">
-                <thead><tr><th>Quando</th><th>Serviço</th><th>De → para</th><th>Cliente</th><th>Estimativa</th></tr></thead>
+                <thead><tr><th>Quando</th><th>Serviço</th><th>Trajeto</th><th>Cliente</th><th>Estimativa</th></tr></thead>
                 <tbody>
                   {scheduled.map((x) => (
                     <tr key={x.id}>
                       <td><strong>{rideScheduleLabel(x.scheduled_for)}</strong><br /><span className="muted">sai 15 min antes</span></td>
                       <td><span className="kind-num"><span className={`kind-ico ${x.kind}`}><Ico name={x.kind === "moto" ? "moto" : "pacote"} size={14} /></span>{x.kind === "moto" ? "Mototáxi" : "Encomenda"}</span></td>
-                      <td>{x.pickup_neighborhood ?? "—"} → {x.dropoff_neighborhood ?? "—"}</td>
+                      <td>{x.pickup_neighborhood ?? "—"} <Ico name="seta" size={12} className="ico-inline muted" /> {x.dropoff_neighborhood ?? "—"}</td>
                       <td>{x.customer ?? "—"}</td>
                       <td>{formatBRL(x.estimate_cents)}</td>
                     </tr>
@@ -198,14 +198,14 @@ export function RidesPage() {
             <h2>Encerradas nas últimas 12 horas</h2>
             <div className="table-wrap">
             <table className="table" aria-label="Encomendas encerradas nas últimas 12 horas">
-              <thead><tr><th>Nº</th><th>Como terminou</th><th>De → para</th><th>Entregador</th><th>Valor</th><th>Parte do app</th></tr></thead>
+              <thead><tr><th>Nº</th><th>Como terminou</th><th>Trajeto</th><th>Entregador</th><th>Valor</th><th>Parte do app</th></tr></thead>
               <tbody>
                 {closed.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma encomenda encerrada nas últimas 12 horas.</td></tr> : null}
                 {closed.map((r) => (
                   <tr key={r.id}>
                     <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)}</span></td>
                     <td><StatusTag tone={r.status === "finalizada" ? "ok" : r.status === "devolvida" ? "warn" : "bad"}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</StatusTag>{r.cancel_reason ? <><br /><span className="muted">{r.cancel_reason}</span></> : null}</td>
-                    <td>{r.pickup ?? "—"} → {r.dropoff ?? "—"}</td>
+                    <td>{r.pickup ?? "—"} <Ico name="seta" size={12} className="ico-inline muted" /> {r.dropoff ?? "—"}</td>
                     <td>{first(r.partner)}</td>
                     <td>{formatBRL(r.price_cents)}</td>
                     <td>{r.status === "cancelada" ? "—" : formatBRL(r.commission_cents)}</td>
@@ -257,7 +257,7 @@ export function RidesPage() {
               <thead><tr><th>Caminhos mais pedidos</th><th>Encomendas</th></tr></thead>
               <tbody>
                 {report.top_routes.length === 0 ? <tr><td colSpan={2} className="muted td-empty">Ainda sem encomendas.</td></tr> : null}
-                {report.top_routes.map((t, i) => <tr key={i}><td>{t.from ?? "—"} → {t.to ?? "—"}</td><td>{t.count}</td></tr>)}
+                {report.top_routes.map((t, i) => <tr key={i}><td>{t.from ?? "—"} <Ico name="seta" size={12} className="ico-inline muted" /> {t.to ?? "—"}</td><td>{t.count}</td></tr>)}
               </tbody>
             </table>
             <table className="table" aria-label="Entregadores nas encomendas">
@@ -515,7 +515,7 @@ function RideDrawer({ ride, partners, onClose, onChanged }: { ride: Ride; partne
         <div className="row"><h2 className="h1">{ride.kind === "moto" ? "Corrida" : "Encomenda"} #{ride.number}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
         <div className="card stack">
           <p><strong>{rideStatusLabel(ride.status)}</strong> · {ride.mode === "buscar" ? "buscar para o cliente" : "levar do cliente"}</p>
-          <p>{ride.pickup ?? "—"} → {ride.dropoff ?? "—"} · {String(ride.distance_km).replace(".", ",")} km</p>
+          <p>{ride.pickup ?? "—"} <Ico name="seta" size={12} className="ico-inline muted" /> {ride.dropoff ?? "—"} · {String(ride.distance_km).replace(".", ",")} km</p>
           <p>{ride.description ?? "—"}{ride.size ? ` · pacote ${ride.size}` : ""}{ride.declared_cents ? ` · vale ${formatBRL(ride.declared_cents)}` : ""}</p>
           <p>Cliente: {first(ride.customer)} · Entregador: {ride.partner ? first(ride.partner) : "ainda ninguém"}</p>
           <p>{formatBRL(ride.price_cents)} em {ride.payment_method === "dinheiro" ? "dinheiro" : "Pix direto"} · parte do app {formatBRL(ride.commission_cents)}</p>

@@ -10,6 +10,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { Stat } from "@/components/viz";
+import { StarIco } from "@/components/viz";
 
 export type CompareCity = {
   id: string; name: string; state: string; status: string; population: number | null; blocked: boolean; blocked_reason: string | null;
@@ -66,7 +67,7 @@ function Delta({ cur, prev, goodDown = false }: { cur: number; prev: number; goo
   const g = growthPct(cur, prev);
   if (g == null) return <span className="muted small-up">{cur ? "novo" : "—"}</span>;
   const good = goodDown ? g <= 0 : g >= 0;
-  return <span className={`pill-delta ${g === 0 ? "" : good ? "up" : "down"}`}>{g >= 0 ? "▲" : "▼"} {Math.abs(g)}%</span>;
+  return <span className={`pill-delta ${g === 0 ? "" : good ? "up" : "down"}`}>{g > 0 ? "+" : g < 0 ? "−" : ""}{Math.abs(g)}%</span>;
 }
 
 export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) => void; version: number }) {
@@ -147,7 +148,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
               <td>{r.density != null ? String(r.density).replace(".", ",") : <span className="muted small-up">sem população</span>}</td>
               <td>{r.customers}<div className="muted small-up nowrap">{r.new_customers} novos</div><div className="muted small-up nowrap">{r.repeat}% voltam</div></td>
               <td>{r.orders || r.cancelled ? `${String(r.cancel).replace(".", ",")}%` : "—"}</td>
-              <td className="nowrap">{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? `★ ${String(r.rating).replace(".", ",")}` : "sem nota"}</div></td>
+              <td className="nowrap">{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? <><StarIco size={12} /> {String(r.rating).replace(".", ",")}</> : "sem nota"}</div></td>
               <td title={r.health.reasons.join("\n")}>
                 {r.health.score != null && r.health.tone
                   ? <span className="tag nowrap" data-tone={TONE[r.health.tone].tone}>{r.health.score} · {r.health.label}</span>

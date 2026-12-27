@@ -218,7 +218,7 @@ html[data-theme="dark"] .table th { background: transparent; }
 .tw-legend i.sq { border-radius: 3px; }
 .tw-legend i.ring { border: 2px solid var(--text); width: 9px; height: 9px; box-sizing: border-box; }
 .lg-store { background: #e8461a; } .lg-free { background: #3ccb7f; } .lg-busy { background: #5b8cff; } .lg-wait { background: #ff5f4a; }
-.tw-section { margin: 8px 0 -6px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.tw-section { margin: 8px 0 -6px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
 
 /* Desenho do mapa (sem a chave do Google): cores do tema */
 :root { --map-bg: #e9e8e4; --map-road: #f6f5f2; --map-block: #e1dfda; --map-park: #d5e6d3; --map-river: #c9dcea; --map-route: #16171b; }
@@ -510,7 +510,7 @@ td.td-empty { white-space: normal !important; }
 .set-list { display: grid; }
 .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
 .set-row:first-child { border-top: 0; padding-top: 4px; }
-.set-row h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.set-row h3 { margin: 0; font-size: 14px; font-weight: 700; }
 .set-row p { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; max-width: 620px; }
 .set-ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 .set-ctrl .input { width: 110px; }
@@ -532,7 +532,7 @@ td.td-empty { white-space: normal !important; }
    a cor fica para o que é situação (atrasado, entregador chegou). */
 .shell.torre .lane { background: var(--soft); border: 1px solid var(--line); --lane: var(--muted); --lane-soft: var(--soft); }
 .shell.torre .lane-novos { --lane: var(--accent); --lane-soft: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.shell.torre .lane-head { font-size: 15px; }
+.shell.torre .lane-head { font-size: 14px; }
 .shell.torre .lane:not(.lane-novos) .lane-dot { display: none; }
 .shell.torre .lane-count { background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: 13px; min-width: 26px; height: 26px; }
 .shell.torre .lane-novos.ringing .lane-count { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -600,7 +600,7 @@ html[data-theme="dark"] .tag.kind-entregador { color: #c4b5fd; background: color
    No lugar do window.confirm do navegador (lib/ask.ts + components/ask-host.tsx). */
 .ask-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(14 15 18 / 45%); animation: ask-in .12s ease-out both; }
 .ask-box { width: min(420px, 100%); display: grid; gap: 10px; padding: 20px; border-radius: var(--r-lg); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: 0 24px 60px rgb(0 0 0 / 28%); animation: ask-pop .16s cubic-bezier(.3,.7,.3,1) both; }
-.ask-box h2 { margin: 0; font-size: 17px; }
+.ask-box h2 { margin: 0; font-size: 18px; }
 .ask-box p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .btn.danger-fill, html[data-theme="dark"] .btn.danger-fill { border: 0; background: var(--bad-fill); color: #fff; }
@@ -632,7 +632,7 @@ html[data-theme="dark"] .app-toast svg { color: var(--ok); filter: brightness(.7
 .rv-sum > div { display: grid; gap: 2px; padding: 14px 16px; border-left: 1px solid var(--line); }
 .rv-sum > div:first-child { border-left: 0; }
 .rv-sum span { font-size: 13px; color: var(--muted); }
-.rv-sum strong { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.rv-sum strong { font-size: 28px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .rv-sum small { font-size: 12px; color: var(--muted); }
 .rv-sum .warn strong { color: var(--bad); }
 .review.rv { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line); }
@@ -699,3 +699,16 @@ html[data-theme="dark"] .app-toast svg { color: var(--ok); filter: brightness(.7
 .kitchen .sk-cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 12px; }
 .kitchen .sk-cards i { height: 200px; background: linear-gradient(90deg, rgb(255 255 255 / .06) 0%, rgb(255 255 255 / .12) 50%, rgb(255 255 255 / .06) 100%); background-size: 200% 100%; }
 .kitchen .state-loading { width: 100%; }
+
+/* ---------- Lista para o 10, item 9 (27/12): símbolos de texto viraram ícones ----------
+   Escala de letra: 11 (rótulo mínimo) 12 13 14 16 18 22 28 34. Títulos: h1 800, h2/h3 700. */
+.ico-inline { display: inline-block; vertical-align: -2px; flex: none; }
+.stars { display: inline-flex; gap: 1px; align-items: center; vertical-align: -2px; letter-spacing: 0; }
+.star-ico { flex: none; }
+.stars-n { display: inline-flex; align-items: center; gap: 3px; }
+.stars-n .star-ico, .people-value .star-ico, td .star-ico { color: var(--warn); vertical-align: -1px; }
+html[data-theme="dark"] .stars-n .star-ico, html[data-theme="dark"] .people-value .star-ico, html[data-theme="dark"] td .star-ico { color: #f5b544; }
+.btn.sm > svg:only-child, .linkbtn > svg:only-child { display: block; }
+.linkbtn:has(> svg:only-child) { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-sm); vertical-align: middle; }
+.linkbtn:has(> svg:only-child):hover { background: var(--soft); }
+.bcard-act > svg, .btn > svg + * { flex: none; }

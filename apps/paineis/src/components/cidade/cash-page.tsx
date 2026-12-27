@@ -10,6 +10,7 @@ import {
 import { revealPhone } from "@/components/private-phone";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
+import { Ico } from "@/components/viz";
 
 type Partner = {
   id: string; name: string; phone: string | null; received_cents: number; returned_cents: number;
@@ -136,9 +137,9 @@ function MoneyTab() {
     <>
       <div className="row">
         <p className="muted">
-          <button className="linkbtn" onClick={() => setDay(addDays(data.day, -1))} aria-label="Dia anterior">‹</button>{" "}
+          <button className="linkbtn" onClick={() => setDay(addDays(data.day, -1))} aria-label="Dia anterior"><Ico name="voltar" size={16} /></button>{" "}
           <strong>{ddmm(data.day)}</strong> · {weekday(data.day)}{data.day === data.today ? " · hoje" : ""}{" "}
-          <button className="linkbtn" disabled={data.day >= data.today} onClick={() => setDay(addDays(data.day, 1))} aria-label="Próximo dia">›</button>
+          <button className="linkbtn" disabled={data.day >= data.today} onClick={() => setDay(addDays(data.day, 1))} aria-label="Próximo dia"><Ico name="avancar" size={16} /></button>
         </p>
         <label className="check">
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> só quem tem dinheiro em aberto
@@ -188,7 +189,7 @@ function MoneyTab() {
                 <div className={`cash-sum ${t.open > 0 ? "error-text" : ""}`}><span>em aberto</span><strong>{brl(t.open)}</strong></div>
                 <button className="btn sm" disabled={busy || p.locked || t.waiting === 0}
                   onClick={() => run(() => getSupabase().rpc("city_check_cash_all", { city: city.id, partner: p.id, day: data.day }))}>
-                  ✓ Tudo entregue
+                  <Ico name="pronto" size={14} className="ico-inline" /> Tudo entregue
                 </button>
                 <button className="btn sm primary" disabled={busy || !text || !hasWhats} onClick={() => message(p)}>Mandar mensagem</button>
               </div>

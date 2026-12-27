@@ -8,6 +8,7 @@ import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 import { StoreCharges } from "./store-charges";
 import { Loading } from "@/components/ui";
+import { Ico } from "@/components/viz";
 
 type Row = {
   id: string; store_id?: string; name: string; pix_key: string | null; amount_cents: number; status: string; paid_at: string | null;
@@ -94,9 +95,9 @@ export function PayoutsPage() {
       <div className="row">
         <div>
           <p className="muted">
-            <button className="linkbtn" onClick={() => setWeek(addDays(data.week, -7))} aria-label="Semana anterior">‹</button>{" "}
+            <button className="linkbtn" onClick={() => setWeek(addDays(data.week, -7))} aria-label="Semana anterior"><Ico name="voltar" size={16} /></button>{" "}
             Semana de {ddmm(data.week)} a {ddmm(data.week_end)} · fecha no domingo às 23h59{" "}
-            <button className="linkbtn" onClick={() => setWeek(addDays(data.week, 7))} aria-label="Próxima semana">›</button>
+            <button className="linkbtn" onClick={() => setWeek(addDays(data.week, 7))} aria-label="Próxima semana"><Ico name="avancar" size={16} /></button>
           </p>
           <h1 className="h1">Repasses de segunda</h1>
         </div>
