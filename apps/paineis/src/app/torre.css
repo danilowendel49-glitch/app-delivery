@@ -552,3 +552,14 @@ td.td-empty { white-space: normal !important; }
 .shell.torre .bcard-main { grid-template-columns: minmax(0, 1fr); }
 html[data-theme="dark"] .shell.torre .lane { background: var(--surface-2); }
 html[data-theme="dark"] .shell.torre .lane.ringing { background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+
+/* ---------- Lista para o 10, item 1 (27/12): internet caindo ----------
+   Faixa fixa no topo do conteúdo enquanto não há conexão; "Ao vivo" fica cinza. */
+.conn-bar { position: sticky; top: 8px; z-index: 25; display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 10px 14px; border-radius: var(--r-md); background: var(--text); color: var(--surface); box-shadow: 0 6px 18px rgb(0 0 0 / 18%); }
+.conn-bar > div { display: grid; gap: 2px; font-size: 13px; line-height: 1.35; }
+.conn-bar strong { font-size: 14px; }
+.conn-bar svg { flex: none; margin-top: 1px; color: #ffb59e; }
+.tbar-live.off { color: var(--muted); }
+.tbar-live.off i { background: var(--muted); animation: none; }
+html[data-theme="dark"] .conn-bar svg { color: #c23a12; }
+html[data-theme="dark"] .conn-bar { box-shadow: none; }

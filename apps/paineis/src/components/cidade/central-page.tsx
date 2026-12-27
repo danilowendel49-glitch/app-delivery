@@ -121,7 +121,8 @@ export function CentralPage() {
       db.rpc("city_capacity", { city: city.id }),
       db.rpc("city_rides", { city: city.id, only_open: true }),
     ]).then(([o, a, p, d, w, c, r]) => {
-      if (!active) return;
+      // Sem internet (ou servidor fora) os pedidos voltam vazios: mantém o último dado na tela em vez de zerar
+      if (!active || o.error || w.error) return;
       setRides(((r.data ?? []) as unknown as TowerRide[]).filter((x) => OPEN_RIDE.includes(x.status)));
       setNow(Date.now());
       if (c.data) setCapacity(c.data as unknown as Capacity);

@@ -6,6 +6,7 @@
 import { elapsedText } from "@app/shared";
 import { useEffect, useMemo, useState } from "react";
 import { PointsMap, type MapPoint, type MapRoute } from "@/components/points-map";
+import { useConnection } from "@/lib/connection";
 import { getSupabase } from "@/lib/supabase";
 import { brl } from "./city-context";
 
@@ -102,6 +103,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
   levels: Map<string, TowerLevel>; reasons: Map<string, string>;
   partnerText: (o: T) => { text: string; cls: string }; now: number; onOpen: (id: string) => void; onOpenRide?: (id: string) => void;
 }) {
+  const { online } = useConnection();
   // Uma fila só para os três serviços: o que mais precisa de atenção primeiro, depois o mais antigo.
   type Entry = { key: string; level: TowerLevel; at: number; order?: T; ride?: TowerRide; reason?: string };
   const all: Entry[] = [
@@ -133,7 +135,7 @@ export function TowerQueue<T extends TowerOrder>({ orders, rides = [], service =
         {shown.length === 0 ? (
           <div className="tw-empty">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
-            <p>Tudo em dia. Os pedidos novos aparecem aqui assim que o cliente paga.</p>
+            <p>{online ? "Tudo em dia. Os pedidos novos aparecem aqui assim que o cliente paga." : "Sem conexão: não dá para saber se chegou pedido novo. A fila volta quando a internet voltar."}</p>
           </div>
         ) : shown.map((e) => {
           if (e.ride) {
