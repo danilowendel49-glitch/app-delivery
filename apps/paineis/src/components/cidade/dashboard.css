@@ -202,3 +202,73 @@
 .wk-foot { margin: 0; font-size: 13px; }
 .wk .dz-card-head { flex-wrap: wrap; }
 .wk-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* 27/12 (auditoria): "Agora" em quadros iguais aos da Central, "Precisa de você" em lista,
+   variação em texto colorido (sem pílula), cores de gráfico pelo tema. */
+.dz { --dz-c2: #f59e6b; --dz-c3: #6366f1; --dz-c4: #16a34a; }
+.dz-sub { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.dz-live { display: grid; gap: 12px; }
+.dz-live .dz-card-head { justify-content: flex-start; }
+.dz-live .dz-card-head .btn { margin-left: auto; }
+.dz-live-note { font-size: 13px; }
+.dz-live-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dz-live-cell { display: grid; gap: 2px; align-content: start; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2, var(--soft, var(--soft2))); min-width: 0; }
+.dz-live-cell > span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.dz-live-cell strong { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-live-cell strong em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.dz-live-cell small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.dz-live-cell.bad { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.dz-live-cell.bad strong { color: var(--bad); }
+.dz-live-cell.warn strong { color: var(--warn); }
+
+.dz-acts { display: grid; gap: 4px; }
+.dz-acts ul { list-style: none; margin: 0; padding: 0; }
+.dz-act { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); --tone: var(--muted); }
+.dz-act:first-child { border-top: 0; }
+.dz-act.bad { --tone: var(--bad); } .dz-act.warn { --tone: var(--warn); } .dz-act.good { --tone: var(--ok, var(--good)); } .dz-act.info { --tone: var(--muted); }
+.dz-act-ico { width: 32px; height: 32px; border-radius: var(--r-md); display: grid; place-items: center; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.dz-act-txt strong { font-size: 14px; display: block; }
+.dz-act-txt p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+.dz-tab-sub { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.dz-tab.on::before { height: 2px; }
+.dz-best { font-weight: 500; font-size: 13px; color: var(--muted); }
+.dz .dz-pct { background: none !important; padding: 0; margin-left: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.dz .dz-pct.up, .dz .dz-pct.new { color: var(--ok, var(--good)); }
+.dz .dz-pct.down { color: var(--bad); }
+.dz-tip .dz-pct.up, .dz-tip .dz-pct.new { color: #86efac; } .dz-tip .dz-pct.down { color: #fca5a5; }
+.dz-bars .dz-bars-val .dz-pct { margin-left: 2px; }
+.dz-share span { background: var(--accent); }
+.dz-share.bad span { background: var(--bad); }
+.dz-heat-scale i { background: rgb(232 70 26 / var(--k)); }
+.dz-star { color: #f59e0b; vertical-align: -2px; }
+.t-text { color: var(--text); }
+
+.dz-facts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dz-facts > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); display: grid; gap: 4px; }
+.dz-facts dt { font-size: 13px; color: var(--muted); font-weight: 600; }
+.dz-facts dd { margin: 0; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.dz-facts dd small { font-size: 12px; font-weight: 600; color: var(--muted); flex-basis: 100%; }
+.dz-more-head { flex-wrap: wrap; }
+.dz-more-head .seg { margin: 0; }
+.dz-more-2 { display: grid; gap: 16px; }
+@media (max-width: 1180px) { .dz-live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 899px) {
+  .dz-live-cell strong { font-size: 22px; }
+  .dz-act { grid-template-columns: 32px minmax(0, 1fr); }
+  .dz-act .btn { grid-column: 2; justify-self: start; }
+  .dz-facts { grid-template-columns: 1fr; }
+  .dz-more-head .seg { overflow-x: auto; max-width: 100%; }
+}
+@media screen {
+  [data-theme="dark"] .dz { --dz-c2: #f5a37a; --dz-c3: #8b8ff8; --dz-c4: #4ade80; }
+}
+.dz-facts.dz-facts-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 899px) { .dz-facts.dz-facts-2 { grid-template-columns: 1fr; } }
+/* Grade do dashboard não pode crescer além da tela por causa das abas "Mais do período" no celular */
+.dz { grid-template-columns: minmax(0, 1fr); }
+.dz > *, .dz-grid-2 > *, .dz-card { min-width: 0; }
+@media (max-width: 899px) {
+  .dz-more-head .seg { display: flex; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .dz-more-head .seg button { flex: none; white-space: nowrap; }
+}
