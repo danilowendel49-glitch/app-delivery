@@ -156,7 +156,7 @@ export function PayoutsPage() {
             const open = r.status === "aguardando_conferencia";
             return (
               <tr key={r.id}>
-                <td><strong>{r.name}</strong><div className="muted small-up">{lojas ? plural(r.details.orders, "pedido") : plural(r.details.deliveries, "entrega")} · {maskPix(r.pix_key)}{lojas && r.period_start && r.period_end ? ` · ${FREQUENCY[r.payout_frequency ?? "semanal"]}, de ${ddmm(r.period_start)} a ${ddmm(r.period_end)}` : ""}</div></td>
+                <td className="col-main"><strong>{r.name}</strong><div className="muted small-up">{lojas ? plural(r.details.orders, "pedido") : plural(r.details.deliveries, "entrega")} · {maskPix(r.pix_key)}{lojas && r.period_start && r.period_end ? ` · ${FREQUENCY[r.payout_frequency ?? "semanal"]}, de ${ddmm(r.period_start)} a ${ddmm(r.period_end)}` : ""}</div></td>
                 <td className="price">{brl(lojas ? r.details.online_cents ?? 0 : r.details.fees_cents ?? 0)}</td>
                 <td className="price">{brl(lojas ? r.details.store_collected_cents ?? 0 : r.details.bonus_cents ?? 0)}</td>
                 <td className="price">{lojas ? brl(r.details.partner_collected_cents ?? 0) : (r.details.cash_cents ? `− ${brl(r.details.cash_cents)}` : brl(0))}

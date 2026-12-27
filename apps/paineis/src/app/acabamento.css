@@ -1,0 +1,224 @@
+/* =====================================================================================
+   Acabamento (27/12): revisão das telas da rede, da cidade e da loja olhando print por print.
+   Última camada dos painéis. A Central (/cidade) tem o arquivo dela; aqui não entra regra .tw-* nem .watch-*.
+
+   O que esta camada garante em todas as telas:
+   - texto corrido em 14 (antes herdava 16 e ficava maior que o título do bloco);
+   - etiqueta nunca quebra em duas linhas;
+   - número grande dos quadros se ajusta à largura do quadro em vez de quebrar no meio;
+   - nome de tela inteiro no menu do lado.
+   ===================================================================================== */
+
+/* ---------- Texto ---------- */
+.shell.torre .content { font-size: 14px; line-height: 1.45; }
+.shell.torre .content .screen > p.muted, .shell.torre .content .row > p.muted { margin: 0; font-size: 14px; max-width: 86ch; }
+.shell.torre .content h3 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+.shell.torre .content :is(ul, ol):not([class]) { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* ---------- Etiquetas: uma linha só ---------- */
+.tag, .st-tag, .status-tag, .sla, .pay, .medal, .count, .nav-badge { white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; gap: 4px; line-height: 1.35; max-width: 100%; }
+/* Situação que antes vinha em texto solto ao lado de uma etiqueta ("Ligada" x "Padrão") */
+.tag.plain { background: var(--soft); color: var(--muted); }
+
+/* ---------- Menu do lado: nome inteiro ---------- */
+@media (min-width: 1280px) {
+  .shell.torre {
+    grid-template-columns: 76px 248px minmax(0, 1fr);
+    background:
+      linear-gradient(to right, var(--background) 0 75px, var(--line) 75px 76px, var(--surface) 76px 323px, var(--line) 323px 324px, transparent 324px)
+      var(--background);
+  }
+}
+.subnav .side-link { padding-top: 8px; padding-bottom: 8px; height: auto; }
+.subnav .side-link .nav-label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+.subnav .side-link .nav-icon { flex: none; }
+.rail-btn { width: 68px; letter-spacing: -.01em; }
+
+/* ---------- Quadros de número: o número cabe sempre ---------- */
+.kpis > .kpi { container-type: inline-size; }
+.kpis > .kpi strong, .kpis > .kpi:first-child strong { font-size: clamp(17px, 13cqi, 28px); white-space: normal; overflow-wrap: normal; word-break: normal; }
+.kpis > .kpi p { overflow-wrap: break-word; }
+@media (max-width: 640px) {
+  .kpis > .kpi strong, .kpis > .kpi:first-child strong { font-size: clamp(17px, 14cqi, 22px); white-space: normal; overflow-wrap: normal; }
+  .kpis > .kpi, .kpis > .kpi:first-child { padding: 14px; }
+}
+
+/* ---------- Blocos: título, apoio e conteúdo com o mesmo respiro ---------- */
+.card > :is(h2, h3) + :is(.state-empty, .empty-note, textarea, .table, .table-wrap, ul, .bars, .field, form, .row-left, .kpis) { margin-top: 12px; }
+.card > .row + :is(.table, .table-wrap, ul.people, .state-empty) { margin-top: 12px; }
+.card > .table + .row, .card > .table-wrap + .row, .card > .table + .btn, .card > .table-wrap + .btn { margin-top: 12px; }
+.screen > :is(h2, h3) { margin: 8px 0 -8px; }
+
+/* ---------- Tabelas ---------- */
+/* Tabela larga: volta a ter letra e respiro de tabela (a regra antiga espremia em 13 com 8 px) e rola de lado se precisar */
+.table:has(th:nth-child(8)) th, .table:has(th:nth-child(8)) td { padding: 12px 12px; font-size: 14px; }
+.table:has(th:nth-child(10)) th, .table:has(th:nth-child(10)) td { padding: 12px 10px; font-size: 13px; }
+.table th { vertical-align: bottom; }
+.table td .small-up, .table td small { line-height: 1.35; }
+.table td.num, .table th.num { text-align: right; white-space: nowrap; }
+.table td.price .small-up { font-weight: 500; white-space: nowrap; }
+.table td.nowrap, .nowrap { white-space: nowrap; }
+.table td > .tag + .tag { margin-left: 4px; }
+/* Primeira coluna com nome e linha de apoio não vira coluna estreita de 3 linhas */
+.table td.col-main { min-width: 220px; }
+.table td.col-main > strong, .table td.col-main > b { display: block; }
+.table-wrap { border-radius: var(--r-lg); }
+.table-wrap > .table { min-width: 100%; }
+
+/* Todos os pedidos */
+.orders-table td { vertical-align: middle; }
+.orders-table td:first-child { white-space: nowrap; padding-left: 20px; }
+.orders-table td:first-child .row-left.wrap { margin-top: 4px; }
+.orders-table td:first-child .row-left.wrap:empty { display: none; }
+.orders-table td:nth-child(2), .orders-table td:nth-child(3), .orders-table td:nth-child(4) { min-width: 150px; }
+.orders-table td:nth-child(6) { white-space: nowrap; }
+
+/* ---------- Cadastros e aprovações ---------- */
+.pending { flex-wrap: nowrap; align-items: flex-start; border-top-color: var(--line); }
+.pending > .grow { flex: 1 1 0; min-width: 0; }
+.pending > .grow > strong { font-size: 15px; }
+.pending > .row { flex: none; gap: 8px; }
+.doc { width: 96px; font-size: 12px; font-weight: 600; }
+.doc img, .doc > span.muted { display: grid; place-items: center; width: 96px; height: 68px; border-radius: var(--r-md); background: var(--soft); border: 1px solid var(--line); color: var(--muted); }
+@media (max-width: 640px) {
+  .pending { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pending > .tag { justify-self: start; }
+  .pending > .row { justify-content: flex-start; }
+}
+.people { grid-template-columns: minmax(0, 1fr); }
+.split > *, .grid-2 > *, .cols-2 > * { min-width: 0; }
+.people li > .grow { min-width: 0; }
+.people li > .grow > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people li > .grow > .small-up { text-wrap: balance; }
+.people li > .status-tag { flex: none; }
+.people li > .pos { flex: none; font-variant-numeric: tabular-nums; }
+@media (min-width: 641px) {
+  /* Situação e nota em colunas: uma embaixo da outra, sempre no mesmo lugar */
+  .people li:has(> .pos) { display: grid; grid-template-columns: 30px minmax(0, 1fr) 92px 40px auto; column-gap: 12px; }
+  .people li:has(> .pos) > .status-tag { justify-self: start; }
+  .people li:has(> .pos) > .people-value { min-width: 0; }
+}
+
+/* ---------- Lojas no app: as três opções de ordem com a mesma forma ---------- */
+.opt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.opt-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; align-items: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); cursor: pointer; }
+.opt-card input { margin: 3px 0 0; accent-color: var(--accent); }
+.opt-card strong { font-size: 14px; font-weight: 700; color: var(--text); }
+.opt-card strong em { font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); margin-left: 6px; }
+.opt-card span { grid-column: 2; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.opt-card:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.opt-card:hover { border-color: var(--line-strong); }
+
+/* ---------- Avaliações ---------- */
+.review, .review.rv { border-top-color: var(--line); }
+.review > .row, .review.rv > .row { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+.review > .row > :first-child, .review.rv > .row > :first-child { flex: 1; min-width: 0; }
+.review p { margin: 0; }
+
+/* ---------- Caixa: as tabelas de cada entregador com as mesmas colunas ---------- */
+.cash-partner { margin-top: 0; }
+@media (min-width: 641px) {
+  .cash-partner .table { table-layout: fixed; }
+  .cash-partner .table td:nth-child(1) { width: 20%; white-space: nowrap; }
+  .cash-partner .table td:nth-child(2) { width: 26%; }
+  .cash-partner .table td:nth-child(3) { width: 20%; }
+  .cash-partner .table td:nth-child(4) { width: 14%; }
+  .cash-partner .table td:last-child { width: 20%; }
+}
+.cash-partner .table td:first-child .muted { margin-left: 6px; }
+.cash-note { min-height: 72px; margin: 0; }
+
+/* ---------- Prêmios da roleta ---------- */
+.prize-out { white-space: nowrap; line-height: 1.35; }
+.prize-out small { display: block; color: var(--muted); font-size: 12px; }
+
+/* ---------- Horários e loja ---------- */
+.checks { display: grid; gap: 2px; }
+.checks > label.check, .card .stack > label.check, .card > label.check { min-height: 36px; padding: 0; font-weight: 600; }
+.checks.inline { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.hours-list .hours-row > strong, .hours-row > strong { align-self: center; }
+.form-part { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.form-part > h3 { font-size: 14px; }
+.form-part > p.muted { margin: 0; font-size: 13px; }
+
+/* ---------- Rede ---------- */
+.rank-cell { display: grid; gap: 2px; justify-items: start; white-space: nowrap; }
+.rank-cell > .small-up { color: var(--muted); }
+.check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.check-list li { display: flex; gap: 8px; align-items: flex-start; }
+.check-list li svg { flex: none; margin-top: 2px; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+  .screen > .row:first-child > div:last-child:not(:has(> .h1)) { width: 100%; }
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg > button { flex: none; }
+}
+
+/* ---------- Formulários ---------- */
+/* Caixinha de marcar dentro de um campo: linha simples, todas com a mesma altura e o mesmo espaço */
+.field > label.check, .field > :is(.stack-sm, .quick, .stack) > label.check { min-height: 32px; height: auto; padding: 0; border: 0; background: none; border-radius: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.field > .stack-sm { gap: 0; }
+.field > .quick:has(> label.check) { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.field > .muted.small-up { line-height: 1.4; }
+.hours-row, .hours-list .hours-row { align-items: center; border-top-color: var(--line); }
+.hours-row .period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Botão dentro de bloco em coluna não estica até a largura do bloco no computador */
+@media (min-width: 641px) { .stack > :is(.btn, .button), .card.stack > :is(.btn, .button) { justify-self: start; } }
+.card > .actions { margin-top: 12px; }
+
+/* ---------- Listas de conferência e avaliações: respiro igual ---------- */
+.card > .check-list, .card > .row + .check-list { margin-top: 12px; }
+.check-list li > strong { flex: none; width: 16px; display: inline-flex; margin-top: 2px; }
+.check-list li svg { margin-top: 0; }
+.card > .check-list + p { margin-top: 12px; }
+.review > .row > .row-menu { margin-block: -6px; }
+.review { gap: 6px; }
+.field label.check input:is([type="checkbox"], [type="radio"]) { min-height: 0; height: 18px; width: 18px; margin: 0; flex: none; }
+.field > .tip { margin: 0; }
+
+/* ---------- Ranking das cidades: dez colunas cabendo sem rolar para o lado ---------- */
+.shell.torre .content .rank-table :is(th, td) { padding: 12px 8px; font-size: 13px; }
+.shell.torre .content .rank-table :is(th, td):first-child { padding-left: 14px; }
+.shell.torre .content .rank-table :is(th, td):last-child { padding-right: 14px; }
+.rank-table td { vertical-align: middle; }
+.rank-city { display: flex; align-items: center; gap: 10px; }
+.rank-pos { flex: none; min-width: 26px; text-align: center; color: var(--muted); }
+.rank-city + div { margin-left: 36px; margin-top: 2px; }
+/* Aviso com botão: o botão desce quando a caixa é estreita, em vez de espremer o texto */
+.tip.row { flex-wrap: wrap; gap: 10px 16px; }
+.tip.row > div:first-child { flex: 1 1 300px; min-width: 0; }
+.tip.row > .btn { flex: none; }
+
+/* ---------- Saúde (loja e cidade): título à esquerda, situação sempre à direita ---------- */
+.health-lines { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
+.health-lines .row { flex-wrap: nowrap; align-items: baseline; gap: 12px; }
+.health-lines .row > :first-child { min-width: 0; }
+.health-score { text-align: right; flex: none; }
+.health-score > strong { font-size: 34px; line-height: 1; }
+.card > .row:has(> h2 + .tag) { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+.card > .row:has(> h2 + .tag) > h2 { min-width: 0; }
+.card > .row:has(> h2 + .tag) > .tag { flex: none; margin-top: 2px; }
+
+/* ---------- Horário da loja: abre, fecha e "tirar" na mesma linha ---------- */
+.hours-row .period { flex-wrap: nowrap; }
+.hours-row .period > .input { flex: 1 1 96px; min-width: 0; max-width: 132px; }
+.hours-row .period > :not(.input) { flex: none; }
+.as-cards td ul { list-style: none; margin: 0; padding: 0; }
+
+@media (max-width: 640px) {
+  .hours-row, .hours-list .hours-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .hours-row > :first-child { grid-column: 1; grid-row: 1; }
+  .hours-row > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .hours-row > :nth-child(3) { grid-column: 2; grid-row: 1; }
+  .hours-row .period > .input { max-width: none; }
+  /* Filtros: no celular cada campo ocupa a linha inteira */
+  .filters > .field, .filters > label { flex: 1 1 100%; min-width: 0; }
+  .filters > .field:has(input[type="date"]) { flex: 1 1 calc(50% - 6px); }
+  /* Avaliações: as partes do cabeçalho juntas, sem buraco entre as linhas */
+  .review .row-left { gap: 2px 10px; }
+}
+
+/* No escuro a etiqueta de situação do pedido mantém a cor da situação */
+html[data-theme="dark"] .tag.st-tag { color: color-mix(in srgb, var(--st) 55%, #fff); background: color-mix(in srgb, var(--st) 24%, transparent); border-color: transparent; }

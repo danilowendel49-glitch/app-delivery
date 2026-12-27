@@ -82,7 +82,7 @@ export function LoyaltyPage() {
       </div>
       <div className="ox-auto">
         <table className="table" aria-label="Extrato da fidelidade">
-          <thead><tr>{COLS.map((c) => <th key={c.header}>{c.header.replace(" (R$)", "")}</th>)}</tr></thead>
+          <thead><tr>{COLS.map((c, n) => <th key={c.header} className={n === COLS.length - 1 ? "num" : undefined}>{c.header.replace(" (R$)", "")}</th>)}</tr></thead>
           <tbody>
             {!data ? <tr><td colSpan={COLS.length} className="muted td-loading">Carregando…</td></tr> : rows.length === 0 ? <tr><td colSpan={COLS.length} className="muted">Nada neste período.</td></tr> : null}
             {rows.map((e) => (

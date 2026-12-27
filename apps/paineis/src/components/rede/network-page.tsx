@@ -318,8 +318,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             <div className="card kpi"><p>Repasses a pagar</p><strong>{brl(data.cities.reduce((t, c) => t + c.payouts_to_pay_cents, 0))}</strong><p>{data.cities.reduce((t, c) => t + c.payouts_to_pay, 0)} fechamentos de lojas e entregadores</p></div>
             <div className="card kpi"><p>A receber de lojas e entregadores</p><strong>{brl(data.cities.reduce((t, c) => t + c.payouts_to_receive_cents, 0))}</strong><p>{data.cities.reduce((t, c) => t + c.payouts_to_receive, 0)} cobranças em aberto</p></div>
           </div>
+          <section className="card stack">
           <div className="row">
-            <p className="muted">Mês atual, por cidade. Repasses e cobranças são os fechamentos ainda não pagos.</p>
+            <div><h2>Mês atual, por cidade</h2><p className="muted">Repasses e cobranças são os fechamentos ainda não pagos.</p></div>
             <button className="btn" onClick={() => download("rede-financeiro.csv",
               ["Cidade", "Faturamento do mês (R$)", "Comissão do mês (R$)", "Recebido pelo app (R$)", "Repasses a pagar (R$)", "A receber (R$)", "Gateway"],
               data.cities.map((c) => [`${c.name} - ${c.state}`, ...[c.sold_month_cents, c.commission_month_cents, c.online_month_cents, c.payouts_to_pay_cents, c.payouts_to_receive_cents].map((v) => (v / 100).toFixed(2).replace(".", ",")), GATEWAY[c.payment_gateway] ?? c.payment_gateway]))}>Baixar planilha</button>
@@ -340,8 +341,10 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
-          <h3 className="mt-24">Cobranças das lojas</h3>
-          <p className="muted">Lojas que devem à operação. Sem multa nem juros: a loja é avisada no vencimento e bloqueada sozinha no dia seguinte, até a central da cidade receber.</p>
+          </section>
+          <section className="card stack">
+          <div><h2>Cobranças das lojas</h2>
+          <p className="muted">Lojas que devem à operação. Sem multa nem juros: a loja é avisada no vencimento e bloqueada sozinha no dia seguinte, até a central da cidade receber.</p></div>
           <table className="table" aria-label="Cobranças das lojas por cidade">
             <thead><tr><th>Cidade</th><th>Em aberto</th><th>Valor em aberto</th><th>Vencidas</th><th>Valor vencido</th><th>Lojas bloqueadas por cobrança</th></tr></thead>
             <tbody>
@@ -353,22 +356,23 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
-          <h3 className="mt-24">Royalties das cidades</h3>
+          </section>
+          <section className="card stack">
           <div className="row">
-            <p className="muted">Percentual sobre o valor vendido na cidade. O mês fechado vence no dia combinado do mês seguinte. O percentual e o dia são alterados em cada cidade, em Taxas e regras.</p>
+            <div><h2>Royalties das cidades</h2><p className="muted">Percentual sobre o valor vendido na cidade. O mês fechado vence no dia combinado do mês seguinte. O percentual e o dia são alterados em cada cidade, em Taxas e regras.</p></div>
             <button className="btn" onClick={() => download("rede-royalties.csv",
               ["Cidade", "Percentual", "Mês fechado", "Vendido no mês fechado (R$)", "Royalties do mês fechado (R$)", "Vencimento", "Vendido no mês atual (R$)", "Royalties do mês atual até agora (R$)", "Próximo vencimento"],
               royalties.map((r) => { const c = data.cities.find((x) => x.id === r.city_id); return [c ? `${c.name} - ${c.state}` : r.city_id, royaltyPct(r.royalty_bp), monthBr(r.prev_month), csvMoney(r.prev_sold_cents), csvMoney(r.prev_royalty_cents), dayBr(r.prev_due_date), csvMoney(r.sold_cents), csvMoney(r.royalty_cents), dayBr(r.due_date)]; }))}>Baixar planilha de royalties</button>
           </div>
           <div className="table-wrap">
           <table className="table" aria-label="Royalties das cidades">
-            <thead><tr><th>Cidade</th><th>Percentual</th><th>Vendido no mês passado</th><th>Royalties do mês passado</th><th>Vencimento</th><th>Vendido neste mês</th><th>Royalties até agora</th><th>Vence em</th></tr></thead>
+            <thead><tr><th>Cidade</th><th>Percentual</th><th>Vendido mês passado</th><th>Royalties mês passado</th><th>Venceu em</th><th>Vendido neste mês</th><th>Royalties até agora</th><th>Vence em</th></tr></thead>
             <tbody>
               {royalties.map((r) => {
                 const c = data.cities.find((x) => x.id === r.city_id);
                 return (
                   <tr key={r.city_id}>
-                    <td><strong>{c ? `${c.name} · ${c.state}` : "Cidade"}</strong></td>
+                    <td className="nowrap"><strong>{c ? `${c.name} · ${c.state}` : "Cidade"}</strong></td>
                     <td>{royaltyPct(r.royalty_bp)}</td>
                     <td>{brl(r.prev_sold_cents)}</td>
                     <td><strong>{brl(r.prev_royalty_cents)}</strong></td>
@@ -382,6 +386,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             </tbody>
           </table>
           </div>
+          </section>
           <p className="tip"><strong>Ainda não entra aqui</strong><span>Cobrança e baixa dos royalties (por enquanto é só a conta), mensalidade de franqueado, cobrança do suporte mensal e taxas do gateway: faltam as regras e as chaves.</span></p>
         </>
       ) : null}

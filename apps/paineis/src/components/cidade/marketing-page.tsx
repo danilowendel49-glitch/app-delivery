@@ -206,13 +206,13 @@ function CouponsTab({ coupons, admin, onEdit }: { coupons: Coupon[]; admin: bool
           ].filter(Boolean).join(" · ");
           return (
             <tr key={c.id} className={!c.active || expired ? "faded" : ""}>
-              <td><strong className="code">{c.code}</strong><div className="muted small-up">{c.title ?? ""}</div></td>
-              <td>{couponValue(c)}{c.type === "percentual" && c.rules.max_discount_cents ? <div className="muted small-up">até {brl(c.rules.max_discount_cents)}</div> : null}</td>
+              <td className="nowrap"><strong className="code">{c.code}</strong><div className="muted small-up">{c.title ?? ""}</div></td>
+              <td className="nowrap">{couponValue(c)}{c.type === "percentual" && c.rules.max_discount_cents ? <div className="muted small-up">até {brl(c.rules.max_discount_cents)}</div> : null}</td>
               <td className="small-up">{rules || <span className="muted">qualquer pedido</span>}</td>
-              <td className="small-up">{!c.active ? <span className="tag pay-due">Pausado</span> : expired ? <span className="tag pay-due">Vencido</span>
+              <td className="small-up nowrap">{!c.active ? <span className="tag pay-due">Pausado</span> : expired ? <span className="tag pay-due">Vencido</span>
                 : c.valid_to ? `até ${shortDate(c.valid_to)}` : "sem prazo"}</td>
               <td>{c.uses}{c.usage_limit ? ` de ${c.usage_limit}` : ""}</td>
-              <td className="price">{brl(c.sales_cents)}<div className="muted small-up">{brl(c.discount_cents)} de desconto: loja {brl(c.discount_store_cents ?? 0)}, app {brl(c.discount_cents - (c.discount_store_cents ?? 0))}</div></td>
+              <td className="price">{brl(c.sales_cents)}<div className="muted small-up">{brl(c.discount_cents)} de desconto</div><div className="muted small-up">loja {brl(c.discount_store_cents ?? 0)} · app {brl(c.discount_cents - (c.discount_store_cents ?? 0))}</div></td>
               <td>{admin ? <button className="btn sm" onClick={() => onEdit(c)}>Editar</button> : null}</td>
             </tr>
           );

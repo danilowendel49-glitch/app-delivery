@@ -128,34 +128,34 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
       </div>
 
       <div className="table-wrap">
-      <div className="table-wrap">
-      <table className="table fs-md" aria-label="Ranking das cidades">
+      <table className="table rank-table" aria-label="Ranking das cidades">
         <thead><tr>
-          <th>#</th><th>Cidade</th><th>Faturamento</th><th>Pedidos</th><th>Por mil hab.</th>
+          <th>Cidade</th><th>Faturamento</th><th>Pedidos</th>
           <th>Clientes</th><th>Cancel.</th><th>Entrega e nota</th><th>Saúde</th><th>Meta do mês</th><th>Implantação</th>
         </tr></thead>
         <tbody>
           {rows.map((r, n) => (
             <tr key={r.id}>
-              <td><strong>{n < 3 && sortValue(r, sort) > -Infinity && r.orders ? <span className={`medal m${n + 1}`}>{n + 1}º</span> : n + 1}</strong></td>
               <td>
-                <button className="linkbtn" style={{ whiteSpace: "nowrap", textAlign: "left" }} onClick={() => onOpen(r.id)}><strong>{r.name}</strong></button>
+                <div className="rank-city">
+                  <strong className="rank-pos">{n < 3 && sortValue(r, sort) > -Infinity && r.orders ? <span className={`medal m${n + 1}`}>{n + 1}º</span> : `${n + 1}º`}</strong>
+                  <button className="linkbtn" style={{ whiteSpace: "nowrap", textAlign: "left" }} onClick={() => onOpen(r.id)}><strong>{r.name}</strong></button>
+                </div>
                 {r.blocked ? <div><span className="tag" data-tone="bad">{r.blocked_reason === "royalties" ? "Travada: royalties" : "Travada pela rede"}</span></div>
                   : r.royalties_open_cents ? <div className="muted small-up nowrap">royalties a pagar {brl(r.royalties_open_cents)}</div> : null}
               </td>
-              <td>{brl(r.sold_cents)}<div><Delta cur={r.sold_cents} prev={r.prev_sold_cents} /></div></td>
-              <td>{r.orders} <Delta cur={r.orders} prev={r.prev_orders} />{r.orders ? <div className="muted small-up nowrap">ticket {brl(r.ticket)}</div> : null}</td>
-              <td>{r.density != null ? String(r.density).replace(".", ",") : <span className="muted small-up">sem população</span>}</td>
-              <td>{r.customers}<div className="muted small-up nowrap">{r.new_customers} novos</div><div className="muted small-up nowrap">{r.repeat}% voltam</div></td>
-              <td>{r.orders || r.cancelled ? `${String(r.cancel).replace(".", ",")}%` : "—"}</td>
+              <td><div className="rank-cell"><strong>{brl(r.sold_cents)}</strong><Delta cur={r.sold_cents} prev={r.prev_sold_cents} /></div></td>
+              <td><div className="rank-cell"><span>{r.orders} <Delta cur={r.orders} prev={r.prev_orders} /></span>{r.orders ? <span className="small-up">ticket {brl(r.ticket)}</span> : null}<span className="small-up">{r.density != null ? `${String(r.density).replace(".", ",")} por mil hab.` : "sem população na ficha"}</span></div></td>
+              <td><div className="rank-cell"><span>{r.customers}</span><span className="small-up">{r.new_customers} novos · {r.repeat}% voltam</span></div></td>
+              <td className="nowrap">{r.orders || r.cancelled ? `${String(r.cancel).replace(".", ",")}%` : "—"}</td>
               <td className="nowrap">{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? <><StarIco size={12} /> {String(r.rating).replace(".", ",")}</> : "sem nota"}</div></td>
               <td title={r.health.reasons.join("\n")}>
                 {r.health.score != null && r.health.tone
                   ? <span className="tag nowrap" data-tone={TONE[r.health.tone].tone}>{r.health.score} · {r.health.label}</span>
                   : <span className="muted small-up">{r.health.label}</span>}
-                {r.health.reasons[0] ? <div className="muted small-up" style={{ maxWidth: 180 }}>{r.health.reasons[0]}</div> : null}
+                {r.health.reasons[0] ? <div className="muted small-up" style={{ maxWidth: 170, minWidth: 112 }}>{r.health.reasons[0]}</div> : null}
               </td>
-              <td style={{ minWidth: 130 }}>
+              <td style={{ minWidth: 96 }}>
                 {r.goal ? (
                   <>
                     <div className="share" aria-label={`${r.goal.pct}% da meta`}><i style={{ width: `${Math.min(100, Math.max(2, r.goal.pct))}%`, background: r.goal.pace >= 100 ? "var(--ok)" : r.goal.pace >= 80 ? "var(--warn)" : "var(--bad)" }} /></div>
@@ -163,13 +163,12 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
                   </>
                 ) : <button className="linkbtn small-up" onClick={() => onOpen(r.id)}>definir meta</button>}
               </td>
-              <td><span className="muted small-up">{r.checklist_done} de {r.checklist_total}</span>
+              <td style={{ minWidth: 84 }}><span className="muted small-up nowrap">{r.checklist_done} de {r.checklist_total} passos</span>
                 <div className="share"><i style={{ width: `${Math.max(2, r.setup)}%` }} /></div></td>
             </tr>
           ))}
         </tbody>
       </table>
-      </div>
       </div>
       <p className="muted small-up mt-8">
         Saúde: nota de 0 a 100 com cancelamento, tempo de entrega, nota dos clientes, clientes que voltam, crescimento e meta. Passe o mouse na nota para ver o que tirou ponto.

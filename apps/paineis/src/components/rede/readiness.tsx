@@ -80,10 +80,10 @@ const toneClass = (l: Line) => (l.ok ? "t-ok" : l.must ? "t-bad" : "t-warn");
 
 function List({ lines }: { lines: Line[] }) {
   return (
-    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+    <ul className="check-list">
       {lines.map((l) => (
-        <li key={l.text} style={{ display: "flex", gap: 8 }}>
-          <strong aria-hidden className={toneClass(l)} style={{ width: 16 }}>{mark(l)}</strong>
+        <li key={l.text}>
+          <strong aria-hidden className={toneClass(l)}>{mark(l)}</strong>
           <span><span className="sr-only">{l.ok ? "Certo: " : l.must ? "Falta: " : "Atenção: "}</span>{l.text}</span>
         </li>
       ))}

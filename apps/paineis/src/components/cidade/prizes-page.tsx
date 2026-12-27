@@ -335,10 +335,10 @@ function SlicesEditor({ data, admin, onChange }: { data: Data; admin: boolean; o
                       onChange={(e) => change(r.key, { limit: e.target.value.replace(/\D/g, "") })} aria-label={`Limite por dia de ${r.label}`} style={{ width: 90 }} />
                   )}</td>
                   <td>{r.kind === "nada" ? <span className="muted small-up">não se aplica</span> : (
-                    <input value={r.minOrder} inputMode="decimal" disabled={!admin} placeholder="qualquer pedido"
-                      onChange={(e) => change(r.key, { minOrder: e.target.value })} aria-label={`Pedido mínimo para usar ${r.label}`} style={{ width: 120 }} />
+                    <input value={r.minOrder} inputMode="decimal" disabled={!admin} placeholder="qualquer valor"
+                      onChange={(e) => change(r.key, { minOrder: e.target.value })} aria-label={`Pedido mínimo para usar ${r.label}`} style={{ width: 132 }} />
                   )}</td>
-                  <td className="small-up">{r.id ? <>{r.today} hoje<div className="muted">{r.won} no total</div></> : <span className="muted">novo</span>}</td>
+                  <td className="small-up prize-out">{r.id ? <>{r.today} hoje<small>{r.won} no total</small></> : <span className="muted">novo</span>}</td>
                   <td>{admin ? <button className="btn sm" onClick={() => remove(r.key)} aria-label={`Tirar ${r.label} da roleta`}>Tirar</button> : null}</td>
                 </tr>
               ))}

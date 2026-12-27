@@ -158,7 +158,7 @@ export function PaymentsPage() {
                 <td>{m.accepts_credit ? bpToPercent(m.credit_bp) : <span className="muted">não aceita</span>}</td>
                 <td>{m.accepts_debit ? bpToPercent(m.debit_bp) : <span className="muted">não aceita</span>}</td>
                 <td>{m.accepts_pix ? bpToPercent(m.pix_bp) : <span className="muted">não aceita</span>}</td>
-                <td>{!m.active ? <span className="tag">Desligada</span> : m.is_default ? <span className="tag pay-paid">Padrão</span> : <span className="tag">Ligada</span>}</td>
+                <td>{!m.active ? <span className="tag plain">Desligada</span> : m.is_default ? <span className="tag" data-tone="ok">Padrão</span> : <span className="tag plain">Ligada</span>}</td>
                 <td><button className="btn sm" disabled={busy} onClick={() => edit(m)}>Editar</button></td>
               </tr>
             ))}

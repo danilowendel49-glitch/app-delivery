@@ -30,19 +30,19 @@ export function StoreHealthCard() {
           <div className="muted small-up">Últimos 30 dias · {plural(h.orders, "pedido", "pedidos")}</div>
         </div>
         {level ? (
-          <div style={{ textAlign: "right" }}>
-            <strong style={{ fontSize: 34, lineHeight: 1 }}>{h.score}</strong><span className="muted"> de 100</span>
+          <div className="health-score">
+            <strong>{h.score}</strong><span className="muted"> de 100</span>
             <div><span className={`sla ${SLA[level.tone]}`}>{level.label}</span></div>
           </div>
         ) : <span className="tag">Sem nota ainda</span>}
       </div>
       {!level ? <p className="muted">A nota aparece depois de 5 pedidos em 30 dias.</p> : (
-        <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 10 }}>
+        <ul className="health-lines">
           {storeHealthLines(h).map((l) => (
             <li key={l.key}>
               <div className="row">
                 <span>{l.label}</span>
-                <span><strong>{l.value}</strong> <span className={`sla ${SLA[l.tone]}`}>{TONE_TEXT[l.tone]}</span></span>
+                <span className="nowrap"><strong>{l.value}</strong> <span className={`sla ${SLA[l.tone]}`}>{TONE_TEXT[l.tone]}</span></span>
               </div>
               <div className="muted small-up">{l.tip}</div>
             </li>
