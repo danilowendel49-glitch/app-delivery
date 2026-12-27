@@ -8,6 +8,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 import { Goals } from "./goals";
 import { PeakReportsCard } from "./peak-reports";
+import { PeakWeek } from "./peak-week";
 
 type Window = { id: string; weekday: number; start_time: string; end_time: string; max_partners: number | null };
 type Online = { id: string; name: string; since: string; active_orders: number; waiting: boolean; work_mode?: "entregas" | "moto" };
@@ -93,7 +94,7 @@ export function PeakPage() {
   return (
     <>
       <div className="row">
-        <div><p className="muted">{city.name} · quando a cidade precisa de mais entregadores</p><h1 className="h1">Horários de pico</h1></div>
+        <div><h1 className="h1">Horários de pico</h1><p className="muted">{city.name} · quando a cidade precisa de mais entregadores</p></div>
       </div>
       <div className="tip">
         <strong>Como funciona</strong>
@@ -108,41 +109,12 @@ export function PeakPage() {
             <div className="card kpi"><p>Entregadores online</p><strong>{couriers.length}</strong><p>{pilots.length ? `${pilots.length} mototaxista${pilots.length === 1 ? "" : "s"} à parte · ` : ""}{waiting ? `${waiting} esperando a vez` : "ninguém esperando a vez"}</p></div>
             <div className="card kpi"><p>Bônus por entrega no pico</p><strong>{data.bonus_enabled || data.boost_until ? formatBRL(data.bonus_cents) : "Desligado"}</strong><p>{data.boost_until ? `ligado na hora até ${since(data.boost_until)}` : data.bonus_enabled ? "pago pela operação" : `ao ligar, paga ${formatBRL(data.bonus_cents)}`}</p></div>
           </div>
-          <PeakReportsCard cityId={city.id} version={version} />
-          <section className="card stack" style={{ marginTop: 16 }}>
-            <strong>Bônus agora, por 1 hora</strong>
-            <span className="muted small-up">Para um pico sem hora marcada (jogo, feriado, chuva forte): paga {formatBRL(data.bonus_cents)} a mais por entrega aceita na próxima hora, mesmo fora dos horários abaixo. Desliga sozinho.</span>
-            <div className="row-left">
-              {data.boost_until ? (
-                <>
-                  <span className="ok-msg">Ligado até {since(data.boost_until)}</span>
-                  <button className="btn" onClick={() => void boost(false)}>Desligar agora</button>
-                </>
-              ) : <button className="btn primary" onClick={() => void boost(true)}>Ligar bônus por 1 hora</button>}
-            </div>
-          </section>
-          <section className="card stack" style={{ marginTop: 16 }}>
-            <strong>Bônus nos horários de pico</strong>
-            <div className="row-left">
-              <label className="check"><input type="checkbox" aria-label="Bônus de pico" checked={data.bonus_enabled}
-                onChange={(e) => void saveRules({ peak_bonus_enabled: e.target.checked ? 1 : 0 }, e.target.checked ? "Bônus de pico ligado." : "Bônus de pico desligado.")} />{data.bonus_enabled ? "Ligado" : "Desligado"}</label>
-              <label className="stack">Valor por entrega (R$)<input className="input" inputMode="decimal" aria-label="Valor do bônus por entrega" style={{ width: 130 }}
-                value={bonus ?? (data.bonus_cents / 100).toFixed(2).replace(".", ",")} onChange={(e) => setBonus(e.target.value)} onBlur={() => { if (bonus !== null) saveBonus(); }} /></label>
-            </div>
-          </section>
-          <section className="card stack" style={{ marginTop: 16 }}>
-            <strong>Entrega curta quando falta entregador</strong>
-            <span className="muted small-up">Com o movimento alto ligado (sozinho ou pela Central), as lojas só aceitam endereços até a distância abaixo da loja, em linha reta. Volta ao normal quando o movimento alto acaba, e na Central dá para desfazer por 30 minutos. Loja com motoboy próprio e retirada não mudam.</span>
-            <div className="row-left">
-              <label className="check"><input type="checkbox" aria-label="Entrega curta automática" checked={shortAuto}
-                onChange={(e) => void saveRules({ short_radius_auto: e.target.checked ? 1 : 0 }, e.target.checked ? "Entrega curta ligada." : "Entrega curta desligada.")} />{shortAuto ? "Ligada" : "Desligada"}</label>
-              <label className="stack">Até quantos km<input className="input" inputMode="decimal" aria-label="Distância da entrega curta" style={{ width: 110 }}
-                value={shortKm ?? String(shortValue).replace(".", ",")} onChange={(e) => setShortKm(e.target.value)} onBlur={() => { if (shortKm !== null) saveShortKm(); }} /></label>
-            </div>
-          </section>
-          <Goals />
-          <section className="card stack" style={{ marginTop: 16 }}>
-            <strong>Novo horário de pico</strong>
+          <PeakWeek windows={data.windows} nowId={data.now?.id ?? null} onPick={(day, start, end) => {
+            setForm({ ...form, days: [day], start, end });
+            document.getElementById("novo-pico")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }} />
+          <section className="card stack" id="novo-pico">
+            <h2>Novo horário de pico</h2>
             <div className="row-left">
               {DAYS.map((d, n) => (
                 <label key={d} className="check"><input type="checkbox" checked={form.days.includes(n)}
@@ -171,6 +143,39 @@ export function PeakPage() {
               ))}
             </tbody>
           </table>
+          <PeakReportsCard cityId={city.id} version={version} />
+          <section className="card stack">
+            <strong>Bônus agora, por 1 hora</strong>
+            <span className="muted small-up">Para um pico sem hora marcada (jogo, feriado, chuva forte): paga {formatBRL(data.bonus_cents)} a mais por entrega aceita na próxima hora, mesmo fora dos horários abaixo. Desliga sozinho.</span>
+            <div className="row-left">
+              {data.boost_until ? (
+                <>
+                  <span className="ok-msg">Ligado até {since(data.boost_until)}</span>
+                  <button className="btn" onClick={() => void boost(false)}>Desligar agora</button>
+                </>
+              ) : <button className="btn primary" onClick={() => void boost(true)}>Ligar bônus por 1 hora</button>}
+            </div>
+          </section>
+          <section className="card stack">
+            <strong>Bônus nos horários de pico</strong>
+            <div className="row-left">
+              <label className="check"><input type="checkbox" aria-label="Bônus de pico" checked={data.bonus_enabled}
+                onChange={(e) => void saveRules({ peak_bonus_enabled: e.target.checked ? 1 : 0 }, e.target.checked ? "Bônus de pico ligado." : "Bônus de pico desligado.")} />{data.bonus_enabled ? "Ligado" : "Desligado"}</label>
+              <label className="stack">Valor por entrega (R$)<input className="input" inputMode="decimal" aria-label="Valor do bônus por entrega" style={{ width: 130 }}
+                value={bonus ?? (data.bonus_cents / 100).toFixed(2).replace(".", ",")} onChange={(e) => setBonus(e.target.value)} onBlur={() => { if (bonus !== null) saveBonus(); }} /></label>
+            </div>
+          </section>
+          <section className="card stack">
+            <strong>Entrega curta quando falta entregador</strong>
+            <span className="muted small-up">Com o movimento alto ligado (sozinho ou pela Central), as lojas só aceitam endereços até a distância abaixo da loja, em linha reta. Volta ao normal quando o movimento alto acaba, e na Central dá para desfazer por 30 minutos. Loja com motoboy próprio e retirada não mudam.</span>
+            <div className="row-left">
+              <label className="check"><input type="checkbox" aria-label="Entrega curta automática" checked={shortAuto}
+                onChange={(e) => void saveRules({ short_radius_auto: e.target.checked ? 1 : 0 }, e.target.checked ? "Entrega curta ligada." : "Entrega curta desligada.")} />{shortAuto ? "Ligada" : "Desligada"}</label>
+              <label className="stack">Até quantos km<input className="input" inputMode="decimal" aria-label="Distância da entrega curta" style={{ width: 110 }}
+                value={shortKm ?? String(shortValue).replace(".", ",")} onChange={(e) => setShortKm(e.target.value)} onBlur={() => { if (shortKm !== null) saveShortKm(); }} /></label>
+            </div>
+          </section>
+          <Goals />
           <table className="table" aria-label="Entregadores online">
             <thead><tr><th>Entregador online</th><th>Online desde</th><th>Entregas em andamento</th><th>Situação</th></tr></thead>
             <tbody>
