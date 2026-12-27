@@ -19,7 +19,7 @@ export function prepState(status: OrderStatus, startedAt: string | null, targetM
   const minutes = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 60_000));
   const late = minutes > target;
   const ratio = Math.min(1, minutes / target);
-  const text = late ? `Atrasado ${minutes - target} min` : minutes === 0 ? `Começou agora · ${target} min` : `${minutes} de ${target} min`;
+  const text = late ? `Atrasado ${elapsedText(minutes - target)}` : minutes === 0 ? `Começou agora · ${target} min` : `${minutes} de ${target} min`;
   return { minutes, target, ratio, late, text };
 }
 

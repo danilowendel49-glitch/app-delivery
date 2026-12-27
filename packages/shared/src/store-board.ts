@@ -1,7 +1,7 @@
 // Quadro de pedidos da loja para a hora do pico: em que raia o pedido fica, quão urgente ele está
 // e quando sugerir "cozinha cheia". As mesmas regras servem ao painel do computador e ao celular.
 import type { OrderStatus, OrderType } from "./order-status";
-import { prepStartedAt, prepState } from "./store-prep";
+import { elapsedText, prepStartedAt, prepState } from "./store-prep";
 import { storeArrivedAt } from "./schedule";
 
 /** As quatro raias do quadro. Entregue e cancelado saem do quadro e vão para "Encerrados hoje". */
@@ -47,7 +47,7 @@ export function orderUrgency(o: BoardOrder, prepTarget: number, now: number): Ur
     case "novos": {
       const secs = Math.max(0, (now - new Date(storeArrivedAt(o)).getTime()) / 1000);
       const minutes = Math.floor(secs / 60);
-      return { level: secs >= 180 ? "late" : secs >= 60 ? "warn" : "ok", minutes, text: minutes < 1 ? "Chegou agora" : `Esperando ${minutes} min` };
+      return { level: secs >= 180 ? "late" : secs >= 60 ? "warn" : "ok", minutes, text: minutes < 1 ? "Chegou agora" : `Esperando ${elapsedText(minutes)}` };
     }
     case "prep": {
       const p = prepState(o.status, prepStartedAt(o) ?? o.created_at, prepTarget, now);
@@ -57,7 +57,7 @@ export function orderUrgency(o: BoardOrder, prepTarget: number, now: number): Ur
         level: p.late ? "late" : p.ratio >= 0.8 ? "warn" : "ok",
         minutes: p.minutes,
         ratio: p.ratio,
-        text: p.late ? `Atrasado ${p.minutes - p.target} min` : left <= 0 ? "Vence agora" : `Faltam ${left} min`,
+        text: p.late ? `Atrasado ${elapsedText(p.minutes - p.target)}` : left <= 0 ? "Vence agora" : `Faltam ${left} min`,
       };
     }
     case "pronto": {
@@ -65,12 +65,12 @@ export function orderUrgency(o: BoardOrder, prepTarget: number, now: number): Ur
       return {
         level: minutes >= READY_LATE_MIN ? "late" : minutes >= READY_WARN_MIN ? "warn" : "ok",
         minutes,
-        text: minutes < 1 ? "Pronto agora" : `Pronto há ${minutes} min`,
+        text: minutes < 1 ? "Pronto agora" : `Pronto há ${elapsedText(minutes)}`,
       };
     }
     case "rota": {
       const minutes = minutesBetween(eventAt(o, "coletado"), now);
-      return { level: "ok", minutes, text: minutes < 1 ? "Saiu agora" : `Saiu há ${minutes} min` };
+      return { level: "ok", minutes, text: minutes < 1 ? "Saiu agora" : `Saiu há ${elapsedText(minutes)}` };
     }
     default: return null;
   }

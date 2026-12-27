@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 
 /**
  * Peças pequenas que se repetem nos painéis.
@@ -118,5 +119,20 @@ export function ShowMore({ shown, total, onMore, step = 20 }: { shown: number; t
       <span className="muted">Mostrando {shown} de {total}</span>
       <button type="button" className="btn" onClick={onMore}>Mostrar mais {Math.min(step, total - shown)}</button>
     </div>
+  );
+}
+
+/**
+ * Número que muda na hora (contadores ao vivo): o novo valor sobe no lugar do antigo, em menos de meio segundo.
+ * Na primeira vez aparece parado; só anima quando o valor muda de verdade.
+ */
+export function Ticker({ value }: { value: string | number }) {
+  return (
+    <span className="ticker">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span key={String(value)} initial={{ y: "70%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-70%", opacity: 0 }}
+          transition={{ type: "spring", stiffness: 520, damping: 36 }}>{value}</motion.span>
+      </AnimatePresence>
+    </span>
   );
 }

@@ -82,3 +82,9 @@ describe("contagem do cancelamento sem aceite", () => {
     expect(autoCancelCountdown(sent, 0, t("00:00"))).toBeNull();
   });
 });
+
+describe("tempo longo na etiqueta do cartão", () => {
+  it("passa de 60 minutos em horas, para caber no cartão", () => {
+    expect(orderUrgency(order("em_preparo", { aceito: 25 + 135 }), 25, now)).toMatchObject({ level: "late", text: "Atrasado 2h15" });
+  });
+});

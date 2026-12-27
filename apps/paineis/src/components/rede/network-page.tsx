@@ -206,7 +206,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           <section className="card dz-card net-map">
             <div className="dz-card-head"><h2>Mapa das cidades</h2>
               <MapLegend items={[[CITY_COLOR.ativa!, "Ativa"], [CITY_COLOR.implantacao!, "Em implantação"], [CITY_COLOR.pausada!, "Pausada"]]} /></div>
-            <PointsMap label="Mapa das cidades da rede" height={380} points={cityPoints.filter((c) => c.lat != null && c.lng != null).map((c) => ({
+            <PointsMap label="Mapa das cidades da rede" height={cityPoints.length <= 4 ? 260 : 380} points={cityPoints.filter((c) => c.lat != null && c.lng != null).map((c) => ({
               id: c.city_id, lat: c.lat!, lng: c.lng!, big: true, color: CITY_COLOR[c.status] ?? "#A1A1AA", label: `${c.name} · ${c.state}`,
               detail: `${c.orders_24h} pedidos em 24 horas · ${c.partners_online} entregadores online`,
             }))} />
