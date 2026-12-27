@@ -5,6 +5,7 @@ import Script from "next/script";
 import "./globals.css";
 import "./torre.css";
 import "./acabamento.css";
+import "./central.css";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 

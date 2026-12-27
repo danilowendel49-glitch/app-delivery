@@ -167,34 +167,12 @@ html[data-theme="dark"] .table th { background: transparent; }
 .tw-head { align-items: flex-end; }
 .tw-head .h1 { margin-bottom: 2px; }
 .tw-sound { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); padding: 6px 10px; }
-.tower { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; height: clamp(520px, calc(100vh - 210px), 760px); }
-.tw-queue { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.tw-queue-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
-.tw-queue-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
-.tw-queue-head p { margin: 2px 0 0; font-size: 13px; }
-.tw-queue-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; }
-.tw-empty { margin: auto; text-align: center; color: var(--muted); padding: 24px; display: grid; justify-items: center; gap: 8px; font-size: 14px; }
-.tw-empty svg { color: var(--ok); }
-.tw-ticket { display: grid; grid-template-columns: 36px minmax(0, 1fr) 44px; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); font: inherit; color: var(--text); cursor: pointer; position: relative; transition: border-color .15s, background .15s; }
-.tw-ticket:hover { border-color: var(--line-strong); background: var(--soft); }
-.tw-ticket.late { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad) 6%, var(--surface)); }
-.tw-ticket.risk { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
-.tw-ticket.late::before, .tw-ticket.risk::before { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--bad); }
-.tw-ticket.risk::before { background: var(--warn); }
 .tw-logo { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; background: var(--soft); }
 .tw-logo-text { display: grid; place-items: center; font-weight: 800; font-size: 16px; color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.tw-ticket-main { display: grid; gap: 5px; min-width: 0; }
-.tw-ticket-top { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 14px; }
-.tw-ticket-top strong { font-variant-numeric: tabular-nums; }
-.tw-ticket-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
 .tw-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
 .tw-steps i { height: 4px; border-radius: 2px; background: var(--line); }
 .tw-steps i.done { background: var(--ok); }
 .tw-steps i.now { background: var(--accent); }
-.tw-ticket.late .tw-steps i.now { background: var(--bad); }
-.tw-ticket-sub, .tw-ticket-who, .tw-ticket-why { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tw-ticket-who.error-text, .tw-ticket-why.late { color: var(--bad); font-weight: 600; }
-.tw-ticket-why.risk { color: var(--warn); font-weight: 600; }
 .tw-ring { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
 .tw-ring svg { position: absolute; inset: 0; }
 .tw-ring-bg { fill: none; stroke: var(--line); stroke-width: 4; }
@@ -242,8 +220,6 @@ html[data-theme="dark"] { --map-bg: #121317; --map-road: #24252b; --map-block: #
 @media (prefers-reduced-motion: reduce) { .pm-route, .pm-halo, .tbar-live i { animation: none; } }
 
 @media (max-width: 1180px) {
-  .tower { grid-template-columns: 1fr; height: auto; }
-  .tw-queue { max-height: 460px; }
   .tw-map { height: 460px; }
   .tw-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -420,11 +396,6 @@ html[data-theme="dark"] .kind-ico.moto { color: #f5c451; }
 }
 
 /* ---------- Central com os três serviços (prévia de 27/12) ---------- */
-.tw-svc-tabs { display: grid; justify-content: start; gap: 4px; padding: 0 12px 10px; }
-.tw-svc-tabs button { gap: 6px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 13px var(--font-jakarta, sans-serif); white-space: nowrap; cursor: pointer; }
-.tw-svc-tabs button b { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
-.tw-svc-tabs button.on { background: var(--text); border-color: var(--text); color: var(--background); }
-.tw-svc-tabs button.on b { color: var(--background); }
 .svc-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .svc-dot.comida { background: #e8461a; } .svc-dot.encomenda { background: #13a3b4; } .svc-dot.moto { background: #d69a00; }
 .svc-late { font-style: normal; font-size: 11px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: var(--bad); color: #fff; }
@@ -433,21 +404,12 @@ html[data-theme="dark"] .kind-ico.moto { color: #f5c451; }
 .tw-svc.moto { background: color-mix(in srgb, #d69a00 20%, transparent); color: #a87800; }
 html[data-theme="dark"] .tw-svc.encomenda { color: #4cc3d1; }
 html[data-theme="dark"] .tw-svc.moto { color: #f5c451; }
-.tw-ticket-who.warn { color: var(--warn); }
 .tw-legend .dm { width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); display: inline-block; }
 .lg-enc { background: #13a3b4; } .lg-moto { background: #d69a00; }
 .pm-ride-text { font-size: 11px; }
 .tw-kpi small.tw-mix { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 .svc-late { margin-left: -2px; }
-.tw-svc-tabs button b.late { color: #fff; background: var(--bad); border-radius: 9px; min-width: 18px; padding: 0 5px; display: inline-grid; place-items: center; }
-.tw-svc-tabs button.on b.late { color: #fff; }
 /* abas dos serviços em 4 colunas iguais: nome em cima, número embaixo (cabe na largura da fila) */
-.tw-svc-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.tw-svc-tabs button { height: auto; padding: 6px 4px; border-radius: var(--r-md); display: grid; grid-template-columns: auto auto; grid-template-areas: "dot name" "num num"; justify-content: center; align-items: center; column-gap: 5px; row-gap: 2px; font-size: 12px; }
-.tw-svc-tabs button .svc-dot { grid-area: dot; }
-.tw-svc-tabs button b { grid-area: num; justify-self: center; font-size: 16px; }
-.tw-svc-tabs button b.late { font-size: 12px; height: 20px; }
-@media (max-width: 420px) { .tw-svc-tabs button .svc-dot { display: none; } .tw-svc-tabs button { grid-template-areas: "name name" "num num"; font-size: 12px; } }
 
 /* ---------- Estados iguais em todos os painéis: carregando, vazio e erro ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -578,8 +540,7 @@ html[data-theme="dark"] .conn-bar { box-shadow: none; }
 /* Linha do tempo do pedido e contadores de atraso */
 .watch-tl .seg-ok { color: #fff; }
 html[data-theme="dark"] .watch-tl .seg-ok { color: #0e0f12; }
-html[data-theme="dark"] .watch-tl .seg-late, html[data-theme="dark"] .tw-svc-tabs button b.late,
-html[data-theme="dark"] .tw-svc-tabs button.on b.late { color: #0e0f12; }
+html[data-theme="dark"] .watch-tl .seg-late { color: #0e0f12; }
 .watch-chip.ok strong { color: var(--ok); }
 .watch-chip.late.on strong, html[data-theme="dark"] .watch-chip.late.on strong { color: var(--bad); }
 .watch-chip.risk.on strong { color: var(--warn); }
@@ -729,11 +690,6 @@ html[data-theme="dark"] .stars-n .star-ico, html[data-theme="dark"] .people-valu
 .row:has(> div:first-child > :is(h2, h3)) > .quick { justify-content: flex-end; }
 @media (max-width: 720px) { .row:has(> div:first-child > :is(h2, h3)) > .quick { justify-content: flex-start; } }
 /* Abas de serviço da fila: o ponto colorido vai para a linha do número, o nome inteiro cabe */
-.tw-svc-tabs button { grid-template-areas: "name name" "dot num"; padding: 6px 2px; min-width: 0; }
-.tw-svc-tabs button .svc-dot { justify-self: end; }
-.tw-svc-tabs button b { justify-self: start; }
-.tw-svc-tabs button:not(:has(.svc-dot)) b, .tw-svc-tabs button b.late { grid-column: 1 / -1; justify-self: center; }
-@media (max-width: 420px) { .tw-svc-tabs button { font-size: 11px; } }
 /* Menu da esquerda: "Crescimento" cabe no botão */
 .rail-btn { width: 68px; letter-spacing: -.01em; }
 /* Número grande dos indicadores encolhe em telas médias em vez de sair da caixa */
@@ -811,7 +767,6 @@ html[data-theme="dark"] .stars-n .star-ico, html[data-theme="dark"] .people-valu
 }
 
 /* ===== Movimento (27/12, seção 12 do prompt: rápido, discreto e com função) ===== */
-.tw-queue-list { position: relative; overflow-x: hidden; }
 .lane-body { position: relative; }
 /* Cartão atrasado não treme mais: a borda vermelha já avisa (tremer distrai e passava da coluna) */
 .lane-novos .bcard.late { animation: none; }

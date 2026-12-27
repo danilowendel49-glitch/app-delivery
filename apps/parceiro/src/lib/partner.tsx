@@ -139,7 +139,7 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
     return () => { clearInterval(timer); void supabase.removeChannel(channel); };
   }, [uid, loadOffers, refresh]);
 
-  // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 15 min).
+  // GPS a cada 20 s enquanto online (o servidor tira do ar quem some por 5 min e devolve no próximo sinal).
   // No app instalado, quem manda é o serviço em segundo plano: continua com a tela bloqueada ou com
   // outro app aberto. Se o celular não deixar (ou no navegador), vale o envio só com a tela aberta.
   const online = home?.online ?? false;

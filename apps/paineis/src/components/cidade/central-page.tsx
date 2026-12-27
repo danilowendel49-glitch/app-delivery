@@ -1,19 +1,20 @@
 "use client";
 
-// Central de pedidos da cidade (protótipo 4-painel-cidade/Main): "precisa de você agora",
-// números do dia e os pedidos ao vivo em kanban ou lista.
+// Central de pedidos da cidade, como mesa de operação (27/12): faixa de números que filtra, uma fila só
+// (agir agora, de olho, no prazo), o mapa e as alavancas da cidade ao lado, e embaixo todos os pedidos do dia.
 import { Loading } from "@/components/ui";
 import { TrackLinkButton } from "@/components/pedidos/track-link";
 import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, realtimeTopic } from "@app/shared";
 import { CapacityBanner, type Capacity } from "./capacity-banner";
 import { CityPulse } from "./pulse";
-import { AttentionView, type CentralAlert, type StoreToday, type WatchItem, type WatchRow } from "./attention-view";
+import { type CentralAlert, type WatchItem, type WatchRow, type StoreToday } from "./attention-view";
+import { Count, OpsQueue, SlowStores, StatusStrip, orderWithoutPartner, rideWithoutPartner, type DeskFocus, type StripTile } from "./ops-desk";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
 import { DeliveryPhoto, useOrderDeliveryPhoto } from "./delivery-photo";
-import { OPEN_RIDE, TowerMap, TowerQueue, TowerStepper, type TowerLevel, type TowerRide, type TowerService } from "./control-tower";
+import { OPEN_RIDE, TowerMap, TowerStepper, rideLevel, type TowerRide, type TowerService } from "./control-tower";
 import { useRouter } from "next/navigation";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { Ico } from "@/components/viz";
@@ -63,7 +64,8 @@ export function CentralPage() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [dash, setDash] = useState<Dash | null>(null);
   const [version, setVersion] = useState(0);
-  const [view, setView] = useState<"atencao" | "kanban" | "lista">("atencao");
+  const [view, setView] = useState<"kanban" | "lista">("lista");
+  const [focus, setFocus] = useState<DeskFocus>("tudo");
   const [watch, setWatch] = useState<Watch | null>(null);
   const [storeFilter, setStoreFilter] = useState("todas");
   const [selected, setSelected] = useState<string | null>(null);
@@ -174,8 +176,6 @@ export function CentralPage() {
   const watchMap = useMemo(() => new Map(watched.map((w) => [w.id, w.watch])), [watched]);
   const lateCount = watched.filter((w) => w.watch.level === "late").length;
   const riskCount = watched.filter((w) => w.watch.level === "risk").length;
-  const okCount = watched.length - lateCount - riskCount;
-  const attention = watched.filter((w) => w.watch.level !== "ok" && (storeFilter === "todas" || w.store_id === storeFilter));
   const attentionAlerts = visibleAlerts.filter((a) => storeFilter === "todas" || list.find((o) => o.id === a.order_id)?.store_id === storeFilter);
   const slowStores = storesToSlowDown(watched);
   // Toca enquanto houver pedido esperando a loja ou pedido atrasado que ninguém marcou "Estou cuidando"
@@ -226,6 +226,9 @@ export function CentralPage() {
       : o.status === "enviado_loja" ? o.updated_at : new Date(new Date(o.scheduled_for).getTime() - 45 * 60_000).toISOString();
     const m = mins(base, now);
     if (o.status === "entregue") return { text: "entregue", cls: "ok" };
+    // Encerrado sem entrega não tem relógio correndo (antes aparecia "20 min" num pedido recusado)
+    if (["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"].includes(o.status)) return { text: "encerrado", cls: "muted" };
+    if (o.status === "aguardando_pagamento" || o.status === "criado") return { text: "sem pagamento", cls: "muted" };
     const late = o.status === "enviado_loja" ? m >= 3 : m >= 45;
     const warn = !late && m >= 25;
     return { text: elapsedText(m), cls: late ? "late" : warn ? "warn" : "ok" };
@@ -253,23 +256,44 @@ export function CentralPage() {
   };
 
   const queue = active.filter((o) => storeFilter === "todas" || o.store_id === storeFilter);
-  const levels = new Map<string, TowerLevel>(watched.map((w) => [w.id, w.watch.level]));
-  const reasons = new Map<string, string>(watched.flatMap((w) => (w.watch.reason ? [[w.id, w.watch.reason.text] as [string, string]] : [])));
+  const watchById = new Map(watched.map((w) => [w.id, w]));
+  const ridesLate = rides.filter((r) => rideLevel(r, now).level === "late").length;
+  const ridesRisk = rides.filter((r) => rideLevel(r, now).level === "risk").length;
+  const noPartner = active.filter(orderWithoutPartner).length + rides.filter(rideWithoutPartner).length;
+  const freeNow = capacity ? capacity.free_partners : dash?.partners_free ?? 0;
+  const onlineNow = capacity ? capacity.online_partners : dash?.partners_online ?? 0;
+  const tiles: StripTile[] = [
+    { key: "late", label: "Atrasados", value: lateCount + ridesLate, sub: unclaimedLate ? `${unclaimedLate} ninguém assumiu` : lateCount + ridesLate ? "todos assumidos" : "nenhum agora", tone: lateCount + ridesLate ? "bad" : "ok" },
+    { key: "risk", label: "Quase atrasando", value: riskCount + ridesRisk, sub: "perto do prazo", tone: riskCount + ridesRisk ? "warn" : "neutral" },
+    { key: "loja", label: "Esperando a loja", value: waitingStore.length, sub: waitingStore.length ? "loja ainda não aceitou" : "todas aceitaram", tone: waitingStore.some((o) => mins(o.updated_at, now) >= 3) ? "bad" : waitingStore.length ? "warn" : "neutral" },
+    { key: "sem", label: "Sem entregador", value: noPartner, sub: noPartner ? "esperando alguém" : "todos com alguém", tone: noPartner ? "bad" : "neutral" },
+    // Mesma conta do aviso "Faltam entregadores" (capacidade), para os dois nunca mostrarem números diferentes
+    { key: "livres", label: "Entregadores livres", value: `${freeNow} de ${onlineNow}`, sub: `${active.length + rides.length} em andamento`, tone: freeNow === 0 && active.length > 0 ? "bad" : "neutral" },
+    { key: "media", label: "Entrega média hoje", value: dash?.today_avg_delivery_min != null ? `${dash.today_avg_delivery_min} min` : "—", sub: "meta até 40 min", tone: (dash?.today_avg_delivery_min ?? 0) > 40 ? "bad" : "neutral" },
+  ];
+  const storeName = storeFilter === "todas" ? null : stores.find(([id]) => id === storeFilter)?.[1] ?? allStores.find((s) => s.id === storeFilter)?.name ?? "Loja";
+  const storePicker = (
+    <select className="input cx-store-filter" value={storeFilter} aria-label="Filtrar por loja" onChange={(e) => setStoreFilter(e.target.value)}>
+      <option value="todas">Todas as lojas ({stores.length})</option>
+      {stores.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+    </select>
+  );
 
   return (
-    <>
-      <div className="row tw-head">
-        <div>
+    <div className="cx">
+      <div className="cx-head">
+        <div className="cx-title">
           <h1 className="h1">Central de pedidos</h1>
-          <p className="muted">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(new Date())} · {city.name}</p>
+          <p className="muted">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(new Date())} · {city.name}
+            {dash ? <> · vendido hoje <strong>{brl(dash.today_sold_cents)}</strong></> : null}</p>
         </div>
-        <div className="row-left">
+        <div className="cx-head-acts">
           {!alarm.enabled ? (
             <button className="btn" onClick={alarm.enable}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
-              Ativar som de pedido novo
+              Ativar som
             </button>
-          ) : <span className="tag tw-sound">Som de pedido novo ligado</span>}
+          ) : <span className="cx-sound">Som ligado</span>}
           <button className="btn primary" onClick={() => setLaunching(true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             Lançar pedido
@@ -279,72 +303,56 @@ export function CentralPage() {
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
       <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
 
-      <div className="tower">
-        <TowerQueue orders={queue} rides={rides} service={service} onService={setService} levels={levels} reasons={reasons} partnerText={partnerText} now={now}
-          onOpen={setSelected} onOpenRide={() => router.push("/cidade/encomendas")} />
-        <TowerMap cityId={city.id} cityName={city.name} version={version} service={service} counts={{
-          comida: active.length, encomenda: rides.filter((r) => r.kind === "encomenda").length, moto: rides.filter((r) => r.kind === "moto").length,
-        }} stats={{
-          active: active.length + rides.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
-          storesOpen: dash?.stores_open ?? 0, avgMin: dash?.today_avg_delivery_min ?? null, soldCents: dash?.today_sold_cents ?? 0, commissionCents: dash?.today_commission_cents ?? 0,
-        }} />
-      </div>
+      <StatusStrip tiles={tiles} focus={focus} onFocus={setFocus} />
 
-      <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
-
-      <h2 className="tw-section">Todos os pedidos de hoje</h2>
-      <div className="row">
-        {/* Muitas lojas viram uma lista de escolher (no pico, 13 botões empurravam a tela para baixo) */}
-        {stores.length > 5 ? (
-          <select className="input store-filter" value={storeFilter} aria-label="Filtrar por loja" onChange={(e) => setStoreFilter(e.target.value)}>
-            <option value="todas">Todas as lojas ({stores.length})</option>
-            {stores.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        ) : (
-          <div className="tabs">
-            <button className={storeFilter === "todas" ? "on" : ""} onClick={() => setStoreFilter("todas")}>Todas as lojas</button>
-            {stores.map(([id, name]) => (
-              <button key={id} className={storeFilter === id ? "on" : ""} onClick={() => setStoreFilter(id)}>{name}</button>
-            ))}
-          </div>
-        )}
-        <div className="row-left">
-          <div className="seg">
-            <button className={view === "atencao" ? "on" : ""} onClick={() => setView("atencao")}>Atenção ({attention.length + attentionAlerts.filter((a) => !attention.some((i) => i.id === a.order_id)).length})</button>
-          <button className={view === "kanban" ? "on" : ""} onClick={() => setView("kanban")}>Quadro</button>
-            <button className={view === "lista" ? "on" : ""} onClick={() => setView("lista")}>Lista</button>
-          </div>
-          <div className="watch-chips" role="group" aria-label="Pedidos em andamento por prazo">
-            <button className={`watch-chip late${lateCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{lateCount}</strong>{lateCount === 1 ? "atrasado" : "atrasados"}</button>
-            <button className={`watch-chip risk${riskCount ? " on" : ""}`} onClick={() => setView("atencao")}><strong>{riskCount}</strong>quase atrasando</button>
-            <button className="watch-chip ok" onClick={() => setView("kanban")}><strong>{okCount}</strong>no prazo</button>
+      <div className="cx-desk">
+        <OpsQueue orders={queue} rides={storeFilter === "todas" ? rides : []} watched={watchById} alerts={attentionAlerts}
+          service={service} onService={setService} focus={focus} onClearFocus={() => setFocus("tudo")}
+          partnerText={partnerText} now={now} busy={busy} isAdmin={isAdmin}
+          onOpen={setSelected} onOpenRide={() => router.push("/cidade/encomendas")} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore}
+          toolbar={<>
+            {storePicker}
             {latePending > 0 ? (
               <button className="btn sm primary" disabled={busy === "late"} onClick={() => void notifyLate()}
                 title="Cada cliente recebe no celular a nova previsão do pedido. Um aviso por pedido.">
-                Avisar quem passou da previsão ({latePending})
+                Avisar atrasados ({latePending})
               </button>
             ) : lateSent ? <span className="ok-msg small-up">{lateSent}</span> : null}
-            {error ? <p className="error">{error}</p> : null}
-          </div>
-        </div>
+            {error ? <span className="error-text small-up">{error}</span> : null}
+          </>} />
+        <aside className="cx-side" aria-label="Cidade agora">
+          <TowerMap bare cityId={city.id} cityName={city.name} version={version} service={service} counts={{
+            comida: active.length, encomenda: rides.filter((r) => r.kind === "encomenda").length, moto: rides.filter((r) => r.kind === "moto").length,
+          }} stats={{
+            active: active.length + rides.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
+            storesOpen: dash?.stores_open ?? 0, avgMin: dash?.today_avg_delivery_min ?? null, soldCents: dash?.today_sold_cents ?? 0, commissionCents: dash?.today_commission_cents ?? 0,
+          }} />
+          <SlowStores slowStores={slowStores} storesToday={watch?.stores_today ?? []} watched={watched} busy={busy} onAct={(k, fn) => void act(k, fn)} />
+          <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
+        </aside>
       </div>
 
-      {view === "atencao" ? (
-        <AttentionView items={attention} alerts={attentionAlerts} storesToday={watch?.stores_today ?? []} slowStores={slowStores}
-          isAdmin={isAdmin} busy={busy} now={now} onOpen={setSelected} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore} />
-      ) : view === "kanban" ? (
+      <div className="cx-all-head">
+        <h2 className="cx-all-title">Todos os pedidos de hoje{storeName ? <span className="muted"> · {storeName}</span> : null}</h2>
+        <div className="seg">
+          <button className={view === "kanban" ? "on" : ""} onClick={() => setView("kanban")}>Quadro</button>
+          <button className={view === "lista" ? "on" : ""} onClick={() => setView("lista")}>Lista</button>
+        </div>
+      </div>
+      {view === "kanban" ? (
         <div className="kanban">
           {COLS.map((c) => {
             const items = shown.filter((o) => (c.statuses as readonly string[]).includes(o.status));
             return (
               <div key={c.key} className="kcol">
-                <div className="kcol-head">{c.label}<span className="count">{items.length}</span></div>
+                <div className="kcol-head"><span>{c.label}</span><Count n={items.length} /></div>
                 {items.length === 0 ? <p className="muted small-up">Nada aqui.</p> : items.map(card)}
               </div>
             );
           })}
         </div>
       ) : (
+        <div className="table-wrap">
         <table className="table">
           <thead><tr><th>Pedido</th><th>Loja</th><th>Bairro</th><th>Pagamento</th><th>Status</th><th>Entregador</th><th>Total</th></tr></thead>
           <tbody>
@@ -364,6 +372,7 @@ export function CentralPage() {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       {current ? (
@@ -384,7 +393,7 @@ export function CentralPage() {
           </aside>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
