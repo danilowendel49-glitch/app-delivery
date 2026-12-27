@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { Loading } from "@/components/ui";
+import { Loading, ShowMore } from "@/components/ui";
 import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
@@ -348,11 +348,15 @@ function CouponForm({ item, onDone, onClose }: { item: Partial<Coupon>; onDone: 
 type Review = { id: string; store_rating: number | null; comment: string | null; store_reply: string | null; hidden: boolean; created_at: string; orders: { number: number } | null };
 export const Stars = ({ n }: { n: number | null }) => <span className="stars" aria-label={`${n ?? 0} de 5`}>{"★".repeat(n ?? 0)}{"☆".repeat(5 - (n ?? 0))}</span>;
 
+// Avaliações aparecem 20 por vez, com "Mostrar mais"
+const REVIEWS_PAGE = 20;
+
 export function StoreReviewsPage() {
   const { store } = useStore();
   const [rows, setRows] = useState<Review[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"todas" | "baixas" | "sem_resposta">("todas");
+  const [limit, setLimit] = useState(REVIEWS_PAGE);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   // Sugestão de resposta com IA: só aparece quando a cidade ligou. Nunca envia sozinha.
@@ -408,7 +412,7 @@ export function StoreReviewsPage() {
         <p className="error-box" role="alert">
           <strong>{lowOpen.length === 1 ? "1 nota baixa sem resposta" : `${lowOpen.length} notas baixas sem resposta`}</strong>
           <span>Responder rápido mostra ao cliente que a loja se importa. Use uma resposta pronta e ajuste se quiser.</span>
-          <button className="btn sm" onClick={() => setFilter("baixas")}>Ver notas baixas</button>
+          <button className="btn sm" onClick={() => { setFilter("baixas"); setLimit(REVIEWS_PAGE); }}>Ver notas baixas</button>
         </p>
       ) : null}
       {!rows ? <Loading /> : (
@@ -416,12 +420,12 @@ export function StoreReviewsPage() {
           <div className="tabs" role="group" aria-label="Filtrar avaliações">
             {([["todas", "Todas", rows.length], ["baixas", "Nota baixa (1 e 2)", rated.filter((r) => isLowRating(r.store_rating)).length],
                ["sem_resposta", "Sem resposta", rows.filter((r) => !r.store_reply).length]] as const).map(([k, label, n]) => (
-              <button key={k} className={filter === k ? "on" : ""} aria-pressed={filter === k} onClick={() => setFilter(k)}>{label} <span className="count">{n}</span></button>
+              <button key={k} className={filter === k ? "on" : ""} aria-pressed={filter === k} onClick={() => { setFilter(k); setLimit(REVIEWS_PAGE); }}>{label} <span className="count">{n}</span></button>
             ))}
           </div>
           {rows.length === 0 ? <p>Ainda não há avaliações. Elas aparecem aqui depois que o cliente recebe o pedido.</p> : null}
           {rows.length > 0 && shown.length === 0 ? <p className="muted empty-note">Nenhuma avaliação neste filtro.</p> : null}
-          {shown.map((r) => (
+          {shown.slice(0, limit).map((r) => (
             <div key={r.id} className={`review${isLowRating(r.store_rating) && !r.store_reply ? " low" : ""}`}>
               <div className="row-left"><Stars n={r.store_rating} /><strong>Pedido #{r.orders?.number ?? "—"}</strong><span className="muted">{dateBR(r.created_at)}</span>
                 {isLowRating(r.store_rating) && !r.store_reply ? <span className="sla late">nota baixa</span> : null}
@@ -451,6 +455,7 @@ export function StoreReviewsPage() {
               )}
             </div>
           ))}
+          <ShowMore shown={Math.min(limit, shown.length)} total={shown.length} onMore={() => setLimit((n) => n + REVIEWS_PAGE)} />
         </section>
       )}
     </>
