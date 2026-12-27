@@ -2,6 +2,7 @@
 
 // Moldura dos painéis. No computador: menu na lateral, com ícones e grupos (Operação, Vendas, Dinheiro...).
 // No celular: barra fina no topo e, embaixo, as 4 telas principais e "Mais" com o resto.
+import { ConnectionBar, LiveBadge } from "@/components/connection-bar";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
@@ -145,6 +146,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
       <div className="main-col">
       {flat ? <TopBar nav={nav} isOn={isOn} onGo={(i) => { if (i.onSelect) i.onSelect(); else router.push(i.href); }} /> : null}
       <main className="content">
+        <ConnectionBar />
         {/* Troca de tela com um deslize curto (Motion); quem pediu menos animação no sistema não vê */}
         <motion.div key={screenKey} className="screen" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.25, 0.8, 0.3, 1] }}>
           {children}
@@ -303,7 +305,7 @@ function TopBar({ nav, isOn, onGo }: { nav: NavItem[]; isOn: (i: NavItem) => boo
         <kbd>Ctrl K</kbd>
       </button>
       <span className="tbar-sp" />
-      <span className="tbar-live"><i aria-hidden="true" />Ao vivo</span>
+      <LiveBadge />
       {now ? <span className="tbar-clock">{now}</span> : null}
       <AnimatePresence>
         {open ? (

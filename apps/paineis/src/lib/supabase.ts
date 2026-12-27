@@ -2,6 +2,7 @@
 
 import type { Database } from "@app/shared";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { trackedFetch } from "@/lib/connection";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -57,7 +58,7 @@ export function getSupabase(area: PanelArea | null = currentArea()) {
   const storageKey = area ? `paineis-auth-${area}` : "paineis-auth";
   let client = clients.get(storageKey);
   if (!client) {
-    client = createClient<Database>(url || "http://localhost", key || "missing", { auth: { storageKey } });
+    client = createClient<Database>(url || "http://localhost", key || "missing", { auth: { storageKey }, global: { fetch: trackedFetch } });
     clients.set(storageKey, client);
   }
   return client;
