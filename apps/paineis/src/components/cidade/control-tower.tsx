@@ -50,7 +50,7 @@ function ServiceMark({ kind }: { kind: "encomenda" | "moto" }) {
 
 type CityMap = {
   stores: { id: string; name: string; lat: number; lng: number; open: boolean }[];
-  partners: { id: string; name: string; lat: number; lng: number; active_orders: number; work_mode?: "entregas" | "moto" }[];
+  partners: { id: string; name: string; lat: number; lng: number; active_orders: number; online?: boolean; work_mode?: "entregas" | "moto" }[];
   orders: { id: string; number: number; status: string; store: string; lat: number; lng: number; waiting_partner: boolean }[];
   rides?: { id: string; number: number; kind: "encomenda" | "moto"; status: string; lat: number; lng: number; waiting_partner: boolean }[];
 };
@@ -221,14 +221,23 @@ export function TowerMap({ cityId, cityName, stats, version, service = "tudo", c
     return { points: pts, routes: rts };
   }, [data, service]);
 
-  const noFree = stats.partnersFree === 0 && stats.active > 0;
+  // Mototaxista não leva comida nem encomenda: conta à parte (os números de entregador vêm sem ele)
+  const pilots = (data?.partners ?? []).filter((p) => p.work_mode === "moto" && p.online !== false);
+  const pilotsFree = pilots.filter((p) => !p.active_orders).length;
+  const motoTab = service === "moto";
+  const noFree = motoTab ? pilotsFree === 0 && (counts?.moto ?? 0) > 0 : stats.partnersFree === 0 && stats.active > 0;
   return (
     <section className="tw-map" aria-label={`Mapa de ${cityName}`}>
       <PointsMap points={points} routes={routes} fill variant="torre" label={`Mapa de ${cityName}`} />
       <div className="tw-kpis">
         <div className="tw-kpi"><span>{service === "tudo" ? "Em andamento" : `${SERVICE_LABEL[service]} agora`}</span><strong>{counts && service !== "tudo" ? counts[service] : stats.active}</strong>
           <small className={counts && (counts.encomenda || counts.moto) ? "tw-mix" : undefined}>{counts && (counts.encomenda || counts.moto) ? `${counts.comida} comida · ${counts.encomenda} encom. · ${counts.moto} moto` : `${stats.storesOpen} ${stats.storesOpen === 1 ? "loja aberta" : "lojas abertas"}`}</small></div>
-        <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Entregadores livres</span><strong>{stats.partnersFree}<em> de {stats.partnersOnline}</em></strong><small>{stats.partnersTotal} cadastrados</small></div>
+        {motoTab ? (
+          <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Mototaxistas livres</span><strong>{pilotsFree}<em> de {pilots.length} online</em></strong><small>entregadores: {stats.partnersFree} de {stats.partnersOnline}</small></div>
+        ) : (
+          <div className={`tw-kpi${noFree ? " bad" : ""}`}><span>Entregadores livres</span><strong>{stats.partnersFree}<em> de {stats.partnersOnline}</em></strong>
+            <small>{pilots.length ? `+ ${pilotsFree} ${pilotsFree === 1 ? "mototaxista livre" : "mototaxistas livres"}` : `${stats.partnersTotal} cadastrados`}</small></div>
+        )}
         <div className={`tw-kpi${(stats.avgMin ?? 0) > 40 ? " bad" : ""}`}><span>Entrega média hoje</span><strong>{stats.avgMin != null ? `${stats.avgMin} min` : "—"}</strong><small>meta até 40 min</small></div>
         <div className="tw-kpi"><span>Vendido hoje</span><strong>{brl(stats.soldCents)}</strong><small>comissão {brl(stats.commissionCents)}</small></div>
       </div>
