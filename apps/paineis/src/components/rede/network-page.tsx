@@ -16,7 +16,7 @@ import { CityProfile } from "./city-profile";
 import { NetworkRanking } from "./ranking";
 import { MapLegend, PointsMap } from "@/components/points-map";
 import { getSupabase } from "@/lib/supabase";
-import { CompareBars } from "@/components/viz";
+import { CompareBars } from "@/components/charts";
 import { NetworkDashboard } from "./network-dashboard";
 
 type Counts = Record<string, number>;
