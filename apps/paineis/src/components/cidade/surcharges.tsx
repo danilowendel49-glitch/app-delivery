@@ -1,6 +1,7 @@
 "use client";
 
 // Bandeira 2: acréscimo na taxa de entrega por dia da semana e horário (até 3 faixas por dia).
+import { Loading } from "@/components/ui";
 import { WEEKDAYS_LONG, formatBRL } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -39,7 +40,7 @@ export function Surcharges({ cityId, isAdmin }: { cityId: string; isAdmin: boole
   const setActive = async (r: Row, active: boolean) => done((await getSupabase().from("delivery_surcharges").update({ active }).eq("id", r.id)).error, active ? "Faixa ligada." : "Faixa desligada.");
   const remove = async (r: Row) => done((await getSupabase().from("delivery_surcharges").delete().eq("id", r.id)).error, "Faixa removida.");
 
-  if (!rows) return <p className="muted">Carregando…</p>;
+  if (!rows) return <Loading />;
   const ready = form.days.length > 0 && Boolean(form.from && form.to) && form.from !== form.to && Boolean(form.extra);
   return (
     <section className="card stack">
@@ -48,7 +49,7 @@ export function Surcharges({ cityId, isAdmin }: { cityId: string; isAdmin: boole
         <p className="muted">Nos dias e horários abaixo, a taxa de entrega do bairro fica mais cara pelo valor do acréscimo. Cada dia aceita até 3 faixas. Se a faixa termina depois da meia-noite, coloque a hora de terminar menor que a de começar. O cliente vê a taxa já com o acréscimo antes de pagar. O acréscimo vai inteiro para o entregador que faz a entrega.</p>
       </div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
-      {rows.length === 0 ? <p className="muted">Nenhuma faixa cadastrada: a taxa de entrega é a mesma o dia todo.</p> : (
+      {rows.length === 0 ? <p className="muted empty-note">Nenhuma faixa cadastrada: a taxa de entrega é a mesma o dia todo.</p> : (
         <table className="table">
           <thead><tr><th>Dia</th><th>Horário</th><th>Acréscimo</th><th>Situação</th><th /></tr></thead>
           <tbody>

@@ -25,7 +25,7 @@ export function StoreHealthCard() {
     <section className="card" aria-label="Saúde da loja">
       <div className="row">
         <div>
-          <h2 style={{ margin: 0 }}>Saúde da loja</h2>
+          <h2 className="m-0">Saúde da loja</h2>
           <div className="muted small-up">Últimos 30 dias · {plural(h.orders, "pedido", "pedidos")}</div>
         </div>
         {level ? (
@@ -68,8 +68,8 @@ export function CustomerOrigin({ days }: { days: number }) {
   const people = o.new_customers + o.returning_customers;
   return (
     <section className="card" aria-label="De onde vêm os clientes">
-      <h2 style={{ margin: 0 }}>De onde vêm os clientes</h2>
-      <p className="muted small-up" style={{ marginTop: 2 }}>
+      <h2 className="m-0">De onde vêm os clientes</h2>
+      <p className="muted small-up mt-0">
         {people === 0 ? "Nenhum pedido entregue no período." : `${plural(o.new_customers, "cliente novo", "clientes novos")} e ${plural(o.returning_customers, "cliente que voltou", "clientes que voltaram")} no período.`}
       </p>
       <ol className="rank">
@@ -117,7 +117,7 @@ export function LostCustomers({ onCreated }: { onCreated?: () => void }) {
     <section className="card" aria-label="Clientes sumidos">
       <div className="row">
         <div>
-          <h2 style={{ margin: 0 }}>Clientes sumidos</h2>
+          <h2 className="m-0">Clientes sumidos</h2>
           <div className="muted small-up">Quem já comprou aqui e parou de pedir. O cupom de volta sai da parte da loja e vale um pedido.</div>
         </div>
         <label className="row-left">Desconto
@@ -146,7 +146,7 @@ export function LostCustomers({ onCreated }: { onCreated?: () => void }) {
         </table>
       )}
       {msg ? <p className="muted" role="status">{msg}</p> : null}
-      <p className="muted small-up" style={{ marginBottom: 0 }}>Só recebe quem ligou “receber promoções” no app. A loja vê apenas o primeiro nome.</p>
+      <p className="muted small-up mb-0">Só recebe quem ligou “receber promoções” no app. A loja vê apenas o primeiro nome.</p>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { Ico } from "@/components/viz";
 import {
   BOARD_LANES, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
@@ -91,7 +92,7 @@ export function OrdersPage() {
   const busyExtra = store.busy_extra_minutes ?? 0;
   const peak = peakSuggestion({ novos: novos.length, prep: byLane.get("prep")?.length ?? 0, late, busyExtra });
 
-  if (!orders) return <p className="muted">Carregando pedidos…</p>;
+  if (!orders) return <Loading label="Carregando pedidos…" />;
 
   const valid = list.filter((o) => columnOf(o.status) !== null);
   const sales = valid.reduce((a, o) => a + o.subtotal_cents, 0);

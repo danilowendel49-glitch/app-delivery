@@ -3,7 +3,7 @@
 // Gerenciar lojas (lote 7): ordem no app (modo misturado com destaques, mais perto ou manual), ações em massa,
 // divulgar com QR Code e link,
 // colunas escondidas no kanban da loja e copiar loja para esta cidade ou outra.
-import { RowMenu, StatusTag } from "@/components/ui";
+import { RowMenu, StatusTag, Loading } from "@/components/ui";
 import { isStoreOpenNow, KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreHour, type StoreOrderMode } from "@app/shared";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
@@ -54,7 +54,7 @@ export function StoresAdminPage() {
   }, [city.id, version]);
 
   const byId = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r])), [rows]);
-  if (!rows || !rules) return <p className="muted">Carregando…</p>;
+  if (!rows || !rules) return <Loading />;
   const mode = storeOrderMode(rules.store_order_mode);
   const savedFeatured = sortRows(rows).filter((r) => r.app_featured).map((r) => r.id);
   // No modo misturado, os destaques sobem para o alto da lista, na ordem das setas
@@ -112,16 +112,16 @@ export function StoresAdminPage() {
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
 
       <section className="card">
-        <h2 style={{ margin: 0 }}>Ordem das lojas no app</h2>
+        <h2 className="m-0">Ordem das lojas no app</h2>
         <p className="section-note">Loja aberta sempre vem antes de fechada, e o cliente ainda pode reordenar. {isAdmin ? "" : "Só o franqueado troca o modo."}</p>
         <div className="order-modes" role="radiogroup" aria-label="Modo de ordem das lojas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 10 }}>
           {STORE_ORDER_MODES.map((m) => (
             <label key={m.key} className="card" style={{ cursor: isAdmin ? "pointer" : "default", margin: 0, borderColor: mode === m.key ? "var(--accent)" : undefined, borderWidth: mode === m.key ? 2 : undefined }}>
-              <span className="row-left" style={{ gap: 8 }}>
+              <span className="row-left gap-8">
                 <input type="radio" style={{ accentColor: "var(--accent)" }} name="store-order-mode" checked={mode === m.key} disabled={busy || !isAdmin} onChange={() => void saveMode(m.key)} />
                 <strong>{m.label}</strong>{m.key === "misturada" ? <span className="muted small-up">(recomendado)</span> : null}
               </span>
-              <div className="muted small-up" style={{ marginTop: 4 }}>{m.hint}</div>
+              <div className="muted small-up mt-4">{m.hint}</div>
             </label>
           ))}
         </div>
@@ -140,7 +140,7 @@ export function StoresAdminPage() {
         <p className="section-note">{mode === "manual" ? "Use as setas para escolher a ordem e clique em Salvar ordem."
           : mode === "misturada" ? `Destaques ficam no alto do app: ${featured.length} de ${MAX_FEATURED_STORES} marcados. As outras seguem a ordem automática.`
           : "As lojas aparecem pela distância até o cliente."} Abrir e fechar mudam o botão da loja; o horário continua valendo.</p>
-        <div style={{ overflowX: "auto" }}>
+        <div className="ox-auto">
           <table className="table stores-cards" aria-label="Lojas da cidade">
             <thead><tr><th />{mode !== "perto" ? <th>{mode === "misturada" ? "Destaque" : "Ordem"}</th> : null}<th>Loja</th><th>Situação</th><th /></tr></thead>
             <tbody>
@@ -152,7 +152,7 @@ export function StoresAdminPage() {
                     <td className="c-sel"><input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} aria-label={`Selecionar ${clean(r.name)}`} /></td>
                     {mode === "manual" ? (
                       <td className="num c-dest">
-                        <span className="row-left" style={{ gap: 4 }}>
+                        <span className="row-left gap-4">
                           <strong>{i + 1}º</strong>
                           <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => setOrder((o) => moveItem(o, i, -1))}>↑</button>
                           <button className="btn sm" aria-label={`Descer ${clean(r.name)}`} disabled={i === order.length - 1} onClick={() => setOrder((o) => moveItem(o, i, 1))}>↓</button>
@@ -160,7 +160,7 @@ export function StoresAdminPage() {
                       </td>
                     ) : mode === "misturada" ? (
                       <td className="c-dest">
-                        <span className="row-left" style={{ gap: 4 }}>
+                        <span className="row-left gap-4">
                           <label className="check" title={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES ? `No máximo ${MAX_FEATURED_STORES} destaques` : undefined}>
                             <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES}
                               onChange={() => toggleFeatured(id)} aria-label={`Destaque: ${clean(r.name)}`} />

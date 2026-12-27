@@ -54,7 +54,7 @@ export function Goals() {
   const remove = async (g: Goal) => done((await getSupabase().from("partner_goals").delete().eq("id", g.id)).error, "Meta apagada.");
 
   return (
-    <section className="card stack" style={{ marginTop: 16 }} aria-label="Metas dos entregadores">
+    <section className="card stack mt-16" aria-label="Metas dos entregadores">
       <div>
         <strong>Metas dos entregadores</strong>
         <div className="muted small-up">Quem bate a meta ganha o bônus na carteira, pago pela operação. Quem não bate não perde nada. O entregador acompanha na aba Metas do app.</div>
@@ -87,7 +87,7 @@ export function Goals() {
       <table className="table" aria-label="Metas criadas">
         <thead><tr><th>Meta</th><th>Bônus</th><th>Quando vale</th><th>Situação</th><th /></tr></thead>
         <tbody>
-          {!list ? <tr><td colSpan={5} className="muted">Carregando…</td></tr> : list.length === 0 ? <tr><td colSpan={5} className="muted">Nenhuma meta criada. A aba Metas do app do entregador fica vazia.</td></tr> : null}
+          {!list ? <tr><td colSpan={5} className="muted td-loading">Carregando…</td></tr> : list.length === 0 ? <tr><td colSpan={5} className="muted td-empty">Nenhuma meta criada. A aba Metas do app do entregador fica vazia.</td></tr> : null}
           {(list ?? []).map((g) => (
             <tr key={g.id}>
               <td><strong>{g.title}</strong></td>

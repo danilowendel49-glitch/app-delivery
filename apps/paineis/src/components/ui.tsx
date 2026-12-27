@@ -48,3 +48,29 @@ export function RowMenu({ label, items, text }: { label: string; text?: string; 
 export function StatusTag({ tone, children }: { tone: "ok" | "off" | "bad" | "warn"; children: ReactNode }) {
   return <span className={`status-tag ${tone}`}><i aria-hidden />{children}</span>;
 }
+
+/**
+ * Estados de tela iguais em todos os painéis (prompt de design, seção de estados):
+ * Loading: linhas cinza que brilham no lugar do texto "Carregando…", para a tela não pular quando os dados chegam.
+ * Empty: caixa tracejada com ícone e uma frase do que fazer, quando a lista está vazia.
+ */
+export function Loading({ label = "Carregando…", rows = 3 }: { label?: string; rows?: number }) {
+  return (
+    <div className="state-loading" role="status" aria-live="polite" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => <i key={i} className="sk-line" />)}
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="state-empty">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M3 13l2.5-7h13L21 13M3 13v6h18v-6M3 13h5l1.5 2.5h5L16 13h5" />
+      </svg>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}

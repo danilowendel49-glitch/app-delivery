@@ -4,6 +4,7 @@
 // Referências: Uber Eats Manager (vendas, operação, clientes e recomendações), iFood Portal do Parceiro
 // (pedidos por dia e horário, mais vendidos, avaliações e cancelamentos), Stripe e Shopify (indicador
 // que vira gráfico, período anterior pontilhado, faixa "agora" ao vivo).
+import { everyWhileVisible } from "@/lib/poll";
 import { WeekAiCard } from "@/components/cidade/week-ai";
 import "./dashboard.css";
 import Link from "next/link";
@@ -84,8 +85,8 @@ export function DashboardPage() {
     };
     load();
     // Os números de "agora" se atualizam sozinhos a cada minuto
-    const t = window.setInterval(load, 60_000);
-    return () => { active = false; window.clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 60_000);
+    return () => { active = false; stopPoll(); };
   }, [city.id, period]);
 
   const insights = useMemo(() => (d && m ? cityInsights({
@@ -223,7 +224,7 @@ export function DashboardPage() {
                     <td><span className="dz-rank-name">{s.name}</span>
                       {s.cancelled ? <span className="dz-warn-txt dz-rank-sub">{plural(s.cancelled, "cancelado", "cancelados")}</span> : null}
                       <div className="dz-share"><span style={{ width: `${storeTotal ? Math.max(2, (s.cents / storeTotal) * 100) : 0}%` }} /></div></td>
-                    <td className="r"><strong>{brl(s.cents)}</strong><br /><span className="muted" style={{ fontSize: 12 }}>{storeTotal ? Math.round((s.cents / storeTotal) * 100) : 0}% da cidade</span></td>
+                    <td className="r"><strong>{brl(s.cents)}</strong><br /><span className="muted fs-xs">{storeTotal ? Math.round((s.cents / storeTotal) * 100) : 0}% da cidade</span></td>
                     <td className="r hide-sm">{count(s.orders)}</td>
                     <td className="r hide-sm">{s.rating != null ? <><span className="dz-star">★</span> {String(s.rating).replace(".", ",")}</> : <span className="muted">—</span>}</td>
                     <td className="r"><Trend cur={s.cents} prev={s.prev_cents} /></td>
@@ -235,7 +236,7 @@ export function DashboardPage() {
         </section>
         <section className="card dz-card">
           <div className="dz-card-head"><h2>Quando a cidade pede</h2><span className="muted">últimas 4 semanas</span></div>
-          {peak ? <p style={{ margin: 0, fontSize: 13.5 }}>O horário mais forte é <strong>{WEEKDAYS_MON_LONG[peak.day]} às {peak.hour}h</strong>. Bom horário para ter mais entregadores e lojas abertas.</p> : null}
+          {peak ? <p className="m-0 fs-sm">O horário mais forte é <strong>{WEEKDAYS_MON_LONG[peak.day]} às {peak.hour}h</strong>. Bom horário para ter mais entregadores e lojas abertas.</p> : null}
           <Heatmap heat={m.heat} days={WEEKDAYS_MON} fromHour={8} toHour={23} />
           <div className="dz-heat-scale">menos {[0.16, 0.4, 0.65, 1].map((k) => <i key={k} style={{ background: `rgb(232 70 26 / ${k})` }} />)} mais</div>
         </section>
@@ -255,7 +256,7 @@ export function DashboardPage() {
         <section className="card dz-card">
           <div className="dz-card-head"><h2>Como pagaram</h2><span className="muted">{fromApp + launched ? `${Math.round((fromApp / (fromApp + launched)) * 100)}% pelo app` : ""}</span></div>
           <StackBar format={brl} parts={PAY.map(([k, label, color]) => ({ label, value: m.payments[k]?.cents ?? 0, color }))} />
-          {launched ? <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>{plural(launched, "pedido lançado", "pedidos lançados")} pela central ou pela loja.</p> : null}
+          {launched ? <p className="muted m-0 fs-sm">{plural(launched, "pedido lançado", "pedidos lançados")} pela central ou pela loja.</p> : null}
         </section>
         <section className="card dz-card">
           <div className="dz-card-head"><h2>Avaliações</h2><Link className="muted" href="/cidade/avaliacoes">Ver →</Link></div>
@@ -263,7 +264,7 @@ export function DashboardPage() {
             <>
               <div className="dz-big">{String(m.rating.avg ?? 0).replace(".", ",")}
                 <span className="dz-stars" aria-label={`${m.rating.avg} de 5`}>{[1, 2, 3, 4, 5].map((s) => <span key={s} className={(m.rating.avg ?? 0) + 0.25 >= s ? "" : "off"}>★</span>)}</span></div>
-              <p className="muted" style={{ margin: 0, fontSize: 13 }}>Nota das lojas · {plural(m.rating.count, "avaliação", "avaliações")}</p>
+              <p className="muted m-0 fs-sm">Nota das lojas · {plural(m.rating.count, "avaliação", "avaliações")}</p>
               <div className="dz-split">
                 <div><strong>{m.rating.partner_avg != null ? String(m.rating.partner_avg).replace(".", ",") : "—"}</strong><span>nota dos entregadores</span></div>
                 <div><strong className={m.rating.low ? "dz-warn-txt" : ""}>{count(m.rating.low)}</strong><span>notas 1 ou 2</span></div>
@@ -321,7 +322,7 @@ export function DashboardPage() {
                     <div className="dz-share"><span style={{ width: `${(r.orders / Math.max(1, d.cancelled)) * 100}%`, background: "#dc2626" }} /></div></li>
                 ))}
               </ul>
-              {d.top_canceller ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>Loja que mais cancelou: <strong style={{ color: "var(--text)" }}>{d.top_canceller.name}</strong> ({brl(d.top_canceller.cents)})</p> : null}
+              {d.top_canceller ? <p className="muted m-0 fs-sm">Loja que mais cancelou: <strong style={{ color: "var(--text)" }}>{d.top_canceller.name}</strong> ({brl(d.top_canceller.cents)})</p> : null}
             </>
           )}
         </section>

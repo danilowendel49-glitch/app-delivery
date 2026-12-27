@@ -3,13 +3,14 @@
 // Horários e abertura (26/12, pedido do Danilo): cada cidade coordena o horário do app, a central vê todas as
 // lojas agora (aberta, fechada, esqueceu de abrir, perdendo pedido), abre e fecha com um clique, acerta o horário
 // de cada loja e põe datas especiais. A conta de "aberta ou não" é do banco (app.store_open_state).
+import { everyWhileVisible } from "@/lib/poll";
 import {
   CITY_CLOSE_OPTIONS, CITY_CLOSE_REASONS, cityHoursNotice, clipToCityHours, closedUntilText, dayHoursText, hoursError,
   outsideCityHours, outsideCityText, storeStateLabel, WEEK_ORDER, WEEKDAYS, weekHoursText, type StoreHour,
 } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
-import { StatusTag } from "@/components/ui";
+import { StatusTag, Loading } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 
@@ -65,8 +66,8 @@ export function HoursPage() {
       if (error) setMsg({ ok: false, text: error.message }); else setBoard(data as unknown as Board);
     });
     void load();
-    const t = setInterval(load, 30_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 30_000);
+    return () => { active = false; stopPoll(); };
   }, [city.id, version]);
 
   const done = useCallback((error: { message: string } | null, text: string) => {
@@ -81,7 +82,7 @@ export function HoursPage() {
     atencao: stores.filter((s) => attention(s) || outsideCityHours(s.hours, board?.hours ?? []).length).length,
     central: stores.filter((s) => s.state === "fechada_central").length,
   }), [stores, board]);
-  if (!board) return msg && !msg.ok ? <p className="error">{msg.text}</p> : <p className="muted">Carregando…</p>;
+  if (!board) return msg && !msg.ok ? <p className="error">{msg.text}</p> : <Loading />;
 
   const shown = stores.filter((s) => filter === "todas" ? true : filter === "abertas" ? s.state === "aberta"
     : filter === "fechadas" ? s.state !== "aberta" : Boolean(attention(s) || outsideCityHours(s.hours, board.hours).length));
@@ -133,7 +134,7 @@ export function HoursPage() {
           <table className="table" aria-label="Lojas agora">
             <thead><tr>{isAdmin ? <th /> : null}<th>Loja</th><th>Situação</th><th>Hoje</th><th>Último pedido</th><th /></tr></thead>
             <tbody>
-              {shown.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma loja aqui.</td></tr> : null}
+              {shown.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma loja aqui.</td></tr> : null}
               {shown.map((s) => {
                 const warn = attention(s);
                 const outside = outsideCityHours(s.hours, board.hours);

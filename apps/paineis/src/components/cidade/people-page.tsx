@@ -1,6 +1,6 @@
 "use client";
 
-import { RowMenu, StatusTag } from "@/components/ui";
+import { RowMenu, StatusTag, Loading } from "@/components/ui";
 import { plural } from "@app/shared";
 
 // Lojas e entregadores (protótipo 4-painel-cidade/Lojas): aprovações, lojas parceiras e ranking de entregadores.
@@ -78,7 +78,7 @@ function PendingCard({ p, isAdmin, onDone }: { p: Pending; isAdmin: boolean; onD
           </div>
         ) : null}
         {rejecting ? (
-          <div className="row" style={{ marginTop: 8 }}>
+          <div className="row mt-8">
             <input className="grow input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo (vai para a pessoa)" aria-label="Motivo da recusa" />
             <button className="btn sm danger" disabled={busy || !note.trim()} onClick={() => review(false)}>Recusar</button>
             <button className="btn sm" onClick={() => setRejecting(false)}>Voltar</button>
@@ -138,7 +138,7 @@ function PixRequests({ cityId, isAdmin }: { cityId: string; isAdmin: boolean }) 
             <div className="small-up">Chave nova: <strong>{r.new_key}</strong></div>
             <div className="muted small-up">{waiting(r.created_at).text}</div>
             {refusing === r.id ? (
-              <div className="row" style={{ marginTop: 8 }}>
+              <div className="row mt-8">
                 <input className="grow input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo (vai para o entregador)" aria-label="Motivo da recusa da chave" />
                 <button className="btn sm danger" disabled={busy || !note.trim()} onClick={() => review(r.id, false)}>Recusar</button>
                 <button className="btn sm" onClick={() => setRefusing(null)}>Voltar</button>
@@ -182,7 +182,7 @@ export function PeoplePage() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return <p className="muted">Carregando…</p>;
+  if (!data) return <Loading />;
   const reload = () => setVersion((v) => v + 1);
   // A central abre o painel de uma loja da cidade (visita de 2 horas, registrada)
   const enterStore = async (storeId: string) => {

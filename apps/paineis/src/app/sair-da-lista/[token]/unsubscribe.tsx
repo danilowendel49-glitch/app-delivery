@@ -18,7 +18,7 @@ export function UnsubscribePage() {
 
   return (
     <main style={{ maxWidth: 520, margin: "0 auto", padding: 20, display: "grid", gap: 14 }}>
-      <p className="muted" style={{ margin: 0, fontWeight: 700 }}>[MARCA]</p>
+      <p className="muted m-0 fw-bold">[MARCA]</p>
       <div className="card stack" role="status">
         {state === "done" ? (
           <>

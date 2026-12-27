@@ -2,13 +2,14 @@
 
 // Encomendas da cidade: acompanhar as que estão andando, passar para um entregador, cancelar, confirmar a entrega ou a volta,
 // ver o resumo do mês e mudar preço, parte do app e regras. O mototáxi aparece só como "desligado" (quem liga é a rede).
+import { everyWhileVisible } from "@/lib/poll";
 import { useEffect, useMemo, useState } from "react";
 import { formatBRL, rideScheduleLabel, rideStatusLabel } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 import { useCity } from "./city-context";
 import { MotoPilots } from "./moto-pilots";
-import { StatusTag } from "@/components/ui";
+import { StatusTag, Loading } from "@/components/ui";
 import { Ico } from "@/components/viz";
 import { RideEvidence } from "./ride-evidence";
 
@@ -115,8 +116,8 @@ export function RidesPage() {
       setScheduled((sch.data ?? []) as unknown as Scheduled[]);
     });
     void load();
-    const t = setInterval(load, 20_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 20_000);
+    return () => { active = false; stopPoll(); };
   }, [city.id, version, reportKind]);
 
   const reload = () => setVersion((v) => v + 1);
@@ -146,7 +147,7 @@ export function RidesPage() {
       {ok ? <p><span className="ok-msg">{ok}</span></p> : null}
 
       {tab === "agora" ? (
-        rides === null ? <p className="muted">Carregando…</p> : (
+        rides === null ? <Loading /> : (
           <>
             {enc && !enc.enabled ? <div className="tip">As encomendas estão desligadas nesta cidade. Ligue em <b>Preço e regras</b> para o botão aparecer no app do cliente.</div> : null}
             <section className="card stack">
@@ -155,7 +156,7 @@ export function RidesPage() {
             <table className="table" aria-label="Encomendas andando">
               <thead><tr><th>Nº</th><th>Situação</th><th>De → para</th><th>Item</th><th>Entregador</th><th>Valor</th><th /></tr></thead>
               <tbody>
-                {open.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma encomenda andando agora.</td></tr> : null}
+                {open.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhuma encomenda andando agora.</td></tr> : null}
                 {open.map((r) => (
                   <tr key={r.id}>
                     <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
@@ -199,7 +200,7 @@ export function RidesPage() {
             <table className="table" aria-label="Encomendas encerradas nas últimas 12 horas">
               <thead><tr><th>Nº</th><th>Como terminou</th><th>De → para</th><th>Entregador</th><th>Valor</th><th>Parte do app</th></tr></thead>
               <tbody>
-                {closed.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma encomenda encerrada nas últimas 12 horas.</td></tr> : null}
+                {closed.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma encomenda encerrada nas últimas 12 horas.</td></tr> : null}
                 {closed.map((r) => (
                   <tr key={r.id}>
                     <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)}</span></td>
@@ -219,14 +220,14 @@ export function RidesPage() {
       ) : null}
 
       {tab === "regras" ? (
-        !enc ? <p className="muted">Carregando…</p> : (
+        !enc ? <Loading /> : (
           <>
             <InsuranceCard cityId={city.id} network={network} version={version}
               onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} />
             <h2 className="h2">Encomendas</h2>
             <SettingsForm key={`${city.id}:e:${JSON.stringify(enc)}`} kind="encomenda" network={network} cityId={city.id} settings={enc}
               onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} />
-            <h2 className="h2" style={{ marginTop: 12 }}>Mototáxi</h2>
+            <h2 className="h2 mt-12">Mototáxi</h2>
             {moto ? <SettingsForm key={`${city.id}:m:${JSON.stringify(moto)}`} kind="moto" network={network} cityId={city.id} settings={moto}
               onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} /> : null}
           </>
@@ -234,7 +235,7 @@ export function RidesPage() {
       ) : null}
 
       {tab === "resumo" ? (
-        !report ? <p className="muted">Carregando…</p> : (
+        !report ? <Loading /> : (
           <>
             <div className="row">
               <div className="seg" role="group" aria-label="Serviço do resumo">
@@ -244,7 +245,7 @@ export function RidesPage() {
               </div>
               <button className="btn" onClick={() => downloadReport(city.name, reportKind, report)}>Baixar planilha (prefeitura e contador)</button>
             </div>
-            <div className="kpis" style={{ marginTop: 0 }}>
+            <div className="kpis mt-0">
               <div className="card kpi"><p>{reportKind === "moto" ? "Corridas" : "Encomendas"} (30 dias)</p><strong>{report.total}</strong><p>{report.done} entregues · {report.returned} voltaram · {report.cancelled} canceladas</p></div>
               <div className="card kpi"><p>Valor das corridas</p><strong>{formatBRL(report.gross_cents)}</strong><p>com espera e volta</p></div>
               <div className="card kpi"><p>Parte do app</p><strong>{formatBRL(report.commission_cents)}</strong><p>sai do repasse {reportKind === "moto" ? "do piloto" : "do entregador"}</p></div>
@@ -255,14 +256,14 @@ export function RidesPage() {
             <table className="table" aria-label="Caminhos mais pedidos">
               <thead><tr><th>Caminhos mais pedidos</th><th>Encomendas</th></tr></thead>
               <tbody>
-                {report.top_routes.length === 0 ? <tr><td colSpan={2} className="muted">Ainda sem encomendas.</td></tr> : null}
+                {report.top_routes.length === 0 ? <tr><td colSpan={2} className="muted td-empty">Ainda sem encomendas.</td></tr> : null}
                 {report.top_routes.map((t, i) => <tr key={i}><td>{t.from ?? "—"} → {t.to ?? "—"}</td><td>{t.count}</td></tr>)}
               </tbody>
             </table>
             <table className="table" aria-label="Entregadores nas encomendas">
               <thead><tr><th>{reportKind === "moto" ? "Piloto" : "Entregador"}</th><th>{reportKind === "moto" ? "Corridas" : "Encomendas"}</th><th>Ganhou</th></tr></thead>
               <tbody>
-                {report.partners.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum entregador fez encomenda ainda.</td></tr> : null}
+                {report.partners.length === 0 ? <tr><td colSpan={3} className="muted td-empty">Nenhum entregador fez encomenda ainda.</td></tr> : null}
                 {report.partners.map((p) => <tr key={p.name}><td>{first(p.name)}</td><td>{p.count}</td><td>{formatBRL(p.earned_cents)}</td></tr>)}
               </tbody>
             </table>

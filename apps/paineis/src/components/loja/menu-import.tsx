@@ -139,10 +139,10 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
     return (
       <Drawer onClose={busy ? () => {} : onClose}>
         <div className="row">
-          <h2 className="h1" style={{ fontSize: 22 }}>Cadastrar com inteligência artificial</h2>
+          <h2 className="h1 fs-lg">Cadastrar com inteligência artificial</h2>
           <button className="btn sm" onClick={onClose} disabled={busy}>Fechar</button>
         </div>
-        <p className="muted" style={{ margin: 0 }}>
+        <p className="muted m-0">
           Envie o cardápio do jeito que você tiver. A inteligência artificial lê e deixa os produtos preenchidos. Você confere tudo antes de salvar.
         </p>
 
@@ -191,10 +191,10 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
   return (
     <Drawer onClose={busy ? () => {} : onClose}>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>Confira antes de salvar</h2>
+        <h2 className="h1 fs-lg">Confira antes de salvar</h2>
         <button className="btn sm" onClick={onClose} disabled={busy}>Fechar</button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted m-0">
         Li {rows.length} {rows.length === 1 ? "produto" : "produtos"}. Corrija o que precisar e desmarque o que não quer cadastrar.
       </p>
       {simulated && (
@@ -203,7 +203,7 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
       {doubts.length > 0 && (
         <div className="tip" data-testid="import-doubts">
           <strong>Pontos para conferir</strong>
-          {doubts.map((d) => <span key={d} style={{ display: "block" }}>{d}</span>)}
+          {doubts.map((d) => <span className="d-block" key={d}>{d}</span>)}
         </div>
       )}
 
@@ -214,7 +214,7 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
             {rows.length - sameCount} {rows.length - sameCount === 1 ? "mudança" : "mudanças"} ({rows.filter((r) => r.action === "novo").length} novos, {rows.filter((r) => r.action === "preco").length} com preço diferente)
             {sameCount ? `, ${sameCount} iguais ao que já está no app` : ""}{gone.length ? ` e ${gone.length} que não apareceram nesta leitura` : ""}.
           </span>
-          <label className="check" style={{ marginTop: 6 }}>
+          <label className="check mt-4">
             <input type="checkbox" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} /> Mostrar só o que mudou
           </label>
         </div>
@@ -223,7 +223,7 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
 
       {categoryNames.map((category) => (
         <div key={category} className="group-box">
-          <label className="field" style={{ margin: 0 }}>Categoria
+          <label className="field m-0">Categoria
             <input value={category} aria-label="Nome da categoria"
                    onChange={(e) => setRows(rows.map((r) => (r.categoryName === category ? { ...r, categoryName: e.target.value } : r)))} />
           </label>
@@ -289,7 +289,7 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
         <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />
         Mostrar os produtos novos no app assim que salvar
       </label>
-      <p className="muted small-up" style={{ margin: 0 }}>
+      <p className="muted small-up m-0">
         Produto que já existe não é duplicado nem perde os complementos: só o preço é atualizado. Depois de salvar, abra cada produto novo para colocar a foto.
       </p>
       {error && <p className="error">{error}</p>}

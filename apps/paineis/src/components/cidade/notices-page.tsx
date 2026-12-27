@@ -2,6 +2,7 @@
 
 // Avisos da central para as lojas (lote 7). A loja vê uma janela no painel e no app e só segue
 // depois de clicar em "Li e concordo" (ou "Entendi", quando o aviso não precisa de aceite).
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
@@ -74,10 +75,10 @@ export function NoticesPage() {
 
       <section className="card">
         <h2>Avisos enviados</h2>
-        {!list ? <p className="muted">Carregando…</p> : list.length === 0 ? <p className="muted">Nenhum aviso ainda.</p> : null}
+        {!list ? <Loading /> : list.length === 0 ? <p className="muted empty-note">Nenhum aviso ainda.</p> : null}
         <ul className="people">
           {(list ?? []).map((n) => (
-            <li key={n.id} style={{ display: "block" }}>
+            <li className="d-block" key={n.id}>
               <div className="row">
                 <div className="grow">
                   <strong>{n.title}</strong>
@@ -88,13 +89,13 @@ export function NoticesPage() {
                   <div className="muted small-up">lojas leram</div>
                 </div>
               </div>
-              <div className="row-left" style={{ marginTop: 6 }}>
+              <div className="row-left mt-4">
                 <button className="btn sm" onClick={() => setOpenId(openId === n.id ? null : n.id)}>{openId === n.id ? "Esconder" : "Ver quem leu"}</button>
                 {!n.archived_at ? <button className="btn sm" onClick={() => void archive(n.id)}>Arquivar</button> : null}
               </div>
               {openId === n.id ? (
-                <div className="stack" style={{ marginTop: 8 }}>
-                  <p style={{ whiteSpace: "pre-wrap" }}>{n.body}</p>
+                <div className="stack mt-8">
+                  <p className="prewrap">{n.body}</p>
                   <div><strong className="small-up">Leram</strong>
                     {n.read.length === 0 ? <p className="muted small-up">Ninguém ainda.</p> : n.read.map((r) => <div key={r.store_id} className="small-up">✓ {clean(r.name)} · {r.by} · {when(r.read_at)}</div>)}
                   </div>

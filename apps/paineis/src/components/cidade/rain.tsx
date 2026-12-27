@@ -2,6 +2,8 @@
 
 // Chuva: um botão liga, por algumas horas, o bônus do entregador por entrega e o acréscimo na taxa do
 // cliente. Desliga sozinho quando o tempo acaba. O franqueado define os valores; a central liga e desliga.
+import { everyWhileVisible } from "@/lib/poll";
+import { Loading } from "@/components/ui";
 import { formatBRL } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -24,11 +26,11 @@ export function RainCard({ cityId }: { cityId: string }) {
       if (error) setMsg({ ok: false, text: error.message }); else setRain(data as unknown as Rain);
     });
     void load();
-    const t = setInterval(load, 60_000);
-    return () => { active = false; clearInterval(t); };
+    const stopPoll = everyWhileVisible(load, 60_000);
+    return () => { active = false; stopPoll(); };
   }, [cityId, version]);
 
-  if (!rain) return <p className="muted">Carregando…</p>;
+  if (!rain) return <Loading />;
   const nothing = rain.bonus_cents === 0 && rain.extra_cents === 0;
   const flip = async (turnOn: boolean) => {
     setBusy(true);

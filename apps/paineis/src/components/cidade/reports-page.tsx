@@ -2,6 +2,7 @@
 
 // Relatórios da cidade: vendas, lojas, cancelamentos, entregadores, cupons, produtos e pagamentos,
 // por período, cada um com a sua planilha.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { centsToCsv, formatBRL, reportFileName, toCSV, type CsvColumn } from "@app/shared";
 import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
@@ -132,14 +133,14 @@ export function CityReportsPage() {
             <p>preparo {min(t.avg_prep_min) || "sem dado"} · caminho {min(t.avg_route_min) || "sem dado"}</p></div>
         </div>
       ) : null}
-      <div className="row" style={{ marginTop: 20 }}>
+      <div className="row mt-20">
         <div className="seg" role="tablist" aria-label="Relatórios">
           {TABS.map(([k, text]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{text}</button>)}
         </div>
         <button className="btn" onClick={download} disabled={rows.length === 0}>Baixar planilha</button>
       </div>
-      {loading && !data ? <p className="muted">Carregando os relatórios…</p> : (
-        <div style={{ overflowX: "auto" }}>
+      {loading && !data ? <Loading label="Carregando os relatórios…" /> : (
+        <div className="ox-auto">
           <table className="table" aria-label={label}>
             <thead><tr>{cols.map((c) => <th key={c.header}>{c.header.replace(/ \((R\$|min|km)\)$/, "")}</th>)}</tr></thead>
             <tbody>
@@ -150,7 +151,7 @@ export function CityReportsPage() {
         </div>
       )}
       {tab === "products" && rows.length === 200 ? <p className="muted">Mostrando os 200 produtos mais vendidos do período.</p> : null}
-      <h2 className="h2" style={{ marginTop: 28 }}>Relatórios detalhados</h2>
+      <h2 className="h2 mt-24">Relatórios detalhados</h2>
       <ReportsDetail cityId={city.id} from={range.from} to={range.to} fileBase={`relatorio-${city.name}-${range.from}-a-${range.to}`} />
     </>
   );

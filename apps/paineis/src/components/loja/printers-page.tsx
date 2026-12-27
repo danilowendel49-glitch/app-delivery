@@ -7,7 +7,7 @@ import { plural, type Database } from "@app/shared";
 import { useEffect, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
-import { RowMenu, StatusTag } from "@/components/ui";
+import { RowMenu, StatusTag, Loading } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 
 type OrderType = Database["public"]["Enums"]["order_type"];
@@ -115,7 +115,7 @@ export function StorePrintersPage() {
       </div>
       {error ? <p className="error">{error}</p> : null}
 
-      {!rows ? <p className="muted">Carregando…</p> : rows.length === 0 ? (
+      {!rows ? <Loading /> : rows.length === 0 ? (
         <section className="card stack">
           <h2>A loja usa uma impressora só</h2>
           <p>Hoje cada pedido aceito sai inteiro na impressora que estiver ligada. Se a loja tem mais de uma (por exemplo, uma no caixa e outra na cozinha), cadastre cada uma aqui e escolha o que sai em cada.</p>
@@ -154,7 +154,7 @@ export function StorePrintersPage() {
       )}
 
       {rows && rows.length > 0 ? (
-        <div className="two-col" style={{ marginTop: 16 }}>
+        <div className="two-col mt-16">
           <section className="card stack">
             <h2>Para onde vai cada categoria</h2>
             {kitchens.length === 0 ? <p>Sem impressora de preparo ligada: o pedido sai inteiro {hasFull ? "no caixa" : "na impressora de sempre"}.</p> : (

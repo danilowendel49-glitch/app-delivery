@@ -2,6 +2,7 @@
 
 // Na gaveta do pedido de comida: a foto que o entregador tirou na entrega (prova quando não houve código
 // ou o cliente não atendeu). Serve para a central confirmar a entrega e resolver "não chegou".
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -36,7 +37,7 @@ export function DeliveryPhoto({ state, url }: { state: State | null; url: string
         <a href={url} target="_blank" rel="noreferrer">
           <img src={url} alt="Foto do pedido entregue" style={{ width: "100%", maxWidth: 320, aspectRatio: "1", objectFit: "cover", borderRadius: 12 }} />
         </a>
-      ) : <p className="muted">Carregando a foto…</p>}
+      ) : <Loading label="Carregando a foto…" />}
     </section>
   );
 }

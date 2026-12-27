@@ -50,14 +50,14 @@ export function SheetImport({ storeId, onClose, onSaved }: { storeId: string; on
   return (
     <Drawer onClose={busy ? () => {} : onClose} wide>
       <div className="row">
-        <h2 className="h1" style={{ fontSize: 22 }}>Importar planilha</h2>
+        <h2 className="h1 fs-lg">Importar planilha</h2>
         <button className="btn sm" onClick={onClose} disabled={busy}>Fechar</button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>
+      <p className="muted m-0">
         Baixe o modelo, preencha no Excel ou no Google Planilhas e envie. Produto que já existe (mesmo nome ou mesmo código de barras) só é atualizado.
         Coluna vazia não apaga o que você já tinha.
       </p>
-      <div className="row-left" style={{ flexWrap: "wrap" }}>
+      <div className="row-left fw">
         <button className="btn" onClick={downloadTemplate}>Baixar o modelo</button>
         <label className="btn" style={{ display: "inline-flex", alignItems: "center" }}>
           Enviar arquivo CSV
@@ -73,13 +73,13 @@ export function SheetImport({ storeId, onClose, onSaved }: { storeId: string; on
       {result && result.errors.length > 0 ? (
         <div className="tip" data-testid="sheet-errors">
           <strong>{result.rows.length > 0 ? "Estas linhas ficaram de fora" : "Não deu para ler a planilha"}</strong>
-          {result.errors.slice(0, 12).map((e) => <span key={e} style={{ display: "block" }}>{e}</span>)}
-          {result.errors.length > 12 ? <span style={{ display: "block" }}>E mais {result.errors.length - 12}.</span> : null}
+          {result.errors.slice(0, 12).map((e) => <span className="d-block" key={e}>{e}</span>)}
+          {result.errors.length > 12 ? <span className="d-block">E mais {result.errors.length - 12}.</span> : null}
         </div>
       ) : null}
       {result && result.rows.length > 0 ? (
         <>
-          <div style={{ overflowX: "auto" }}>
+          <div className="ox-auto">
             <table className="sheet-table" data-testid="sheet-preview">
               <thead><tr><th>Produto</th><th>Preço</th><th>Categoria</th><th>Estoque</th><th>Código de barras</th></tr></thead>
               <tbody>
@@ -93,7 +93,7 @@ export function SheetImport({ storeId, onClose, onSaved }: { storeId: string; on
               </tbody>
             </table>
           </div>
-          {result.rows.length > 100 ? <p className="muted small-up" style={{ margin: 0 }}>Mostrando os 100 primeiros de {result.rows.length}.</p> : null}
+          {result.rows.length > 100 ? <p className="muted small-up m-0">Mostrando os 100 primeiros de {result.rows.length}.</p> : null}
         </>
       ) : null}
       {error && <p className="error">{error}</p>}

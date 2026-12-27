@@ -1,5 +1,7 @@
 "use client";
 
+import { everyWhileVisible } from "@/lib/poll";
+import { Loading } from "@/components/ui";
 import { plural, reportFileName } from "@app/shared";
 import { PdfButton, PrintHeader } from "@/components/reports-detail";
 
@@ -165,8 +167,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   }, []);
   useEffect(() => {
     load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
+    const stopPoll = everyWhileVisible(load, 60_000);
+    return () => stopPoll();
   }, [load]);
 
   // Avisa o menu quantos alertas há (número ao lado de "Alertas")
@@ -178,7 +180,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const segmentNames = useMemo(() => [...new Set((data?.stores ?? []).map((s) => s.segment).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR")), [data]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <p className="muted">Carregando a rede…</p>;
+  if (!data) return <Loading label="Carregando a rede…" />;
   const i = data.indicators;
   const alerts: Alert[] = [...data.alerts, ...charges.filter((c) => c.overdue > 0).map((c): Alert => ({
     priority: 2, kind: "cobranca_vencida", city: c.name, city_id: c.city_id, title: "Cobrança de loja vencida",
@@ -201,7 +203,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
         <>
           <NetworkDashboard i={i} brl={brl} onOpenCity={openCity} urgent={urgent} />
 
-          <h3 style={{ marginTop: 24 }}>Mapa das cidades</h3>
+          <h3 className="mt-24">Mapa das cidades</h3>
           <MapLegend items={[[CITY_COLOR.ativa!, "Ativa"], [CITY_COLOR.implantacao!, "Em implantação"], [CITY_COLOR.pausada!, "Pausada"]]} />
           <PointsMap label="Mapa das cidades da rede" height={380} points={cityPoints.filter((c) => c.lat != null && c.lng != null).map((c) => ({
             id: c.city_id, lat: c.lat!, lng: c.lng!, big: true, color: CITY_COLOR[c.status] ?? "#A1A1AA", label: `${c.name} · ${c.state}`,
@@ -241,7 +243,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             <tbody>
               {data.cities.map((c) => (
                 <tr key={c.id}>
-                  <td style={{ whiteSpace: "nowrap" }}><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name}</strong></button><div className="muted small-up">{c.state}</div></td>
+                  <td className="nowrap"><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name}</strong></button><div className="muted small-up">{c.state}</div></td>
                   <td><Tag s={CITY_STATUS[c.status] ?? { label: c.status, tone: "off" }} /></td>
                   <td>{c.managers.length ? c.managers.join(", ") : <span className="muted">Sem responsável</span>}</td>
                   <td>{c.stores_active}{c.stores_pending ? <span className="muted"> · {c.stores_pending} em análise</span> : null}</td>
@@ -336,7 +338,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
-          <h3 style={{ marginTop: 24 }}>Cobranças das lojas</h3>
+          <h3 className="mt-24">Cobranças das lojas</h3>
           <p className="muted">Lojas que devem à operação. Sem multa nem juros: a loja é avisada no vencimento e bloqueada sozinha no dia seguinte, até a central da cidade receber.</p>
           <table className="table" aria-label="Cobranças das lojas por cidade">
             <thead><tr><th>Cidade</th><th>Em aberto</th><th>Valor em aberto</th><th>Vencidas</th><th>Valor vencido</th><th>Lojas bloqueadas por cobrança</th></tr></thead>
@@ -349,7 +351,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
-          <h3 style={{ marginTop: 24 }}>Royalties das cidades</h3>
+          <h3 className="mt-24">Royalties das cidades</h3>
           <div className="row">
             <p className="muted">Percentual sobre o valor vendido na cidade. O mês fechado vence no dia combinado do mês seguinte. O percentual e o dia são alterados em cada cidade, em Taxas e regras.</p>
             <button className="btn" onClick={() => download("rede-royalties.csv",
@@ -473,11 +475,11 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             </tbody>
           </table>
           </div>
-          <h3 style={{ marginTop: 24 }}>Campanhas</h3>
+          <h3 className="mt-24">Campanhas</h3>
           <table className="table" aria-label="Campanhas">
             <thead><tr><th>Cidade</th><th>Campanha</th><th>Canal</th><th>Situação</th><th>Envios em {details.days} dias</th><th>Última vez</th></tr></thead>
             <tbody>
-              {details.marketing.campaigns.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma campanha criada.</td></tr> : null}
+              {details.marketing.campaigns.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma campanha criada.</td></tr> : null}
               {details.marketing.campaigns.map((g) => (
                 <tr key={g.id}>
                   <td>{g.city}</td><td><strong>{g.title}</strong></td><td>{CHANNEL[g.channel] ?? g.channel}</td><td>{g.active ? "Ligada" : "Desligada"}</td><td>{g.sends}</td>
@@ -518,17 +520,17 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             </tbody>
           </table>
           </div>
-          <h3 style={{ marginTop: 24 }}>Cancelamentos por motivo</h3>
+          <h3 className="mt-24">Cancelamentos por motivo</h3>
           <table className="table" aria-label="Cancelamentos por motivo">
             <thead><tr><th>Motivo</th><th>Quem cancelou</th><th>Cidade</th><th>Pedidos</th></tr></thead>
             <tbody>
-              {details.quality.cancel_reasons.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum cancelamento no período.</td></tr> : null}
+              {details.quality.cancel_reasons.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhum cancelamento no período.</td></tr> : null}
               {details.quality.cancel_reasons.map((r, n) => (
                 <tr key={n}><td><strong>{r.reason}</strong></td><td>{CANCELLED_BY[r.status] ?? r.status}</td><td>{r.city}</td><td>{r.n}</td></tr>
               ))}
             </tbody>
           </table>
-          <h3 style={{ marginTop: 24 }}>Demora para achar entregador, por hora do dia</h3>
+          <h3 className="mt-24">Demora para achar entregador, por hora do dia</h3>
           {[0, 12].map((start) => (
             <table key={start} className="table" style={{ marginTop: start ? 8 : undefined }} aria-label={`Demora para achar entregador, das ${start}h às ${start + 11}h`}>
               <thead><tr>{details.quality.late_by_hour.slice(start, start + 12).map((_, h) => <th key={h}>{start + h}h</th>)}</tr></thead>

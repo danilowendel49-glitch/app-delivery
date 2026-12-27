@@ -174,7 +174,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
         {order.order_items.map((i) => (
           <div key={i.id} className="item">
             <strong>{i.quantity}×</strong>
-            <div style={{ flex: 1 }}>
+            <div className="flex-1">
               <div>{i.product_snapshot?.name}</div>
               {i.options_snapshot?.length ? <div className="muted small-up">{i.options_snapshot.map((o) => o.name).join(", ")}</div> : null}
               {itemExtraLines(i.product_snapshot).map((l) => <div key={l} className="muted small-up">{l}</div>)}

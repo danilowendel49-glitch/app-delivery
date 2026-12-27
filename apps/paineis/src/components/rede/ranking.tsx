@@ -2,6 +2,7 @@
 
 // Ranking das cidades (Danilo, 22/12: "qual cidade mais está vendendo"). As cidades lado a lado num período,
 // com o período anterior para comparar, nota de saúde de 0 a 100, meta do mês e passos para abrir.
+import { Loading } from "@/components/ui";
 import {
   CITY_PERIODS, cancelPct, checklistProgress, cityHealth, cityPeriodRange, goalPace, growthPct, ordersPerThousand, repeatPct,
   type CityPeriod, type CityTone,
@@ -87,7 +88,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
   }, [data, sort]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <p className="muted">Carregando o ranking…</p>;
+  if (!data) return <Loading label="Carregando o ranking…" />;
 
   const live = rows.filter((r) => r.orders > 0);
   const best = (f: (r: Row) => number | null, list = live) =>
@@ -101,18 +102,18 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
 
   return (
     <>
-      <div className="row" style={{ marginTop: 16, flexWrap: "wrap", gap: 12 }}>
+      <div className="row mt-16 fw gap-12">
         <div className="seg seg-scroll" role="tablist" aria-label="Período">
           {CITY_PERIODS.map(([k, label]) => <button key={k} className={period === k ? "on" : ""} onClick={() => setPeriod(k)}>{label}</button>)}
         </div>
-        <label className="row-left" style={{ gap: 8 }}>
+        <label className="row-left gap-8">
           <span className="muted">Ordenar por</span>
           <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Ordenar o ranking por">
             {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
         </label>
       </div>
-      <p className="muted small-up" style={{ marginTop: 8 }}>
+      <p className="muted small-up mt-8">
         De {dayBr(data.from)} a {dayBr(data.to)} ({data.days} dias), comparando com os {data.days} dias antes. Rede inteira no período: <strong>{brl(total)}</strong>{" "}
         <Delta cur={total} prev={totalPrev} />
       </p>
@@ -127,7 +128,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
 
       <div className="table-wrap">
       <div className="table-wrap">
-      <table className="table" aria-label="Ranking das cidades" style={{ fontSize: 14 }}>
+      <table className="table fs-md" aria-label="Ranking das cidades">
         <thead><tr>
           <th>#</th><th>Cidade</th><th>Faturamento</th><th>Pedidos</th><th>Por mil hab.</th>
           <th>Clientes</th><th>Cancel.</th><th>Entrega e nota</th><th>Saúde</th><th>Meta do mês</th><th>Implantação</th>
@@ -139,17 +140,17 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
               <td>
                 <button className="linkbtn" style={{ whiteSpace: "nowrap", textAlign: "left" }} onClick={() => onOpen(r.id)}><strong>{r.name}</strong></button>
                 {r.blocked ? <div><span className="tag" data-tone="bad">{r.blocked_reason === "royalties" ? "Travada: royalties" : "Travada pela rede"}</span></div>
-                  : r.royalties_open_cents ? <div className="muted small-up" style={{ whiteSpace: "nowrap" }}>royalties a pagar {brl(r.royalties_open_cents)}</div> : null}
+                  : r.royalties_open_cents ? <div className="muted small-up nowrap">royalties a pagar {brl(r.royalties_open_cents)}</div> : null}
               </td>
               <td>{brl(r.sold_cents)}<div><Delta cur={r.sold_cents} prev={r.prev_sold_cents} /></div></td>
-              <td>{r.orders} <Delta cur={r.orders} prev={r.prev_orders} />{r.orders ? <div className="muted small-up" style={{ whiteSpace: "nowrap" }}>ticket {brl(r.ticket)}</div> : null}</td>
+              <td>{r.orders} <Delta cur={r.orders} prev={r.prev_orders} />{r.orders ? <div className="muted small-up nowrap">ticket {brl(r.ticket)}</div> : null}</td>
               <td>{r.density != null ? String(r.density).replace(".", ",") : <span className="muted small-up">sem população</span>}</td>
-              <td>{r.customers}<div className="muted small-up" style={{ whiteSpace: "nowrap" }}>{r.new_customers} novos</div><div className="muted small-up" style={{ whiteSpace: "nowrap" }}>{r.repeat}% voltam</div></td>
+              <td>{r.customers}<div className="muted small-up nowrap">{r.new_customers} novos</div><div className="muted small-up nowrap">{r.repeat}% voltam</div></td>
               <td>{r.orders || r.cancelled ? `${String(r.cancel).replace(".", ",")}%` : "—"}</td>
-              <td style={{ whiteSpace: "nowrap" }}>{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? `★ ${String(r.rating).replace(".", ",")}` : "sem nota"}</div></td>
+              <td className="nowrap">{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? `★ ${String(r.rating).replace(".", ",")}` : "sem nota"}</div></td>
               <td title={r.health.reasons.join("\n")}>
                 {r.health.score != null && r.health.tone
-                  ? <span className="tag" data-tone={TONE[r.health.tone].tone} style={{ whiteSpace: "nowrap" }}>{r.health.score} · {r.health.label}</span>
+                  ? <span className="tag nowrap" data-tone={TONE[r.health.tone].tone}>{r.health.score} · {r.health.label}</span>
                   : <span className="muted small-up">{r.health.label}</span>}
                 {r.health.reasons[0] ? <div className="muted small-up" style={{ maxWidth: 180 }}>{r.health.reasons[0]}</div> : null}
               </td>
@@ -169,7 +170,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
       </table>
       </div>
       </div>
-      <p className="muted small-up" style={{ marginTop: 8 }}>
+      <p className="muted small-up mt-8">
         Saúde: nota de 0 a 100 com cancelamento, tempo de entrega, nota dos clientes, clientes que voltam, crescimento e meta. Passe o mouse na nota para ver o que tirou ponto.
         Pedidos por mil habitantes deixa comparar cidade pequena com cidade grande.
       </p>

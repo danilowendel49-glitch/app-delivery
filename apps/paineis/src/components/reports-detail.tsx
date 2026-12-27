@@ -128,7 +128,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
         <CompareBars points={points} format={formatBRL} label="Vendas por mês, este ano e o anterior" prevLabel="Ano anterior" />
       </section>
 
-      <div className="row" style={{ marginTop: 20 }}>
+      <div className="row mt-20">
         <div className="seg no-print" role="tablist" aria-label="Relatórios detalhados">
           {TABS.map(([k, text]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{text}</button>)}
         </div>
@@ -136,7 +136,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
       </div>
       <h3 className="print-only">{tabLabel}</h3>
 
-      <div style={{ overflowX: "auto" }}>
+      <div className="ox-auto">
         {tab === "options" ? (
           <table className="table" aria-label="Opções e sabores mais vendidos">
             <thead><tr><th>Grupo</th><th>Opção</th>{showStore ? <th>Loja</th> : null}<th className="num">Quantidade</th><th className="num">Cobrado a mais</th></tr></thead>
@@ -150,7 +150,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
           </table>
         ) : null}
         {tab === "hours" ? (
-          hours.length === 0 ? <p className="muted">Nenhum pedido no período.</p> : (
+          hours.length === 0 ? <p className="muted empty-note">Nenhum pedido no período.</p> : (
             <table className="table compact heat" aria-label="Pedidos por dia da semana e hora">
               <thead><tr><th>Dia</th>{hours.map((h) => <th key={h} className="num">{h}h</th>)}</tr></thead>
               <tbody>
@@ -170,7 +170,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
           <table className="table" aria-label="Clientes mais fiéis">
             <thead><tr><th>Cliente</th><th className="num">Pedidos</th><th className="num">Comprou</th><th>Último pedido</th></tr></thead>
             <tbody>
-              {data.customers.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum pedido no período.</td></tr> : null}
+              {data.customers.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhum pedido no período.</td></tr> : null}
               {data.customers.map((r, i) => <tr key={i}><td>{short(r.name)}</td><td className="num">{r.orders}</td><td className="num">{formatBRL(r.sold_cents)}</td><td>{dayBr(r.last_at)}</td></tr>)}
             </tbody>
           </table>
@@ -180,7 +180,7 @@ export function ReportsDetail({ cityId, storeId, from, to, fileBase }: { cityId?
           <table className="table" aria-label="Cupons comparados com o período anterior">
             <thead><tr><th>Cupom</th><th>De quem</th><th className="num">Pedidos</th><th className="num">Antes</th><th className="num">Variação</th><th className="num">Desconto</th><th className="num">Vendido</th><th className="num">Vendido antes</th></tr></thead>
             <tbody>
-              {data.coupons.length === 0 ? <tr><td colSpan={8} className="muted">Nenhum cupom usado neste período nem no anterior.</td></tr> : null}
+              {data.coupons.length === 0 ? <tr><td colSpan={8} className="muted td-empty">Nenhum cupom usado neste período nem no anterior.</td></tr> : null}
               {data.coupons.map((r) => (
                 <tr key={r.code}><td><strong>{r.code}</strong>{r.title ? <div className="muted small-up">{r.title}</div> : null}</td>
                   <td>{r.store_coupon ? "Loja" : "Operação"}</td><td className="num">{r.orders}</td><td className="num">{r.prev_orders}</td>

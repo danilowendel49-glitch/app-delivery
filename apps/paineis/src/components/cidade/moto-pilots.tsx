@@ -4,7 +4,7 @@
 // Só o franqueado decide (o banco confere). O telefone aparece mascarado.
 import { useEffect, useState } from "react";
 import { MOTO_PILOT_DOCS } from "@app/shared";
-import { StatusTag } from "@/components/ui";
+import { StatusTag, Loading } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 
 type Pilot = {
@@ -33,7 +33,7 @@ export function MotoPilots({ cityId }: { cityId: string }) {
     return () => { active = false; };
   }, [cityId, version]);
 
-  if (!pilots) return <p className="muted">Carregando…</p>;
+  if (!pilots) return <Loading />;
   const current = pilots.find((p) => p.id === open) ?? null;
   return (
     <>
@@ -42,7 +42,7 @@ export function MotoPilots({ cityId }: { cityId: string }) {
       <table className="table" aria-label="Mototaxistas">
         <thead><tr><th>Nome</th><th>Situação</th><th>CNH</th><th>Moto</th><th>Também entrega?</th><th /></tr></thead>
         <tbody>
-          {pilots.length === 0 ? <tr><td colSpan={6} className="muted">Nenhum cadastro de mototaxista ainda. Eles se cadastram pelo app empresarial.</td></tr> : null}
+          {pilots.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhum cadastro de mototaxista ainda. Eles se cadastram pelo app empresarial.</td></tr> : null}
           {pilots.map((p) => (
             <tr key={p.id}>
               <td><strong>{p.name}</strong><br /><span className="muted">{p.phone ?? ""} · {p.age} anos{p.is_woman ? " · mulher" : ""}</span></td>

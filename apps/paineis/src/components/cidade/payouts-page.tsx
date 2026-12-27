@@ -148,7 +148,7 @@ export function PayoutsPage() {
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? <tr><td colSpan={7} className="muted">Nenhum movimento nesta semana.</td></tr> : null}
+          {rows.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhum movimento nesta semana.</td></tr> : null}
           {rows.map((r) => {
             const neg = r.amount_cents < 0;
             const open = r.status === "aguardando_conferencia";

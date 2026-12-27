@@ -51,7 +51,7 @@ export function RideEvidence({ rideId }: { rideId: string }) {
           <h2>Fotos do item</h2>
           <div className="form-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
             {(["coleta", "entrega"] as const).map((k) => (
-              <figure key={k} className="stack" style={{ margin: 0 }}>
+              <figure key={k} className="stack m-0">
                 {urls[k] ? <a href={urls[k]} target="_blank" rel="noreferrer"><img src={urls[k]} alt={`Foto na ${k}`} style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 12 }} /></a>
                   : <div className="muted" style={{ aspectRatio: "1", borderRadius: 12, border: "1px dashed var(--line)", display: "grid", placeItems: "center" }}>sem foto</div>}
                 <figcaption className="muted">Na {k}</figcaption>

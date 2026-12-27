@@ -3,6 +3,7 @@
 // Roleta e pedido premiado. A roleta dá cupom a quem gira (giros por pedido entregue) e a cidade escolhe quando ela
 // fica aberta, os prêmios, a chance de cada um em porcentagem e o limite por dia. No pedido premiado, cada pedido entregue no período vale um número
 // e o sistema sorteia sozinho no fim. Só o franqueado altera; o operador acompanha.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import {
   RAFFLE_DRAW_STATUS, RAFFLE_STATUS, WHEEL_MAX_SLICES, WHEEL_PRESET, WHEEL_PRIZE_KIND, bpToInput, formatBp, parsePercentBp,
@@ -74,7 +75,7 @@ export function PrizesPage() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Carregando…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading />;
   const reload = () => setVersion((v) => v + 1);
   const admin = data.is_admin;
   const running = data.raffles.filter((r) => r.status === "ativo").length;
@@ -108,7 +109,7 @@ export function PrizesPage() {
           <p>{waiting ? `${plural(waiting, "prêmio", "prêmios")} para entregar` : "nenhum prêmio pendente"}</p></div>
       </div>
 
-      <div className="seg" style={{ justifySelf: "start" }}>
+      <div className="seg js-start">
         <button className={tab === "roleta" ? "on" : ""} onClick={() => setTab("roleta")}>Roleta ({data.prizes.length})</button>
         <button className={tab === "missoes" ? "on" : ""} onClick={() => setTab("missoes")}>Missões, selos e níveis</button>
         <button className={tab === "sorteios" ? "on" : ""} onClick={() => setTab("sorteios")}>Pedido premiado ({data.raffles.length})</button>
@@ -189,7 +190,7 @@ function WheelTab({ data, admin, onChange, saved, setSaved }: {
         {error ? <p className="error">{error}</p> : null}
         {saved ? <p className="muted small-up" role="status">Roleta salva.</p> : null}
         {admin ? (
-          <button className="btn primary" disabled={busy} style={{ justifySelf: "start" }}
+          <button className="btn primary js-start" disabled={busy}
             onClick={() => save({ active, starts_at: fromLocalInput(from), ends_at: fromLocalInput(to), min_order_cents: toCents(minOrder),
               prize_valid_days: Number(days) || 7, spins_per_order: Number(perOrder) || 1 })}>
             {busy ? "Salvando…" : "Salvar roleta"}
@@ -307,7 +308,7 @@ function SlicesEditor({ data, admin, onChange }: { data: Data; admin: boolean; o
           <table className="table">
             <thead><tr><th>Nome na roleta</th><th>Prêmio</th><th>Chance (%)</th><th>Limite por dia</th><th>Para usar</th><th>Saiu</th><th /></tr></thead>
             <tbody>
-              {rows.length === 0 ? <tr><td colSpan={7} className="muted">Nenhum prêmio ainda. Toque em &quot;Usar roleta pronta&quot; para começar com um modelo.</td></tr> : null}
+              {rows.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhum prêmio ainda. Toque em &quot;Usar roleta pronta&quot; para começar com um modelo.</td></tr> : null}
               {rows.map((r) => (
                 <tr key={r.key} className={r.active ? "" : "faded"}>
                   <td>
@@ -411,7 +412,7 @@ function RafflesTab({ raffles, admin, onChange, onEdit }: { raffles: Raffle[]; a
   };
 
   if (!raffles.length) {
-    return <div className="card"><p className="muted">Nenhum sorteio ainda. Crie um, escolha o prêmio e o período, e ative quando quiser que comece a valer.</p></div>;
+    return <div className="card"><p className="muted empty-note">Nenhum sorteio ainda. Crie um, escolha o prêmio e o período, e ative quando quiser que comece a valer.</p></div>;
   }
   return (
     <section className="card">

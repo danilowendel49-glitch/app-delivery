@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,7 +27,7 @@ export default function Page() {
     if (!access.loading && !access.session) router.replace(loginPath());
   }, [access.loading, access.session, router]);
 
-  if (access.loading || !access.session) return <main className="page"><p className="muted">Carregando…</p></main>;
+  if (access.loading || !access.session) return <main className="page"><Loading /></main>;
   if (!access.roles.some((r) => r.role === "rede_admin")) {
     return (
       <main className="page">

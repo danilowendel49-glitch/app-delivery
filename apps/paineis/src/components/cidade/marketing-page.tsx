@@ -2,6 +2,7 @@
 
 // Cupons e avisos: cupons da cidade, banners da vitrine, campanhas automáticas (push, WhatsApp e e-mail),
 // cashback por loja e indique e ganhe. Só o franqueado altera; o operador só olha.
+import { Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { couponCostPreview, MESSAGE_TEMPLATES, needsCoupon, TRIGGERS_WITH_STORE, unknownVariables, cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules, couponDefaultValidTo } from "@app/shared";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
@@ -117,7 +118,7 @@ export function MarketingPage() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Carregando…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading />;
   const campaigns = data.campaigns.map((c) => ({ ...c, ...(extras?.campaigns[c.id] ?? {}) }));
   const reload = () => setVersion((v) => v + 1);
   const admin = data.is_admin;
@@ -155,7 +156,7 @@ export function MarketingPage() {
           <p>{data.referral.converted_30d} já {data.referral.converted_30d === 1 ? "fez" : "fizeram"} o 1º pedido</p></div>
       </div>
 
-      <div className="seg" style={{ justifySelf: "start" }}>
+      <div className="seg js-start">
         {(["cupons", "banners", "campanhas", "cashback"] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
             {t === "cupons" ? `Cupons (${data.coupons.length})` : t === "banners" ? `Banners (${data.banners.length})`
@@ -192,7 +193,7 @@ function CouponsTab({ coupons, admin, onEdit }: { coupons: Coupon[]; admin: bool
     <table className="table">
       <thead><tr><th>Cupom</th><th>Desconto</th><th>Regras</th><th>Validade</th><th>Usos</th><th>Vendeu</th><th /></tr></thead>
       <tbody>
-        {coupons.length === 0 ? <tr><td colSpan={7} className="muted">Nenhum cupom ainda.</td></tr> : null}
+        {coupons.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhum cupom ainda.</td></tr> : null}
         {coupons.map((c) => {
           const expired = c.valid_to && new Date(c.valid_to) < new Date();
           const rules = [
@@ -232,7 +233,7 @@ function BannerPreview({ b }: { b: Partial<Banner> }) {
 }
 
 function BannersTab({ banners, admin, onEdit }: { banners: Banner[]; admin: boolean; onEdit: (b: Banner) => void }) {
-  if (!banners.length) return <div className="card"><p className="muted">Nenhum banner. Eles aparecem no topo da vitrine do app, na ordem que você escolher.</p></div>;
+  if (!banners.length) return <div className="card"><p className="muted empty-note">Nenhum banner. Eles aparecem no topo da vitrine do app, na ordem que você escolher.</p></div>;
   return (
     <div className="banner-grid">
       {banners.map((b) => {
@@ -279,7 +280,7 @@ function CampaignsTab({ campaigns, extras, audience, audienceEmail, admin, onEdi
       <table className="table">
         <thead><tr><th>Mensagem</th><th>Quando sai</th><th>Canal</th><th>Enviadas (30 dias)</th><th>Abriram</th><th>Pedidos em até 48 h</th><th /></tr></thead>
         <tbody>
-          {campaigns.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma mensagem ainda. Comece pelo carrinho abandonado: é a que mais traz pedido.</td></tr> : null}
+          {campaigns.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhuma mensagem ainda. Comece pelo carrinho abandonado: é a que mais traz pedido.</td></tr> : null}
           {campaigns.map((c) => (
             <tr key={c.id} className={c.active ? "" : "faded"}>
               <td><strong>{c.title ?? TRIGGERS[c.trigger].label}</strong><div className="muted small-up msg-preview">{c.message}</div>
@@ -407,18 +408,18 @@ function CashbackTab({ data, admin, onChange }: { data: Marketing; admin: boolea
         <h2>Indique e ganhe</h2>
         <p className="muted small-up">Cada cliente tem um código no app. O amigo que usa o código ganha um valor de boas-vindas na hora.
           Quem indicou ganha quando o amigo recebe o primeiro pedido.</p>
-        <div className="fields-2" style={{ marginTop: 12 }}>
+        <div className="fields-2 mt-12">
           <label className="field">Quem indica ganha (R$)<input value={reward} disabled={!admin} inputMode="decimal" onChange={(e) => setReward(e.target.value)} /></label>
           <label className="field">O amigo ganha (R$)<input value={friend} disabled={!admin} inputMode="decimal" onChange={(e) => setFriend(e.target.value)} /></label>
         </div>
         {admin ? (
-          <button className="btn primary" style={{ marginTop: 12 }} onClick={async () => {
+          <button className="btn primary mt-12" onClick={async () => {
             const { error: err } = await getSupabase().rpc("city_set_referral", { city: city.id, reward_cents: toCents(reward), friend_cents: toCents(friend) });
             setError(err?.message ?? null);
             if (!err) { setMsg("Valores da indicação salvos."); onChange(); }
           }}>Salvar valores</button>
         ) : null}
-        <p className="muted small-up" style={{ marginTop: 12 }}>Últimos 30 dias: {data.referral.signups_30d} amigos entraram com código, {data.referral.converted_30d} já pediram.</p>
+        <p className="muted small-up mt-12">Últimos 30 dias: {data.referral.signups_30d} amigos entraram com código, {data.referral.converted_30d} já pediram.</p>
       </section>
     </div>
   );

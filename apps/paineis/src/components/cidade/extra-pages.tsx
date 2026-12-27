@@ -1,6 +1,7 @@
 "use client";
 
 // Telas da cidade trazidas do inventário: clientes, taxas e regras, e moderação das avaliações.
+import { Loading } from "@/components/ui";
 import { HOLIDAY_BLOCKS, whatsappGroupLink, type HolidayBlock } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -95,7 +96,7 @@ export function CustomersPage() {
         </form>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!data ? <p className="muted">Carregando clientes…</p> : (
+      {!data ? <Loading label="Carregando clientes…" /> : (
         <>
           <table className="table">
             <thead><tr><th>Cliente</th><th>Telefone</th><th className="num">Pedidos</th><th className="num">Total gasto</th><th>Último pedido</th><th>Cadastro</th></tr></thead>
@@ -199,7 +200,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
       {fileError ? <p className="error">{fileError}</p> : null}
 
       {tab === "resumo" ? (
-        !file || !st ? <p className="muted">Carregando a ficha…</p> : (
+        !file || !st ? <Loading label="Carregando a ficha…" /> : (
           <>
             <div className="kpis">
               <div className="card kpi"><p>Total gasto</p><strong>{brl(st.spent_cents)}</strong><p>{st.delivered} pedidos entregues</p></div>
@@ -217,7 +218,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
             <CustomerCodeRule cityId={city.id} customerId={c.id} />
             <section className="card stack">
               <h2>Endereços</h2>
-              {file.addresses.length === 0 ? <p className="muted">Nenhum endereço salvo nesta cidade.</p> : (
+              {file.addresses.length === 0 ? <p className="muted empty-note">Nenhum endereço salvo nesta cidade.</p> : (
                 <ul className="people">
                   {file.addresses.map((a, i) => (
                     <li key={i}><span className="grow"><strong>{a.label || "Endereço"}</strong> · {a.street}{a.number ? `, ${a.number}` : ""}{a.neighborhood ? ` · ${a.neighborhood}` : ""}
@@ -238,7 +239,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
             </section>
             <section className="card stack">
               <h2>Avaliações que deu</h2>
-              {file.reviews.length === 0 ? <p className="muted">Ainda não avaliou.</p> : (
+              {file.reviews.length === 0 ? <p className="muted empty-note">Ainda não avaliou.</p> : (
                 <ul className="people">
                   {file.reviews.map((r, i) => (
                     <li key={i}><span className="grow"><strong>{r.store}</strong> · {dateBR(r.at)}<div className="muted small-up">{r.comment || "sem comentário"}</div></span>
@@ -249,7 +250,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
             </section>
             <section className="card stack">
               <h2>Chamados no suporte</h2>
-              {file.tickets.length === 0 ? <p className="muted">Nenhum chamado.</p> : (
+              {file.tickets.length === 0 ? <p className="muted empty-note">Nenhum chamado.</p> : (
                 <ul className="people">
                   {file.tickets.map((t, i) => (
                     <li key={i}><span className="grow"><strong>{t.subject}</strong><div className="muted small-up">{dateBR(t.at)}</div></span><span className="tag">{t.status}</span></li>
@@ -284,7 +285,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
           <p className="muted">Só a equipe da cidade vê. O cliente e a loja não veem.</p>
           <textarea className="input" rows={3} maxLength={500} placeholder="Ex.: prefere que liguem antes de entregar" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Nova anotação" />
           <div className="row-left"><button className="btn primary sm" disabled={saving || !note.trim()} onClick={addNote}>{saving ? "Salvando…" : "Salvar anotação"}</button></div>
-          {!file ? null : file.notes.length === 0 ? <p className="muted">Nenhuma anotação ainda.</p> : (
+          {!file ? null : file.notes.length === 0 ? <p className="muted empty-note">Nenhuma anotação ainda.</p> : (
             <ul className="people">
               {file.notes.map((n) => (
                 <li key={n.id}><span className="grow">{n.body}<div className="muted small-up">{cleanName(n.author)} · {dateBR(n.at)}</div></span>
@@ -402,7 +403,7 @@ export function FeesPage() {
     done(error?.code === "23505" ? { message: "Já existe um feriado nesse dia." } : error, "Feriado adicionado.");
   };
 
-  if (!hoods) return <p className="muted">Carregando…</p>;
+  if (!hoods) return <Loading />;
   return (
     <>
       <div className="row">
@@ -561,7 +562,7 @@ export function FeesPage() {
         <table className="table">
           <thead><tr><th>Dia</th><th>Feriado</th><th>O que bloqueia</th><th /></tr></thead>
           <tbody>
-            {holidays.length === 0 ? <tr><td colSpan={4} className="muted">Nenhum feriado cadastrado.</td></tr> : null}
+            {holidays.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhum feriado cadastrado.</td></tr> : null}
             {holidays.map((h) => (
               <tr key={h.id}><td>{dateBR(`${h.day}T12:00:00Z`)}</td><td>{h.name}</td>
                 <td>
@@ -644,7 +645,7 @@ export function CityReviewsPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <p className="muted">Carregando…</p> : (
+      {!rows ? <Loading /> : (
         <section className="card">
           {list.length === 0 ? <p>Nenhuma avaliação neste filtro.</p> : null}
           {list.map((r) => (

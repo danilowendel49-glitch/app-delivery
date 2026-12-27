@@ -2,7 +2,7 @@
 
 // Caixa do dia (vindo do MD Financeiro): a central confere, pedido a pedido, o dinheiro que o
 // entregador recebeu do cliente e devolveu à loja. Na outra aba, vales, bonificações e descontos.
-import { RowMenu } from "@/components/ui";
+import { RowMenu, Loading } from "@/components/ui";
 import { useEffect, useState } from "react";
 import {
   CASH_STATUS_LABEL, cashChangeCents, cashMessage, cashOpenCents, cashTotals, parseBRL, splitInstallments,
@@ -320,7 +320,7 @@ function AdjustmentsTab() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Carregando os lançamentos…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading label="Carregando os lançamentos…" />;
 
   const cents = form ? reais(form.value) : null;
   const parts = form && cents ? splitInstallments(cents, form.installments) : [];
@@ -364,7 +364,7 @@ function AdjustmentsTab() {
       <table className="table">
         <thead><tr><th>Entregador</th><th>Tipo</th><th>Valor</th><th>Parcelas</th><th>Motivo</th><th /></tr></thead>
         <tbody>
-          {data.items.length === 0 ? <tr><td colSpan={6} className="muted">Nenhum vale, bonificação ou desconto lançado.</td></tr> : null}
+          {data.items.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhum vale, bonificação ou desconto lançado.</td></tr> : null}
           {data.items.map((a) => {
             const open = a.parcels.filter((p) => !p.closed);
             return (

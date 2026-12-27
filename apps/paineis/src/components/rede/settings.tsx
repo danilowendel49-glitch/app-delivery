@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { bpToInput, formatBRL, formatBp, parseBRL, parsePercentBp } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { NetworkTeam } from "./network-team";
@@ -46,7 +47,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
   }, []);
   useEffect(() => { load(true); }, [load]);
 
-  if (!data) return msg ? <p className="error">{msg.text}</p> : <p className="muted">Carregando…</p>;
+  if (!data) return msg ? <p className="error">{msg.text}</p> : <Loading />;
 
   const save = async () => {
     const commission = parsePercentBp(form.commission);
@@ -97,11 +98,11 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
   const cityName = cities.find((c) => c.id === city)?.name;
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="d-grid gap-12">
       {msg ? <p className={msg.ok ? "ok-msg" : "error"} role="status">{msg.text}</p> : null}
 
       <section className="card stack" aria-label="Padrões da rede">
-        <h2 style={{ marginTop: 0 }}>Padrões para loja nova</h2>
+        <h2 className="mt-0">Padrões para loja nova</h2>
         <p className="muted">Toda loja nova nasce com estes valores. A cidade ainda pode combinar outro valor com cada loja em Taxas e regras.</p>
         <div className="row-left" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>
           <label className="field">Comissão do app (%)
@@ -121,7 +122,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
       </section>
 
       <section className="card stack" aria-label="Aplicar o padrão às lojas">
-        <h2 style={{ marginTop: 0 }}>Aplicar o padrão às lojas que já existem</h2>
+        <h2 className="mt-0">Aplicar o padrão às lojas que já existem</h2>
         <p className="muted">Marque o que aplicar. Isso troca o valor combinado de cada loja pelo padrão salvo acima. Os pedidos antigos não mudam.</p>
         <div className="stack" role="group" aria-label="O que aplicar">
           {FIELDS.map((f) => (
@@ -131,7 +132,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
             </label>
           ))}
         </div>
-        <div className="row-left" style={{ flexWrap: "wrap" }}>
+        <div className="row-left fw">
           <select className="input" value={city} onChange={(e) => { setCity(e.target.value); setConfirming(false); }} aria-label="Onde aplicar" style={{ width: 240 }}>
             <option value="">Todas as cidades</option>
             {cities.map((c) => <option key={c.id} value={c.id}>Só {c.name}</option>)}
@@ -150,9 +151,9 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
       </section>
 
       <section className="card stack" aria-label="Feriados nacionais">
-        <h2 style={{ marginTop: 0 }}>Feriados nacionais</h2>
+        <h2 className="mt-0">Feriados nacionais</h2>
         <p className="muted">O feriado entra na lista de todas as cidades, e de toda cidade nova. Se a cidade já tinha um feriado no mesmo dia, o dela fica.</p>
-        <div className="row-left" style={{ flexWrap: "wrap" }}>
+        <div className="row-left fw">
           <input className="input" type="date" value={holiday.day} onChange={(e) => setHoliday({ ...holiday, day: e.target.value })} aria-label="Dia do feriado" style={{ width: 180 }} />
           <input className="input" placeholder="Ex.: Independência do Brasil" value={holiday.name} maxLength={80} onChange={(e) => setHoliday({ ...holiday, name: e.target.value })} aria-label="Nome do feriado" style={{ width: 300 }} />
           <button className="btn primary sm" disabled={!holiday.day || holiday.name.trim().length < 2} onClick={addHoliday}>Adicionar</button>
@@ -160,7 +161,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
         <table className="table">
           <thead><tr><th>Dia</th><th>Feriado</th><th /></tr></thead>
           <tbody>
-            {data.holidays.length === 0 ? <tr><td colSpan={3} className="muted">Nenhum feriado nacional cadastrado.</td></tr> : null}
+            {data.holidays.length === 0 ? <tr><td colSpan={3} className="muted td-empty">Nenhum feriado nacional cadastrado.</td></tr> : null}
             {data.holidays.map((h) => (
               <tr key={h.day}><td>{dayBR(h.day)}</td><td>{h.name}</td>
                 <td className="num"><button className="btn sm danger" onClick={() => removeHoliday(h.day)}>Remover</button></td></tr>

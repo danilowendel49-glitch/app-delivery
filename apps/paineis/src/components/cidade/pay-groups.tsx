@@ -45,7 +45,7 @@ export function PayGroups({ cityId, groups, rows, canPay, closed, onChange }: {
   };
 
   return (
-    <div className="card" style={{ display: "grid", gap: 10 }}>
+    <div className="card d-grid gap-8">
       <div className="row">
         <div>
           <h2 className="h2">Lojas pagas juntas</h2>
@@ -53,7 +53,7 @@ export function PayGroups({ cityId, groups, rows, canPay, closed, onChange }: {
         </div>
         {canPay ? <button className="btn sm" onClick={() => setEditing("novo")}>+ Novo grupo</button> : null}
       </div>
-      {groups.length === 0 ? <p className="muted">Nenhum grupo ainda. Use quando o mesmo dono tem várias lojas e recebe tudo numa chave.</p> : null}
+      {groups.length === 0 ? <p className="muted empty-note">Nenhum grupo ainda. Use quando o mesmo dono tem várias lojas e recebe tudo numa chave.</p> : null}
       {error ? <p className="error">{error}</p> : null}
       {groups.map((g) => {
         const members = rows.filter((r) => r.store_id && g.store_ids.includes(r.store_id));
@@ -82,7 +82,7 @@ export function PayGroups({ cityId, groups, rows, canPay, closed, onChange }: {
                   {s.net > 0 ? `Pagar ao grupo: ${brl(s.pay)}` : s.net < 0 ? `O grupo deve: ${brl(s.charge)}` : "Saldo zero: as dívidas cobrem os créditos"}
                 </strong>
                 {canPay ? (
-                  <div className="row" style={{ gap: 6 }}>
+                  <div className="row gap-4">
                     {s.net > 0 && g.pix_key ? <button className="btn sm" onClick={() => copy(g, s.pay)}>{copied === g.id ? "Copiado" : "Copiar chave e valor"}</button> : null}
                     <button className={`btn sm ${s.net < 0 ? "danger" : "primary"}`} disabled={busy} onClick={() => settle(g, open.map((r) => r.id))}>
                       {s.net > 0 ? `Paguei ${brl(s.pay)}` : s.net < 0 ? `Recebi ${brl(s.charge)}` : "Acertar"}

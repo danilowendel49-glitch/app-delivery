@@ -1,5 +1,6 @@
 "use client";
 
+import { Loading } from "@/components/ui";
 import { COUPON_ACTION, PERSONAL_FIELD, PHONE_CHANGE_METHOD, couponChangeLines, normalizePhoneBR, type CouponChange } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { TwoFactorCard } from "@/components/two-factor";
@@ -89,7 +90,7 @@ export function SecurityPage() {
       <TwoFactorCard />
       {!isAdmin ? <p className="muted">Os registros da cidade aparecem só para o franqueado.</p> : null}
       {error ? <p className="error">{error}</p> : null}
-      {isAdmin && !log && !error ? <p className="muted">Carregando registros…</p> : null}
+      {isAdmin && !log && !error ? <Loading label="Carregando registros…" /> : null}
       {log ? (
         <>
           <section className="card stack">
@@ -110,7 +111,7 @@ export function SecurityPage() {
             <table className="table">
               <thead><tr><th>Quando</th><th>Quem</th><th>Cupom</th><th>O que mudou</th></tr></thead>
               <tbody>
-                {log.coupons.length === 0 ? <tr><td colSpan={4} className="muted">Nenhuma mudança registrada.</td></tr> : null}
+                {log.coupons.length === 0 ? <tr><td colSpan={4} className="muted td-empty">Nenhuma mudança registrada.</td></tr> : null}
                 {log.coupons.map((c) => {
                   const lines = couponChangeLines(c.changes, c.type ?? "valor");
                   return (
@@ -129,7 +130,7 @@ export function SecurityPage() {
             <table className="table">
               <thead><tr><th>Quando</th><th>Conta</th><th>De</th><th>Para</th><th>Como</th><th>Motivo</th></tr></thead>
               <tbody>
-                {log.phones.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma troca registrada.</td></tr> : null}
+                {log.phones.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma troca registrada.</td></tr> : null}
                 {log.phones.map((p) => (
                   <tr key={p.id}>
                     <td>{when(p.at)}</td><td>{clean(p.person)}</td><td>{p.old_phone ?? "—"}</td><td>{p.new_phone ?? "—"}</td>
