@@ -4,6 +4,7 @@ import { Loading } from "@/components/ui";
 import { secondFactorErrorMessage } from "@app/shared";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm } from "@/lib/ask";
 
 /**
  * Dois fatores das contas da cidade e da rede.
@@ -196,7 +197,7 @@ export function TwoFactorCard() {
   if (!state) return null;
 
   const remove = async () => {
-    if (!window.confirm("Remover o segundo fator desta conta?")) return;
+    if (!(await askConfirm("A conta volta a entrar só com o código do telefone.", { title: "Remover o segundo fator?", ok: "Remover", danger: true }))) return;
     const mfa = getSupabase().auth.mfa;
     const { data } = await mfa.listFactors();
     for (const f of data?.all ?? []) {

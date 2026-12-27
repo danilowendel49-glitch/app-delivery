@@ -5,6 +5,7 @@ import { CITY_SCREENS, cityScreensText } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useCity } from "@/components/cidade/city-context";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm } from "@/lib/ask";
 
 type Member = { role_id: string; name: string | null; phone_end: string; role: "cidade_admin" | "cidade_operador"; screens: string[]; me: boolean };
 type Invite = { id: string; name: string | null; phone_end: string; screens: string[] };
@@ -96,8 +97,8 @@ export function TeamPage() {
                   {m.role === "cidade_operador" ? (
                     <>
                       <button className="btn sm" disabled={busy} onClick={() => setEditing({ id: m.role_id, all: m.screens.length === 0, screens: m.screens.filter((s) => s !== "central") })}>Mudar telas</button>{" "}
-                      <button className="btn sm danger" disabled={busy} onClick={() => {
-                        if (window.confirm(`Tirar ${m.name ?? "esta pessoa"} da equipe? Ela perde o acesso ao painel da cidade na hora.`)) void run(() => getSupabase().rpc("city_remove_operator", { role_id: m.role_id }), "Pessoa tirada da equipe.");
+                      <button className="btn sm danger" disabled={busy} onClick={async () => {
+                        if (await askConfirm(`Tirar ${m.name ?? "esta pessoa"} da equipe? Ela perde o acesso ao painel da cidade na hora.`, { ok: "Tirar da equipe", danger: true })) void run(() => getSupabase().rpc("city_remove_operator", { role_id: m.role_id }), "Pessoa tirada da equipe.");
                       }}>Tirar</button>
                     </>
                   ) : null}

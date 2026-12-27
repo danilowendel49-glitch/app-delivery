@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { MoneyInput } from "./money-input";
 import { Drawer } from "./product-editor";
+import { askConfirm, notify } from "@/lib/ask";
 
 /** Mensagem do banco já em português (regra de negócio) ou uma genérica. */
 const dbMessage = (e: { message: string } | null, fallback: string) =>
@@ -186,11 +187,12 @@ function OptionSetEditor({ storeId, value, usedCount, onCancel, onSaved, onDelet
   }
 
   async function remove() {
-    if (!window.confirm(`Apagar "${s.name}"? ${usedCount ? `Os ${usedCount} produtos que usam continuam com o bloco, mas ele não muda mais junto.` : ""}`)) return;
+    if (!(await askConfirm(`Apagar "${s.name}"? ${usedCount ? `Os ${usedCount} produtos que usam continuam com o bloco, mas ele não muda mais junto.` : ""}`, { ok: "Apagar", danger: true }))) return;
     setBusy(true);
     const { error: e } = await getSupabase().from("option_sets").delete().eq("id", s.id);
     setBusy(false);
     if (e) return setError("Não foi possível apagar.");
+    notify("Bloco apagado.");
     onDeleted();
   }
 

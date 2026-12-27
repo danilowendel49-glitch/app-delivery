@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { Drawer } from "../loja/product-editor";
 import { brl, useCity } from "./city-context";
+import { askConfirm, askChoice } from "@/lib/ask";
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const monthName = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
@@ -190,7 +191,12 @@ export function BillsPage() {
             <button className="btn primary" disabled={busy || form.description.trim().length < 2 || !form.amount || !form.due_date} onClick={save}>Salvar</button>
             {form.id ? (
               <button className="btn danger" disabled={busy} onClick={async () => {
-                const stop = form.repeat_monthly && window.confirm("Parar de repetir esta conta nos próximos meses? (Cancelar = cancela só este mês)");
+                let stop = false;
+                if (form.repeat_monthly) {
+                  const r = await askChoice("Esta conta se repete todo mês. Cancelar só a deste mês ou parar de repetir nos próximos também?", { title: "Cancelar esta conta", ok: "Parar de repetir", cancel: "Só este mês", danger: true });
+                  if (r === null) return;
+                  stop = r === "ok";
+                } else if (!(await askConfirm("A conta sai da lista deste mês.", { title: "Cancelar esta conta?", ok: "Cancelar conta", cancel: "Voltar", danger: true }))) return;
                 if (await run(() => getSupabase().rpc("city_cancel_bill", { bill_id: form.id!, stop_repeating: stop }))) setForm(null);
               }}>Cancelar esta conta</button>
             ) : null}

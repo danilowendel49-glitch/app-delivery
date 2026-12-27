@@ -4,6 +4,7 @@ import { Loading } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { TwoFactorCard } from "@/components/two-factor";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm } from "@/lib/ask";
 
 type Person = { id: string; name: string; role: string; city: string | null; has_factor: boolean };
 type Data = { required: boolean; me: string; people: Person[] };
@@ -27,9 +28,9 @@ export function NetworkSecurity() {
 
   const setRequired = async (required: boolean) => {
     const missing = data ? data.people.filter((p) => !p.has_factor).length : 0;
-    if (required && !window.confirm(missing
+    if (required && !(await askConfirm(missing
       ? `${missing} conta(s) da equipe ainda não têm o segundo fator. Elas vão precisar cadastrar no próximo acesso para continuar usando o painel. Exigir de todos?`
-      : "Exigir o segundo fator de todas as contas da cidade e da rede?")) return;
+      : "Exigir o segundo fator de todas as contas da cidade e da rede?", { title: "Exigir o segundo fator?", ok: "Exigir de todos" }))) return;
     setBusy(true);
     const { error } = await getSupabase().rpc("network_set_two_factor", { required });
     setBusy(false);
