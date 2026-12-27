@@ -8,7 +8,9 @@ import {
 } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { CompareBars } from "@/components/viz";
+import dynamic from "next/dynamic";
+// Gráfico carregado só quando aparece, para as telas que só usam o botão de PDF não baixarem a biblioteca de gráficos
+const CompareBars = dynamic(() => import("@/components/charts").then((m) => m.CompareBars), { ssr: false, loading: () => <div className="h-220" /> });
 
 type Opt = { group: string; option: string; store: string; quantity: number; extra_cents: number };
 type Hour = { weekday: number; hour: number; orders: number; sold_cents: number };

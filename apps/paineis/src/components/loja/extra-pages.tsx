@@ -11,7 +11,10 @@ import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
-import { AreaChart, Stat } from "@/components/viz";
+import dynamic from "next/dynamic";
+import { Stat } from "@/components/viz";
+// O gráfico só baixa a biblioteca de gráficos quando a tela que tem gráfico abre
+const AreaChart = dynamic(() => import("@/components/charts").then((m) => m.AreaChart), { ssr: false, loading: () => <div className="h-220" /> });
 import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
 import { todaySP } from "@/components/pedidos/status";
 
