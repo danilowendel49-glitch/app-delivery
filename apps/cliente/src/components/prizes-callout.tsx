@@ -2,7 +2,7 @@
 // giro esperando, sorteio valendo ou prêmio para resgatar.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme } from "../theme";
@@ -16,7 +16,8 @@ type Summary = {
 
 let checkedThisLaunch = false;
 
-export function PrizesCallout() {
+/** Resumo de prêmios do cliente (roleta, sorteio, prêmio a resgatar). Confere o giro de boas-vindas uma vez por abertura do app. */
+function usePrizes() {
   const { session } = useSession();
   const [p, setP] = useState<Summary | null>(null);
   const uid = session?.user.id;
@@ -25,13 +26,36 @@ export function PrizesCallout() {
     if (!uid) return;
     let active = true;
     // Primeiro o servidor vê se há giro de boas-vindas ou de volta para dar (uma vez por abertura do app); depois busca os prêmios.
-    // Antes isso era feito pela janela da roleta que cobria a tela inicial; agora o giro aparece só neste cartão.
     const first = checkedThisLaunch ? Promise.resolve() : Promise.resolve(supabase.rpc("wheel_check_in")).then(() => { checkedThisLaunch = true; }, () => undefined);
     void first.then(() => supabase.rpc("my_prizes")).then(({ data }) => { if (active) setP((data as unknown as Summary) ?? null); });
     return () => { active = false; };
   }, [uid]));
 
-  if (!uid || !p) return null;
+  return uid ? p : null;
+}
+
+/**
+ * Presente no topo da tela inicial do celular: no lugar do cartão no meio da tela. Só aparece quando há giro
+ * esperando (com o número) ou prêmio para resgatar (com um ponto).
+ */
+export function PrizesButton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const p = usePrizes();
+  if (!p) return null;
+  const toClaim = p.wins.some((w) => w.status === "aguardando");
+  const spins = p.wheel.open ? p.wheel.spins : 0;
+  if (!toClaim && spins === 0) return null;
+  const label = toClaim ? "Você ganhou o pedido premiado. Toque para pedir o seu prêmio" : spins === 1 ? "Você tem 1 giro na roleta. Toque para girar" : `Você tem ${spins} giros na roleta. Toque para girar`;
+  return (
+    <Pressable style={style} onPress={() => router.push("/premios")} accessibilityRole="button" accessibilityLabel={label}>
+      <Icon name="gift-outline" color={theme.accentText} size={20} />
+      <View style={s.badge}><T v="title" style={{ color: "#fff", fontSize: 11, lineHeight: 14, fontFamily: "PlusJakartaSans_800ExtraBold" }}>{toClaim ? "!" : spins > 9 ? "9+" : spins}</T></View>
+    </Pressable>
+  );
+}
+
+export function PrizesCallout() {
+  const p = usePrizes();
+  if (!p) return null;
   const toClaim = p.wins.some((w) => w.status === "aguardando");
   const spins = p.wheel.open ? p.wheel.spins : 0;
   const title = toClaim ? "Você ganhou o pedido premiado!"
@@ -60,5 +84,6 @@ const s = StyleSheet.create({
   box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 12, paddingLeft: 14, minHeight: 64,
     borderWidth: 1, borderColor: theme.line },
   icon: { width: 42, height: 42, borderRadius: 13, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: "#C83C14", alignItems: "center", justifyContent: "center" },
   go: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
 });

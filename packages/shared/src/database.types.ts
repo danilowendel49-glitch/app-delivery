@@ -2995,14 +2995,14 @@ isOneToOne: true
                   ]
                 },"segments": {
                   Row: {
-                    "city_id": string,"icon": string | null,"id": string,"name": string,"position": number
+                    "active": boolean,"city_id": string,"icon": string | null,"id": string,"name": string,"position": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"icon"?: string | null,"id"?: string,"name": string,"position"?: number
+                    "active"?: boolean,"city_id": string,"icon"?: string | null,"id"?: string,"name": string,"position"?: number
                   }
                   Update: {
-                    "city_id"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"position"?: number
+                    "active"?: boolean,"city_id"?: string,"icon"?: string | null,"id"?: string,"name"?: string,"position"?: number
                   }
                   Relationships: [
                     {
