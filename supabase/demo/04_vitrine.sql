@@ -35,7 +35,7 @@ begin
   -- Container e Rústica (lojas do teste) abertas o dia todo na demonstração, para dar para testar a qualquer hora
   delete from public.store_hours where store_id in (container, rustica, bella, mercado, farmacia);
   insert into public.store_hours (store_id, weekday, opens_at, closes_at)
-  select st, d, '08:00', '23:30' from unnest(array[container, rustica, bella, mercado, farmacia]) st cross join generate_series(0, 6) d;
+  select st, d, case when d = 0 then '10:00' else '08:00' end::time, '23:00' from unnest(array[container, rustica, bella, mercado, farmacia]) st cross join generate_series(0, 6) d;
 
   -- Produtos que já existiam: nome e foto de verdade, mesmo preço (os pedidos antigos continuam batendo)
   update public.products p set name = v.name, description = v.descr, photo_url = f || v.photo

@@ -495,7 +495,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
-          <p className="tip"><strong>Ainda não entra aqui</strong><span>E-mail de propaganda e sorteios, que ainda vão ser construídos. Propaganda por SMS não existe no app, como combinado.</span></p>
+          <p className="tip"><strong>Sem propaganda por SMS</strong><span>O app não manda propaganda por SMS, como combinado. O SMS fica só para o código de entrada.</span></p>
         </>
       ) : null}
 

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(65);
+select plan(68);
 -- Estes testes olham o despacho mais perto; chamam o entregador logo no aceite (regra "aceite" da cidade).
 -- A hora de chamar (pronto, antes, aceite) é testada no 101.
 update public.cities set rules = rules || '{"dispatch_when": "aceite"}' where id = 'c0000000-0000-0000-0000-00000000000a';
@@ -284,6 +284,15 @@ select is((partner_wallet('semana') ->> 'balance_cents')::int, 2700 - (select to
 select is((partner_home() ->> 'deliveries_today')::int, 1, 'início mostra entregas de hoje');
 select ok((select (g ->> 'paid')::boolean and (g ->> 'done')::int = 1 from jsonb_array_elements(partner_goals_progress() -> 'goals') g
            where g ->> 'period' = 'dia'), 'meta do dia aparece como batida');
+select is((partner_wallet('semana') ->> 'deliveries')::int, 1, 'carteira conta a entrega da semana');
+select pg_temp.logout();
+
+-- A carteira conta pela hora da entrega: mexer no pedido depois não traz entrega antiga para a semana
+update order_events set at = now() - interval '40 days' where order_id = :'pa' and status = 'entregue';
+update orders set updated_at = now() where id = :'pa';
+select pg_temp.login(:gabriel);
+select is((partner_wallet('semana') ->> 'deliveries')::int, 0, 'entrega antiga alterada hoje não entra na semana');
+select is(jsonb_array_length(partner_wallet('semana') -> 'recent'), 0, 'nem na lista de entregas da semana');
 select pg_temp.logout();
 
 select * from finish();

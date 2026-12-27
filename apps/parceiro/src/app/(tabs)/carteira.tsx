@@ -43,7 +43,7 @@ export default function Carteira() {
           <CountUp value={Math.abs(w.balance_cents)} format={formatBRL} style={{ color: "#fff" }} />
           <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
             {w.cash_cents > 0 ? `Já descontados ${formatBRL(w.cash_cents)} recebidos em dinheiro. ` : ""}
-            Pix automático na sua chave.
+            {w.balance_cents >= 0 ? "Pix automático na sua chave." : "Esse valor você acerta com a central."}
           </T>
         </View>
 

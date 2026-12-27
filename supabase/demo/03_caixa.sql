@@ -54,7 +54,7 @@ begin
 
   delete from public.store_hours where store_id in (burger, acai);
   insert into public.store_hours (store_id, weekday, opens_at, closes_at)
-  select s, d, '08:00', '23:30' from unnest(array[burger, acai]) s cross join generate_series(0, 6) d;
+  select s, d, case when d = 0 then '10:00' else '08:00' end::time, '23:00' from unnest(array[burger, acai]) s cross join generate_series(0, 6) d;
 
   -- Vale parcelado e bonificação, lançados pelo franqueado
   perform set_config('role', 'authenticated', true);

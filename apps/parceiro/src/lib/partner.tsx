@@ -94,8 +94,15 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   // Quem entra só como loja não é entregador: depois da primeira resposta, não pergunta de novo a cada 10 s
   const notPartner = useRef(false);
 
+  // Confere uma vez se a conta tem cadastro de entregador, para a conta de loja não pedir o início do entregador (dava erro 400)
+  const partnerCheck = useRef<{ uid: string; found: PromiseLike<boolean> } | null>(null);
+
   const refresh = useCallback(async () => {
     if (!uid || notPartner.current) return;
+    if (partnerCheck.current?.uid !== uid) {
+      partnerCheck.current = { uid, found: supabase.from("partners").select("id").eq("id", uid).maybeSingle().then((r) => !!r.data || !!r.error) };
+    }
+    if (!(await partnerCheck.current.found)) { notPartner.current = true; setHome(null); return; }
     const { data, error: err } = await supabase.rpc("partner_home");
     if (err) {
       if (/não é parceiro/.test(err.message)) { notPartner.current = true; setHome(null); }
@@ -201,7 +208,7 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   }, [loadOffers, refresh]);
 
   // Pedido explícito da tela (ex.: terminou o cadastro de entregador): pergunta de novo
-  const refreshNow = useCallback(async () => { notPartner.current = false; await refresh(); await loadOffers(); }, [refresh, loadOffers]);
+  const refreshNow = useCallback(async () => { notPartner.current = false; partnerCheck.current = null; await refresh(); await loadOffers(); }, [refresh, loadOffers]);
 
   const value = useMemo<PartnerCtx>(() => ({
     home, rides, name, offers, error, busy, refresh: refreshNow, setOnline, accept, decline, clearError: () => setError(null),
