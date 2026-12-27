@@ -64,7 +64,8 @@ select is((city_insurance_get(:orizona) -> 'acidentes_pessoais' ->> 'ok')::boole
 select pg_temp.login(:cli);
 select lives_ok($$select ride_quote('moto', 'ad000000-0000-0000-0000-0000000001e1', 'ad000000-0000-0000-0000-0000000001e2')$$, 'cota com o seguro em dia');
 select pg_temp.logout();
-update city_insurance set valid_until = current_date - 1 where city_id = :orizona;
+-- o banco confere a validade pela data de Brasília: das 21h à meia-noite o current_date (UTC) já é amanhã
+update city_insurance set valid_until = (now() at time zone 'America/Sao_Paulo')::date - 1 where city_id = :orizona;
 select pg_temp.login(:cli);
 select throws_ok($$select ride_quote('moto', 'ad000000-0000-0000-0000-0000000001e1', 'ad000000-0000-0000-0000-0000000001e2')$$,
   'O mototáxi está parado na sua cidade por enquanto', 'seguro vencido para as corridas novas');
