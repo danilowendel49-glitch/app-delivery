@@ -11,6 +11,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 
+/** Nome curto na barra de baixo do celular, onde cabem uns 9 caracteres por botão. */
+const MBAR_SHORT: Record<string, string> = {
+  "Modo cozinha": "Cozinha", "Horários e loja": "Loja", "Horários e abertura": "Horários", "Encomendas e mototáxi": "Encomendas",
+  "Horários de pico": "Pico", "Taxas e regras": "Regras", "Visão geral": "Início", "Ranking das cidades": "Ranking",
+  "Cadastros e aprovações": "Cadastros", "Cupons e avisos": "Cupons", "Contas a pagar": "Contas", "Roleta e sorteios": "Roleta",
+  "Extrato da fidelidade": "Fidelidade", "Pronto para ligar": "Pronto",
+};
+
 export type NavItem = {
   href: string;
   label: string;
@@ -42,7 +50,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
       <>
         {isOn(i) && cls !== "msheet-link" ? <motion.span layoutId={`nav-on-${cls}`} className="nav-on" transition={{ type: "spring", stiffness: 520, damping: 38 }} /> : null}
         <NavIcon label={i.label} />
-        <span className="nav-label">{i.label}</span>
+        <span className="nav-label">{cls === "mbar-link" ? (MBAR_SHORT[i.label] ?? i.label) : i.label}</span>
         {i.badge ? <span className="nav-badge">{i.badge}</span> : null}
       </>
     );

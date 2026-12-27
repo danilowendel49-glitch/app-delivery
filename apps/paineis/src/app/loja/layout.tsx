@@ -135,7 +135,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <StoreContext.Provider value={{ store, stores: shown, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1) }}>
+    <StoreContext.Provider value={{ store, stores: shown, setStoreId: choose, refreshStores: () => setVersion((v) => v + 1), cityClosed: Boolean(live?.city_closed_until) || live?.state === "cidade_fechada" }}>
       <PanelShell
         area="Painel da loja"
         nav={nav.map(({ href, label, group }) => ({ href, label, group, badge: href === "/loja/avaliacoes" ? lowReviews : undefined }))}
@@ -169,7 +169,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
           </div>
         ) : live?.state === "cidade_fechada" ? (
           <div className="visit-bar" role="status">
-            <span>O app está fechado agora na cidade (horário de funcionamento da cidade). Os pedidos voltam a chegar quando o app abrir.</span>
+            <span>O app está fechado agora na cidade (horário de funcionamento da cidade). Os pedidos voltam a chegar quando o app abrir.{outside ? ` A loja também está fora do horário cadastrado (${outside}).` : ""}</span>
           </div>
         ) : null}
         {blocked ? (
