@@ -32,8 +32,9 @@ type Opened = { id: string; mode: "none" | "code" | "reject" };
  * Entregues e cancelados saem do quadro e ficam em "Encerrados hoje".
  */
 export function OrdersPage() {
-  const { store, refreshStores } = useStore();
-  const outside = outsideHoursText(store);
+  const { store, refreshStores, cityClosed } = useStore();
+  // Com o app fechado na cidade, a faixa de cima já fala do horário da loja
+  const outside = cityClosed ? null : outsideHoursText(store);
   const { orders, scheduled, reload } = useStoreOrders(store.id);
   const [view, setView] = useState<View>("quadro");
   const [lane, setLane] = useState<BoardLaneKey>("novos");
