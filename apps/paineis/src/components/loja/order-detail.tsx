@@ -135,7 +135,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
           <div className="muted small-up">{order.scheduled_for ? `Pedido agendado para ${scheduleText(order.scheduled_for)}` : `Pedido · feito às ${hm.format(new Date(order.created_at))}`}</div>
           <div className="detail-num">#{order.number}</div>
         </div>
-        <span className="tag" style={{ color: st.fg, background: st.bg }}>{col ? st.label : ORDER_STATUS_LABEL[order.status]}</span>
+        <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{col ? st.label : ORDER_STATUS_LABEL[order.status]}</span>
       </div>
 
       {(() => {

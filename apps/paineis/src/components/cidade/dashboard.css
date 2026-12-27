@@ -1,5 +1,5 @@
 /* Dashboard da cidade (22/12). Classes com prefixo dz- para não mexer no resto dos painéis. */
-.dz { display: grid; gap: 18px; --good: #16a34a; --warn: #d97706; --bad: #dc2626; --info: #2563eb; --line2: #ebe9e4; --soft2: #f5f4f1; }
+.dz { display: grid; gap: 18px; --good: var(--ok); --info: #2563eb; --line2: #ebe9e4; --soft2: #f5f4f1; }
 .dz-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .dz-kicker { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
 .dz-head h1 { margin: 0; font-size: 28px; letter-spacing: -.025em; line-height: 1.1; }
@@ -72,7 +72,7 @@
 .dz-ins-ico { width: 30px; height: 30px; flex: none; border-radius: var(--r-md); display: grid; place-items: center; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
 .dz-ins h3 { margin: 0; font-size: 14px; line-height: 1.3; }
 .dz-ins p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
-.dz-ins a { justify-self: start; font-size: 13px; font-weight: 800; color: var(--accent); display: inline-flex; gap: 4px; align-items: center; }
+.dz-ins a { justify-self: start; font-size: 13px; font-weight: 800; color: var(--accent-text, var(--accent)); display: inline-flex; gap: 4px; align-items: center; }
 .dz-ins a:hover { text-decoration: underline; }
 
 /* Grades de cartões */
@@ -91,7 +91,7 @@
 .dz-rank th.r, .dz-rank td.r { text-align: right; }
 .dz-rank td { padding: 10px 8px; border-top: 1px solid var(--line, var(--line2)); vertical-align: middle; }
 .dz-rank-pos { width: 26px; height: 26px; border-radius: var(--r-md); display: inline-grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--soft, var(--soft2)); color: var(--muted); }
-.dz-rank tr:nth-child(1) .dz-rank-pos { background: var(--accent); color: #fff; }
+.dz-rank tr:nth-child(1) .dz-rank-pos { background: var(--accent-fill, var(--accent)); color: #fff; }
 .dz-rank-name { font-weight: 700; display: block; }
 .dz-share { height: 5px; border-radius: 999px; background: var(--soft, var(--soft2)); margin-top: 6px; overflow: hidden; }
 .dz-share span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8a57, var(--accent)); animation: dzgrow .9s ease-out both; transform-origin: left; }
@@ -190,7 +190,7 @@
 @media (max-width: 899px) { .dz-sec-title span { display: none; } }
 
 /* Resumo da semana com IA */
-.wk-tag { font-size: 11px; font-weight: 700; color: var(--accent, #E8461A); background: rgb(232 70 26 / .1); border-radius: 999px; padding: 3px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.wk-tag { font-size: 11px; font-weight: 700; color: var(--accent-text, #c23a12); background: rgb(232 70 26 / .1); border-radius: 999px; padding: 3px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
 .wk-title { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.35; }
 .wk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .wk-block { border-radius: var(--r-lg); padding: 12px 14px; background: var(--bg, #F6F6F8); border-left: 4px solid var(--muted); }

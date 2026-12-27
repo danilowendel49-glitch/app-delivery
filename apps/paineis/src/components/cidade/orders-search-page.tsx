@@ -167,7 +167,7 @@ export function OrdersSearchPage() {
                     <td>{r.customer_name}<div className="muted small-up">{r.type === "entrega" ? r.neighborhood ?? "—" : "Retirada no balcão"}</div></td>
                     <td className={r.partner_name || r.type !== "entrega" ? "" : "muted"}>{r.type !== "entrega" ? "—" : r.partner_name ?? "Sem entregador"}</td>
                     <td>{payLabel(r.payment_method)}{r.change_for_cents ? <div className="muted small-up">troco p/ {brl(r.change_for_cents)}</div> : null}</td>
-                    <td><span className="tag" style={{ color: st.fg, background: "var(--surface)" }}>{st.label}</span></td>
+                    <td><span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{st.label}</span></td>
                     <td className="price">{brl(r.total_cents)}</td>
                   </tr>
                 );

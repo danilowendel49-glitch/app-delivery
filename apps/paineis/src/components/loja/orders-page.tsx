@@ -416,7 +416,7 @@ function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
           <div key={o.id} className={`orow ${u?.level ?? ""}`}>
             <button className="orow-main" onClick={() => onOpen(o)}>
               <strong className="orow-num">#{o.number}</strong>
-              <span className="tag" style={{ color: st.fg, background: st.bg }}>{columnOf(o.status) ? st.label : "Cancelado"}</span>
+              <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{columnOf(o.status) ? st.label : "Cancelado"}</span>
               {u ? <span className={`sla ${u.level}`}>{u.text}</span> : <span className="muted small-up">{hhmm.format(new Date(o.created_at))}</span>}
               <span className="orow-items">{shortItems(o)}</span>
               <span className="muted small-up orow-where">{where(o)}</span>

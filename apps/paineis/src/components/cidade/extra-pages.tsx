@@ -223,7 +223,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
                   {file.addresses.map((a, i) => (
                     <li key={i}><span className="grow"><strong>{a.label || "Endereço"}</strong> · {a.street}{a.number ? `, ${a.number}` : ""}{a.neighborhood ? ` · ${a.neighborhood}` : ""}
                       <div className="muted small-up">{[a.complement, a.reference].filter(Boolean).join(" · ") || "sem complemento"}</div></span>
-                      <span className="tag" style={a.has_pin ? { color: "#166534", background: "#dcfce7" } : { color: "#92400e", background: "#fef3c7" }}>{a.has_pin ? "com ponto no mapa" : "sem ponto no mapa"}</span></li>
+                      <span className="tag" data-tone={a.has_pin ? "ok" : "warn"}>{a.has_pin ? "com ponto no mapa" : "sem ponto no mapa"}</span></li>
                   ))}
                 </ul>
               )}
@@ -271,7 +271,7 @@ function CustomerDetail({ c, onClose }: { c: Customer; onClose: () => void }) {
                 const s = statusInfo(o.status);
                 return (
                   <li key={o.id}><span className="grow"><strong>#{o.number}</strong> · {o.stores?.name ?? "Loja"}<div className="muted small-up">{dateBR(o.created_at)}</div></span>
-                    <span className="tag" style={{ color: s.fg, background: s.bg }}>{s.label}</span><strong>{brl(o.total_cents)}</strong></li>
+                    <span className="tag st-tag" style={{ ["--st" as string]: s.fg }}>{s.label}</span><strong>{brl(o.total_cents)}</strong></li>
                 );
               })}
             </ul>
