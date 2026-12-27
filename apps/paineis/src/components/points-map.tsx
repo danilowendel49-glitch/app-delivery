@@ -3,9 +3,25 @@
 // Mapa de pontos. Com a chave do Google Maps (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) usa o mapa de verdade;
 // sem chave, ou se o Google recusar, mostra um desenho simples com os mesmos pontos, para nada ficar em branco.
 // A camada fica isolada aqui para dar para trocar de fornecedor de mapa sem mexer nas telas.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-export type MapPoint = { id: string; lat: number; lng: number; color: string; label: string; detail?: string; big?: boolean };
+export type MapPoint = { id: string; lat: number; lng: number; color: string; label: string; detail?: string; big?: boolean; shape?: "store" | "partner" | "order" };
+/** Linha da loja até o cliente (só no desenho da torre de controle). */
+export type MapRoute = { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; alert?: boolean };
+
+// Estilo escuro do mapa do Google para o tema noite (cores da Torre de controle).
+const DARK_STYLE = [
+  { elementType: "geometry", stylers: [{ color: "#16171b" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8e8d93" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#0e0f12" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2b2c33" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#1b1c21" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#17293a" }] },
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ visibility: "on" }, { color: "#17251c" }] },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+];
+const isDark = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -35,7 +51,9 @@ function loadGoogle(): Promise<GMaps> {
   return w.__mapsLoading;
 }
 
-export function PointsMap({ points, height = 420, label }: { points: MapPoint[]; height?: number; label: string }) {
+export function PointsMap({ points, height = 420, label, routes = [], fill = false, variant }: {
+  points: MapPoint[]; height?: number; label: string; routes?: MapRoute[]; fill?: boolean; variant?: "torre";
+}) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<GMap | null>(null);
   const markers = useRef<GMarker[]>([]);
@@ -48,14 +66,14 @@ export function PointsMap({ points, height = 420, label }: { points: MapPoint[];
     (window as MapsWindow).gm_authFailure = () => setSimple(true);
     loadGoogle().then((g) => {
       if (!active || !box.current) return;
-      map.current ??= new g.Map(box.current, { center: { lat: -16.9, lng: -48.5 }, zoom: 9, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
+      map.current ??= new g.Map(box.current, { center: { lat: -16.9, lng: -48.5 }, zoom: 9, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, ...(variant === "torre" && isDark() ? { styles: DARK_STYLE } : {}) });
       markers.current.forEach((m) => m.setMap(null));
       const info = new g.InfoWindow();
       const bounds = new g.LatLngBounds();
       markers.current = points.map((p) => {
         const m = new g.Marker({
           map: map.current, position: { lat: p.lat, lng: p.lng }, title: p.label,
-          icon: { path: g.SymbolPath.CIRCLE, scale: p.big ? 11 : 8, fillColor: p.color, fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 2 },
+          icon: { path: g.SymbolPath.CIRCLE, scale: p.big ? 11 : 8, fillColor: p.color || "#5B5A60", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 2 },
         });
         m.addListener("click", () => {
           // o texto vai por textContent: nome de loja e de entregador são digitados por gente
@@ -78,9 +96,11 @@ export function PointsMap({ points, height = 420, label }: { points: MapPoint[];
       }
     }).catch(() => { if (active) setSimple(true); });
     return () => { active = false; };
-  }, [points, simple]);
+  }, [points, simple, variant]);
 
+  if (!simple && variant === "torre") return <div ref={box} role="application" aria-label={label} className="pm-box pm-fill" />;
   if (!simple) return <div ref={box} role="application" aria-label={label} style={{ height, borderRadius: 16, overflow: "hidden", background: "#E9E7E4" }} />;
+  if (variant === "torre") return <TowerDrawing points={points} routes={routes} label={label} fill={fill} height={height} />;
 
   // Desenho simples: mesma posição relativa dos pontos, sem ruas
   const W = 1000;
@@ -116,6 +136,111 @@ export function MapLegend({ items }: { items: [string, string][] }) {
       {items.map(([color, text]) => (
         <span key={text} className="muted small-up"><span aria-hidden style={{ display: "inline-block", width: 10, height: 10, borderRadius: 999, background: color, marginRight: 6 }} />{text}</span>
       ))}
+    </div>
+  );
+}
+
+/** Gerador fixo (a mesma cidade desenhada sempre igual para os mesmos pontos). */
+function seeded(n: number) {
+  let t = n >>> 0;
+  return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+}
+
+/**
+ * Desenho da Torre de controle sem a chave do Google: quarteirões, um rio e uma praça ao fundo (só enfeite,
+ * não são as ruas de verdade), com os pontos na posição relativa certa. As cores vêm do tema (claro ou noite).
+ */
+function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoint[]; routes: MapRoute[]; label: string; fill: boolean; height: number }) {
+  // O desenho usa o tamanho real da caixa, para os pontos não caírem fora quando a tela é estreita
+  const wrap = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 1000, h: 640 });
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => {
+      const r = e?.contentRect;
+      if (r && r.width > 0 && r.height > 0) setSize({ w: Math.round(r.width), h: Math.round(r.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { w: W, h: H } = size;
+  const all = [...points.map((p) => [p.lat, p.lng]), ...routes.flatMap((r) => [[r.from.lat, r.from.lng], [r.to.lat, r.to.lng]])];
+  const lats = all.map((p) => p[0]!), lngs = all.map((p) => p[1]!);
+  const minLat = lats.length ? Math.min(...lats) : 0, maxLat = lats.length ? Math.max(...lats) : 1;
+  const minLng = lngs.length ? Math.min(...lngs) : 0, maxLng = lngs.length ? Math.max(...lngs) : 1;
+  // mesma escala nos dois sentidos (a cidade não fica achatada), centralizada na área livre:
+  // em cima ficam os números e embaixo a legenda
+  const top = fill ? Math.min(130, H * 0.22) : 50, bottom = fill ? Math.min(90, H * 0.16) : 50, side = 60, right = Math.min(200, W * 0.25);
+  const areaW = Math.max(40, W - side - right), areaH = Math.max(40, H - top - bottom);
+  const kx = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
+  const spanX = Math.max((maxLng - minLng) * kx, 0.003), spanY = Math.max(maxLat - minLat, 0.003);
+  const k = Math.min(areaW / spanX, areaH / spanY);
+  const offX = side + (areaW - spanX * k) / 2, offY = top + (areaH - spanY * k) / 2;
+  const x = (lng: number) => offX + (lng - minLng) * kx * k;
+  const y = (lat: number) => offY + (maxLat - lat) * k;
+  const blocks = useMemo(() => {
+    const rnd = seeded(7);
+    const out: { x: number; y: number; w: number; h: number; park: boolean }[] = [];
+    let cx = -20;
+    while (cx < W) {
+      const bw = 60 + Math.round(rnd() * 50);
+      let cy = -20;
+      while (cy < H) {
+        const bh = 50 + Math.round(rnd() * 40);
+        out.push({ x: cx + 7, y: cy + 7, w: bw - 14, h: bh - 14, park: rnd() < 0.05 });
+        cy += bh;
+      }
+      cx += bw;
+    }
+    return out;
+  }, [W, H]);
+  // nome da loja só onde não encosta em outro nome (no pico, os nomes aparecem ao passar o mouse)
+  const storePts = points.filter((p) => p.shape === "store" || !p.shape);
+  // perto da beira direita o nome vai para o lado esquerdo do ponto, para não ficar cortado
+  const labeled = new Map<string, "right" | "left">();
+  const taken: { x: number; y: number; w: number }[] = [];
+  for (const p of storePts) {
+    const px = x(p.lng), py = y(p.lat), w = 30 + p.label.length * 8.2;
+    const side = px + w > W - 8 && px - w > 8 ? "left" : "right";
+    const from = side === "left" ? px - w : px;
+    if (px + w > W - 8 && side === "right") continue;
+    if (taken.some((t) => Math.abs(t.y - py) < 26 && from < t.x + t.w && t.x < from + w)) continue;
+    taken.push({ x: from, y: py, w });
+    labeled.set(p.id, side);
+  }
+  const river = `M-20 ${H * 0.82} C ${W * 0.2} ${H * 0.74}, ${W * 0.3} ${H * 0.95}, ${W * 0.5} ${H * 0.88} S ${W * 0.8} ${H * 0.7}, ${W + 20} ${H * 0.76}`;
+  return (
+    <div ref={wrap} className={`pm-box${fill ? " pm-fill" : ""}`} style={fill ? undefined : { height }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} (desenho, sem as ruas de verdade)`}>
+        <rect width={W} height={H} className="pm-road" />
+        {blocks.map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx="6" className={b.park ? "pm-park" : "pm-block"} />)}
+        <path d={river} className="pm-river" />
+        {routes.map((r) => (
+          <path key={r.id} d={`M${x(r.from.lng)} ${y(r.from.lat)} Q ${(x(r.from.lng) + x(r.to.lng)) / 2 + 30} ${(y(r.from.lat) + y(r.to.lat)) / 2 - 40} ${x(r.to.lng)} ${y(r.to.lat)}`}
+            className={`pm-route${r.alert ? " alert" : ""}`} />
+        ))}
+        {points.length === 0 ? <text x={W / 2} y={H / 2} textAnchor="middle" className="pm-empty">Nenhuma loja ou entregador com endereço no mapa.</text> : null}
+        {points.filter((p) => p.shape === "order").map((p) => (
+          <g key={p.id}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+            <circle cx={x(p.lng)} cy={y(p.lat)} r="7" className={`pm-dest${p.color ? "" : " plain"}`} style={p.color ? { stroke: p.color } : undefined} />
+          </g>
+        ))}
+        {storePts.map((p) => (
+          <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+            <rect x="-15" y="-15" width="30" height="30" rx="9" fill={p.color} className="pm-pin" />
+            <text y="5" textAnchor="middle" className="pm-pin-text">{p.label.trim().charAt(0).toUpperCase()}</text>
+            {labeled.has(p.id) ? <text x={labeled.get(p.id) === "left" ? -22 : 22} y="5" textAnchor={labeled.get(p.id) === "left" ? "end" : "start"} className="pm-label">{p.label}</text> : null}
+          </g>
+        ))}
+        {points.filter((p) => p.shape === "partner").map((p) => (
+          <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+            <circle r="14" fill={p.color} className="pm-halo" />
+            <circle r="7" fill={p.color} className="pm-pin" />
+          </g>
+        ))}
+      </svg>
+      <p className="pm-note">Desenho ilustrativo. O mapa com as ruas aparece onde a chave do Google estiver configurada.</p>
     </div>
   );
 }

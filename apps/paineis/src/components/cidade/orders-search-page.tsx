@@ -22,6 +22,7 @@ type Row = {
 type Result = { total: number; sold_cents: number; page: number; page_size: number; rows: Row[] };
 type Query = { from: string; to: string; status: string; store: string; q: string; page: number; size: number };
 
+const QUICK = ["todos", "loja", "preparo", "rota", "entregue", "cancelado"] as const;
 const clean = (s: string | null) => (s ?? "").replace(/\s*\(teste\)/i, "");
 
 export function OrdersSearchPage() {
@@ -95,13 +96,27 @@ export function OrdersSearchPage() {
     <>
       <div className="row">
         <div>
-          <p className="muted">{city.name} · histórico e busca</p>
           <h1 className="h1">Todos os pedidos</h1>
+          <p className="muted">{city.name} · histórico e busca</p>
         </div>
         <div className="row-left no-print">
           <button className="btn" onClick={exportCsv} disabled={!res || res.total === 0 || exporting}>{exporting ? "Gerando…" : "Baixar planilha (Excel)"}</button>
           <button className="btn" onClick={() => window.print()} disabled={!res}>Imprimir lista</button>
         </div>
+      </div>
+
+      {/* Atalhos das situações mais usadas: um toque e a lista já muda (o mesmo filtro "Situação" de baixo) */}
+      <div className="quick-chips no-print" role="group" aria-label="Situação do pedido">
+        {QUICK.map((k) => {
+          const f = STATUS_FILTERS.find((x) => x.key === k);
+          if (!f) return null;
+          return (
+            <button key={k} type="button" className={`quick-chip${query.status === k ? " on" : ""}`} aria-pressed={query.status === k}
+              onClick={() => { setForm({ ...form, status: k }); setQuery({ ...form, status: k, page: 1 }); }}>
+              {k === "todos" ? "Todos" : f.label}
+            </button>
+          );
+        })}
       </div>
 
       <form className="card filters no-print" onSubmit={(e) => { e.preventDefault(); search(); }}>

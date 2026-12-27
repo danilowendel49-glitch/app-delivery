@@ -5,8 +5,8 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 
 export type NavItem = {
@@ -25,6 +25,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
   area: string; nav: NavItem[]; context: ReactNode; userName: string | null; onSignOut: () => void; children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggle } = useStoreTheme();
   // O "Mais" fica aberto só na tela em que foi aberto: trocar de tela já fecha
   const [moreAt, setMoreAt] = useState<string | null>(null);
@@ -64,9 +65,52 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
   const rest = nav.slice(4);
   const restOn = rest.some(isOn);
 
+  // Torre de controle (26/12): no computador, uma barra fina com os grupos (ícone + nome), a lista das telas do grupo ao lado
+  // e, no topo, a busca de telas (Ctrl K), a hora e o "ao vivo". Clicar num grupo abre a primeira tela dele.
+  const activeGroup = groups.find((g) => g.items.some(isOn))?.name ?? groups[0]?.name ?? "";
+  const shownGroup = groups.find((g) => g.name === activeGroup) ?? groups[0];
+  const openGroup = (g: { name: string; items: NavItem[] }) => {
+    const first = g.items[0];
+    if (!first) return;
+    if (first.onSelect) first.onSelect(); else router.push(first.href);
+  };
+  const flat = groups.length > 1 && groups.every((g) => g.name);
+
   return (
     <MotionConfig reducedMotion="user">
-    <div className="shell">
+    <div className={`shell${flat ? " torre" : ""}`}>
+      {flat ? (
+        <>
+          <nav className="rail no-print" aria-label="Áreas do painel">
+            <span className="rail-logo" aria-hidden="true" />
+            {groups.map((g, n) => {
+              const on = g.name === activeGroup;
+              const badge = g.items.some((i) => i.badge);
+              return (
+                <button key={`${g.name}-${n}`} type="button" className={`rail-btn${on ? " on" : ""}`} aria-current={on ? "true" : undefined} onClick={() => openGroup(g)} title={g.items.map((i) => i.label).join(", ")}>
+                  {on ? <motion.span layoutId="rail-on" className="rail-on" transition={{ type: "spring", stiffness: 520, damping: 40 }} /> : null}
+                  <GroupIcon name={g.name} />
+                  <span>{g.name === "Configurações" ? "Ajustes" : g.name}</span>
+                  {badge ? <i className="rail-dot" aria-label="tem aviso" /> : null}
+                </button>
+              );
+            })}
+            <span className="rail-sp" />
+            <ThemeToggle theme={theme} onToggle={toggle} />
+            <span className="user-avatar rail-avatar" title={userName ?? ""}>{initials || "?"}</span>
+          </nav>
+          <aside className="subnav no-print" aria-label="Telas do grupo">
+            <div className="side-brand"><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
+            <div className="side-context">{context}</div>
+            <p className="subnav-title">{shownGroup?.name}</p>
+            <nav className="subnav-list">{shownGroup?.items.map((i) => item(i, "side-link"))}</nav>
+            <div className="side-user">
+              <span className="side-name" title={userName ?? ""}>{(userName ?? "Sem nome").replace(/\s*\(teste\)/i, "")}</span>
+              <button className="linkbtn" onClick={onSignOut}>Sair</button>
+            </div>
+          </aside>
+        </>
+      ) : (
       <aside className="side no-print" aria-label="Menu do painel">
         <div className="side-brand"><span className="logo-dot" /><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
         <div className="side-context">{context}</div>
@@ -91,18 +135,22 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
           <button className="linkbtn" onClick={onSignOut}>Sair</button>
         </div>
       </aside>
+      )}
 
       <header className="mtop no-print">
         <div className="side-brand"><span className="logo-dot" /><div><strong>{BRAND_NAME}</strong><span>{area}</span></div></div>
         <div className="mtop-context">{context}</div>
       </header>
 
+      <div className="main-col">
+      {flat ? <TopBar nav={nav} isOn={isOn} onGo={(i) => { if (i.onSelect) i.onSelect(); else router.push(i.href); }} /> : null}
       <main className="content">
         {/* Troca de tela com um deslize curto (Motion); quem pediu menos animação no sistema não vê */}
         <motion.div key={screenKey} className="screen" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.25, 0.8, 0.3, 1] }}>
           {children}
         </motion.div>
       </main>
+      </div>
 
       <nav className="mbar no-print" aria-label="Telas principais">
         {main.map((i) => item(i, "mbar-link"))}
@@ -190,5 +238,85 @@ function NavIcon({ label }: { label: string }) {
     <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[key]} />
     </svg>
+  );
+}
+
+/** Ícone de cada grupo da barra fina (Torre de controle). */
+const GROUP_ICON: [RegExp, keyof typeof PATHS][] = [
+  [/opera/i, "central"], [/número|vendas/i, "painel"], [/pessoas/i, "pessoas"], [/dinheiro/i, "carteira"], [/marketing|crescimento/i, "megafone"],
+  [/configura/i, "ajustes"], [/^loja$/i, "loja"], [/^rede$/i, "cidades"],
+];
+function GroupIcon({ name }: { name: string }) {
+  const key = GROUP_ICON.find(([re]) => re.test(name))?.[1] ?? "mais";
+  return (
+    <svg className="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[key]} />
+    </svg>
+  );
+}
+
+const CLOCK = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+function clockText(d: Date) {
+  // "sáb., 26/12, 20:48" vira "sáb 26/12 · 20:48"
+  const parts = Object.fromEntries(CLOCK.formatToParts(d).map((p) => [p.type, p.value]));
+  return `${String(parts.weekday ?? "").replace(".", "")} ${parts.day}/${parts.month} · ${parts.hour}:${parts.minute}`;
+}
+
+/** Topo do painel no computador: busca de telas (Ctrl K), hora de Brasília e "ao vivo". */
+function TopBar({ nav, isOn, onGo }: { nav: NavItem[]; isOn: (i: NavItem) => boolean; onGo: (i: NavItem) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  const [now, setNow] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const tick = () => setNow(clockText(new Date()));
+    tick();
+    const t = setInterval(tick, 20_000);
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); setQ(""); setSel(0); }
+      if (e.key === "Escape") setOpen(false);
+    };
+    addEventListener("keydown", key);
+    return () => { clearInterval(t); removeEventListener("keydown", key); };
+  }, []);
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const found = nav.filter((i) => !q || norm(`${i.label} ${i.group ?? ""}`).includes(norm(q))).slice(0, 9);
+  const go = (i: NavItem | undefined) => { if (!i) return; setOpen(false); onGo(i); };
+  return (
+    <header className="tbar no-print">
+      <button type="button" className="tbar-search" onClick={() => { setOpen(true); setQ(""); setSel(0); }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+        <span>Ir para uma tela…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <span className="tbar-sp" />
+      <span className="tbar-live"><i aria-hidden="true" />Ao vivo</span>
+      {now ? <span className="tbar-clock">{now}</span> : null}
+      <AnimatePresence>
+        {open ? (
+          <motion.div key="cmd" className="cmd-bg" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+            <motion.div className="cmd" role="dialog" aria-label="Ir para uma tela" onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.14 }}>
+              <input ref={input} value={q} placeholder="Digite o nome da tela, por exemplo: repasses" aria-label="Nome da tela"
+                onChange={(e) => { setQ(e.target.value); setSel(0); }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(found.length - 1, s + 1)); }
+                  if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
+                  if (e.key === "Enter") go(found[sel]);
+                }} />
+              <div className="cmd-list" role="listbox">
+                {found.length === 0 ? <p className="muted cmd-empty">Nenhuma tela com esse nome.</p> : found.map((i, n) => (
+                  <button key={`${i.href}-${i.label}`} type="button" role="option" aria-selected={n === sel} className={`cmd-item${n === sel ? " on" : ""}`} onMouseEnter={() => setSel(n)} onClick={() => go(i)}>
+                    <NavIcon label={i.label} /><span>{i.label}</span><small>{i.group}{isOn(i) ? " · aberta" : ""}</small>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </header>
   );
 }

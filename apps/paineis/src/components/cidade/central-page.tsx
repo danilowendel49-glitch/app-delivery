@@ -12,7 +12,7 @@ import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
 import { OrderChatLog } from "./order-chat-log";
 import { DeliveryPhoto, useOrderDeliveryPhoto } from "./delivery-photo";
-import { Live, Stat } from "@/components/viz";
+import { TowerMap, TowerQueue, type TowerLevel } from "./control-tower";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
@@ -24,7 +24,7 @@ type Order = {
   id: string; number: number; status: string; type: string; store_id: string; partner_id: string | null;
   total_cents: number; payment_method: string; created_at: string; updated_at: string; scheduled_for: string | null; dispatch_alert: boolean; rush_at: string | null;
   address_snapshot: { neighborhood?: string | null; street?: string | null; number?: string | null } | null;
-  cancel_reason: string | null; stores: { name: string } | null; source: string; has_drink: boolean; own_delivery: boolean;
+  cancel_reason: string | null; stores: { name: string; logo_url?: string | null } | null; source: string; has_drink: boolean; own_delivery: boolean;
 };
 type Flags = Record<string, { has_drink: boolean; first_order: boolean }>;
 type Alert = CentralAlert;
@@ -105,7 +105,7 @@ export function CentralPage() {
     const since = startOfTodaySP();
     Promise.all([
       db.from("orders").select(`id, number, status, type, store_id, partner_id, total_cents, payment_method, created_at, updated_at, scheduled_for,
-        dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, own_delivery, stores(name)`).eq("city_id", city.id)
+        dispatch_alert, rush_at, address_snapshot, cancel_reason, source, has_drink, own_delivery, stores(name, logo_url)`).eq("city_id", city.id)
         .or(`status.in.(enviado_loja,aceito,em_preparo,pronto,coletado),created_at.gte.${since}`)
         .order("created_at", { ascending: false }).limit(300),
       db.rpc("city_alerts", { city: city.id }),
@@ -243,33 +243,44 @@ export function CentralPage() {
     );
   };
 
+  const queue = active.filter((o) => storeFilter === "todas" || o.store_id === storeFilter);
+  const levels = new Map<string, TowerLevel>(watched.map((w) => [w.id, w.watch.level]));
+  const reasons = new Map<string, string>(watched.flatMap((w) => (w.watch.reason ? [[w.id, w.watch.reason.text] as [string, string]] : [])));
+
   return (
     <>
-      <div className="row">
+      <div className="row tw-head">
         <div>
-          <p className="muted">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(new Date())} · ao vivo</p>
           <h1 className="h1">Central de pedidos</h1>
+          <p className="muted">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(new Date())} · {city.name}</p>
         </div>
         <div className="row-left">
-          {!alarm.enabled ? <button className="btn sm" onClick={alarm.enable}>🔔 Ativar som de pedido novo</button> : <span className="muted small-up">som ligado</span>}
-          <button className="btn primary" onClick={() => setLaunching(true)}>+ Lançar pedido</button>
+          {!alarm.enabled ? (
+            <button className="btn" onClick={alarm.enable}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+              Ativar som de pedido novo
+            </button>
+          ) : <span className="tag tw-sound">Som de pedido novo ligado</span>}
+          <button className="btn primary" onClick={() => setLaunching(true)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Lançar pedido
+          </button>
         </div>
       </div>
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
       <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
-      <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
 
-      <div className="stats">
-        <Stat icon="pedidos" tone="accent" label="Em andamento" value={active.length} sub={<>em {plural(dash?.stores_open ?? 0, "loja aberta", "lojas abertas")} · <Live /></>} />
-        <Stat icon="equipe" tone="green" label="Entregadores online" text={`${dash?.partners_online ?? 0} de ${dash?.partners_total ?? 0}`} sub={`${dash?.partners_free ?? 0} livres agora`}>
-          <div className="share" aria-hidden><i style={{ width: `${dash?.partners_total ? Math.max(2, ((dash.partners_online ?? 0) / dash.partners_total) * 100) : 2}%`, background: "#16a34a" }} /></div>
-        </Stat>
-        <Stat icon="central" tone={(dash?.today_avg_delivery_min ?? 0) > 40 ? "danger" : "plain"} label="Entrega média hoje" text={dash?.today_avg_delivery_min != null ? `${dash.today_avg_delivery_min} min` : "—"} sub="meta: até 40 min">
-          <div className="share" aria-hidden><i style={{ width: `${Math.min(100, Math.max(2, ((dash?.today_avg_delivery_min ?? 0) / 40) * 100))}%`, background: (dash?.today_avg_delivery_min ?? 0) > 40 ? "#dc2626" : "#16a34a" }} /></div>
-        </Stat>
-        <Stat icon="dinheiro" label="Vendido hoje na cidade" value={dash?.today_sold_cents ?? 0} format={brl} sub={`sua comissão ${brl(dash?.today_commission_cents ?? 0)}`} />
+      <div className="tower">
+        <TowerQueue orders={queue} levels={levels} reasons={reasons} partnerText={partnerText} now={now} onOpen={setSelected} />
+        <TowerMap cityId={city.id} cityName={city.name} version={version} stats={{
+          active: active.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
+          storesOpen: dash?.stores_open ?? 0, avgMin: dash?.today_avg_delivery_min ?? null, soldCents: dash?.today_sold_cents ?? 0, commissionCents: dash?.today_commission_cents ?? 0,
+        }} />
       </div>
 
+      <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
+
+      <h2 className="tw-section">Todos os pedidos de hoje</h2>
       <div className="row">
         {/* Muitas lojas viram uma lista de escolher (no pico, 13 botões empurravam a tela para baixo) */}
         {stores.length > 5 ? (
