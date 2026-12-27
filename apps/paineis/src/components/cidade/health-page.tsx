@@ -113,7 +113,7 @@ export function HealthPage() {
             </div>
             {g.lines.length === 0 ? <p className="muted m-0">{g.ok}</p> : (
               <>
-                <ul style={{ margin: "8px 0", paddingLeft: 18 }}>{g.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                <ul className="mt-8">{g.lines.map((l) => <li key={l}>{l}</li>)}</ul>
                 <p className="muted small-up m-0">{g.fix}</p>
               </>
             )}

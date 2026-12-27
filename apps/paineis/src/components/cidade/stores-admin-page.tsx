@@ -115,14 +115,12 @@ export function StoresAdminPage() {
       <section className="card">
         <h2 className="m-0">Ordem das lojas no app</h2>
         <p className="section-note">Loja aberta sempre vem antes de fechada, e o cliente ainda pode reordenar. {isAdmin ? "" : "Só o franqueado troca o modo."}</p>
-        <div className="order-modes" role="radiogroup" aria-label="Modo de ordem das lojas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 10 }}>
+        <div className="opt-cards mt-12" role="radiogroup" aria-label="Modo de ordem das lojas">
           {STORE_ORDER_MODES.map((m) => (
-            <label key={m.key} className="card" style={{ cursor: isAdmin ? "pointer" : "default", margin: 0, borderColor: mode === m.key ? "var(--accent)" : undefined, borderWidth: mode === m.key ? 2 : undefined }}>
-              <span className="row-left gap-8">
-                <input type="radio" style={{ accentColor: "var(--accent)" }} name="store-order-mode" checked={mode === m.key} disabled={busy || !isAdmin} onChange={() => void saveMode(m.key)} />
-                <strong>{m.label}</strong>{m.key === "misturada" ? <span className="muted small-up">(recomendado)</span> : null}
-              </span>
-              <div className="muted small-up mt-4">{m.hint}</div>
+            <label key={m.key} className="opt-card" style={{ cursor: isAdmin ? "pointer" : "default" }}>
+              <input type="radio" name="store-order-mode" checked={mode === m.key} disabled={busy || !isAdmin} onChange={() => void saveMode(m.key)} />
+              <strong>{m.label}{m.key === "misturada" ? <em>recomendado</em> : null}</strong>
+              <span>{m.hint}</span>
             </label>
           ))}
         </div>
