@@ -91,12 +91,14 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lastGroup = useRef<string | null>(null);
+  // Quem entra só como loja não é entregador: depois da primeira resposta, não pergunta de novo a cada 10 s
+  const notPartner = useRef(false);
 
   const refresh = useCallback(async () => {
-    if (!uid) return;
+    if (!uid || notPartner.current) return;
     const { data, error: err } = await supabase.rpc("partner_home");
     if (err) {
-      if (/não é parceiro/.test(err.message)) setHome(null);
+      if (/não é parceiro/.test(err.message)) { notPartner.current = true; setHome(null); }
       return;
     }
     setHome(data as unknown as Home);
@@ -105,7 +107,7 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
   }, [uid]);
 
   const loadOffers = useCallback(async () => {
-    if (!uid) return;
+    if (!uid || notPartner.current) return;
     const { data } = await supabase.from("dispatch_offers").select("*")
       .eq("partner_id", uid).is("responded_at", null).order("sent_at");
     const open = (data ?? []).filter((o) => new Date(o.expires_at).getTime() > Date.now() - 2000);
@@ -200,9 +202,12 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
     await refresh();
   }, [loadOffers, refresh]);
 
+  // Pedido explícito da tela (ex.: terminou o cadastro de entregador): pergunta de novo
+  const refreshNow = useCallback(async () => { notPartner.current = false; await refresh(); await loadOffers(); }, [refresh, loadOffers]);
+
   const value = useMemo<PartnerCtx>(() => ({
-    home, rides, name, offers, error, busy, refresh, setOnline, accept, decline, clearError: () => setError(null),
-  }), [home, rides, name, offers, error, busy, refresh, setOnline, accept, decline]);
+    home, rides, name, offers, error, busy, refresh: refreshNow, setOnline, accept, decline, clearError: () => setError(null),
+  }), [home, rides, name, offers, error, busy, refreshNow, setOnline, accept, decline]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
