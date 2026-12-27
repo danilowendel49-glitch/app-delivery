@@ -14,6 +14,8 @@ type Summary = {
   wins: { status: string }[];
 };
 
+let checkedThisLaunch = false;
+
 export function PrizesCallout() {
   const { session } = useSession();
   const [p, setP] = useState<Summary | null>(null);
@@ -22,7 +24,10 @@ export function PrizesCallout() {
   useFocusEffect(useCallback(() => {
     if (!uid) return;
     let active = true;
-    void supabase.rpc("my_prizes").then(({ data }) => { if (active) setP((data as unknown as Summary) ?? null); });
+    // Primeiro o servidor vê se há giro de boas-vindas ou de volta para dar (uma vez por abertura do app); depois busca os prêmios.
+    // Antes isso era feito pela janela da roleta que cobria a tela inicial; agora o giro aparece só neste cartão.
+    const first = checkedThisLaunch ? Promise.resolve() : Promise.resolve(supabase.rpc("wheel_check_in")).then(() => { checkedThisLaunch = true; }, () => undefined);
+    void first.then(() => supabase.rpc("my_prizes")).then(({ data }) => { if (active) setP((data as unknown as Summary) ?? null); });
     return () => { active = false; };
   }, [uid]));
 
@@ -35,23 +40,25 @@ export function PrizesCallout() {
         : p.wheel.open ? "Roleta de prêmios" : null;
   if (!title) return null;
   const sub = toClaim ? "Toque para pedir o seu prêmio"
-    : spins > 0 ? "Toque para girar e ganhar um cupom"
+    : spins > 0 ? "Gire e ganhe um cupom"
       : p.raffles.length > 0 ? `Peça pelo app e concorra a: ${p.raffles[0].prize}`
         : "Cada pedido entregue vale um giro";
 
   return (
     <Pressable style={s.box} onPress={() => router.push("/premios")} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`}>
-      <Icon name="gift-outline" color={theme.accent} size={26} />
+      <View style={s.icon}><Icon name="gift-outline" color={theme.accentText} size={22} /></View>
       <View style={{ flex: 1 }}>
         <T v="title">{title}</T>
         <T v="small" lines={2}>{sub}</T>
       </View>
-      <Icon name="chevron-forward" size={18} />
+      {spins > 0 && !toClaim ? <View style={s.go}><T v="title" style={{ fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold" }}>Girar</T></View> : <Icon name="chevron-forward" size={18} />}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.tint, borderRadius: 16, padding: 14, minHeight: 64,
-    borderWidth: 1, borderColor: "#FBD3C2" },
+  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 12, paddingLeft: 14, minHeight: 64,
+    borderWidth: 1, borderColor: theme.line },
+  icon: { width: 42, height: 42, borderRadius: 13, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  go: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
 });

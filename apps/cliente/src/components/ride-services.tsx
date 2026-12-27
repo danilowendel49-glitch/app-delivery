@@ -1,5 +1,4 @@
-// Atalhos de Encomenda (e, quando a cidade ligar, Mototáxi) no início: aparecem só onde o serviço está ligado.
-import { formatBRL } from "@app/shared";
+// Serviços da cidade (Encomenda e, quando a cidade ligar, Mototáxi) no início: aparecem só onde o serviço está ligado.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -30,42 +29,42 @@ export function useRideServices(cityId: string | undefined): RideServices & { lo
   return { ...(fresh?.services ?? {}), loaded: !!fresh };
 }
 
-export function RideShortcuts({ cityId }: { cityId: string | undefined }) {
+/** Os serviços da cidade numa fileira baixa, logo abaixo do banner: Pedir (a própria tela inicial), Enviar e Mototáxi.
+ *  Só aparece quando a cidade tem encomenda ou mototáxi ligado; serviço desligado não ganha botão. */
+export function ServiceRow({ cityId }: { cityId: string | undefined }) {
   const services = useRideServices(cityId);
   const e = services.encomenda;
   const m = services.moto;
   if (!e?.enabled && !m?.enabled) return null;
   return (
-    <View style={s.row}>
-      {m?.enabled ? (
-        <Pressable style={s.card} accessibilityRole="button" accessibilityLabel="Mototáxi"
-          onPress={() => router.push("/moto/nova")}>
-          <View style={s.icon}><Icon name="bicycle" size={22} color={theme.accent} /></View>
-          <View style={{ flex: 1 }}>
-            <T v="title">Mototáxi</T>
-            <T v="small" lines={2}>{m.paused ? m.pause_note ?? "Pausado agora" : `Um piloto leva você, a partir de ${formatBRL(m.min_cents)}`}</T>
-          </View>
-          <Icon name="chevron-forward" size={18} color={theme.muted} />
+    <View style={s.services} accessibilityRole="tablist">
+      <View style={[s.service, s.serviceOn]} accessibilityRole="tab" accessibilityState={{ selected: true }} accessibilityLabel="Pedir comida e compras">
+        <Icon name="bag-handle" size={20} color="#FF6A3D" />
+        <T v="title" style={s.serviceOnText} lines={1}>Pedir</T>
+      </View>
+      {e?.enabled ? (
+        <Pressable style={({ pressed }) => [s.service, pressed && { opacity: 0.8 }]} accessibilityRole="tab"
+          accessibilityLabel={`Enviar encomenda${e.paused ? ", pausado agora" : ""}`} onPress={() => router.push("/encomenda/nova")}>
+          <Icon name="cube" size={20} color={theme.accent} />
+          <T v="title" style={s.serviceText} lines={1}>Enviar</T>
         </Pressable>
       ) : null}
-      {e?.enabled ? (
-      <Pressable style={s.card} accessibilityRole="button" accessibilityLabel="Encomenda: levar ou buscar"
-        onPress={() => router.push("/encomenda/nova")}>
-        <View style={s.icon}><Icon name="cube" size={22} color={theme.accent} /></View>
-        <View style={{ flex: 1 }}>
-          <T v="title">Encomenda</T>
-          <T v="small" lines={2}>{e.paused ? e.pause_note ?? "Pausado agora" : `Levar ou buscar na cidade, a partir de ${formatBRL(e.min_cents)}`}</T>
-        </View>
-        <Icon name="chevron-forward" size={18} color={theme.muted} />
-      </Pressable>
+      {m?.enabled ? (
+        <Pressable style={({ pressed }) => [s.service, pressed && { opacity: 0.8 }]} accessibilityRole="tab"
+          accessibilityLabel={`Mototáxi${m.paused ? ", pausado agora" : ""}`} onPress={() => router.push("/moto/nova")}>
+          <Icon name="bicycle" size={20} color={theme.accent} />
+          <T v="title" style={s.serviceText} lines={1}>Mototáxi</T>
+        </Pressable>
       ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  row: { gap: 10 },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 14,
-    borderWidth: 1, borderColor: theme.line },
-  icon: { width: 44, height: 44, borderRadius: 14, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  services: { flexDirection: "row", gap: 8 },
+  service: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 16,
+    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line, paddingHorizontal: 8 },
+  serviceOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
+  serviceText: { fontSize: 14, fontFamily: "PlusJakartaSans_800ExtraBold" },
+  serviceOnText: { fontSize: 14, fontFamily: "PlusJakartaSans_800ExtraBold", color: "#fff" },
 });
