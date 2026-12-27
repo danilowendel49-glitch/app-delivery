@@ -1,6 +1,6 @@
-// Mimos do Início: a saudação pela hora com o atalho "Não sei o que pedir" e,
+// Mimos do Início: o cartão "Não sabe o que pedir?" (Me surpreenda) e,
 // em dezembro e janeiro, o convite para a retrospectiva do ano.
-import { BRAND_NAME, greetingFor, hourInSaoPaulo, yearReviewSeason } from "@app/shared";
+import { BRAND_NAME, yearReviewSeason } from "@app/shared";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSession } from "../lib/session";
@@ -8,20 +8,18 @@ import { theme } from "../theme";
 import { Glow, Gradient, Pulse } from "./game-fx";
 import { Icon, T } from "./ui";
 
-/** "Boa noite, Marina" + frase do momento, com o dado do "Não sei o que pedir" ao lado. */
-export function Greeting() {
-  const { signup } = useSession();
-  const g = greetingFor(hourInSaoPaulo(), signup?.full_name);
+/** Cartão "Não sabe o que pedir?" com o botão Me surpreenda (sorteia uma sugestão). */
+export function SurpriseCard() {
   return (
-    <View style={s.greet}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T v="h1" style={{ fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 20 }} lines={2}>{g.hello}</T>
-        <T v="muted" style={{ fontSize: 14 }} lines={1}>{g.line}</T>
+    <View style={s.surpriseCard}>
+      <View style={s.surpriseIcon}><Icon name="dice" size={22} color={theme.accentText} /></View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <T v="title" style={{ fontSize: 15, lineHeight: 19, fontFamily: "PlusJakartaSans_800ExtraBold" }} lines={2}>Não sabe o que pedir?</T>
+        <T v="small" lines={2}>A gente sorteia uma sugestão para você</T>
       </View>
-      <Pressable onPress={() => router.push("/sugestao")} style={({ pressed }) => [s.surprise, pressed && { opacity: 0.85 }]}
-        accessibilityRole="button" accessibilityLabel="Não sei o que pedir. Sortear uma sugestão">
-        <Icon name="dice" size={18} color="#fff" />
-        <T v="title" style={{ color: "#fff", fontSize: 13 }}>Me surpreenda</T>
+      <Pressable onPress={() => router.push("/sugestao")} style={({ pressed }) => [s.surpriseBtn, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button" accessibilityLabel="Me surpreenda. Sortear uma sugestão">
+        <T v="title" style={{ color: "#fff", fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold" }}>Me surpreenda</T>
       </Pressable>
     </View>
   );
@@ -48,8 +46,9 @@ export function YearReviewCallout() {
 }
 
 const s = StyleSheet.create({
-  greet: { flexDirection: "row", alignItems: "center", gap: 12 },
-  surprise: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.inverse, borderRadius: 22, paddingHorizontal: 14, minHeight: 44 },
+  surpriseCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, paddingLeft: 14, borderRadius: 18, backgroundColor: theme.tint },
+  surpriseIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  surpriseBtn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   review: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 20, padding: 18, minHeight: 104, overflow: "hidden" },
   play: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", paddingLeft: 3 },
 });

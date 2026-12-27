@@ -6,17 +6,16 @@ import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Vi
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { CityClosedCallout, HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
-import { Greeting, YearReviewCallout } from "../../components/home-delight";
+import { SurpriseCard, YearReviewCallout } from "../../components/home-delight";
 import { PrizesCallout } from "../../components/prizes-callout";
-import { RideShortcuts } from "../../components/ride-services";
+import { ServiceRow } from "../../components/ride-services";
 import { NoticesBell } from "../../components/notices-bell";
-import { WheelPopup } from "../../components/wheel-popup";
 import { ActiveOrderBar } from "../../components/active-order-bar";
 import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
 import { HScroll } from "../../components/hscroll";
 import { PagedRow } from "../../components/paged-row";
-import { CategoryRail, DealCard, FeaturedStore, StorePicker, Pulse, type PickerTab, SectionTitle, StoreBigCard, StoreListSkeleton, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
+import { CategoryRail, DealCard, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, StoreLogo, StoreRow, Tap, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { ADDRESS_SELECT, addressPoint, getChosenAddress, type Address } from "../../lib/address";
 import { useCart } from "../../lib/cart";
@@ -29,8 +28,8 @@ import { useWide } from "../../lib/wide";
 import { theme } from "../../theme";
 
 type Segment = { id: string; name: string; icon: string | null };
-type Recent = { id: string; number: number; stores: { name: string; cover_url: string | null } | null; order_items: { quantity: number; product_snapshot: { name?: string } }[] };
-type Filter = "abertas" | "desconto" | "frete" | "cashback";
+type Recent = { id: string; number: number; stores: { name: string; cover_url: string | null; logo_url: string | null } | null; order_items: { quantity: number; product_snapshot: { name?: string } }[] };
+type Filter = "abertas" | "desconto" | "frete" | "cashback" | "favoritas";
 
 /** Início (protótipo 1-app-cliente/Main): segmentos, banners e lojas da cidade. */
 export default function Inicio() {
@@ -81,7 +80,7 @@ export default function Inicio() {
         .not("original_price_cents", "is", null).eq("active", true).eq("stores.status", "ativa").limit(60),
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
-        ? supabase.from("orders").select("id, number, stores(name, cover_url), order_items(quantity, product_snapshot)")
+        ? supabase.from("orders").select("id, number, stores(name, cover_url, logo_url), order_items(quantity, product_snapshot)")
           .eq("customer_id", session.user.id).eq("status", "entregue").order("created_at", { ascending: false }).limit(12)
         : Promise.resolve({ data: [] as Recent[] }),
     ]).then(([st, sg, bn, dl, fv, rc]) => {
@@ -115,10 +114,9 @@ export default function Inicio() {
   }, [city, version, session]);
 
   const passes = (f: Filter, st: StoreSummary) =>
-    f === "abertas" ? st.open : f === "desconto" ? dealStores.has(st.id) : f === "frete" ? st.freeAboveCents != null || st.minFeeCents === 0 : (st.cashbackBp ?? 0) > 0;
-  const counts = { abertas: 0, desconto: 0, frete: 0, cashback: 0 };
+    f === "abertas" ? st.open : f === "desconto" ? dealStores.has(st.id) : f === "frete" ? st.freeAboveCents != null || st.minFeeCents === 0 : f === "favoritas" ? favorites.has(st.id) : (st.cashbackBp ?? 0) > 0;
+  const counts = { abertas: 0, desconto: 0, frete: 0, cashback: 0, favoritas: 0 };
   (stores ?? []).forEach((st) => (Object.keys(counts) as Filter[]).forEach((f) => { if (passes(f, st)) counts[f] += 1; }));
-  const favoriteStores = (stores ?? []).filter((st) => favorites.has(st.id));
 
   const again = async (o: Recent) => {
     setAgainBusy(o.id);
@@ -140,20 +138,12 @@ export default function Inicio() {
     .sort((a, b) => Number(b.open) - Number(a.open) || (sort === "padrao" ? Number(b.favorite) - Number(a.favorite) : 0));
   const usedSegments = segments.filter((sg) => stores?.some((s) => (s.segmentIds ?? [s.segmentId]).includes(sg.id)));
 
-  // "Onde pedir agora": abertas primeiro, favoritas na frente, depois a ordem da cidade
-  const ranked = sortStoresForApp(stores ?? [], mode).map((st) => ({ ...st, favorite: favorites.has(st.id) }))
-    .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.favorite) - Number(a.favorite));
-  const pickerTabs: PickerTab[] = [
-    { key: "abertas", label: "Abertas", icon: "time-outline", stores: ranked.filter((st) => st.open), hint: () => null },
-    { key: "desconto", label: "Desconto", icon: "pricetag-outline", stores: ranked.filter((st) => dealStores.has(st.id)), hint: (st) => `Produtos com até ${dealStores.get(st.id) ?? 0}% de desconto` },
-    { key: "cashback", label: "Cashback", icon: "wallet-outline", stores: ranked.filter((st) => (st.cashbackBp ?? 0) > 0),
-      hint: (st) => `${((st.cashbackBp ?? 0) / 100).toLocaleString("pt-BR")}% do valor volta para você` },
-    { key: "frete", label: "Frete grátis", icon: "bicycle-outline", stores: ranked.filter((st) => st.freeAboveCents != null || st.minFeeCents === 0),
-      hint: (st) => (st.minFeeCents === 0 ? "Entrega grátis" : st.freeAboveCents != null ? `Grátis acima de ${formatBRL(st.freeAboveCents)}` : null) },
-  ];
-  const browsing = !filter && !segment;
-  const listTitle = filter === "abertas" ? "Abertas agora" : filter === "desconto" ? "Com desconto" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback"
+  const listTitle = filter === "abertas" ? "Abertas agora" : filter === "desconto" ? "Com desconto" : filter === "frete" ? "Com frete grátis" : filter === "cashback" ? "Com cashback" : filter === "favoritas" ? "Suas favoritas"
     : segment ? segments.find((x) => x.id === segment)?.name ?? "Lojas" : "Todas as lojas";
+
+  const dealsShown = wide ? deals : deals.slice(0, 3);
+  const filterChips = ([["abertas", "Abertas", "time-outline"], ["frete", "Entrega grátis", "bicycle-outline"], ["desconto", "Desconto", "pricetag-outline"], ["cashback", "Cashback", "wallet-outline"], ["favoritas", "Favoritas", "heart-outline"]] as const)
+    .filter(([k]) => counts[k] > 0 || filter === k);
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
@@ -168,102 +158,124 @@ export default function Inicio() {
         contentContainerStyle={[s.list, wide && s.listWide]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); setVersion((v) => v + 1); }} />}
         ListHeaderComponent={
-          <View style={{ gap: 20 }}>
-            {/* Topo: o banner ocupa o topo de ponta a ponta; endereço, busca e perfil ficam por cima dele */}
-              <View style={[s.heroB, wide && s.heroWide]}>
-                {banners.length > 0 && browsing ? <BannerCarousel banners={banners} hero /> : <View style={{ height: wide ? 0 : 64, backgroundColor: theme.inverse, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 }} />}
-                {wide ? null : <View style={s.overlay} pointerEvents="box-none">
-                  <View style={s.topRow}>
-                    <Pressable onPress={() => router.push("/cidade")} style={[s.whereB, s.glass]} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                      <Icon name="location" size={13} color="#fff" />
-                      <T v="title" style={{ fontSize: 12, color: "#fff" }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
-                      <Icon name="chevron-down" size={12} color="#fff" />
-                    </Pressable>
-                    <View style={{ flex: 1 }} />
-                    <Pressable onPress={() => router.push("/buscar")} style={[s.iconBtn, s.glass]} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
-                      <Icon name="search" size={17} color="#fff" />
-                    </Pressable>
-                    <NoticesBell style={[s.iconBtn, s.glass]} />
-                    <Pressable onPress={() => router.push("/perfil")} style={[s.iconBtn, s.glass]} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                      <Icon name={session ? "person" : "person-outline"} size={17} color="#fff" />
-                    </Pressable>
-                  </View>
-                </View>}
-              </View>
-            {browsing ? <Greeting /> : null}
-            {browsing ? <RideShortcuts cityId={city?.id} /> : null}
-            {usedSegments.length > 0 && <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />}
-            {browsing && stores && stores.length > 0 && <StorePicker tabs={pickerTabs} onSeeAll={(k) => setFilter(k as Filter)} />}
-            {browsing ? <YearReviewCallout /> : null}
+          <View style={{ gap: 20, paddingBottom: 12 }}>
+            {/* Topo: endereço, avisos e perfil numa linha; o banner fica sozinho logo abaixo, sem nada por cima */}
+            <View style={{ gap: 12 }}>
+              {wide ? null : (
+                <View style={s.topRow}>
+                  <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
+                    <Icon name="location" size={20} color={theme.accentText} />
+                    <View style={{ flexShrink: 1 }}>
+                      <T v="small" style={{ fontSize: 12 }}>Você está em</T>
+                      <T v="title" style={{ fontSize: 15 }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+                    </View>
+                    <Icon name="chevron-down" size={16} color={theme.text} />
+                  </Pressable>
+                  <View style={{ flex: 1 }} />
+                  <NoticesBell style={s.iconBtn} color={theme.text} />
+                  <Pressable onPress={() => router.push("/perfil")} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
+                    <Icon name={session ? "person" : "person-outline"} size={20} color={theme.text} />
+                  </Pressable>
+                </View>
+              )}
+              {banners.length > 0 ? <View style={wide ? s.heroWide : undefined}><BannerCarousel banners={banners} compact={!wide} hero={wide} /></View> : null}
+            </View>
+            <ServiceRow cityId={city?.id} />
+            {wide ? null : (
+              <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
+                <Icon name="search" size={20} color={theme.muted} />
+                <T v="muted" style={{ fontSize: 15, flex: 1 }} lines={1}>Buscar loja ou produto</T>
+              </Pressable>
+            )}
             <CityClosedCallout cityId={city?.id} />
             <HolidayCallout info={cityInfo} />
-            <PrizesCallout />
-            <WheelPopup />
-            <WhatsappGroupCallout info={cityInfo} />
-            {browsing && deals.length > 0 && (
-              <View style={{ gap: 12 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Icon name="flash" size={20} color="#DC2626" />
-                    <T v="h2" style={{ fontSize: 19 }}>Ofertas relâmpago</T>
-                  </View>
-                  <Pulse>
-                    <View style={s.timer} accessibilityLabel={`Termina em ${countdown}`}>
-                      <Icon name="time" size={13} color="#fff" />
-                      <T v="title" style={{ color: "#fff", fontSize: 13, fontVariant: ["tabular-nums"] }}>{countdown}</T>
-                    </View>
-                  </Pulse>
-                </View>
-                <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} perView={wide ? 4 : 2} render={(d) => <DealCard deal={d} />} />
-              </View>
-            )}
-            {recent.length > 0 && browsing ? (
+            {recent.length > 0 ? (
               <View style={{ gap: 12 }}>
                 <SectionTitle title="Pedir de novo" />
-                <PagedRow label="Pedir de novo" perView={wide ? 3 : 2} items={recent} keyOf={(o) => o.id} render={(o) => (
-                    <Tap style={s.recent} onPress={() => void again(o)} disabled={againBusy === o.id} label={`Pedir de novo em ${o.stores?.name}`}>
-                      {o.stores?.cover_url ? <Image source={o.stores.cover_url} style={s.recentPhoto} contentFit="cover" /> : <View style={[s.recentPhoto, { backgroundColor: theme.soft }]} />}
-                      <View style={{ padding: 10, gap: 2 }}>
-                        <T v="title" lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
-                        <T v="small" lines={2} style={{ minHeight: 32 }}>{o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? ""}`).join(", ")}</T>
-                        <View style={s.againBtn}><Icon name="refresh" size={14} color={theme.accent} /><T v="accent" style={{ fontSize: 13 }}>{againBusy === o.id ? "Montando…" : "Pedir de novo"}</T></View>
+                <View style={s.card}>
+                  {recent.map((o, i) => (
+                    <View key={o.id} style={[s.again, i > 0 && s.rowLine]}>
+                      <StoreLogo uri={o.stores?.logo_url ?? o.stores?.cover_url ?? null} name={o.stores?.name ?? ""} size={44} />
+                      <View style={{ flex: 1, gap: 1 }}>
+                        <T v="title" style={{ fontSize: 15 }} lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
+                        <T v="small" lines={1}>{o.order_items.map((it) => `${it.quantity}× ${it.product_snapshot?.name ?? ""}`).join(", ")}</T>
                       </View>
-                    </Tap>
-                  )} />
+                      <Pressable onPress={() => void again(o)} disabled={againBusy === o.id} style={({ pressed }) => [s.repeat, pressed && { opacity: 0.8 }]}
+                        accessibilityRole="button" accessibilityLabel={`Repetir o pedido em ${o.stores?.name}`}>
+                        <Icon name="refresh" size={16} color={theme.accentText} />
+                        <T v="title" style={{ fontSize: 13, color: theme.accentText, fontFamily: "PlusJakartaSans_800ExtraBold" }}>{againBusy === o.id ? "Montando…" : "Repetir"}</T>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
                 {againMsg ? <T v="accent">{againMsg}</T> : null}
               </View>
             ) : null}
-            {favoriteStores.length > 0 && browsing ? (
+            {deals.length > 0 && (
               <View style={{ gap: 12 }}>
-                <SectionTitle title="Suas favoritas" />
-                <PagedRow label="Favoritas" perView={wide ? 4 : 2} items={favoriteStores} keyOf={(st) => st.id} render={(st) => <FeaturedStore store={st} />} />
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                  <T v="h2" style={{ fontSize: 19, letterSpacing: -0.2 }}>Ofertas relâmpago</T>
+                  <Pulse>
+                    <View style={s.timer} accessibilityLabel={`Termina em ${countdown}`}>
+                      <Icon name="flash" size={13} color="#FF6A3D" />
+                      <T v="title" style={{ color: "#fff", fontSize: 12, fontVariant: ["tabular-nums"] }}>Acaba em {countdown}</T>
+                    </View>
+                  </Pulse>
+                </View>
+                {wide ? <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} perView={4} render={(d) => <DealCard deal={d} />} /> : (
+                  <View style={s.card}>
+                    {dealsShown.map((d, i) => <DealRow key={d.id} deal={d} line={i > 0} />)}
+                    {deals.length > dealsShown.length ? (
+                      <Pressable onPress={() => router.push("/promocoes")} style={[s.more, s.rowLine]} accessibilityRole="link">
+                        <T v="accent" style={{ fontSize: 14 }}>Ver todas as ofertas</T>
+                        <Icon name="chevron-forward" size={16} color={theme.accentText} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                )}
+              </View>
+            )}
+            <SurpriseCard />
+            <PrizesCallout />
+            <YearReviewCallout />
+            <WhatsappGroupCallout info={cityInfo} />
+            {usedSegments.length > 0 ? (
+              <View style={{ gap: 12 }}>
+                <SectionTitle title="O que você quer hoje?" />
+                <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />
               </View>
             ) : null}
             <View style={{ gap: 12 }}>
               <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} />
-              <HScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8 }} style={{ marginHorizontal: -16 }}>
-                <View style={{ width: 8 }} />
-                {([["abertas", "Abertas", "time-outline"], ["desconto", "Desconto", "pricetag-outline"], ["frete", "Frete grátis", "bicycle-outline"], ["cashback", "Cashback", "wallet-outline"]] as const)
-                  .filter(([k]) => counts[k] > 0 || filter === k).map(([k, label, icon]) => (
+              {filterChips.length > 0 ? (
+                <HScroll horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8 }} style={{ marginHorizontal: -16 }}>
+                  <View style={{ width: 8 }} />
+                  {filterChips.map(([k, label, icon]) => (
                     <Chip key={k} label={label} icon={icon} on={filter === k} onPress={() => setFilter(filter === k ? null : k)} />
                   ))}
-                <View style={{ width: 8 }} />
-              </HScroll>
+                  <View style={{ width: 8 }} />
+                </HScroll>
+              ) : null}
               {stores && stores.length > 1 ? (
-                <HScroll showsHorizontalScrollIndicator={false} contentContainerStyle={s.sortRow} accessibilityRole="radiogroup" accessibilityLabel="Ordenar lojas por">
+                <View style={s.sortRow} accessibilityRole="radiogroup" accessibilityLabel="Ordenar lojas por">
                   {CUSTOMER_SORTS.filter((o) => o.key !== "perto" || hasDistance).map((o) => (
                     <Pressable key={o.key} onPress={() => setSort(o.key)} style={[s.sortOpt, sort === o.key && s.sortOn]}
                       accessibilityRole="radio" accessibilityState={{ selected: sort === o.key }}>
-                      <T v="small" style={{ fontWeight: "700", color: sort === o.key ? theme.accentText : theme.muted }}>{o.label}</T>
+                      <T v="small" lines={1} style={{ fontSize: 12, fontFamily: sort === o.key ? "PlusJakartaSans_800ExtraBold" : "PlusJakartaSans_700Bold", color: sort === o.key ? theme.text : theme.muted }}>{o.label}</T>
                     </Pressable>
                   ))}
-                </HScroll>
+                </View>
               ) : null}
             </View>
           </View>
         }
-        ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
-        renderItem={({ item, index }) => (wide ? <View style={s.col}><StoreBigCard store={item} index={index} /></View> : <StoreBigCard store={item} index={index} />)}
+        ItemSeparatorComponent={wide ? () => <View style={{ height: 16 }} /> : undefined}
+        renderItem={({ item, index }) => (wide ? <View style={s.col}><StoreBigCard store={item} index={index} /></View> : (
+          // No celular: uma loja por linha baixa, todas dentro de um cartão só
+          <View style={[s.storeLine, index === 0 && s.storeFirst, index === shown.length - 1 && s.storeLast, index > 0 && s.rowLine]}>
+            <StoreRow store={item} index={index} />
+          </View>
+        ))}
         ListEmptyComponent={stores ? (
           <View style={s.empty}>
             <Icon name="storefront-outline" size={36} color={theme.muted} />
@@ -272,10 +284,31 @@ export default function Inicio() {
           </View>
         ) : <StoreListSkeleton />}
       />
-      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={170} />}
+      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} />}
       <ActiveOrderBar />
       {wide ? null : <CartBar />}
     </SafeAreaView>
+  );
+}
+
+/** Oferta em linha: foto pequena com o desconto, nome, loja e o preço "de/por". */
+function DealRow({ deal, line }: { deal: Deal; line: boolean }) {
+  const off = Math.round((1 - deal.price_cents / deal.original_price_cents) * 100);
+  return (
+    <Tap role="link" label={`${deal.name}, ${off}% de desconto`} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: deal.id } })} style={[s.deal, line && s.rowLine]}>
+      <View>
+        {deal.photo_url ? <Image source={deal.photo_url} style={s.dealImg} contentFit="cover" transition={150} /> : <View style={[s.dealImg, { backgroundColor: theme.soft }]} />}
+        <View style={s.dealOff}><T v="title" style={{ color: "#fff", fontSize: 11 }}>-{off}%</T></View>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="title" style={{ fontSize: 15, lineHeight: 19 }} lines={2}>{deal.name}</T>
+        <T v="small" lines={1}>{deal.storeName.replace(/\s*\(teste\)\s*$/, "")}</T>
+      </View>
+      <View style={{ alignItems: "flex-end", gap: 1 }}>
+        <T v="small" style={{ fontSize: 12, textDecorationLine: "line-through" }}>{formatBRL(deal.original_price_cents)}</T>
+        <T v="price" style={{ color: theme.success, fontSize: 16 }}>{formatBRL(deal.price_cents)}</T>
+      </View>
+    </Tap>
   );
 }
 
@@ -308,30 +341,35 @@ function FloatingSearch({ scrollY, showAt }: { scrollY: Animated.Value; showAt: 
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  sortRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  sortOpt: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 999 },
-  sortOn: { backgroundColor: theme.soft },
+  list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
+  listWide: { padding: 24, paddingBottom: 60 },
+  cols: { gap: 16 },
+  col: { flex: 1, maxWidth: "33.33%" },
+  heroWide: { borderRadius: 28, overflow: "hidden" },
+  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  where: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, flexShrink: 1 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
+  search: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" },
+  rowLine: { borderTopWidth: 1, borderTopColor: theme.line },
+  again: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  repeat: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.tint },
+  timer: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#16171B", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  deal: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  dealImg: { width: 60, height: 60, borderRadius: 12 },
+  dealOff: { position: "absolute", left: 4, top: 4, backgroundColor: "#C83C14", borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 },
+  more: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, minHeight: 48 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
+  sortRow: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 12, backgroundColor: theme.soft },
+  sortOpt: { flex: 1, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: 9, paddingHorizontal: 4 },
+  sortOn: { backgroundColor: theme.surface },
+  storeLine: { backgroundColor: theme.surface, paddingHorizontal: 14, borderLeftWidth: 1, borderRightWidth: 1, borderColor: theme.line },
+  storeFirst: { borderTopWidth: 1, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
+  storeLast: { borderBottomWidth: 1, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
   floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 999, paddingLeft: 16, paddingRight: 6, minHeight: 50,
     borderWidth: 1, borderColor: theme.line, shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   floatGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  heroB: { marginHorizontal: -16, marginTop: -16 },
-  heroWide: { marginHorizontal: 0, marginTop: 0, borderRadius: 28, overflow: "hidden" },
-  listWide: { padding: 24, paddingBottom: 60 },
-  cols: { gap: 16 },
-  col: { flex: 1, maxWidth: "33.33%" },
-  overlay: { position: "absolute", top: 0, left: 0, right: 0, padding: 16, paddingTop: 12 },
-  whereB: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34, borderRadius: 17, paddingHorizontal: 10, maxWidth: "60%" },
-  glass: { backgroundColor: "rgba(27,27,31,0.45)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  timer: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#DC2626", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  list: { padding: 16, paddingBottom: 110, gap: 0, backgroundColor: theme.background, flexGrow: 1 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  recent: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
-  recentPhoto: { width: "100%", height: 90 },
-  againBtn: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-  chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
-  sep: { height: 1, backgroundColor: theme.line, marginLeft: 78 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },
 });
