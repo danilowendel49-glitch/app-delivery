@@ -90,7 +90,7 @@ export function SecurityPage() {
       <TwoFactorCard />
       {!isAdmin ? <p className="muted">Os registros da cidade aparecem só para o franqueado.</p> : null}
       {error ? <p className="error">{error}</p> : null}
-      {isAdmin && !log && !error ? <Loading label="Carregando registros…" /> : null}
+      {isAdmin && !log && !error ? <Loading kind="table" label="Carregando registros…" /> : null}
       {log ? (
         <>
           <section className="card stack">

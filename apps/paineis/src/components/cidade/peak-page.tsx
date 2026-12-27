@@ -116,7 +116,7 @@ export function PeakPage() {
       </HowItWorks>
       {error ? <p className="error">{error}</p> : null}
       {ok ? <p><span className="ok-msg">{ok}</span></p> : null}
-      {!data ? <Loading /> : (
+      {!data ? <Loading kind="table" /> : (
         <>
           <div className="kpis">
             <div className="card kpi"><p>Agora</p><strong>{data.now ? "Em pico" : "Fora do pico"}</strong><p>{data.now ? `até ${hm(data.now.end_time)}${data.now.max_partners ? ` · limite de ${data.now.max_partners}` : " · sem limite"}` : "nenhum horário de pico valendo"}</p></div>

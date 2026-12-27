@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
 import { StoreCharges } from "./store-charges";
+import { Loading } from "@/components/ui";
 
 type Row = {
   id: string; store_id?: string; name: string; pix_key: string | null; amount_cents: number; status: string; paid_at: string | null;
@@ -45,7 +46,7 @@ export function PayoutsPage() {
     return () => { active = false; };
   }, [city.id, week, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <p className="muted">Somando a semana…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading kind="page" label="Somando a semana…" />;
 
   const lojas = tab === "lojas";
   const rows = lojas ? data.stores : data.partners;

@@ -147,7 +147,7 @@ export function RidesPage() {
       {ok ? <p><span className="ok-msg">{ok}</span></p> : null}
 
       {tab === "agora" ? (
-        rides === null ? <Loading /> : (
+        rides === null ? <Loading kind="table" /> : (
           <>
             {enc && !enc.enabled ? <div className="tip">As encomendas estão desligadas nesta cidade. Ligue em <b>Preço e regras</b> para o botão aparecer no app do cliente.</div> : null}
             <section className="card stack">
@@ -220,7 +220,7 @@ export function RidesPage() {
       ) : null}
 
       {tab === "regras" ? (
-        !enc ? <Loading /> : (
+        !enc ? <Loading kind="table" /> : (
           <>
             <InsuranceCard cityId={city.id} network={network} version={version}
               onSaved={(text) => { setError(null); setOk(text); reload(); }} onError={(m) => { setOk(null); setError(m); }} />
@@ -235,7 +235,7 @@ export function RidesPage() {
       ) : null}
 
       {tab === "resumo" ? (
-        !report ? <Loading /> : (
+        !report ? <Loading kind="table" /> : (
           <>
             <div className="row">
               <div className="seg" role="group" aria-label="Serviço do resumo">

@@ -75,7 +75,7 @@ export function PrizesPage() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <Loading />;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading kind="page" />;
   const reload = () => setVersion((v) => v + 1);
   const admin = data.is_admin;
   const running = data.raffles.filter((r) => r.status === "ativo").length;

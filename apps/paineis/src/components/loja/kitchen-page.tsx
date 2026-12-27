@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { runAction } from "@/components/loja/order-detail";
 import { minutesWaiting, useNewOrderAlarm, useStoreOrders, type StoreOrder } from "@/components/loja/orders-data";
 import { useStore } from "@/components/loja/store-context";
+import { Loading } from "@/components/ui";
 
 const hhmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
@@ -87,7 +88,7 @@ export function KitchenPage() {
         </span>
       </div>
       {error ? <p className="error" role="alert">{error}</p> : null}
-      {orders === null ? <p className="kitchen-empty">Carregando…</p> : novos.length + preparo.length === 0 ? (
+      {orders === null ? <Loading kind="cards" label="Carregando a cozinha…" /> : novos.length + preparo.length === 0 ? (
         <p className="kitchen-empty">Nenhum pedido para preparar agora.{prontos.length ? ` ${prontos.length === 1 ? "1 pedido pronto espera" : `${prontos.length} pedidos prontos esperam`} a retirada.` : ""}</p>
       ) : (
         <div className="kitchen-grid">

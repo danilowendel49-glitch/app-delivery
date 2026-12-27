@@ -116,7 +116,7 @@ export function StorePrintersPage() {
       </div>
       {error ? <p className="error">{error}</p> : null}
 
-      {!rows ? <Loading /> : rows.length === 0 ? (
+      {!rows ? <Loading kind="table" /> : rows.length === 0 ? (
         <section className="card stack">
           <h2>A loja usa uma impressora só</h2>
           <p>Hoje cada pedido aceito sai inteiro na impressora que estiver ligada. Se a loja tem mais de uma (por exemplo, uma no caixa e outra na cozinha), cadastre cada uma aqui e escolha o que sai em cada.</p>

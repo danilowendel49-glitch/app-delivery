@@ -98,7 +98,7 @@ export function MenuPage() {
     };
   }, [db, store.id]);
 
-  if (!categories) return <Loading label="Carregando cardápio…" />;
+  if (!categories) return <Loading kind="table" label="Carregando cardápio…" />;
 
   // Ordem do menu: cada categoria principal seguida das subcategorias dela
   const tops = categories.filter((c) => !c.parent_id || !categories.some((x) => x.id === c.parent_id));

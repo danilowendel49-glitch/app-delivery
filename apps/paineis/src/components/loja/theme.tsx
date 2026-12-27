@@ -20,22 +20,24 @@ function initialTheme(): StoreTheme {
 
 export function useStoreTheme() {
   // Começa claro (igual ao que o servidor desenha) e lê a escolha do aparelho logo depois.
-  const [theme, setTheme] = useState<StoreTheme>("claro");
+  // null até ler o aparelho: assim não apaga o tema que o script do <head> já pôs (sem piscar branco à noite).
+  const [theme, setTheme] = useState<StoreTheme | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setTheme(initialTheme()); }, []);
 
   useEffect(() => {
+    if (theme === null) return;
     const root = document.documentElement;
     if (theme === "escuro") root.dataset.theme = "dark"; else delete root.dataset.theme;
     return () => { delete root.dataset.theme; };
   }, [theme]);
 
   const toggle = () => setTheme((t) => {
-    const next = t === "escuro" ? "claro" : "escuro";
+    const next = (t ?? initialTheme()) === "escuro" ? "claro" : "escuro";
     localStorage.setItem(KEY, next);
     return next;
   });
-  return { theme, toggle };
+  return { theme: theme ?? "claro", toggle };
 }
 
 export function ThemeToggle({ theme, onToggle }: { theme: StoreTheme; onToggle: () => void }) {

@@ -17,7 +17,7 @@ export function AreaGate({ title, roles, children }: { title: string; roles: Rol
     if (!access.loading && !access.session) router.replace(loginPath());
   }, [access.loading, access.session, router]);
 
-  if (access.loading || !access.session) return <main className="page"><Loading /></main>;
+  if (access.loading || !access.session) return <main className="page"><Loading kind="page" /></main>;
 
   const allowed = access.roles.some((r) => roles.includes(r.role));
   return (

@@ -69,7 +69,7 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   }, [access.loading, access.session, key]);
 
   const noAccess = !access.loading && access.session && !network && staffCities.length === 0;
-  if (!noAccess && (access.loading || !access.session || !cities)) return <main className="page"><Loading /></main>;
+  if (!noAccess && (access.loading || !access.session || !cities)) return <main className="page"><Loading kind="page" /></main>;
   const city = cities?.find((c) => c.id === cityId);
   if (noAccess || !city || !cities) {
     return (

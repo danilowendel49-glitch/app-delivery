@@ -169,7 +169,7 @@ export function TwoFactorGate({ area, onSignOut, children }: { area: string; onS
   const { state, failed } = useSecurity();
   // Se a consulta falhar, o painel abre: quem protege os dados é o banco, não esta tela.
   if (failed) return <>{children}</>;
-  if (!state) return <main className="page"><Loading /></main>;
+  if (!state) return <main className="page"><Loading kind="page" /></main>;
   const needsCode = state.has_factor && !state.verified;
   const needsEnroll = state.team && state.required && !state.has_factor;
   if (!needsCode && !needsEnroll) return <>{children}</>;

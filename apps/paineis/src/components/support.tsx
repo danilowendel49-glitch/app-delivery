@@ -125,7 +125,7 @@ export function StoreSupportPage() {
           {ok ? <span className="ok-msg">{ok}</span> : null}</div>
         {error ? <p className="error">{error}</p> : null}
       </section>
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <section className="card mt-16">
           {rows.length === 0 ? <p>Nenhum chamado aberto por esta loja.</p> : null}
           {rows.map((t) => <TicketCard key={t.id} t={t} />)}
@@ -193,7 +193,7 @@ export function CitySupportPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <section className="card">
           {shown.length === 0 ? <p>{filter === "aberto" ? "Nenhum chamado esperando resposta." : "Nenhum chamado aqui."}</p> : null}
           {shown.map((t) => (

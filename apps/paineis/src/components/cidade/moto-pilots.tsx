@@ -33,7 +33,7 @@ export function MotoPilots({ cityId }: { cityId: string }) {
     return () => { active = false; };
   }, [cityId, version]);
 
-  if (!pilots) return <Loading />;
+  if (!pilots) return <Loading kind="page" />;
   const current = pilots.find((p) => p.id === open) ?? null;
   return (
     <>

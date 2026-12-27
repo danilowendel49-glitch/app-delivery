@@ -203,7 +203,7 @@ export function CentralPage() {
     reload();
   };
 
-  if (!orders) return <Loading label="Carregando a central…" />;
+  if (!orders) return <Loading kind="page" label="Carregando a central…" />;
 
   const partnerText = (o: Order) => {
     if (o.type === "retirada") return { text: "Retirada no balcão", cls: "muted" };

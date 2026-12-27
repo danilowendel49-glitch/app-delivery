@@ -669,3 +669,33 @@ html[data-theme="dark"] .app-toast svg { color: var(--ok); filter: brightness(.7
 .net-map .dz-card-head .row-left { margin: 0 0 0 auto !important; }
 /* Barras finas de participação: neutras, a cor fica para o que pede atenção */
 .dz-share span { background: color-mix(in srgb, var(--text) 35%, transparent) !important; }
+
+/* ---------- Lista para o 10, item 8 (27/12): esqueleto com a forma da tela ----------
+   Loading kind="table" (linhas da tabela), "page" (título + números + tabela), "cards", "block" (mapa/foto). */
+.sk-table i, .sk-kpis i, .sk-cards i, .sk-box { display: block; border-radius: 6px; background: linear-gradient(90deg, var(--line) 0%, color-mix(in srgb, var(--line) 40%, var(--surface)) 50%, var(--line) 100%); background-size: 200% 100%; animation: sk-shine 1.3s ease-in-out infinite; }
+.sk-table { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.sk-tr { display: grid; grid-template-columns: 2.2fr 1fr 1fr .8fr; gap: 18px; align-items: center; padding: 15px 16px; border-top: 1px solid var(--line); }
+.sk-tr:first-child { border-top: 0; }
+.sk-tr i { height: 11px; }
+.sk-tr i:nth-child(1) { width: 78%; } .sk-tr i:nth-child(2) { width: 62%; } .sk-tr i:nth-child(3) { width: 54%; } .sk-tr i:nth-child(4) { width: 40%; justify-self: end; }
+.sk-tr:nth-child(odd) i:nth-child(1) { width: 64%; }
+.sk-th { background: var(--soft); padding: 11px 16px; }
+.sk-th i { height: 8px; opacity: .7; }
+.sk-title { height: 22px !important; width: 240px !important; max-width: 60%; margin-bottom: 4px; }
+.sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sk-kpis i { height: 78px; border-radius: var(--r-lg); }
+.sk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.sk-cards i { height: 120px; border-radius: var(--r-lg); }
+.sk-box { height: 340px; border-radius: var(--r-lg); }
+.state-loading.is-page { gap: 16px; padding: 0; }
+@media (max-width: 720px) {
+  .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-tr { grid-template-columns: 2fr 1fr; }
+  .sk-tr i:nth-child(n+3) { display: none; }
+  .sk-tr i:nth-child(2) { justify-self: end; width: 70%; }
+}
+@media (prefers-reduced-motion: reduce) { .sk-table i, .sk-kpis i, .sk-cards i, .sk-box { animation: none; } }
+/* Cozinha é sempre escura: esqueleto em branco translúcido, cartões lado a lado */
+.kitchen .sk-cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 12px; }
+.kitchen .sk-cards i { height: 200px; background: linear-gradient(90deg, rgb(255 255 255 / .06) 0%, rgb(255 255 255 / .12) 50%, rgb(255 255 255 / .06) 100%); background-size: 200% 100%; }
+.kitchen .state-loading { width: 100%; }

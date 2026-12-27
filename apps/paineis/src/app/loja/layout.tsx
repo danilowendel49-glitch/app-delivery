@@ -100,7 +100,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   // Em visita, a única loja do painel é a visitada
   const shown = visit ? [visit.store] : stores;
   const shownId = visit ? visit.store.id : storeId;
-  if (!noStores && (access.loading || !access.session || !shown)) return <main className="page"><Loading /></main>;
+  if (!noStores && (access.loading || !access.session || !shown)) return <main className="page"><Loading kind="page" /></main>;
   const store = shown?.find((s) => s.id === shownId);
   if (!store || !shown) {
     return (

@@ -54,7 +54,7 @@ export function StoresAdminPage() {
   }, [city.id, version]);
 
   const byId = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r])), [rows]);
-  if (!rows || !rules) return <Loading />;
+  if (!rows || !rules) return <Loading kind="page" />;
   const mode = storeOrderMode(rules.store_order_mode);
   const savedFeatured = sortRows(rows).filter((r) => r.app_featured).map((r) => r.id);
   // No modo misturado, os destaques sobem para o alto da lista, na ordem das setas

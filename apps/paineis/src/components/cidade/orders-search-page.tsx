@@ -141,7 +141,7 @@ export function OrdersSearchPage() {
       </form>
 
       {error ? <p className="error">{error}</p> : null}
-      {!res && !error ? <p className="muted">Buscando…</p> : null}
+      {!res && !error ? <Loading kind="table" label="Buscando…" /> : null}
       {res ? (
         <>
           <div className="row">

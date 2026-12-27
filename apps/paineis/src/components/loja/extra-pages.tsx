@@ -213,7 +213,7 @@ const CANCEL_WHO: Record<string, string> = {
 const minutes = (n: number | null) => (n == null ? "—" : `${n} min`);
 
 function StoreReport({ r }: { r: Report | null }) {
-  if (!r) return <p className="muted">Montando os relatórios…</p>;
+  if (!r) return <Loading kind="table" label="Montando os relatórios…" />;
   const cancelTotal = r.cancellations.reduce((a, c) => a + c.n, 0);
   const starsTotal = r.ratings.by_star.reduce((a, n) => a + n, 0);
   const starMax = Math.max(1, ...r.ratings.by_star);
@@ -308,7 +308,7 @@ export function StoreCouponsPage() {
         <button className="btn primary" onClick={() => setEditing(blankCoupon())}>Novo cupom</button>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <table className="table">
           <thead><tr><th>Código</th><th>Desconto</th><th>Regras</th><th>Validade</th><th>Situação</th><th /></tr></thead>
           <tbody>
@@ -499,7 +499,7 @@ export function StoreReviewsPage() {
         </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <>
           <section className="card rv-sum" aria-label="Resumo das avaliações">
             <div><span>Nota média</span><strong>{avg != null ? avg.toFixed(1).replace(".", ",") : "—"}</strong><small>{plural(inPeriod.length, "avaliação", "avaliações")}</small></div>
@@ -596,7 +596,7 @@ export function StorePayoutsPage() {
     <>
       <div><p className="muted">O repasse fecha no prazo escolhido em Horários e loja: toda semana, a cada quinze dias ou uma vez por mês</p><h1 className="h1">Repasses</h1></div>
       {error ? <p className="error">{error}</p> : null}
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <>
           <div className="kpis">
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
@@ -682,7 +682,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
           </div>
         </section>
       ) : !payout ? <p className="tip"><strong>Prévia</strong><span>O valor final sai no fechamento. Aqui estão os pedidos entregues até agora neste período.</span></p> : null}
-      {!d ? (error ? null : <Loading label="Carregando os pedidos…" />) : (
+      {!d ? (error ? null : <Loading kind="table" label="Carregando os pedidos…" />) : (
         <>
           <section className="card">
             <h2>Pedidos entregues ({d.orders.length})</h2>
@@ -773,7 +773,7 @@ export function StoreDataPage() {
     return () => { active = false; };
   }, [store.id, store.city_id]);
 
-  if (!data) return <Loading />;
+  if (!data) return <Loading kind="page" />;
   // Até quatro segmentos: o primeiro escolhido é o principal (aparece no cartão da loja)
   const chosen = [data.segment_id, ...data.extra_segment_ids].filter((x): x is string => Boolean(x));
   const toggleSegment = (id: string) => {
@@ -1049,7 +1049,7 @@ export function StoreTeamPage() {
           <button className="btn primary sm" disabled={busy || phone.replace(/\D/g, "").length < 10} onClick={add}>Adicionar</button>
         </div>
       </section>
-      {!rows ? <Loading /> : (
+      {!rows ? <Loading kind="table" /> : (
         <table className="table">
           <thead><tr><th>Nome</th><th>Telefone</th><th>Função</th><th>Desde</th><th /></tr></thead>
           <tbody>

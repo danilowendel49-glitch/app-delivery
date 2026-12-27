@@ -78,7 +78,7 @@ export function GamificationTab() {
     return () => { active = false; };
   }, [city.id, version]);
 
-  if (!data) return error ? <p className="error">{error}</p> : <Loading />;
+  if (!data) return error ? <p className="error">{error}</p> : <Loading kind="table" />;
   const reload = () => setVersion((v) => v + 1);
   const st = data.stats;
   return (
