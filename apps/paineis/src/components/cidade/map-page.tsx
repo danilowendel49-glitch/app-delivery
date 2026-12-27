@@ -14,7 +14,7 @@ type CityMap = {
 };
 const RIDE_STATUS: Record<string, string> = { procurando: "procurando quem leve", a_caminho: "indo buscar", coletado: "levando", em_viagem: "em viagem", devolvendo: "voltando com o item" };
 const ORDER_STATUS: Record<string, string> = { aceito: "aceito pela loja", em_preparo: "em preparo", pronto: "pronto", coletado: "a caminho" };
-const COLORS = { store: "#1B1B1F", closed: "#A1A1AA", free: "#1FA971", busy: "#2563EB", order: "#E8461A", waiting: "#D92D20", ride: "#7C3AED" };
+const COLORS = { store: "#E8461A", closed: "#8E8D93", free: "#1FA971", busy: "#2563EB", order: "#8E8D93", waiting: "#D92D20", ride: "#7C3AED" };
 const ago = (iso: string | null, now: number) => {
   if (!iso) return "sem posição recente";
   const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
@@ -44,13 +44,13 @@ export function CityMapPage() {
   }, [city.id]);
 
   const points = useMemo<MapPoint[]>(() => !data ? [] : [
-    ...(show.stores ? data.stores.map((s) => ({ id: `s${s.id}`, lat: s.lat, lng: s.lng, color: s.open ? COLORS.store : COLORS.closed, label: s.name, detail: s.open ? "Loja aberta" : "Loja fechada" })) : []),
+    ...(show.stores ? data.stores.map((s) => ({ id: `s${s.id}`, lat: s.lat, lng: s.lng, color: s.open ? COLORS.store : COLORS.closed, label: s.name, detail: s.open ? "Loja aberta" : "Loja fechada", shape: "store" as const })) : []),
     ...(show.orders ? data.orders.map((o) => ({ id: `o${o.id}`, lat: o.lat, lng: o.lng, color: o.waiting_partner ? COLORS.waiting : COLORS.order, label: `Pedido #${o.number}`,
-      detail: `${o.store} · ${ORDER_STATUS[o.status] ?? o.status}${o.waiting_partner ? " · sem entregador" : ""}` })) : []),
+      detail: `${o.store} · ${ORDER_STATUS[o.status] ?? o.status}${o.waiting_partner ? " · sem entregador" : ""}`, shape: "order" as const })) : []),
     ...(show.orders ? (data.rides ?? []).map((r) => ({ id: `r${r.id}`, lat: r.lat, lng: r.lng, color: r.waiting_partner ? COLORS.waiting : COLORS.ride,
-      label: `${r.kind === "moto" ? "Corrida" : "Encomenda"} #${r.number}`, detail: RIDE_STATUS[r.status] ?? r.status })) : []),
+      label: `${r.kind === "moto" ? "Corrida" : "Encomenda"} #${r.number}`, detail: RIDE_STATUS[r.status] ?? r.status, shape: "order" as const })) : []),
     ...(show.partners ? data.partners.map((p) => ({ id: `p${p.id}`, lat: p.lat, lng: p.lng, big: true, color: p.active_orders > 0 ? COLORS.busy : COLORS.free, label: p.name,
-      detail: `${p.work_mode === "moto" ? "Mototaxista · " : ""}${busyText(p)} · ${ago(p.updated_at, now)}` })) : []),
+      detail: `${p.work_mode === "moto" ? "Mototaxista · " : ""}${busyText(p)} · ${ago(p.updated_at, now)}`, shape: "partner" as const })) : []),
   ], [data, show, now]);
 
   const free = data?.partners.filter((p) => p.work_mode !== "moto" && p.active_orders === 0).length ?? 0;
@@ -76,7 +76,7 @@ export function CityMapPage() {
             <div className="card kpi"><p>Lojas abertas</p><strong>{data.stores.filter((s) => s.open).length}</strong><p>de {data.stores.length} com endereço no mapa</p></div>
           </div>
           <MapLegend items={[[COLORS.free, "Entregador livre"], [COLORS.busy, "Entregador em entrega"], [COLORS.order, "Destino do pedido"], [COLORS.waiting, "Sem entregador"], [COLORS.ride, "Encomenda ou corrida"], [COLORS.store, "Loja aberta"], [COLORS.closed, "Loja fechada"]]} />
-          <PointsMap points={points} height={520} label={`Mapa de ${city.name}`} />
+          <PointsMap points={points} height={520} variant="torre" label={`Mapa de ${city.name}`} />
           <table className="table" style={{ marginTop: 16 }} aria-label="Entregadores no mapa">
             <thead><tr><th>Entregador</th><th>Situação</th><th>Posição</th></tr></thead>
             <tbody>

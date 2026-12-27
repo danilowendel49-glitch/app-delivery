@@ -171,7 +171,7 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
   const minLng = lngs.length ? Math.min(...lngs) : 0, maxLng = lngs.length ? Math.max(...lngs) : 1;
   // mesma escala nos dois sentidos (a cidade não fica achatada), centralizada na área livre:
   // em cima ficam os números e embaixo a legenda
-  const top = Math.min(130, H * 0.22), bottom = Math.min(90, H * 0.16), side = 60, right = Math.min(200, W * 0.25);
+  const top = fill ? Math.min(130, H * 0.22) : 50, bottom = fill ? Math.min(90, H * 0.16) : 50, side = 60, right = Math.min(200, W * 0.25);
   const areaW = Math.max(40, W - side - right), areaH = Math.max(40, H - top - bottom);
   const kx = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
   const spanX = Math.max((maxLng - minLng) * kx, 0.003), spanY = Math.max(maxLat - minLat, 0.003);
@@ -197,13 +197,17 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
   }, [W, H]);
   // nome da loja só onde não encosta em outro nome (no pico, os nomes aparecem ao passar o mouse)
   const storePts = points.filter((p) => p.shape === "store" || !p.shape);
-  const labeled = new Set<string>();
+  // perto da beira direita o nome vai para o lado esquerdo do ponto, para não ficar cortado
+  const labeled = new Map<string, "right" | "left">();
   const taken: { x: number; y: number; w: number }[] = [];
   for (const p of storePts) {
     const px = x(p.lng), py = y(p.lat), w = 30 + p.label.length * 8.2;
-    if (taken.some((t) => Math.abs(t.y - py) < 26 && px < t.x + t.w && t.x < px + w)) continue;
-    taken.push({ x: px, y: py, w });
-    labeled.add(p.id);
+    const side = px + w > W - 8 && px - w > 8 ? "left" : "right";
+    const from = side === "left" ? px - w : px;
+    if (px + w > W - 8 && side === "right") continue;
+    if (taken.some((t) => Math.abs(t.y - py) < 26 && from < t.x + t.w && t.x < from + w)) continue;
+    taken.push({ x: from, y: py, w });
+    labeled.set(p.id, side);
   }
   const river = `M-20 ${H * 0.82} C ${W * 0.2} ${H * 0.74}, ${W * 0.3} ${H * 0.95}, ${W * 0.5} ${H * 0.88} S ${W * 0.8} ${H * 0.7}, ${W + 20} ${H * 0.76}`;
   return (
@@ -226,7 +230,7 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
           <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
             <rect x="-15" y="-15" width="30" height="30" rx="9" fill={p.color} className="pm-pin" />
             <text y="5" textAnchor="middle" className="pm-pin-text">{p.label.trim().charAt(0).toUpperCase()}</text>
-            {labeled.has(p.id) ? <text x="22" y="5" className="pm-label">{p.label}</text> : null}
+            {labeled.has(p.id) ? <text x={labeled.get(p.id) === "left" ? -22 : 22} y="5" textAnchor={labeled.get(p.id) === "left" ? "end" : "start"} className="pm-label">{p.label}</text> : null}
           </g>
         ))}
         {points.filter((p) => p.shape === "partner").map((p) => (

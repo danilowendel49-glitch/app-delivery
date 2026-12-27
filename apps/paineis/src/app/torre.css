@@ -297,3 +297,27 @@ html[data-theme="dark"] .pulse-chip.bad { background: color-mix(in srgb, var(--b
   .pm-note { left: 10px; right: 10px; }
   .tw-map .pm-box.pm-fill { position: relative; inset: auto; height: 300px; }
 }
+
+/* ---------- Conserto da conferência de 26/12 (prints do escuro) ---------- */
+/* Barra de ícones e lista do grupo vão até o fim da página, mesmo em tela comprida */
+.shell.torre {
+  background:
+    linear-gradient(to right, var(--background) 0 75px, var(--line) 75px 76px, var(--surface) 76px 307px, var(--line) 307px 308px, transparent 308px)
+    var(--background);
+}
+@media (max-width: 1023px) { .shell.torre { background: var(--background); } }
+/* Números do mapa: o "sem entregador livre" fica vermelho de verdade */
+.tw-kpi.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+/* Linha do tempo dos atrasados: cores do tema e a etapa que falta sem branco no escuro */
+.watch-tl { border-radius: var(--r-sm); }
+.watch-tl .seg-ok { background: var(--ok); color: #0e0f12; }
+.watch-tl .seg-risk { background: var(--warn); color: #0e0f12; }
+.watch-tl .seg-late { background: var(--bad); color: #fff; }
+.watch-tl .seg-future { background: var(--soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+/* Faixas de Comida, Encomendas e Mototáxi: fio fino e igual nas três */
+.pulse-lane { border-left-width: 3px; }
+.pulse-lane.off { border-left-color: var(--line-strong); }
+/* Rótulos de tabela em letra normal também no Dashboard */
+.dz-rank th, .wk-block h3 { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+/* Celular: número grande do bloco não sai da caixa ("Fora do pico", "Desligado") */
+@media (max-width: 640px) { .kpis > .kpi strong, .kpis > .kpi:first-child strong { font-size: 20px; white-space: normal; overflow-wrap: anywhere; } }
