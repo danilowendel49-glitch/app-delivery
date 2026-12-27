@@ -64,21 +64,21 @@ export function CustomerOrigin({ days }: { days: number }) {
     return () => { active = false; };
   }, [store.id, days]);
   if (!o) return null;
-  const top = Math.max(1, o.neighborhoods[0]?.orders ?? 1);
   const people = o.new_customers + o.returning_customers;
   return (
-    <section className="card" aria-label="De onde vêm os clientes">
-      <h2 className="m-0">De onde vêm os clientes</h2>
-      <p className="muted small-up mt-0">
+    <section className="card dz-card" aria-label="De onde vêm os clientes">
+      <div className="dz-card-head"><h2>De onde vêm os clientes</h2></div>
+      <p className="muted fs-sm m-0">
         {people === 0 ? "Nenhum pedido entregue no período." : `${plural(o.new_customers, "cliente novo", "clientes novos")} e ${plural(o.returning_customers, "cliente que voltou", "clientes que voltaram")} no período.`}
       </p>
-      <ol className="rank">
-        {o.neighborhoods.map((n) => (
-          <li key={n.name} className="bar-li" style={{ ["--w" as string]: `${(n.orders / top) * 100}%` }}>
-            <span className="grow">{n.name}</span><strong>{plural(n.orders, "pedido", "pedidos")}</strong><span className="muted">{formatBRL(n.cents)}</span>
-          </li>
-        ))}
-      </ol>
+      {o.neighborhoods.length ? (
+        <table className="dz-rank">
+          <thead><tr><th>Bairro</th><th className="r">Pedidos</th><th className="r">Vendido</th></tr></thead>
+          <tbody>{o.neighborhoods.map((n) => (
+            <tr key={n.name}><td><span className="dz-rank-name">{n.name}</span></td><td className="r">{n.orders}</td><td className="r"><strong>{formatBRL(n.cents)}</strong></td></tr>
+          ))}</tbody>
+        </table>
+      ) : null}
     </section>
   );
 }

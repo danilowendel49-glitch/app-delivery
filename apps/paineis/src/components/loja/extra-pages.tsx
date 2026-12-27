@@ -1,8 +1,8 @@
 "use client";
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
-import { Loading, ShowMore } from "@/components/ui";
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour } from "@app/shared";
+import { Empty, Loading, ShowMore } from "@/components/ui";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour, dashTrend, storeHealthLines, type StoreHealth } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -12,9 +12,14 @@ import { useStore } from "@/components/loja/store-context";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
 import dynamic from "next/dynamic";
-import { Stat } from "@/components/viz";
+import Link from "next/link";
+import { ActionList, DashSkeleton, LiveStrip, Trend, type ActionItem } from "@/components/dash-parts";
+import type { TrendPoint } from "@/components/cidade/dash-viz";
+import { columnOf, useStoreOrders } from "@/components/loja/orders-data";
+import { outsideHoursText } from "@/components/loja/store-context";
+import "@/components/cidade/dashboard.css";
 // O gráfico só baixa a biblioteca de gráficos quando a tela que tem gráfico abre
-const AreaChart = dynamic(() => import("@/components/charts").then((m) => m.AreaChart), { ssr: false, loading: () => <div className="h-220" /> });
+const TrendChart = dynamic(() => import("@/components/cidade/dash-viz").then((m) => m.TrendChart), { ssr: false, loading: () => <div className="dz-trend" style={{ height: 260 }} /> });
 import { PdfButton, PrintHeader, ReportsDetail } from "@/components/reports-detail";
 import { todaySP } from "@/components/pedidos/status";
 
@@ -22,17 +27,6 @@ const shiftDay = (day: string, n: number) => { const d = new Date(`${day}T12:00:
 
 const dateBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const cleanName = (n: string | null) => (n ?? "Cliente").replace(/\s*\(teste\)\s*/i, "").trim();
-function delta(cur: number, prev: number) {
-  if (!prev) return cur ? "novo" : "—";
-  const p = Math.round(((cur - prev) / prev) * 100);
-  return `${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}%`;
-}
-/** A mesma tendência, já com a cor (verde subiu, vermelho caiu) para a pílula do cartão. */
-function pill(cur: number, prev: number) {
-  const text = delta(cur, prev);
-  return { text, cls: text.startsWith("▲") ? "up" : text.startsWith("▼") ? "down" : "" };
-}
-
 // ---------------------------------------------------------------------------
 // Dashboard da loja
 // ---------------------------------------------------------------------------
@@ -44,76 +38,162 @@ type Dash = {
   rating: number | null; reviews: number;
 };
 
+type Metric = "vendido" | "pedidos" | "ticket";
+const hhmmSP = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+
 export function StoreNumbersPage() {
   const { store } = useStore();
   const [days, setDays] = useState(30);
+  const [metric, setMetric] = useState<Metric>("vendido");
   const [d, setD] = useState<Dash | null>(null);
+  const [rep, setRep] = useState<Report | null>(null);
+  const [health, setHealth] = useState<StoreHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [updated, setUpdated] = useState("");
+  const { orders } = useStoreOrders(store.id);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
 
   useEffect(() => {
     let active = true;
-    getSupabase().rpc("store_dashboard", { store: store.id, days }).then(({ data, error: err }) => {
+    const db = getSupabase();
+    Promise.all([db.rpc("store_dashboard", { store: store.id, days }), db.rpc("store_report", { store: store.id, days })]).then(([a, b]) => {
       if (!active) return;
-      if (err) setError(err.message); else setD(data as unknown as Dash);
+      if (a.error) setError(a.error.message); else { setD(a.data as unknown as Dash); setUpdated(hhmmSP.format(new Date())); }
+      if (!b.error) setRep(b.data as unknown as Report);
     });
     return () => { active = false; };
   }, [store.id, days]);
+  useEffect(() => {
+    let active = true;
+    getSupabase().rpc("store_health", { store: store.id }).then(({ data }) => { if (active && data) setHealth(data as unknown as StoreHealth); });
+    return () => { active = false; };
+  }, [store.id]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!d) return <p className="muted">Somando as vendas…</p>;
+  if (!d) return <div className="dz"><DashSkeleton /></div>;
   const today = todaySP();
   const detailFrom = shiftDay(today, -(Math.min(days, 90) - 1));
   const ticket = d.orders ? Math.round(d.sold_cents / d.orders) : 0;
+  const ticketPrev = d.orders_prev ? Math.round(d.sold_prev_cents / d.orders_prev) : 0;
+  const prevLabel = days === 7 ? "7 dias antes" : days === 30 ? "30 dias antes" : "12 meses antes";
+
+  // Agora: o que está na mão da loja neste minuto (mesma lista do quadro de pedidos)
+  const live = orders ?? [];
+  const byCol = (k: string) => live.filter((o) => columnOf(o.status) === k).length;
+  const waiting = byCol("novos");
+  const open = waiting + byCol("prep") + byCol("pronto") + byCol("rota");
+  const todayDone = live.filter((o) => columnOf(o.status) !== null);
+  const todaySold = todayDone.reduce((a, o) => a + o.subtotal_cents, 0);
+  const paused = store.paused_until && new Date(store.paused_until).getTime() > now;
+  const outside = outsideHoursText(store, new Date(now));
+
+  // Precisa de você: só o que pede uma ação da loja
+  const actions: ActionItem[] = [];
+  if (waiting) actions.push({ id: "novos", tone: "bad", title: waiting === 1 ? "1 pedido esperando a loja aceitar" : `${waiting} pedidos esperando a loja aceitar`, text: "O cliente já pagou. Aceite ou recuse para o pedido andar.", href: "/loja", cta: "Abrir pedidos" });
+  if (!store.is_open) actions.push({ id: "fechada", tone: "warn", title: "A loja está fechada no app", text: "Os clientes não conseguem pedir. Abra a loja quando a cozinha estiver pronta.", href: "/loja", cta: "Abrir a loja" });
+  else if (paused) actions.push({ id: "pausa", tone: "warn", title: `Pausada até ${hhmmSP.format(new Date(store.paused_until!))}`, text: "Os pedidos voltam a chegar sozinhos no fim da pausa.", href: "/loja", cta: "Ver pedidos" });
+  else if (outside) actions.push({ id: "horario", tone: "warn", title: "Fora do horário cadastrado", text: outside, href: "/loja/horarios", cta: "Ver horários" });
+  if (rep && rep.ratings.low_unanswered > 0) actions.push({ id: "notas", tone: "warn", title: rep.ratings.low_unanswered === 1 ? "1 nota baixa sem resposta" : `${rep.ratings.low_unanswered} notas baixas sem resposta`, text: "Responder rápido mostra ao cliente que a loja se importa.", href: "/loja/avaliacoes", cta: "Responder" });
+  if (health) for (const l of storeHealthLines(health).filter((x) => x.tone !== "ok").slice(0, 2)) actions.push({ id: l.key, tone: l.tone === "bad" ? "bad" : "warn", title: `${l.label}: ${l.value}`, text: l.tip });
+  const dir = dashTrend(d.sold_cents, d.sold_prev_cents);
+  if (dir.dir === "down" && (dir.pct ?? 0) <= -10) actions.push({ id: "vendas", tone: "info", title: `Vendas ${dir.text} no período`, text: `Foram ${formatBRL(d.sold_cents)}, contra ${formatBRL(d.sold_prev_cents)} antes. Um cupom da loja pode ajudar.`, href: "/loja/cupons", cta: "Criar cupom" });
+
+  const tabs: { k: Metric; label: string; value: number; prev: number; fmt: (n: number) => string }[] = [
+    { k: "vendido", label: "Vendido", value: d.sold_cents, prev: d.sold_prev_cents, fmt: formatBRL },
+    { k: "pedidos", label: "Pedidos", value: d.orders, prev: d.orders_prev, fmt: (n) => n.toLocaleString("pt-BR") },
+    { k: "ticket", label: "Ticket médio", value: ticket, prev: ticketPrev, fmt: formatBRL },
+  ];
+  const tab = tabs.find((t) => t.k === metric)!;
+  const points: TrendPoint[] = d.by_day.map((x) => ({
+    key: x.day, axis: `${x.day.slice(8, 10)}/${x.day.slice(5, 7)}`, tip: `${dateBR(`${x.day.slice(0, 10)}T12:00:00Z`)} · ${plural(x.orders, "pedido", "pedidos")}`,
+    value: metric === "vendido" ? x.cents : metric === "pedidos" ? x.orders : x.orders ? Math.round(x.cents / x.orders) : 0,
+  }));
+  const best = points.reduce<TrendPoint | null>((a, p) => (p.value != null && (!a || (p.value ?? 0) > (a.value ?? 0)) ? p : a), null);
+  // O banco manda até 31 dias de pontos; em 12 meses o gráfico mostra o último mês e os meses ficam no gráfico de barras de baixo
+  const chartTitle = days === 365 ? "últimos 31 dias" : "dia a dia";
+
   return (
-    <>
-      <div className="row">
-        <div><p className="muted">{store.name} · pedidos entregues</p><h1 className="h1">Dashboard da loja</h1></div>
+    <div className="dz">
+      <header className="dz-head">
+        <div>
+          <h1>Dashboard da loja</h1>
+          <p className="dz-sub">{store.name} · pedidos entregues · atualizado às {updated}</p>
+        </div>
         <PrintHeader title={`${store.name.replace(/\s*\(teste\)/i, "")} · Dashboard da loja`} subtitle={days === 365 ? "Últimos 12 meses" : `Últimos ${days} dias`} />
         <div className="row-left">
-        <PdfButton fileName={reportFileName(["dashboard", store.name, today])} />
-        <div className="seg">
-          {[[7, "7 dias"], [30, "30 dias"], [365, "12 meses"]].map(([n, label]) => (
-            <button key={n} className={days === n ? "on" : ""} onClick={() => setDays(n as number)}>{label}</button>
+          <PdfButton fileName={reportFileName(["dashboard", store.name, today])} />
+          <div className="seg" role="tablist" aria-label="Período">
+            {([[7, "7 dias"], [30, "30 dias"], [365, "12 meses"]] as const).map(([n, label]) => (
+              <button key={n} role="tab" aria-selected={days === n} className={days === n ? "on" : ""} onClick={() => setDays(n)}>{label}</button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <LiveStrip label="Agora na loja" note="atualiza sozinho" action={<Link className="btn sm" href="/loja">Abrir pedidos</Link>} cells={[
+        { label: "Em andamento", value: orders ? open : "—", tone: waiting ? "bad" : undefined,
+          sub: orders ? (open ? [waiting ? `${waiting} para aceitar` : null, byCol("prep") ? `${byCol("prep")} preparando` : null, byCol("pronto") ? `${byCol("pronto")} prontos` : null, byCol("rota") ? `${byCol("rota")} a caminho` : null].filter(Boolean).join(" · ") : "nenhum pedido aberto") : "carregando" },
+        { label: "Loja no app", value: !store.is_open || outside ? "Fechada" : paused ? "Pausada" : "Aberta", tone: !store.is_open || paused || outside ? "warn" : undefined,
+          sub: paused ? `até ${hhmmSP.format(new Date(store.paused_until!))}` : !store.is_open ? "desligada no painel" : outside ? "fora do horário cadastrado" : "recebendo pedidos" },
+        { label: "Pedidos de hoje", value: orders ? todayDone.length : "—", sub: orders ? `${formatBRL(todaySold)} em produtos` : undefined },
+        { label: "Nota da loja", value: d.rating != null ? String(d.rating).replace(".", ",") : "—", sub: plural(d.reviews, "avaliação", "avaliações") },
+      ]} />
+
+      <ActionList items={actions} />
+
+      <section className="card dz-main">
+        <div className="dz-tabs" role="tablist" aria-label="Indicador do gráfico">
+          {tabs.map((t) => (
+            <button key={t.k} role="tab" aria-selected={metric === t.k} className={`dz-tab${metric === t.k ? " on" : ""}`} onClick={() => setMetric(t.k)}>
+              <span className="dz-tab-label">{t.label}</span>
+              <span className="dz-tab-value">{t.fmt(t.value)}</span>
+              <span className="dz-tab-sub">{prevLabel}: {t.fmt(t.prev)} <Trend cur={t.value} prev={t.prev} /></span>
+            </button>
           ))}
         </div>
+        <div className="dz-main-body">
+          <div className="dz-main-head">
+            <h2>{tab.label} {chartTitle}{best && best.value ? <span className="dz-best"> · melhor: {best.tip.split(" · ")[0]} ({tab.fmt(best.value)})</span> : null}</h2>
+          </div>
+          <TrendChart points={points} format={tab.fmt} prevLabel="Antes" label={`${tab.label} ${chartTitle}`} />
         </div>
-      </div>
-      <div className="stats">
-        <Stat icon="dinheiro" tone="accent" label="Vendido" value={d.sold_cents} format={formatBRL} delta={pill(d.sold_cents, d.sold_prev_cents)} sub="vs. período anterior" spark={d.by_day.map((x) => x.cents)} />
-        <Stat icon="pedidos" label="Pedidos" value={d.orders} delta={pill(d.orders, d.orders_prev)} sub="vs. período anterior" spark={d.by_day.map((x) => x.orders)} />
-        <Stat icon="cupom" label="Ticket médio" value={ticket} format={formatBRL} sub={plural(d.cancelled, "cancelado no período", "cancelados no período")} />
-        <Stat icon="estrela" tone="gold" label="Nota da loja" text={d.rating != null ? String(d.rating).replace(".", ",") : "—"} sub={plural(d.reviews, "avaliação", "avaliações")} />
-      </div>
-      <section className="card">
-        <div className="row"><h2>Vendas por {days === 365 ? "mês" : "dia"}</h2><span className="muted small-up">passe o mouse no gráfico para ver cada dia</span></div>
-        <AreaChart label="Vendas por dia" format={formatBRL} height={240}
-          points={d.by_day.map((x) => ({ key: x.day, label: days === 365 ? x.day.slice(5, 7) + "/" + x.day.slice(2, 4) : x.day.slice(8, 10) + "/" + x.day.slice(5, 7),
-            value: x.cents, tip: `${dateBR(`${x.day.slice(0, 10)}T12:00:00Z`)} · ${plural(x.orders, "pedido", "pedidos")}` }))} />
       </section>
-      <div className="two-col">
-        <section className="card">
-          <h2>10 produtos mais vendidos</h2>
-          {d.top_products.length === 0 ? <p>Sem vendas no período.</p> : null}
-          <ol className="rank">
-            {d.top_products.map((p) => <li key={p.name} className="bar-li" style={{ ["--w" as string]: `${(p.qty / Math.max(1, d.top_products[0]!.qty)) * 100}%` }}><span className="grow">{p.name}</span><strong>{p.qty} un.</strong><span className="muted">{formatBRL(p.cents)}</span></li>)}
-          </ol>
+
+      <div className="dz-grid-2">
+        <section className="card dz-card">
+          <div className="dz-card-head"><h2>Mais vendidos</h2><span className="muted">{plural(d.top_products.length, "produto", "produtos")}</span></div>
+          {d.top_products.length === 0 ? <Empty>Sem vendas no período.</Empty> : (
+            <table className="dz-rank">
+              <thead><tr><th /><th>Produto</th><th className="r">Unidades</th><th className="r">Vendido</th></tr></thead>
+              <tbody>{d.top_products.map((p, k) => (
+                <tr key={p.name}><td><span className="dz-rank-pos">{k + 1}</span></td><td><span className="dz-rank-name">{p.name}</span></td>
+                  <td className="r">{p.qty}</td><td className="r"><strong>{formatBRL(p.cents)}</strong></td></tr>
+              ))}</tbody>
+            </table>
+          )}
         </section>
-        <section className="card">
-          <h2>10 clientes mais fiéis</h2>
-          {d.top_customers.length === 0 ? <p>Sem vendas no período.</p> : null}
-          <ol className="rank">
-            {d.top_customers.map((c, i) => <li key={i} className="bar-li" style={{ ["--w" as string]: `${(c.cents / Math.max(1, d.top_customers[0]!.cents)) * 100}%` }}><span className="grow">{cleanName(c.name)}</span><strong>{plural(c.orders, "pedido", "pedidos")}</strong><span className="muted">{formatBRL(c.cents)}</span></li>)}
-          </ol>
+        <section className="card dz-card">
+          <div className="dz-card-head"><h2>Clientes mais fiéis</h2><Link className="muted" href="/loja/cupons">Criar cupom</Link></div>
+          {d.top_customers.length === 0 ? <Empty>Sem vendas no período.</Empty> : (
+            <table className="dz-rank">
+              <thead><tr><th /><th>Cliente</th><th className="r">Pedidos</th><th className="r">Gastou</th></tr></thead>
+              <tbody>{d.top_customers.map((c, k) => (
+                <tr key={k}><td><span className="dz-rank-pos">{k + 1}</span></td><td><span className="dz-rank-name">{cleanName(c.name)}</span></td>
+                  <td className="r">{c.orders}</td><td className="r"><strong>{formatBRL(c.cents)}</strong></td></tr>
+              ))}</tbody>
+            </table>
+          )}
         </section>
       </div>
-      <div className="two-col">
+      <div className="dz-grid-2">
         <StoreHealthCard />
         <CustomerOrigin days={days} />
       </div>
-      <StoreReport days={days} />
+      <StoreReport r={rep} />
       <h2 className="h2">Relatórios detalhados{days > 90 ? " (últimos 90 dias)" : ""}</h2>
       <ReportsDetail storeId={store.id} from={detailFrom} to={today} fileBase={`relatorio-${store.name}`} />
-    </>
+    </div>
   );
 }
 
@@ -131,20 +211,7 @@ const CANCEL_WHO: Record<string, string> = {
 };
 const minutes = (n: number | null) => (n == null ? "—" : `${n} min`);
 
-function StoreReport({ days }: { days: number }) {
-  const { store } = useStore();
-  const [r, setR] = useState<Report | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    getSupabase().rpc("store_report", { store: store.id, days }).then(({ data, error: err }) => {
-      if (!active) return;
-      if (err) setError(err.message); else setR(data as unknown as Report);
-    });
-    return () => { active = false; };
-  }, [store.id, days]);
-
-  if (error) return <p className="error">{error}</p>;
+function StoreReport({ r }: { r: Report | null }) {
   if (!r) return <p className="muted">Montando os relatórios…</p>;
   const cancelTotal = r.cancellations.reduce((a, c) => a + c.n, 0);
   const starsTotal = r.ratings.by_star.reduce((a, n) => a + n, 0);

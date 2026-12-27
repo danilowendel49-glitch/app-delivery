@@ -2,32 +2,22 @@
 
 // Peças do dashboard da cidade: gráfico principal (atual × anterior pontilhado, como no Stripe),
 // mapa de calor dia × hora, barra empilhada, medidor com meta e esqueleto de carregamento.
-import Link from "next/link";
-import { useId, type ReactNode } from "react";
-import { Ico } from "@/components/viz";
+import { useId } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { dashTrend } from "@app/shared";
 
-/** Pílula de variação contra o período anterior (▲ verde, ▼ vermelho). `goodDown` para tempo e cancelamento. */
-export function Trend({ cur, prev, goodDown = false }: { cur: number; prev: number; goodDown?: boolean }) {
-  const t = dashTrend(cur, prev);
-  if (t.dir === "none") return null;
-  const cls = goodDown && (t.dir === "up" || t.dir === "down") ? (t.dir === "up" ? "down" : "up") : t.dir;
-  return <em className={`dz-pct ${cls}`}>{t.text}</em>;
-}
-
-export type TrendPoint = { key: string; axis: string; tip: string; value: number | null; prev: number };
+export type TrendPoint = { key: string; axis: string; tip: string; value: number | null; prev?: number | null };
 
 function TrendTip({ active, payload, format, prevLabel }: { active?: boolean; payload?: { payload: TrendPoint }[]; format: (n: number) => string; prevLabel: string }) {
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
-  const t = p.value != null ? dashTrend(p.value, p.prev) : null;
+  const t = p.value != null && p.prev != null ? dashTrend(p.value, p.prev) : null;
   return (
     <div className="dz-tip">
       <span className="dz-tip-when">{p.tip}</span>
       <span className="dz-tip-row"><i className="dz-sw now" />{p.value != null ? format(p.value) : "ainda não chegou"}
         {t && t.dir !== "none" ? <em className={`dz-pct ${t.dir}`}>{t.text}</em> : null}</span>
-      <span className="dz-tip-row muted"><i className="dz-sw prev" />{prevLabel}: {format(p.prev)}</span>
+      {p.prev != null ? <span className="dz-tip-row muted"><i className="dz-sw prev" />{prevLabel}: {format(p.prev)}</span> : null}
     </div>
   );
 }
@@ -46,7 +36,8 @@ export function TrendChart({ points, format, prevLabel, height = 260, label }: {
   points: TrendPoint[]; format: (n: number) => string; prevLabel: string; height?: number; label: string;
 }) {
   const id = useId().replace(/:/g, "");
-  const top = niceMax(Math.max(1, ...points.map((p) => Math.max(p.value ?? 0, p.prev))));
+  const top = niceMax(Math.max(1, ...points.map((p) => Math.max(p.value ?? 0, p.prev ?? 0))));
+  const hasPrev = points.some((p) => p.prev != null);
   const ticks = [0, top / 2, top];
   return (
     <div className="dz-trend" style={{ height }} role="img" aria-label={label}>
@@ -63,8 +54,8 @@ export function TrendChart({ points, format, prevLabel, height = 260, label }: {
           <YAxis width={64} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted)" }} ticks={ticks}
             tickFormatter={(v: number) => format(Math.round(v)).replace(",00", "")} domain={[0, top]} />
           <Tooltip content={<TrendTip format={format} prevLabel={prevLabel} />} cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3", opacity: 0.5 }} />
-          <Line type="linear" dataKey="prev" stroke="var(--muted)" strokeOpacity={0.55} strokeWidth={1.8} strokeDasharray="4 4" dot={false}
-            activeDot={{ r: 4, fill: "var(--muted)", stroke: "var(--surface)", strokeWidth: 2 }} animationDuration={700} />
+          {hasPrev ? <Line type="linear" dataKey="prev" stroke="var(--muted)" strokeOpacity={0.55} strokeWidth={1.8} strokeDasharray="4 4" dot={false}
+            activeDot={{ r: 4, fill: "var(--muted)", stroke: "var(--surface)", strokeWidth: 2 }} animationDuration={700} /> : null}
           <Area type="linear" dataKey="value" stroke="var(--accent)" strokeWidth={2.2} fill={`url(#t${id})`} connectNulls={false}
             dot={points.length <= 31 ? { r: 2.5, fill: "var(--accent)", stroke: "var(--accent)", strokeWidth: 0 } : false}
             activeDot={{ r: 6, stroke: "var(--surface)", strokeWidth: 3, fill: "var(--accent)" }} animationDuration={1000} animationEasing="ease-out" />
@@ -131,54 +122,6 @@ export function Meter({ label, value, text, goal, goalText, max }: { label: stri
   );
 }
 
-/** Esqueleto enquanto os números chegam (no lugar de "Carregando…"). */
-export function DashSkeleton() {
-  return (
-    <div className="dz" aria-busy="true" aria-label="Carregando o dashboard">
-      <div className="dz-skel" style={{ height: 112 }} />
-      <div className="dz-skel" style={{ height: 160 }} />
-      <div className="dz-skel" style={{ height: 420 }} />
-    </div>
-  );
-}
 
-export type LiveCell = { label: string; value: ReactNode; sub?: ReactNode; tone?: "bad" | "warn" };
-
-/** Faixa "Agora": o que está acontecendo neste minuto, em quadros iguais aos da Central. */
-export function LiveStrip({ label, note, cells, action }: { label: string; note?: ReactNode; cells: LiveCell[]; action?: ReactNode }) {
-  return (
-    <section className="card dz-live" aria-label={label}>
-      <div className="dz-card-head"><h2>Agora</h2>{note ? <span className="muted dz-live-note">{note}</span> : null}{action}</div>
-      <div className="dz-live-grid">
-        {cells.map((c) => (
-          <div key={c.label} className={`dz-live-cell${c.tone ? ` ${c.tone}` : ""}`}>
-            <span>{c.label}</span><strong>{c.value}</strong>{c.sub ? <small>{c.sub}</small> : null}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export type ActionItem = { id: string; tone: "bad" | "warn" | "info" | "good"; title: string; text: string; href?: string; cta?: string };
-const ACT_ICON: Record<ActionItem["tone"], string> = { bad: "alerta", warn: "alerta", info: "loja", good: "pronto" };
-
-/** Lista "Precisa de você": o que pede ação primeiro. A cor fica só no ícone. */
-export function ActionList({ items, title = "Precisa de você" }: { items: ActionItem[]; title?: string }) {
-  if (!items.length) return null;
-  const urgent = items.filter((i) => i.tone === "bad" || i.tone === "warn").length;
-  return (
-    <section className="card dz-acts" aria-label={title}>
-      <div className="dz-card-head"><h2>{title}</h2><span className="muted">{urgent ? `${urgent} ${urgent === 1 ? "pede" : "pedem"} ação` : "nada urgente"}</span></div>
-      <ul>
-        {items.map((i) => (
-          <li key={i.id} className={`dz-act ${i.tone}`}>
-            <span className="dz-act-ico"><Ico name={ACT_ICON[i.tone]} size={16} /></span>
-            <div className="dz-act-txt"><strong>{i.title}</strong><p>{i.text}</p></div>
-            {i.href ? <Link className="btn sm" href={i.href}>{i.cta ?? "Abrir"}</Link> : null}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+// "Agora" e "Precisa de você" ficam num arquivo sem a biblioteca de gráficos (a loja usa sem baixar os gráficos)
+export { LiveStrip, ActionList, Trend, DashSkeleton, type LiveCell, type ActionItem } from "@/components/dash-parts";
