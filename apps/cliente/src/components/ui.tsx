@@ -11,8 +11,9 @@ const variants: Record<Variant, TextStyle> = {
   h2: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 18, color: theme.text },
   title: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
   body: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text },
-  muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: theme.muted },
-  small: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: theme.muted },
+  // Letra de apoio um ponto maior (27/12): 12 era pequena demais para quem tem dificuldade de leitura
+  muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.muted },
+  small: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: theme.muted },
   price: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
   accent: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accentText },
 };
@@ -121,5 +122,5 @@ export function ScreenHeader({ title, subtitle, close, fallback = "/", right }: 
 const headerStyles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 8, paddingRight: 16, minHeight: 56, paddingVertical: 8,
     backgroundColor: theme.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
-  back: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  back: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
 });

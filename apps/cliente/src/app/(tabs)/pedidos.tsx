@@ -77,6 +77,10 @@ export default function Pedidos() {
     return out;
   }, [rows, filter]);
 
+  // Encomenda ou corrida em andamento fica no alto, junto dos pedidos em andamento; as concluídas vão para o fim
+  const liveRides = filter === "concluidos" ? [] : rides.filter((r) => rideActive(r.status));
+  const pastRides = filter === "andamento" ? [] : rides.filter((r) => !rideActive(r.status)).slice(0, 5);
+
   if (!session) {
     return (
       <SafeAreaView style={s.screen} edges={["top"]}>
@@ -114,28 +118,10 @@ export default function Pedidos() {
                 </View>
               </Pressable>
             ) : null}
-            {rides.filter((r) => filter === "todos" || (filter === "andamento") === rideActive(r.status)).length > 0 ? (
-              <View style={{ gap: 8 }}>
-                <T v="small" style={s.section}>ENCOMENDAS</T>
-                {rides.filter((r) => filter === "todos" || (filter === "andamento") === rideActive(r.status)).slice(0, 5).map((r) => (
-                  <Pressable key={r.id} style={s.card} onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: r.id } })} accessibilityRole="button">
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                      <Icon name="cube-outline" color={theme.accent} />
-                      <View style={{ flex: 1 }}>
-                        <T v="title">#{r.number} · {r.description ?? "Encomenda"}</T>
-                        <T v="small">{r.pickup ?? "—"} → {r.dropoff ?? "—"} · {dateFmt.format(new Date(r.created_at))}</T>
-                      </View>
-                      <View style={{ alignItems: "flex-end" }}>
-                        <T v="title">{formatBRL(r.price_cents)}</T>
-                        <T v="small" style={{ color: rideActive(r.status) ? theme.accentText : theme.muted }}>{rideStatusLabel(r.status)}</T>
-                      </View>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
+            {liveRides.length > 0 ? <RideList title="Encomendas e corridas em andamento" rides={liveRides} /> : null}
           </View>
         }
+        ListFooterComponent={pastRides.length > 0 ? <View style={{ marginTop: 10 }}><RideList title="Encomendas e corridas concluídas" rides={pastRides} /></View> : undefined}
         renderSectionHeader={({ section }) => <T v="small" style={s.section}>{section.title.toUpperCase()}</T>}
         ListEmptyComponent={rows ? (
           <View style={s.card}>
@@ -197,6 +183,29 @@ function tone(status: string): { bg: string; fg: string; icon: "checkmark-circle
   if (status === "entregue") return { bg: theme.successSoft, fg: theme.success, icon: "checkmark-circle" };
   if (status.startsWith("cancel") || status === "recusado") return { bg: theme.soft, fg: theme.muted, icon: "close-circle" };
   return { bg: theme.tint, fg: theme.accentText, icon: "time" };
+}
+
+function RideList({ title, rides }: { title: string; rides: RideRow[] }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="small" style={s.section}>{title.toUpperCase()}</T>
+      {rides.map((r) => (
+        <Pressable key={r.id} style={s.card} onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: r.id } })} accessibilityRole="button">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Icon name={r.mode === "corrida" ? "bicycle-outline" : "cube-outline"} color={theme.accent} />
+            <View style={{ flex: 1 }}>
+              <T v="title" lines={1}>#{r.number} · {r.description ?? (r.mode === "corrida" ? "Mototáxi" : "Encomenda")}</T>
+              <T v="small" lines={2}>{r.pickup ?? "—"} → {r.dropoff ?? "—"} · {dateFmt.format(new Date(r.created_at))}</T>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <T v="title">{formatBRL(r.price_cents)}</T>
+              <T v="small" style={{ color: rideActive(r.status) ? theme.accentText : theme.muted }}>{rideStatusLabel(r.status)}</T>
+            </View>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({

@@ -206,8 +206,12 @@ function PedidoScreen() {
                 );
                 return (
                   <View key={st.key} style={s.stepCell} accessibilityLabel={`${st.label}${now ? ", etapa atual" : done ? ", concluída" : ""}`}>
-                    {i > 0 && <View style={[s.stepLine, i <= tracking.current && s.stepLineOn]} />}
-                    {now ? <Pulse>{dot}</Pulse> : dot}
+                    <View style={s.stepTop}>
+                      <View style={[s.stepLine, i === 0 && s.stepLineHide, i > 0 && i <= tracking.current && s.stepLineOn]} />
+                      {now ? <Pulse>{dot}</Pulse> : dot}
+                      <View style={[s.stepLine, i === tracking.stages.length - 1 && s.stepLineHide, i < tracking.current && s.stepLineOn]} />
+                    </View>
+                    <T v="small" lines={2} style={[s.stepLabel, now && s.stepLabelNow, done && { color: theme.text }]}>{STEP_SHORT[st.key] ?? st.label}</T>
                   </View>
                 );
               })}
@@ -435,9 +439,14 @@ const s = StyleSheet.create({
   hero: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 6 },
   progress: { flexDirection: "row", gap: 6, marginTop: 10 },
   bar: { height: 5, borderRadius: 3, backgroundColor: theme.border },
-  steps: { flexDirection: "row", alignItems: "center", marginTop: 6 },
-  stepCell: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" },
-  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: theme.border, marginHorizontal: 2 },
+  steps: { flexDirection: "row", alignItems: "flex-start", marginTop: 6 },
+  // Cada etapa: bolinha com a linha dos dois lados e o nome embaixo, para a pessoa saber o que cada desenho quer dizer
+  stepCell: { flex: 1, alignItems: "center", gap: 6 },
+  stepTop: { flexDirection: "row", alignItems: "center", alignSelf: "stretch" },
+  stepLine: { flex: 1, height: 3, backgroundColor: theme.border },
+  stepLineHide: { backgroundColor: "transparent" },
+  stepLabel: { fontSize: 11, lineHeight: 14, textAlign: "center" },
+  stepLabelNow: { color: theme.accentText, fontFamily: "PlusJakartaSans_700Bold" },
   stepLineOn: { backgroundColor: theme.accent },
   step: { width: 30, height: 30, borderRadius: 15, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   stepOn: { backgroundColor: theme.accent },
@@ -450,6 +459,8 @@ const s = StyleSheet.create({
 });
 
 /** Ícone de cada etapa do acompanhamento (a atual pulsa). */
+// Nome curto de cada etapa, para caber embaixo da bolinha em tela estreita (o nome inteiro vai para o leitor de tela)
+const STEP_SHORT: Partial<Record<string, string>> = { recebido: "Recebido", preparando: "Preparo", pronto: "Pronto", saiu: "A caminho", na_porta: "Na porta", entregue: "Entregue" };
 const STEP_ICON: Record<TrackingStageKey, ComponentProps<typeof Icon>["name"]> = {
   recebido: "receipt-outline", preparando: "flame-outline", pronto: "bag-check-outline",
   saiu: "bicycle-outline", na_porta: "location-outline", entregue: "home-outline",

@@ -192,10 +192,9 @@ export default function Loja() {
                 { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1.6, 1], extrapolate: "clamp" }) }] }}>
                 {store.cover_url ? <Image source={store.cover_url} style={[s.cover, wide && s.coverWide]} contentFit="cover" transition={200} /> : <View style={[s.cover, wide && s.coverWide, { backgroundColor: theme.tintStrong }]} />}
               </Animated.View>
-              <View style={s.coverShade} pointerEvents="none" />
               <SafeAreaView edges={["top"]} style={s.back}>
                 <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.round} accessibilityLabel="Voltar">
-                  <Icon name="chevron-back" />
+                  <Icon name="arrow-back" size={22} />
                 </Pressable>
               </SafeAreaView>
               <SafeAreaView edges={["top"]} style={s.fav}>
@@ -265,7 +264,7 @@ export default function Loja() {
         transform: [{ translateY: scrollY.interpolate({ inputRange: [130, 190], outputRange: [-12, 0], extrapolate: "clamp" }) }] }]}>
         <SafeAreaView edges={["top"]} style={s.barInner}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.barBtn} accessibilityLabel="Voltar">
-            <Icon name="chevron-back" />
+            <Icon name="arrow-back" size={22} />
           </Pressable>
           <StoreLogo uri={store.logo_url} name={store.name} size={32} />
           <T v="title" lines={1} style={{ flex: 1, fontSize: 16 }}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
@@ -391,7 +390,6 @@ const s = StyleSheet.create({
   bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.line },
   barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
   barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  coverShade: { position: "absolute", left: 0, right: 0, top: 0, height: 90, backgroundColor: "rgba(0,0,0,0.18)" },
   back: { position: "absolute", left: 12, top: 4 },
   fav: { position: "absolute", right: 12, top: 4 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
