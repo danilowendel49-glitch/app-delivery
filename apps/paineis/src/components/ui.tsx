@@ -74,3 +74,23 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
     </div>
   );
 }
+
+/** Interruptor de liga e desliga (no lugar da caixinha de marcar dentro de pílula). */
+export function Switch({ checked, onChange, label, text, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; text?: string; disabled?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch" disabled={disabled} onClick={() => onChange(!checked)}>
+      {text ? <span className="switch-text">{text}</span> : null}
+      <span className={`track${checked ? " on" : ""}`}><span className="knob" /></span>
+    </button>
+  );
+}
+
+/** "Como funciona" fechado ao lado do título: a explicação longa só aparece para quem pedir. */
+export function HowItWorks({ children, title = "Como funciona" }: { children: ReactNode; title?: string }) {
+  return (
+    <details className="how">
+      <summary><span aria-hidden className="how-q">?</span>{title}</summary>
+      <div className="how-body">{children}</div>
+    </details>
+  );
+}
