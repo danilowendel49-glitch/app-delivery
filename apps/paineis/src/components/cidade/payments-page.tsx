@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { Drawer } from "../loja/product-editor";
 import { brl, useCity } from "./city-context";
+import { askConfirm } from "@/lib/ask";
 
 type StoreRow = { id: string; name: string; cash_held_by: Holder; card_held_by: Holder; accepts_cash: boolean; accepts_card: boolean };
 type Data = { gateway: "asaas" | "mercado_pago"; is_admin: boolean; machines: CardMachine[]; stores: StoreRow[]; on_delivery: OnDeliveryRow[] };
@@ -282,7 +283,7 @@ export function PaymentsPage() {
             <button className="btn primary" disabled={busy || form.label.trim().length < 1} onClick={saveMachine}>Salvar</button>
             {form.id ? (
               <button className="btn danger" disabled={busy} onClick={async () => {
-                if (!window.confirm("Apagar esta maquininha? Os pedidos já feitos não mudam.")) return;
+                if (!(await askConfirm("Apagar esta maquininha? Os pedidos já feitos não mudam.", { ok: "Apagar", danger: true }))) return;
                 if (await run(() => getSupabase().rpc("city_remove_card_machine", { machine: form.id! }), "Maquininha apagada.")) setForm(null);
               }}>Apagar</button>
             ) : null}

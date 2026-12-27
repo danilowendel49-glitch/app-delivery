@@ -9,6 +9,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { RowMenu, StatusTag, Loading } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm, notify } from "@/lib/ask";
 
 type OrderType = Database["public"]["Enums"]["order_type"];
 export type StorePrinter = {
@@ -84,10 +85,10 @@ export function StorePrintersPage() {
   const db = getSupabase();
   const change = async (p: StorePrinter, patch: Partial<StorePrinter>) => {
     const { error: e } = await db.from("store_printers").update(patch).eq("id", p.id);
-    if (e) setError(e.message); else setVersion((v) => v + 1);
+    if (e) setError(e.message); else { setVersion((v) => v + 1); notify("Impressora excluída."); }
   };
   const remove = async (p: StorePrinter) => {
-    if (!window.confirm(`Excluir a impressora “${p.name}”? Os pedidos voltam a sair nas outras.`)) return;
+    if (!(await askConfirm(`Excluir a impressora “${p.name}”? Os pedidos voltam a sair nas outras.`, { ok: "Excluir", danger: true }))) return;
     const { error: e } = await db.from("store_printers").delete().eq("id", p.id);
     if (e) setError(e.message); else setVersion((v) => v + 1);
   };

@@ -16,6 +16,7 @@ import { outsideHoursText, useStore } from "@/components/loja/store-context";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { getSupabase } from "@/lib/supabase";
+import { notify } from "@/lib/ask";
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 // Data curta ("Hoje, 24/12"): a frase inteira cabe numa linha ao lado dos botões do topo
@@ -40,7 +41,8 @@ export function OrdersPage() {
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  // Aviso "feito"/erro: o mesmo de todo o painel (lib/ask.ts)
+  const setToast = (t: { text: string; error?: boolean }) => notify(t.text, { error: t.error });
   const [launching, setLaunching] = useState(false);
   const [showScheduled, setShowScheduled] = useState(false);
   const [busyMenu, setBusyMenu] = useState(false);
@@ -54,11 +56,6 @@ export function OrdersPage() {
     const t = setInterval(load, 60_000);
     return () => { active = false; clearInterval(t); };
   }, [store.id, store.busy_extra_minutes, store.paused_until]);
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   const list = useMemo(() => orders ?? [], [orders]);
   const novos = list.filter((o) => o.status === "enviado_loja");
@@ -293,14 +290,6 @@ export function OrdersPage() {
         </div>
       ) : null}
 
-      <AnimatePresence>
-        {toast ? (
-          <motion.div key={toast.text} className={`board-toast${toast.error ? " error" : ""}`} role="status"
-            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}>
-            {toast.text}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
     </div>
   );
 }

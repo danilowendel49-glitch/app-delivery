@@ -10,6 +10,7 @@ import { Drawer, ProductEditor } from "@/components/loja/product-editor";
 import { SheetImport } from "@/components/loja/sheet-import";
 import { useStore } from "@/components/loja/store-context";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm, notify } from "@/lib/ask";
 
 type Category = { id: string; name: string; position: number; active: boolean; available_from: string | null; available_to: string | null; parent_id: string | null; platform_category_id: string | null; pizza_config: unknown; suggested_ids: string[] };
 type PlatformCategory = { id: string; name: string };
@@ -427,11 +428,12 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
     const msg = productCount > 0
       ? `Apagar "${category.name}"? Os ${productCount} produtos dela ficam em "Sem categoria".`
       : `Apagar "${category.name}"?`;
-    if (!window.confirm(msg)) return;
+    if (!(await askConfirm(msg, { ok: "Apagar", danger: true }))) return;
     setBusy(true);
     const { error: e } = await db.from("menu_categories").delete().eq("id", category.id);
     setBusy(false);
     if (e) return setError("Não foi possível apagar.");
+    notify("Categoria apagada.");
     onSaved(null);
   }
 

@@ -10,6 +10,7 @@ import { getSupabase } from "@/lib/supabase";
 import { SuggestionsPicker, loadOptionSets } from "./menu-easy";
 import { MoneyInput } from "./money-input";
 import { uploadMenuPhoto } from "./photo";
+import { askConfirm, notify } from "@/lib/ask";
 
 export type Category = { id: string; name: string };
 
@@ -154,10 +155,10 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   }
 
   // Modelo do segmento: preenche a unidade e os blocos de escolha. A loja ajusta tudo antes de publicar.
-  function applyTemplate(key: string) {
+  async function applyTemplate(key: string) {
     const t = PRODUCT_TEMPLATES.find((x) => x.key === key);
     if (!t) return;
-    if (groups.length > 0 && !window.confirm("Trocar os blocos de escolha pelos do modelo?")) return;
+    if (groups.length > 0 && !(await askConfirm("Os blocos de escolha deste produto vão ser trocados pelos do modelo.", { title: "Trocar pelos do modelo?", ok: "Trocar" }))) return;
     setRemovedGroups([...removedGroups, ...groups.filter((g) => !g.isNew).map((g) => g.id)]);
     set({ unit: t.unit, is_drink: !!t.isDrink });
     setGroups(t.groups.map((g) => ({
@@ -253,11 +254,12 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   }
 
   async function remove() {
-    if (!productId || !window.confirm(`Apagar "${product!.name}"? Pedidos antigos continuam com o nome e o preço da época.`)) return;
+    if (!productId || !(await askConfirm(`Apagar "${product!.name}"? Pedidos antigos continuam com o nome e o preço da época.`, { ok: "Apagar", danger: true }))) return;
     setBusy(true);
     const { error: e } = await db.from("products").delete().eq("id", productId);
     setBusy(false);
     if (e) return setError("Não foi possível apagar. Você pode desligar o produto em vez de apagar.");
+    notify("Produto apagado.");
     onSaved();
   }
 
@@ -308,7 +310,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
 
       {!productId ? (
         <label className="field">Começar por um modelo do segmento
-          <select value="" onChange={(e) => applyTemplate(e.target.value)} aria-label="Modelo do segmento">
+          <select value="" onChange={(e) => void applyTemplate(e.target.value)} aria-label="Modelo do segmento">
             <option value="">Do zero (sem modelo)</option>
             {segmentOrder.map((seg) => (
               <optgroup key={seg} label={preferred.includes(seg) ? `${seg} (seu ramo)` : seg}>

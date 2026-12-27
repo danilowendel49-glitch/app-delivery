@@ -595,3 +595,33 @@ html[data-theme="dark"] .tw-svc-tabs button.on b.late { color: #0e0f12; }
 html[data-theme="dark"] .stars { color: #f5b544; }
 html[data-theme="dark"] .tag.kind-loja { color: #ff9a73; background: color-mix(in srgb, #ff9a73 14%, transparent); }
 html[data-theme="dark"] .tag.kind-entregador { color: #c4b5fd; background: color-mix(in srgb, #c4b5fd 14%, transparent); }
+
+/* ---------- Lista para o 10, item 3 (27/12): confirmação e aviso "feito" do painel ----------
+   No lugar do window.confirm do navegador (lib/ask.ts + components/ask-host.tsx). */
+.ask-veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(14 15 18 / 45%); animation: ask-in .12s ease-out both; }
+.ask-box { width: min(420px, 100%); display: grid; gap: 10px; padding: 20px; border-radius: var(--r-lg); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: 0 24px 60px rgb(0 0 0 / 28%); animation: ask-pop .16s cubic-bezier(.3,.7,.3,1) both; }
+.ask-box h2 { margin: 0; font-size: 17px; }
+.ask-box p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.btn.danger-fill, html[data-theme="dark"] .btn.danger-fill { border: 0; background: var(--bad-fill); color: #fff; }
+.btn.danger-fill:hover:not(:disabled) { filter: brightness(1.06); }
+:root { --bad-fill: #b42318; }
+@media screen { html[data-theme="dark"] { --bad-fill: #c8321f; } }
+@media (max-width: 520px) {
+  .ask-veil { place-items: end stretch; padding: 0; }
+  .ask-box { width: 100%; border-radius: var(--r-lg) var(--r-lg) 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .ask-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .ask-actions .btn { height: 44px; }
+}
+.app-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 10px 10px 14px; border-radius: var(--r-md); background: var(--text); color: var(--surface); font-size: 14px; font-weight: 700; box-shadow: 0 12px 30px rgb(0 0 0 / 25%); animation: toast-in .18s ease-out both; }
+.app-toast svg { flex: none; color: #6ee7a0; }
+html[data-theme="dark"] .app-toast svg { color: var(--ok); filter: brightness(.7); }
+.app-toast.error { background: var(--bad-fill); color: #fff; }
+.app-toast.error svg { color: #fff; filter: none; }
+.app-toast-x { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; opacity: .7; cursor: pointer; }
+.app-toast-x:hover { opacity: 1; }
+@media (max-width: 900px) { .app-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@keyframes ask-in { from { opacity: 0; } }
+@keyframes ask-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .ask-veil, .ask-box, .app-toast { animation: none; } }

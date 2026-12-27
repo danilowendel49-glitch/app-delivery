@@ -4,6 +4,7 @@ import { Loading } from "@/components/ui";
 import { cityScreensText, formatBRL } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm } from "@/lib/ask";
 
 type Admin = { role_id: string; name: string | null; phone_end: string; me: boolean };
 type Person = { role_id: string; name: string | null; role: "cidade_admin" | "cidade_operador"; phone_end: string; screens: string[] };
@@ -64,8 +65,8 @@ export function NetworkTeam() {
             {team.admins.map((a) => (
               <tr key={a.role_id}><td><strong>{a.name ?? "Sem nome"}</strong>{a.me ? " (você)" : ""}</td><td>final {a.phone_end}</td>
                 <td className="num">{a.me ? null : (
-                  <button className="btn sm danger" disabled={busy} onClick={() => {
-                    if (window.confirm(`Tirar ${a.name ?? "esta pessoa"} da rede? Ela perde o acesso a este painel na hora.`)) void run(() => db.rpc("network_remove_admin", { role_id: a.role_id }), "Usuário tirado da rede.");
+                  <button className="btn sm danger" disabled={busy} onClick={async () => {
+                    if (await askConfirm(`Tirar ${a.name ?? "esta pessoa"} da rede? Ela perde o acesso a este painel na hora.`, { ok: "Tirar da rede", danger: true })) void run(() => db.rpc("network_remove_admin", { role_id: a.role_id }), "Usuário tirado da rede.");
                   }}>Tirar</button>
                 )}</td></tr>
             ))}
@@ -73,8 +74,8 @@ export function NetworkTeam() {
         </table>
         <div className="row-left fw">
           <input className="input" inputMode="tel" placeholder="Telefone com DDD" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Telefone do novo usuário da rede" style={{ width: 220 }} />
-          <button className="btn primary sm" disabled={busy || digits(phone).length < 10} onClick={() => {
-            if (window.confirm("Dar acesso total à rede para este telefone?")) void run(async () => { const r = await db.rpc("network_add_admin", { phone }); if (!r.error) setPhone(""); return r; }, "Usuário colocado na rede.");
+          <button className="btn primary sm" disabled={busy || digits(phone).length < 10} onClick={async () => {
+            if (await askConfirm("Quem usa este telefone vai ver e mudar tudo da rede, em todas as cidades.", { title: "Dar acesso total à rede?", ok: "Dar acesso" })) void run(async () => { const r = await db.rpc("network_add_admin", { phone }); if (!r.error) setPhone(""); return r; }, "Usuário colocado na rede.");
           }}>Colocar na rede</button>
         </div>
         <p className="muted small-up m-0">A pessoa precisa já ter entrado no app uma vez com esse telefone. Toda entrada e saída fica no registro de alterações.</p>
@@ -93,8 +94,8 @@ export function NetworkTeam() {
                   <td><strong>{p.name ?? "Sem nome"}</strong> <span className="muted small-up">final {p.phone_end}</span></td>
                   <td>{p.role === "cidade_admin" ? "Franqueado" : p.screens.length ? "Subgerente" : "Operador"}</td>
                   <td>{p.role === "cidade_admin" ? "Tudo" : cityScreensText(p.screens)}</td>
-                  <td className="num"><button className="btn sm danger" disabled={busy} onClick={() => {
-                    if (window.confirm(`Tirar o acesso de ${p.name ?? "esta pessoa"} em ${c.city}?`)) void run(() => db.rpc("network_remove_city_member", { role_id: p.role_id }), "Acesso tirado.");
+                  <td className="num"><button className="btn sm danger" disabled={busy} onClick={async () => {
+                    if (await askConfirm(`${p.name ?? "Esta pessoa"} deixa de entrar no painel de ${c.city} na hora.`, { title: "Tirar o acesso?", ok: "Tirar acesso", danger: true })) void run(() => db.rpc("network_remove_city_member", { role_id: p.role_id }), "Acesso tirado.");
                   }}>Tirar</button></td>
                 </tr>
               )))}

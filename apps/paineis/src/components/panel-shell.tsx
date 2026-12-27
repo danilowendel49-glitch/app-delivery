@@ -3,6 +3,7 @@
 // Moldura dos painéis. No computador: menu na lateral, com ícones e grupos (Operação, Vendas, Dinheiro...).
 // No celular: barra fina no topo e, embaixo, as 4 telas principais e "Mais" com o resto.
 import { ConnectionBar, LiveBadge } from "@/components/connection-bar";
+import { AskHost } from "@/components/ask-host";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
@@ -152,6 +153,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
           {children}
         </motion.div>
       </main>
+      <AskHost />
       </div>
 
       <nav className="mbar no-print" aria-label="Telas principais">

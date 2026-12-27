@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { Drawer } from "../loja/product-editor";
 import { brl } from "./city-context";
+import { askConfirm } from "@/lib/ask";
 
 export type PayGroup = { id: string; name: string; pix_key: string | null; pix_holder: string | null; store_ids: string[] };
 type Row = { id: string; store_id?: string; name: string; amount_cents: number; status: string; period_end?: string };
@@ -146,7 +147,7 @@ function GroupEditor({ cityId, group, taken, onClose, onSaved }: { cityId: strin
       {error ? <p className="error">{error}</p> : null}
       <div className="row">
         <button className="btn primary" disabled={busy || name.trim().length < 2 || picked.length < 2} onClick={() => save(picked)}>Salvar grupo</button>
-        {group ? <button className="btn danger" disabled={busy} onClick={() => window.confirm("Desfazer o grupo? As lojas voltam a ser pagas uma a uma.") && save([])}>Desfazer grupo</button> : null}
+        {group ? <button className="btn danger" disabled={busy} onClick={async () => { if (await askConfirm("As lojas voltam a ser pagas uma a uma.", { title: "Desfazer o grupo?", ok: "Desfazer", danger: true })) save([]); }}>Desfazer grupo</button> : null}
       </div>
     </Drawer>
   );

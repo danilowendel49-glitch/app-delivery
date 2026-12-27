@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm, notify } from "@/lib/ask";
 
 type Row = { id: string; segment: string; name: string; position: number; active: boolean };
 
@@ -44,9 +45,10 @@ export function PlatformCategories() {
     void load();
   }
   async function remove(r: Row) {
-    if (!window.confirm(`Tirar "${r.name}" da lista? As lojas que já usam continuam com a categoria delas.`)) return;
+    if (!(await askConfirm(`Tirar "${r.name}" da lista? As lojas que já usam continuam com a categoria delas.`, { ok: "Tirar da lista", danger: true }))) return;
     const { error: e } = await db.from("platform_categories").delete().eq("id", r.id);
     if (e) return setError("Não foi possível tirar. Tente de novo.");
+    notify("Categoria tirada da lista.");
     void load();
   }
 
