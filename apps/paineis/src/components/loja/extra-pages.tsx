@@ -436,7 +436,7 @@ export function StoreReviewsPage() {
                     ))}
                     {aiOn ? (
                       <button type="button" className="chip" disabled={ai[r.id]?.busy} onClick={() => void suggest(r)}>
-                        {ai[r.id]?.busy ? "Escrevendo…" : "✨ Sugerir resposta com IA"}
+                        {ai[r.id]?.busy ? "Escrevendo…" : "Sugerir resposta com IA"}
                       </button>
                     ) : null}
                   </div>

@@ -363,7 +363,7 @@ function WheelPreview({ slices }: { slices: WheelSliceDraft[] }) {
   const size = 240;
   const r = size / 2;
   if (slices.length < 2) {
-    return <div className="muted small-up" style={{ width: size, height: size, borderRadius: "50%", border: "2px dashed #D4D4D8", display: "grid", placeItems: "center", textAlign: "center", padding: 24 }}>
+    return <div className="muted small-up" style={{ width: size, height: size, borderRadius: "50%", border: "2px dashed var(--line)", display: "grid", placeItems: "center", textAlign: "center", padding: 24 }}>
       A roda aparece aqui com pelo menos 2 prêmios ativos.</div>;
   }
   const colors = wheelColors(slices.map((x) => x.kind));

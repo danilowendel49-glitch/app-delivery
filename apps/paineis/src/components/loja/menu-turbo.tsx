@@ -60,7 +60,7 @@ function Audit({ products, categories, onOpen }: { products: Product[]; categori
             {audit.rows.map(({ product: p, issues }) => (
               <tr key={p.id}>
                 <td><strong>{p.name}</strong><div className="muted small-up">{catName(p.category_id)} · {formatBRL(p.price_cents)}</div></td>
-                <td>{issues.map((i) => <span key={i} className="tag" style={{ marginRight: 4, background: "#fef3c7", color: "#92400e" }}>{AUDIT_LABEL[i]}</span>)}</td>
+                <td>{issues.map((i) => <span key={i} className="tag" style={{ marginRight: 4 }} data-tone="warn">{AUDIT_LABEL[i]}</span>)}</td>
                 <td><button className="btn sm" onClick={() => onOpen(p.id)}>Abrir</button></td>
               </tr>
             ))}

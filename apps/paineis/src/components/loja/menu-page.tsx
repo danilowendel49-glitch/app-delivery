@@ -204,7 +204,7 @@ export function MenuPage() {
             <div key={c.id} style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
               <button className={`cat-item${isSub ? " sub" : ""}${selected === c.id ? " active" : ""}`} style={{ flex: 1, opacity: c.active ? 1 : 0.5 }}
                       onClick={() => setSelected(c.id)} onDoubleClick={() => setEditingCategory(c)}>
-                {c.name}{c.pizza_config ? <span className="tag" style={{ marginLeft: 6, background: "#fff1ea", color: "#b4350f" }}>pizzas</span> : null}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
+                {c.name}{c.pizza_config ? <span className="tag" style={{ marginLeft: 6 }} data-tone="accent">pizzas</span> : null}<span className="count">{products.filter((p) => p.category_id === c.id).length}</span>
               </button>
               {selected === c.id && (
                 <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
@@ -266,8 +266,7 @@ export function MenuPage() {
                   </div>
                 </div>
                 <div className="price">{priceLabel(p)}</div>
-                <button className="toggle" onClick={() => toggleSoldOut(p)} aria-pressed={!off}
-                        style={{ color: off ? "#5c5c66" : "#15803d" }}>
+                <button className={`toggle ${off ? "t-muted" : "t-ok"}`} onClick={() => toggleSoldOut(p)} aria-pressed={!off}>
                   {off ? "Esgotado" : "Disponível"}
                   <span className={`track${off ? "" : " on"}`}><span className="knob" /></span>
                 </button>

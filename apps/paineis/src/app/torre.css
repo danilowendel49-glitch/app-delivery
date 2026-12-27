@@ -321,3 +321,102 @@ html[data-theme="dark"] .pulse-chip.bad { background: color-mix(in srgb, var(--b
 .dz-rank th, .wk-block h3 { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
 /* Celular: número grande do bloco não sai da caixa ("Fora do pico", "Desligado") */
 @media (max-width: 640px) { .kpis > .kpi strong, .kpis > .kpi:first-child strong { font-size: 20px; white-space: normal; overflow-wrap: anywhere; } }
+
+/* ---------- Parte 2: ícones no lugar dos emoji ---------- */
+.ii { display: inline-block; vertical-align: -2px; margin-right: 5px; flex: none; }
+.btn .ii, .sla .ii { margin-right: 4px; }
+.medal { display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 6px; border-radius: var(--r-sm); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.medal.m1 { background: color-mix(in srgb, #d69a00 22%, transparent); color: #b57f00; }
+.medal.m2 { background: color-mix(in srgb, #8e8d93 22%, transparent); color: var(--muted); }
+.medal.m3 { background: color-mix(in srgb, #b8693a 22%, transparent); color: #b8693a; }
+html[data-theme="dark"] .medal.m1 { color: #f5c451; }
+
+/* ---------- Parte 2: tabelas largas não ficam cortadas ---------- */
+.table:has(th:nth-child(8)) th, .table:has(th:nth-child(8)) td { padding: 10px 10px; font-size: 13px; }
+.table:has(th:nth-child(8)) th { white-space: normal; line-height: 1.25; }
+.table:has(th:nth-child(10)) th, .table:has(th:nth-child(10)) td { padding: 9px 8px; font-size: 12.5px; }
+/* tela estreita (celular, tablet): a tabela rola para o lado em vez de cortar as colunas */
+@media (max-width: 1100px) {
+  .table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table th, .table td { white-space: nowrap; }
+}
+/* Rótulos em letra normal no Dashboard da cidade e da rede */
+table.dz-rank th, .dz-card .wk-block h3, .totals-head { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+.dz-now .dz-now-label { text-transform: none; letter-spacing: 0; font-size: 13px; }
+
+/* ---------- Parte 2: cores pelo tema (antes eram cores soltas no código) ---------- */
+.t-ok { color: var(--ok) !important; }
+.t-warn { color: var(--warn) !important; }
+.t-bad { color: var(--bad) !important; }
+.t-muted { color: var(--muted) !important; }
+.t-accent { color: var(--accent) !important; }
+.tag[data-tone="warn"], .warn-box { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.tag[data-tone="ok"] { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.tag[data-tone="off"] { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.tag[data-tone="accent"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.tag[data-tone="bad"] { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.bills-alert[data-tone="bad"] { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--bad); }
+.step .bar { background: var(--line); }
+.step .bar[data-on] { background: var(--ok); }
+
+/* ---------- Parte 2: Lojas no app com a foto da loja ---------- */
+.cell-store.has-cover { gap: 14px; }
+.store-photo { position: relative; width: 84px; height: 52px; flex: none; border-radius: var(--r-md); overflow: visible; background: color-mix(in srgb, var(--accent) 12%, var(--surface-2, #f1f1f4)); }
+.store-photo .cover { width: 84px; height: 52px; border-radius: var(--r-md); object-fit: cover; display: block; border: 0; }
+.cell-store .store-photo .logo { position: absolute; left: -6px; bottom: -6px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface); object-fit: cover; background: var(--surface); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--accent); }
+.store-photo:not(:has(.cover)) .logo { left: 50%; top: 50%; bottom: auto; width: 32px; height: 32px; transform: translate(-50%, -50%); }
+@media (max-width: 700px) { .store-photo, .store-photo .cover { width: 64px; height: 42px; } }
+
+/* ---------- Parte 2: gaveta do pedido ---------- */
+.drawer-bg { background: rgb(10 10 14 / 45%); backdrop-filter: blur(2px); }
+.drawer.drawer-order { width: min(560px, 100%); border-radius: 0; padding: 0 20px 24px; gap: 12px; border-left: 1px solid var(--line); background: var(--background); }
+.dw-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 0 -20px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.dw-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dw-title h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.dw-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.icon { width: 36px; padding: 0; display: inline-grid; place-items: center; flex: none; }
+.tw-stepper { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tw-stepper li { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.tw-stepper li i { display: block; height: 4px; border-radius: 2px; background: var(--line); }
+.tw-stepper li.done i { background: var(--ok); }
+.tw-stepper li.now { color: var(--text); }
+.tw-stepper li.now i { background: var(--accent); }
+.drawer-order .card { border-radius: var(--r-lg); border: 1px solid var(--line); box-shadow: none; }
+.drawer-order .card h2 { font-size: 15px; }
+.status-tag { color: var(--st); background: color-mix(in srgb, var(--st) 14%, transparent); }
+html[data-theme="dark"] .status-tag { color: color-mix(in srgb, var(--st) 55%, #fff); background: color-mix(in srgb, var(--st) 22%, transparent); }
+.drawer-order > .btn { align-self: flex-start; }
+@media (max-width: 700px) { .drawer.drawer-order { padding: 0 14px 20px; } .dw-head { margin: 0 -14px; padding: 12px 14px; } }
+
+/* ---------- Parte 2: ícone da modalidade nas listas (comida, encomenda, mototáxi) ---------- */
+.kind-num { display: inline-flex; align-items: center; gap: 6px; }
+.kind-ico { width: 22px; height: 22px; border-radius: var(--r-sm); display: inline-grid; place-items: center; flex: none; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.kind-ico.encomenda { background: color-mix(in srgb, #0f7c8a 16%, transparent); color: #0f7c8a; }
+.kind-ico.moto { background: color-mix(in srgb, #d69a00 18%, transparent); color: #a87800; }
+html[data-theme="dark"] .kind-ico.encomenda { color: #4cc3d1; }
+html[data-theme="dark"] .kind-ico.moto { color: #f5c451; }
+
+/* ---------- Parte 2: quadro de pedidos da loja sem a faixa grossa colorida no topo de cada coluna ---------- */
+.shell.torre .lane { border-top: 1px solid var(--line); border-radius: var(--r-lg); }
+.dw-title h2 { white-space: nowrap; }
+@media (max-width: 520px) {
+  .dw-head { flex-wrap: wrap; row-gap: 8px; }
+  .dw-head > :not(.dw-title):not(.dw-close) { order: 3; flex: 1 1 100%; }
+  .dw-head > :not(.dw-title):not(.dw-close) .btn, .dw-head > .btn:not(.dw-close) { width: 100%; }
+}
+/* Lojas no app no celular: cada loja vira um cartão (antes a tabela cortava o nome e as ações) */
+@media (max-width: 700px) {
+  .table.stores-cards { display: block; width: 100%; min-width: 0; overflow: visible; border: 0; background: transparent; }
+  .table.stores-cards thead { display: none; }
+  .table.stores-cards tbody { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .table.stores-cards tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; box-sizing: border-box; width: 100%; min-width: 0; grid-template-areas: "sel store status" "sel dest dest" "sel act act"; gap: 8px; height: auto; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+  .table.stores-cards td { display: block; height: auto; min-height: 0; padding: 0; border: 0; white-space: normal; background: transparent; }
+  .table.stores-cards .c-sel { grid-area: sel; align-self: start; padding-top: 14px; }
+  .table.stores-cards .c-store { grid-area: store; }
+  .table.stores-cards .c-dest { grid-area: dest; }
+  .table.stores-cards .c-status { grid-area: status; justify-self: end; }
+  .table.stores-cards .c-act { grid-area: act; }
+  .table.stores-cards .c-act { justify-self: start; }
+  .table.stores-cards .c-act .cell-actions { justify-content: flex-start; }
+  .table.stores-cards .c-dest:empty { display: none; }
+}

@@ -75,14 +75,14 @@ function cityLines(c: City): Line[] {
 }
 
 const mark = (l: Line) => (l.ok ? "✓" : l.must ? "✕" : "!");
-const color = (l: Line) => (l.ok ? "#15803D" : l.must ? "#B91C1C" : "#92400e");
+const toneClass = (l: Line) => (l.ok ? "t-ok" : l.must ? "t-bad" : "t-warn");
 
 function List({ lines }: { lines: Line[] }) {
   return (
     <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
       {lines.map((l) => (
         <li key={l.text} style={{ display: "flex", gap: 8 }}>
-          <strong aria-hidden style={{ color: color(l), width: 16 }}>{mark(l)}</strong>
+          <strong aria-hidden className={toneClass(l)} style={{ width: 16 }}>{mark(l)}</strong>
           <span><span className="sr-only">{l.ok ? "Certo: " : l.must ? "Falta: " : "Atenção: "}</span>{l.text}</span>
         </li>
       ))}
@@ -120,7 +120,7 @@ export function Readiness() {
       <p className="muted" style={{ margin: 0 }}>Confira esta lista antes de abrir uma cidade para clientes de verdade. O que está com ✕ precisa ser resolvido; o que está com ! é recomendado.</p>
       <section className="card" aria-label="Chaves e simulações">
         <h2 style={{ marginTop: 0 }}>Chaves e simulações</h2>
-        {DEMO ? <p style={{ color: "#B91C1C", fontWeight: 700 }}>✕ Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
+        {DEMO ? <p className="t-bad" style={{ fontWeight: 700 }}>✕ Este painel está no modo demonstração (entrada com código fixo). O endereço de produção não pode usar este modo.</p> : null}
         {keys === null ? <p className="muted">Conferindo o cofre…</p>
           : keys === "erro" ? <p className="muted">Não deu para conferir as chaves do cofre por aqui. A conferência das chaves ainda não foi publicada no servidor, ou a conexão falhou.</p>
           : <List lines={kl} />}
@@ -136,7 +136,7 @@ export function Readiness() {
           <section key={c.id} className="card" aria-label={c.name}>
             <div className="row">
               <h2 style={{ margin: 0 }}>{c.name}</h2>
-              <span className="tag" style={n ? { color: "#B91C1C", background: "#FEE2E2" } : { color: "#15803D", background: "#E7F6EC" }}>
+              <span className="tag" data-tone={n ? "bad" : "ok"}>
                 {n ? `Faltam ${plural(n, "ponto", "pontos")}` : "Cadastro pronto"}
               </span>
             </div>

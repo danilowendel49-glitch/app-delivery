@@ -143,7 +143,7 @@ export function OptionSetsDrawer({ storeId, products, categories, segmentNames, 
                 <strong>{s.name}</strong>
                 <div className="muted small-up">{describeGroupRule({ min: s.min_choices, max: s.max_choices, required: s.required })}</div>
               </div>
-              <span className="tag" style={{ background: used.length ? "#dcfce7" : "#f1f1f4", color: used.length ? "#166534" : "#5c5c66" }}>
+              <span className="tag" data-tone={used.length ? "ok" : "off"}>
                 {used.length ? `em ${plural(used.length, "produto", "produtos")}` : "em nenhum produto"}
               </span>
             </div>
@@ -234,7 +234,7 @@ function OptionSetEditor({ storeId, value, usedCount, onCancel, onSaved, onDelet
               <button className="btn sm danger" aria-label="Remover opção" onClick={() => setS({ ...s, items: s.items.filter((_, j) => j !== idx) })}>×</button>
             </div>
             <input className="input" value={i.description ?? ""} placeholder="Texto curto (opcional), ex.: 150 g, 350 ml" aria-label="Descrição da opção" maxLength={200}
-                   style={{ fontSize: 13, padding: "6px 10px", border: "1px solid #ececf0", borderRadius: 8 }} onChange={(e) => setItem(idx, { description: e.target.value })} />
+                   style={{ fontSize: 13, padding: "6px 10px", border: "1px solid var(--line)", borderRadius: 8 }} onChange={(e) => setItem(idx, { description: e.target.value })} />
           </div>
         ))}
         <button className="btn sm" onClick={() => setS({ ...s, items: [...s.items, newItem()] })}>+ Opção</button>

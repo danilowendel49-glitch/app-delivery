@@ -28,9 +28,9 @@ export function CountUp({ value, format = (n) => n.toLocaleString("pt-BR"), ms =
   return <span className="num">{format(shown)}</span>;
 }
 
-export function Ico({ name, size = 18 }: { name: keyof typeof PATHS | string; size?: number }) {
+export function Ico({ name, size = 18, className }: { name: keyof typeof PATHS | string; size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={PATHS[name] ?? PATHS.painel} />
     </svg>
   );

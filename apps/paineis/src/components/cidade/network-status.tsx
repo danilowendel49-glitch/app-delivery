@@ -32,7 +32,7 @@ export function NetworkStatus({ cityId }: { cityId: string }) {
 
   if (s.blocked) {
     return (
-      <div className="bills-alert no-print" role="alert" style={{ background: "#FEE2E2", color: "#7F1D1D" }}>
+      <div className="bills-alert no-print" role="alert" data-tone="bad">
         <span>
           <strong>Gestão da cidade travada pela rede.</strong>{" "}
           {s.blocked_reason === "royalties" ? `Royalties em atraso${total ? `: ${formatBRL(total)}` : ""}.` : s.blocked_note ? `${s.blocked_note}.` : ""}{" "}

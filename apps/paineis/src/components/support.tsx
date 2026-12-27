@@ -209,7 +209,7 @@ export function CitySupportPage() {
                 <div className="row-left" style={{ flexWrap: "wrap" }} aria-label="Respostas prontas">
                   {copilotOn ? (
                     <button className="btn sm" disabled={ai[t.id]?.busy} onClick={() => void suggest(t)}>
-                      {ai[t.id]?.busy ? "Preparando…" : "✨ Sugerir resposta com IA"}
+                      {ai[t.id]?.busy ? "Preparando…" : "Sugerir resposta com IA"}
                     </button>
                   ) : null}
                   {QUICK_REPLIES.map(([label, text]) => (

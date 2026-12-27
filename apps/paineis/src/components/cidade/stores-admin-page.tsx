@@ -11,7 +11,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 
-type Row = { id: string; name: string; logo_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[]; store_hours?: StoreHour[] };
+type Row = { id: string; name: string; logo_url: string | null; cover_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[]; store_hours?: StoreHour[] };
 const STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
 const clean = (n: string) => n.replace(/\s*\(teste\)/i, "");
 
@@ -40,7 +40,7 @@ export function StoresAdminPage() {
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("stores").select("id, name, logo_url, status, is_open, app_position, app_featured, kanban_hidden, store_hours(weekday, opens_at, closes_at)").eq("city_id", city.id)
+    getSupabase().from("stores").select("id, name, logo_url, cover_url, status, is_open, app_position, app_featured, kanban_hidden, store_hours(weekday, opens_at, closes_at)").eq("city_id", city.id)
       .then(({ data }) => {
         if (!active) return;
         const list = sortRows((data ?? []) as Row[]);
@@ -106,7 +106,7 @@ export function StoresAdminPage() {
   return (
     <>
       <div className="row">
-        <div><p className="muted">{city.name} · ordem no app, ações em massa e divulgação</p><h1 className="h1">Lojas no app</h1></div>
+        <div><h1 className="h1">Lojas no app</h1><p className="muted">{city.name} · ordem no app, ações em massa e divulgação</p></div>
         {mode !== "perto" ? <button className="btn primary" disabled={busy || !changedOrder} onClick={saveOrder}>{mode === "misturada" ? "Salvar destaques" : "Salvar ordem"}</button> : null}
       </div>
       {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
@@ -116,9 +116,9 @@ export function StoresAdminPage() {
         <p className="section-note">Loja aberta sempre vem antes de fechada, e o cliente ainda pode reordenar. {isAdmin ? "" : "Só o franqueado troca o modo."}</p>
         <div className="order-modes" role="radiogroup" aria-label="Modo de ordem das lojas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginTop: 10 }}>
           {STORE_ORDER_MODES.map((m) => (
-            <label key={m.key} className="card" style={{ cursor: isAdmin ? "pointer" : "default", margin: 0, borderColor: mode === m.key ? "var(--accent, #E8461A)" : undefined, borderWidth: mode === m.key ? 2 : undefined }}>
+            <label key={m.key} className="card" style={{ cursor: isAdmin ? "pointer" : "default", margin: 0, borderColor: mode === m.key ? "var(--accent)" : undefined, borderWidth: mode === m.key ? 2 : undefined }}>
               <span className="row-left" style={{ gap: 8 }}>
-                <input type="radio" style={{ accentColor: "#E8461A" }} name="store-order-mode" checked={mode === m.key} disabled={busy || !isAdmin} onChange={() => void saveMode(m.key)} />
+                <input type="radio" style={{ accentColor: "var(--accent)" }} name="store-order-mode" checked={mode === m.key} disabled={busy || !isAdmin} onChange={() => void saveMode(m.key)} />
                 <strong>{m.label}</strong>{m.key === "misturada" ? <span className="muted small-up">(recomendado)</span> : null}
               </span>
               <div className="muted small-up" style={{ marginTop: 4 }}>{m.hint}</div>
@@ -141,7 +141,7 @@ export function StoresAdminPage() {
           : mode === "misturada" ? `Destaques ficam no alto do app: ${featured.length} de ${MAX_FEATURED_STORES} marcados. As outras seguem a ordem automática.`
           : "As lojas aparecem pela distância até o cliente."} Abrir e fechar mudam o botão da loja; o horário continua valendo.</p>
         <div style={{ overflowX: "auto" }}>
-          <table className="table" aria-label="Lojas da cidade">
+          <table className="table stores-cards" aria-label="Lojas da cidade">
             <thead><tr><th />{mode !== "perto" ? <th>{mode === "misturada" ? "Destaque" : "Ordem"}</th> : null}<th>Loja</th><th>Situação</th><th /></tr></thead>
             <tbody>
               {shownOrder.map((id, i) => {
@@ -149,9 +149,9 @@ export function StoresAdminPage() {
                 if (!r) return null;
                 return (
                   <tr key={id}>
-                    <td><input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} aria-label={`Selecionar ${clean(r.name)}`} /></td>
+                    <td className="c-sel"><input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} aria-label={`Selecionar ${clean(r.name)}`} /></td>
                     {mode === "manual" ? (
-                      <td className="num">
+                      <td className="num c-dest">
                         <span className="row-left" style={{ gap: 4 }}>
                           <strong>{i + 1}º</strong>
                           <button className="btn sm" aria-label={`Subir ${clean(r.name)}`} disabled={i === 0} onClick={() => setOrder((o) => moveItem(o, i, -1))}>↑</button>
@@ -159,7 +159,7 @@ export function StoresAdminPage() {
                         </span>
                       </td>
                     ) : mode === "misturada" ? (
-                      <td>
+                      <td className="c-dest">
                         <span className="row-left" style={{ gap: 4 }}>
                           <label className="check" title={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES ? `No máximo ${MAX_FEATURED_STORES} destaques` : undefined}>
                             <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= MAX_FEATURED_STORES}
@@ -173,9 +173,9 @@ export function StoresAdminPage() {
                         </span>
                       </td>
                     ) : null}
-                    <td><span className="cell-store">{r.logo_url ? <img src={r.logo_url} alt="" /> : <span className="store-logo" />}<span><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</span></span></td>
-                    <td><StatusTag tone={r.status !== "ativa" ? "bad" : r.is_open && openNow(r) ? "ok" : "off"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : !r.is_open ? "Fechada" : openNow(r) ? "Aberta" : "Fora do horário"}</StatusTag></td>
-                    <td>
+                    <td className="c-store"><span className="cell-store has-cover"><span className="store-photo" aria-hidden>{r.cover_url ? <img className="cover" src={r.cover_url} alt="" loading="lazy" /> : null}{r.logo_url ? <img className="logo" src={r.logo_url} alt="" loading="lazy" /> : <span className="logo store-logo">{clean(r.name).charAt(0)}</span>}</span><span><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</span></span></td>
+                    <td className="c-status"><StatusTag tone={r.status !== "ativa" ? "bad" : r.is_open && openNow(r) ? "ok" : "off"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : !r.is_open ? "Fechada" : openNow(r) ? "Aberta" : "Fora do horário"}</StatusTag></td>
+                    <td className="c-act">
                       <span className="cell-actions">
                         <button className="btn sm" onClick={() => setOpen({ id, kind: "divulgar" })}>Divulgar</button>
                         <RowMenu label={clean(r.name)} items={[

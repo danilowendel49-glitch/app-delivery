@@ -9,6 +9,7 @@ import { useAccess } from "@/lib/use-access";
 import { useCity } from "./city-context";
 import { MotoPilots } from "./moto-pilots";
 import { StatusTag } from "@/components/ui";
+import { Ico } from "@/components/viz";
 import { RideEvidence } from "./ride-evidence";
 
 type Ride = {
@@ -157,7 +158,7 @@ export function RidesPage() {
                 {open.length === 0 ? <tr><td colSpan={7} className="muted">Nenhuma encomenda andando agora.</td></tr> : null}
                 {open.map((r) => (
                   <tr key={r.id}>
-                    <td><strong>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
+                    <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)} · {Math.round((now - new Date(r.created_at).getTime()) / 60000)} min</span></td>
                     <td>{r.sos_at ? <StatusTag tone="bad">Emergência</StatusTag> : r.dispatch_alert ? <StatusTag tone="bad">{r.kind === "moto" ? "Sem piloto" : "Sem entregador"}</StatusTag> : <StatusTag tone={r.status === "devolvendo" ? "warn" : r.status === "procurando" ? "off" : "ok"}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</StatusTag>}</td>
                     <td>{r.pickup ?? "—"} → {r.dropoff ?? "—"}<br /><span className="muted">{String(r.distance_km).replace(".", ",")} km · {r.kind === "moto" ? "corrida" : r.mode === "buscar" ? "buscar" : "levar"}</span></td>
                     <td>{r.kind === "moto" ? <>Passageiro{r.women_only ? <span className="muted"> · piloto mulher</span> : null}</> : <>{r.description ?? "—"}{r.size ? <span className="muted"> · {r.size}</span> : null}</>}</td>
@@ -181,7 +182,7 @@ export function RidesPage() {
                   {scheduled.map((x) => (
                     <tr key={x.id}>
                       <td><strong>{rideScheduleLabel(x.scheduled_for)}</strong><br /><span className="muted">sai 15 min antes</span></td>
-                      <td>{x.kind === "moto" ? "Mototáxi" : "Encomenda"}</td>
+                      <td><span className="kind-num"><span className={`kind-ico ${x.kind}`}><Ico name={x.kind === "moto" ? "moto" : "pacote"} size={14} /></span>{x.kind === "moto" ? "Mototáxi" : "Encomenda"}</span></td>
                       <td>{x.pickup_neighborhood ?? "—"} → {x.dropoff_neighborhood ?? "—"}</td>
                       <td>{x.customer ?? "—"}</td>
                       <td>{formatBRL(x.estimate_cents)}</td>
@@ -201,7 +202,7 @@ export function RidesPage() {
                 {closed.length === 0 ? <tr><td colSpan={6} className="muted">Nenhuma encomenda encerrada nas últimas 12 horas.</td></tr> : null}
                 {closed.map((r) => (
                   <tr key={r.id}>
-                    <td><strong>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)}</span></td>
+                    <td><strong className="kind-num"><span className={`kind-ico ${r.kind}`} title={r.kind === "moto" ? "Mototáxi" : "Encomenda"}><Ico name={r.kind === "moto" ? "moto" : "pacote"} size={14} /></span>#{r.number}</strong><br /><span className="muted">{hm(r.created_at)}</span></td>
                     <td><StatusTag tone={r.status === "finalizada" ? "ok" : r.status === "devolvida" ? "warn" : "bad"}>{rideStatusLabel(r.status, r.kind as "encomenda" | "moto")}</StatusTag>{r.cancel_reason ? <><br /><span className="muted">{r.cancel_reason}</span></> : null}</td>
                     <td>{r.pickup ?? "—"} → {r.dropoff ?? "—"}</td>
                     <td>{first(r.partner)}</td>

@@ -27,8 +27,8 @@ const SORTS = [
 type Sort = (typeof SORTS)[number][0];
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const TONE: Record<CityTone, { fg: string; bg: string }> = {
-  ok: { fg: "#166534", bg: "#DCFCE7" }, warn: { fg: "#92400E", bg: "#FEF3C7" }, bad: { fg: "#991B1B", bg: "#FEE2E2" },
+const TONE: Record<CityTone, { tone: "ok" | "warn" | "bad" | "off" }> = {
+  ok: { tone: "ok" }, warn: { tone: "warn" }, bad: { tone: "bad" },
 };
 const dayBr = (iso: string) => iso.split("-").reverse().join("/");
 
@@ -135,10 +135,10 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
         <tbody>
           {rows.map((r, n) => (
             <tr key={r.id}>
-              <td><strong>{n < 3 && sortValue(r, sort) > -Infinity && r.orders ? ["🥇", "🥈", "🥉"][n] : n + 1}</strong></td>
+              <td><strong>{n < 3 && sortValue(r, sort) > -Infinity && r.orders ? <span className={`medal m${n + 1}`}>{n + 1}º</span> : n + 1}</strong></td>
               <td>
                 <button className="linkbtn" style={{ whiteSpace: "nowrap", textAlign: "left" }} onClick={() => onOpen(r.id)}><strong>{r.name}</strong></button>
-                {r.blocked ? <div><span className="tag" style={{ color: "#991B1B", background: "#FEE2E2" }}>{r.blocked_reason === "royalties" ? "Travada: royalties" : "Travada pela rede"}</span></div>
+                {r.blocked ? <div><span className="tag" data-tone="bad">{r.blocked_reason === "royalties" ? "Travada: royalties" : "Travada pela rede"}</span></div>
                   : r.royalties_open_cents ? <div className="muted small-up" style={{ whiteSpace: "nowrap" }}>royalties a pagar {brl(r.royalties_open_cents)}</div> : null}
               </td>
               <td>{brl(r.sold_cents)}<div><Delta cur={r.sold_cents} prev={r.prev_sold_cents} /></div></td>
@@ -149,7 +149,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
               <td style={{ whiteSpace: "nowrap" }}>{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? `★ ${String(r.rating).replace(".", ",")}` : "sem nota"}</div></td>
               <td title={r.health.reasons.join("\n")}>
                 {r.health.score != null && r.health.tone
-                  ? <span className="tag" style={{ color: TONE[r.health.tone].fg, background: TONE[r.health.tone].bg, whiteSpace: "nowrap" }}>{r.health.score} · {r.health.label}</span>
+                  ? <span className="tag" data-tone={TONE[r.health.tone].tone} style={{ whiteSpace: "nowrap" }}>{r.health.score} · {r.health.label}</span>
                   : <span className="muted small-up">{r.health.label}</span>}
                 {r.health.reasons[0] ? <div className="muted small-up" style={{ maxWidth: 180 }}>{r.health.reasons[0]}</div> : null}
               </td>
