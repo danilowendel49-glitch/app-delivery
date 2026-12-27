@@ -95,7 +95,7 @@ export function StoreNumbersPage() {
   if (waiting) actions.push({ id: "novos", tone: "bad", title: waiting === 1 ? "1 pedido esperando a loja aceitar" : `${waiting} pedidos esperando a loja aceitar`, text: "O cliente já pagou. Aceite ou recuse para o pedido andar.", href: "/loja", cta: "Abrir pedidos" });
   if (!store.is_open) actions.push({ id: "fechada", tone: "warn", title: "A loja está fechada no app", text: "Os clientes não conseguem pedir. Abra a loja quando a cozinha estiver pronta.", href: "/loja", cta: "Abrir a loja" });
   else if (paused) actions.push({ id: "pausa", tone: "warn", title: `Pausada até ${hhmmSP.format(new Date(store.paused_until!))}`, text: "Os pedidos voltam a chegar sozinhos no fim da pausa.", href: "/loja", cta: "Ver pedidos" });
-  else if (outside) actions.push({ id: "horario", tone: "warn", title: "Fora do horário cadastrado", text: outside, href: "/loja/horarios", cta: "Ver horários" });
+  else if (outside) actions.push({ id: "horario", tone: "warn", title: "Fora do horário cadastrado", text: outside, href: "/loja/dados#horario", cta: "Ver horários" });
   if (rep && rep.ratings.low_unanswered > 0) actions.push({ id: "notas", tone: "warn", title: rep.ratings.low_unanswered === 1 ? "1 nota baixa sem resposta" : `${rep.ratings.low_unanswered} notas baixas sem resposta`, text: "Responder rápido mostra ao cliente que a loja se importa.", href: "/loja/avaliacoes", cta: "Responder" });
   if (health) for (const l of storeHealthLines(health).filter((x) => x.tone !== "ok").slice(0, 2)) actions.push({ id: l.key, tone: l.tone === "bad" ? "bad" : "warn", title: `${l.label}: ${l.value}`, text: l.tip });
   const dir = dashTrend(d.sold_cents, d.sold_prev_cents);
@@ -928,7 +928,7 @@ export function StoreDataPage() {
           <p className="muted">O frete grátis é pago pela loja. A chave Pix é usada no repasse e no “Pix direto na loja”.</p>
           <button className="btn primary" disabled={busy} onClick={saveData}>Salvar dados</button>
         </section>
-        <section className="card stack">
+        <section className="card stack" id="horario">
           <h2>Horário de funcionamento</h2>
           <p className="muted">Pode ter mais de um período no dia (almoço e jantar). Se fecha depois da meia-noite, é só colocar a hora de fechar menor que a de abrir.</p>
           <CityHoursBox storeId={store.id} hours={hours} onFit={(rows) => setHours(WEEK.map((_, d) => rows.filter((x) => x.weekday === d).map((x) => ({ opens_at: x.opens_at.slice(0, 5), closes_at: x.closes_at.slice(0, 5) }))))} />
