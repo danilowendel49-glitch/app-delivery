@@ -94,3 +94,14 @@ export function HowItWorks({ children, title = "Como funciona" }: { children: Re
     </details>
   );
 }
+
+/** "Mostrar mais": a lista aparece aos poucos (20 por vez) para a tela não ficar enorme. */
+export function ShowMore({ shown, total, onMore, step = 20 }: { shown: number; total: number; onMore: () => void; step?: number }) {
+  if (shown >= total) return null;
+  return (
+    <div className="show-more">
+      <span className="muted">Mostrando {shown} de {total}</span>
+      <button type="button" className="btn" onClick={onMore}>Mostrar mais {Math.min(step, total - shown)}</button>
+    </div>
+  );
+}

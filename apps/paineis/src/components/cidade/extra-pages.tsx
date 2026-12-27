@@ -1,7 +1,7 @@
 "use client";
 
 // Telas da cidade trazidas do inventário: clientes, taxas e regras, e moderação das avaliações.
-import { Loading } from "@/components/ui";
+import { Loading, ShowMore } from "@/components/ui";
 import { HOLIDAY_BLOCKS, whatsappGroupLink, type HolidayBlock } from "@app/shared";
 import { useEffect, useState } from "react";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -613,12 +613,16 @@ function NumberInput({ value, onSave, placeholder, disabled, label }: { value: n
 // ---------------------------------------------------------------------------
 type CityReview = { id: string; store_rating: number | null; partner_rating: number | null; comment: string | null; store_reply: string | null; hidden: boolean; created_at: string; stores: { name: string } | null; orders: { number: number } | null };
 
+// Avaliações aparecem 20 por vez (antes a tela passava de 18.000 px)
+const PAGE = 20;
+
 export function CityReviewsPage() {
   const { city } = useCity();
   const [rows, setRows] = useState<CityReview[] | null>(null);
   const [only, setOnly] = useState<"todas" | "baixas" | "escondidas">("todas");
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [limit, setLimit] = useState(PAGE);
 
   useEffect(() => {
     let active = true;
@@ -640,7 +644,7 @@ export function CityReviewsPage() {
         <div><p className="muted">{city.name} · o que os clientes falaram de lojas e entregadores</p><h1 className="h1">Avaliações</h1></div>
         <div className="seg">
           {([["todas", "Todas"], ["baixas", "Notas baixas"], ["escondidas", "Escondidas"]] as const).map(([k, label]) => (
-            <button key={k} className={only === k ? "on" : ""} onClick={() => setOnly(k)}>{label}</button>
+            <button key={k} className={only === k ? "on" : ""} onClick={() => { setOnly(k); setLimit(PAGE); }}>{label}</button>
           ))}
         </div>
       </div>
@@ -648,7 +652,7 @@ export function CityReviewsPage() {
       {!rows ? <Loading /> : (
         <section className="card">
           {list.length === 0 ? <p>Nenhuma avaliação neste filtro.</p> : null}
-          {list.map((r) => (
+          {list.slice(0, limit).map((r) => (
             <div key={r.id} className="review">
               <div className="row">
                 <div className="row-left"><strong>{r.stores?.name ?? "Loja"}</strong><Stars n={r.store_rating} />
@@ -661,6 +665,7 @@ export function CityReviewsPage() {
               {r.store_reply ? <div className="reply"><strong>Resposta da loja:</strong> {r.store_reply}</div> : null}
             </div>
           ))}
+          <ShowMore shown={Math.min(limit, list.length)} total={list.length} onMore={() => setLimit((n) => n + PAGE)} />
         </section>
       )}
     </>
