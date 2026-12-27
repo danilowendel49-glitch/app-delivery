@@ -24,6 +24,7 @@ const NAV = [
   { href: "/cidade/relatorios", label: "Relatórios", group: "Números" },
   { href: "/cidade/pessoas", label: "Cadastros e aprovações", group: "Pessoas" },
   { href: "/cidade/lojas", label: "Lojas no app", group: "Pessoas" },
+  { href: "/cidade/segmentos", label: "Segmentos do app", group: "Pessoas" },
   { href: "/cidade/avisos", label: "Avisos", group: "Pessoas" },
   { href: "/cidade/clientes", label: "Clientes", group: "Pessoas" },
   { href: "/cidade/avaliacoes", label: "Avaliações", group: "Pessoas" },

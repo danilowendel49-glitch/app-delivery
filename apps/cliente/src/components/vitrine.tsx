@@ -82,12 +82,16 @@ export function CategoryRail({ items, selected, onSelect, onAccent }: {
   /** Em cima do topo laranja: bolinhas com borda branca e nomes em branco */
   onAccent?: boolean;
 }) {
+  // Até 5 segmentos cabem inteiros na tela do celular; com mais, a faixa rola para o lado e o sexto aparece
+  // um pouquinho na borda, para o cliente ver que tem mais
+  const scroll = items.length > 5;
+  const Box = scroll ? RailScroll : RailRow;
   return (
-    <View style={s.rail}>
+    <Box>
       {items.map((it) => {
         const on = selected === it.id;
         return (
-          <Pressable key={it.id} onPress={() => onSelect(on ? null : it.id)} style={s.railItem}
+          <Pressable key={it.id} onPress={() => onSelect(on ? null : it.id)} style={scroll ? s.railItemFixed : s.railItem}
             accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={it.name}>
             <View style={[s.railCircle, onAccent && s.railCircleAccent, on && (onAccent ? s.railCircleOnAccent : s.railCircleOn)]}>
               {isUrl(it.icon)
@@ -98,8 +102,16 @@ export function CategoryRail({ items, selected, onSelect, onAccent }: {
           </Pressable>
         );
       })}
-    </View>
+    </Box>
   );
+}
+
+function RailRow({ children }: { children: ReactNode }) {
+  return <View style={s.rail}>{children}</View>;
+}
+
+function RailScroll({ children }: { children: ReactNode }) {
+  return <HScroll style={{ marginHorizontal: -16 }} contentContainerStyle={s.railScroll}>{children}</HScroll>;
 }
 
 /** Logo da loja; sem logo, a inicial do nome num quadrado colorido (nunca o texto "Logo"). */
@@ -279,6 +291,8 @@ const s = StyleSheet.create({
   hint: { alignSelf: "flex-start", backgroundColor: theme.successSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, marginTop: 2 },
   openAll: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: theme.tint, borderRadius: 14, minHeight: 48 },
   rail: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
+  railScroll: { flexDirection: "row", gap: 6, paddingHorizontal: 16 },
+  railItemFixed: { alignItems: "center", gap: 6, width: 66 },
   railItem: { alignItems: "center", gap: 6, flex: 1, minWidth: 60, maxWidth: 84 },
   railCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "transparent" },
   railCircleOn: { borderColor: theme.accent },
