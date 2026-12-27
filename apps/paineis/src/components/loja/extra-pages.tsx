@@ -11,6 +11,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
+import { notify } from "@/lib/ask";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ActionList, DashSkeleton, LiveStrip, Trend, type ActionItem } from "@/components/dash-parts";
@@ -421,14 +422,20 @@ export const Stars = ({ n }: { n: number | null }) => <span className="stars" ar
 // Avaliações aparecem 20 por vez, com "Mostrar mais"
 const REVIEWS_PAGE = 20;
 
+const REVIEW_PERIODS = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Todas"]] as const;
+
 export function StoreReviewsPage() {
   const { store } = useStore();
   const [rows, setRows] = useState<Review[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"todas" | "baixas" | "sem_resposta">("todas");
+  const [period, setPeriod] = useState<number>(30);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [limit, setLimit] = useState(REVIEWS_PAGE);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [loadedAt, setLoadedAt] = useState(0);
   // Sugestão de resposta com IA: só aparece quando a cidade ligou. Nunca envia sozinha.
   const [aiOn, setAiOn] = useState(false);
   const [ai, setAi] = useState<Record<string, { busy?: boolean; error?: string }>>({});
@@ -454,79 +461,111 @@ export function StoreReviewsPage() {
     let active = true;
     getSupabase().from("reviews").select("id, store_rating, comment, store_reply, hidden, created_at, orders(number)")
       .eq("store_id", store.id).not("store_rating", "is", null).order("created_at", { ascending: false }).limit(100)
-      .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as unknown as Review[]); } });
+      .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as unknown as Review[]); setLoadedAt(Date.now()); } });
     return () => { active = false; };
   }, [store.id, version]);
 
   const reply = async (r: Review) => {
     const text = (draft[r.id] ?? "").trim();
     if (!text) return;
+    setSending(true);
     const { error: err } = await getSupabase().from("reviews").update({ store_reply: text }).eq("id", r.id);
+    setSending(false);
     if (err) return setError(err.message);
     setDraft((d) => ({ ...d, [r.id]: "" }));
+    setOpenId(null);
+    notify("Resposta enviada. O cliente vê no app.");
     setVersion((v) => v + 1);
   };
 
-  const rated = (rows ?? []).filter((r) => r.store_rating != null);
-  const avg = rated.length ? rated.reduce((a, r) => a + (r.store_rating ?? 0), 0) / rated.length : null;
-  const lowOpen = rated.filter((r) => isLowRating(r.store_rating) && !r.store_reply);
-  const shown = (rows ?? []).filter((r) => filter === "todas" || (filter === "baixas" ? isLowRating(r.store_rating) : !r.store_reply));
+  const pick = (k: typeof filter) => { setFilter(k); setLimit(REVIEWS_PAGE); };
+  // Período: conta a partir de quando a lista chegou (as 100 mais novas)
+  const since = period && loadedAt ? loadedAt - period * 86_400_000 : 0;
+  const inPeriod = (rows ?? []).filter((r) => r.store_rating != null && (!since || new Date(r.created_at).getTime() >= since));
+  const avg = inPeriod.length ? inPeriod.reduce((a, r) => a + (r.store_rating ?? 0), 0) / inPeriod.length : null;
+  const loved = inPeriod.filter((r) => (r.store_rating ?? 0) >= 4).length;
+  const low = inPeriod.filter((r) => isLowRating(r.store_rating));
+  const lowOpen = low.filter((r) => !r.store_reply);
+  const open = inPeriod.filter((r) => !r.store_reply);
+  const shown = inPeriod.filter((r) => filter === "todas" || (filter === "baixas" ? isLowRating(r.store_rating) : !r.store_reply));
   return (
     <>
       <div className="row">
         <div><p className="muted">O que os clientes falaram dos pedidos</p><h1 className="h1">Avaliações</h1></div>
-        {avg != null ? <div className="card hero"><strong className="fs-2xl">{avg.toFixed(1).replace(".", ",")}</strong> <span className="muted">média de {rated.length} avaliações</span></div> : null}
+        <div className="seg" role="tablist" aria-label="Período">
+          {REVIEW_PERIODS.map(([n, label]) => (
+            <button key={n} role="tab" aria-selected={period === n} className={period === n ? "on" : ""} onClick={() => { setPeriod(n); setLimit(REVIEWS_PAGE); }}>{label}</button>
+          ))}
+        </div>
       </div>
       {error ? <p className="error">{error}</p> : null}
-      {lowOpen.length > 0 ? (
-        <p className="error-box" role="alert">
-          <strong>{lowOpen.length === 1 ? "1 nota baixa sem resposta" : `${lowOpen.length} notas baixas sem resposta`}</strong>
-          <span>Responder rápido mostra ao cliente que a loja se importa. Use uma resposta pronta e ajuste se quiser.</span>
-          <button className="btn sm" onClick={() => { setFilter("baixas"); setLimit(REVIEWS_PAGE); }}>Ver notas baixas</button>
-        </p>
-      ) : null}
       {!rows ? <Loading /> : (
-        <section className="card">
-          <div className="tabs" role="group" aria-label="Filtrar avaliações">
-            {([["todas", "Todas", rows.length], ["baixas", "Nota baixa (1 e 2)", rated.filter((r) => isLowRating(r.store_rating)).length],
-               ["sem_resposta", "Sem resposta", rows.filter((r) => !r.store_reply).length]] as const).map(([k, label, n]) => (
-              <button key={k} className={filter === k ? "on" : ""} aria-pressed={filter === k} onClick={() => { setFilter(k); setLimit(REVIEWS_PAGE); }}>{label} <span className="count">{n}</span></button>
-            ))}
-          </div>
-          {rows.length === 0 ? <p>Ainda não há avaliações. Elas aparecem aqui depois que o cliente recebe o pedido.</p> : null}
-          {rows.length > 0 && shown.length === 0 ? <p className="muted empty-note">Nenhuma avaliação neste filtro.</p> : null}
-          {shown.slice(0, limit).map((r) => (
-            <div key={r.id} className={`review${isLowRating(r.store_rating) && !r.store_reply ? " low" : ""}`}>
-              <div className="row-left"><Stars n={r.store_rating} /><strong>Pedido #{r.orders?.number ?? "—"}</strong><span className="muted">{dateBR(r.created_at)}</span>
-                {isLowRating(r.store_rating) && !r.store_reply ? <span className="sla late">nota baixa</span> : null}
-                {r.hidden ? <span className="sla warn">escondida pela cidade</span> : null}</div>
-              {r.comment ? <div>{r.comment}</div> : <div className="muted">Sem comentário.</div>}
-              {r.store_reply ? <div className="reply"><strong>Resposta da loja:</strong> {r.store_reply}</div> : (
-                <>
-                  <div className="quick" aria-label="Respostas prontas">
-                    {suggestedReplies(r.store_rating).map((t) => (
-                      <button key={t} type="button" className="chip" title={t} onClick={() => setDraft((d) => ({ ...d, [r.id]: t }))}>
-                        {t.length > 48 ? `${t.slice(0, 46)}…` : t}
-                      </button>
-                    ))}
-                    {aiOn ? (
-                      <button type="button" className="chip" disabled={ai[r.id]?.busy} onClick={() => void suggest(r)}>
-                        {ai[r.id]?.busy ? "Escrevendo…" : "Sugerir resposta com IA"}
-                      </button>
-                    ) : null}
-                  </div>
-                  {ai[r.id]?.error ? <div className="muted small-up" role="alert">{ai[r.id]?.error}</div> : null}
-                  <div className="row-left">
-                    <textarea className="input grow" rows={2} aria-label={`Resposta ao pedido ${r.orders?.number ?? ""}`} placeholder="Responder ao cliente… (ou toque numa resposta pronta)"
-                      value={draft[r.id] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [r.id]: e.target.value }))} />
-                    <button className="btn sm primary" disabled={!(draft[r.id] ?? "").trim()} onClick={() => reply(r)}>Responder</button>
-                  </div>
-                </>
-              )}
+        <>
+          <section className="card rv-sum" aria-label="Resumo das avaliações">
+            <div><span>Nota média</span><strong>{avg != null ? avg.toFixed(1).replace(".", ",") : "—"}</strong><small>{plural(inPeriod.length, "avaliação", "avaliações")}</small></div>
+            <div><span>Gostaram (4 e 5)</span><strong>{inPeriod.length ? `${Math.round((loved / inPeriod.length) * 100)}%` : "—"}</strong><small>{plural(loved, "cliente", "clientes")}</small></div>
+            <div className={lowOpen.length ? "warn" : ""}><span>Notas baixas</span><strong>{low.length}</strong><small>{lowOpen.length ? `${lowOpen.length} sem resposta` : "todas respondidas"}</small></div>
+            <div><span>Sem resposta</span><strong>{open.length}</strong><small>{open.length ? "responder ajuda a voltar" : "tudo respondido"}</small></div>
+          </section>
+          {lowOpen.length > 0 && filter !== "baixas" ? (
+            <div className="tip row" role="status">
+              <span><strong>{lowOpen.length === 1 ? "1 nota baixa sem resposta." : `${lowOpen.length} notas baixas sem resposta.`}</strong> Responder rápido mostra ao cliente que a loja se importa.</span>
+              <button className="btn sm" onClick={() => pick("baixas")}>Ver notas baixas</button>
             </div>
-          ))}
-          <ShowMore shown={Math.min(limit, shown.length)} total={shown.length} onMore={() => setLimit((n) => n + REVIEWS_PAGE)} />
-        </section>
+          ) : null}
+          <section className="card">
+            <div className="tabs" role="group" aria-label="Filtrar avaliações">
+              {([["todas", "Todas", inPeriod.length], ["baixas", "Nota baixa (1 e 2)", low.length], ["sem_resposta", "Sem resposta", open.length]] as const).map(([k, label, n]) => (
+                <button key={k} className={filter === k ? "on" : ""} aria-pressed={filter === k} onClick={() => pick(k)}>{label} <span className="count">{n}</span></button>
+              ))}
+            </div>
+            {rows.length === 0 ? <Empty>Ainda não há avaliações. Elas aparecem aqui depois que o cliente recebe o pedido.</Empty> : null}
+            {rows.length > 0 && shown.length === 0 ? <p className="muted empty-note">{inPeriod.length === 0 ? "Nenhuma avaliação neste período." : "Nenhuma avaliação neste filtro."}</p> : null}
+            {shown.slice(0, limit).map((r) => {
+              const isOpen = openId === r.id;
+              const lowNoReply = isLowRating(r.store_rating) && !r.store_reply;
+              return (
+                <article key={r.id} className={`review rv${lowNoReply ? " low" : ""}`}>
+                  <div className="rv-head">
+                    <Stars n={r.store_rating} />
+                    <strong>Pedido #{r.orders?.number ?? "—"}</strong>
+                    <span className="muted">{dateBR(r.created_at)}</span>
+                    {lowNoReply ? <span className="tag" data-tone="bad">nota baixa</span> : null}
+                    {r.hidden ? <span className="tag" data-tone="warn">escondida pela cidade</span> : null}
+                    {!r.store_reply && !isOpen ? <button className="btn sm rv-open" onClick={() => setOpenId(r.id)}>Responder</button> : null}
+                  </div>
+                  {r.comment ? <p className="rv-text">{r.comment}</p> : <p className="rv-text muted">Sem comentário.</p>}
+                  {r.store_reply ? <div className="reply"><strong>Resposta da loja:</strong> {r.store_reply}</div> : null}
+                  {!r.store_reply && isOpen ? (
+                    <div className="rv-box">
+                      <span className="rv-label">Respostas prontas: toque numa e ajuste se quiser</span>
+                      <div className="quick" aria-label="Respostas prontas">
+                        {suggestedReplies(r.store_rating).map((t) => (
+                          <button key={t} type="button" className={`chip${draft[r.id] === t ? " on" : ""}`} title={t} onClick={() => setDraft((d) => ({ ...d, [r.id]: t }))}>
+                            {t.length > 48 ? `${t.slice(0, 46)}…` : t}
+                          </button>
+                        ))}
+                        {aiOn ? (
+                          <button type="button" className="chip" disabled={ai[r.id]?.busy} onClick={() => void suggest(r)}>
+                            {ai[r.id]?.busy ? "Escrevendo…" : "Sugerir resposta com IA"}
+                          </button>
+                        ) : null}
+                      </div>
+                      {ai[r.id]?.error ? <div className="muted small-up" role="alert">{ai[r.id]?.error}</div> : null}
+                      <textarea className="input" rows={3} autoFocus aria-label={`Resposta ao pedido ${r.orders?.number ?? ""}`} placeholder="Escreva para o cliente…"
+                        value={draft[r.id] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [r.id]: e.target.value }))} />
+                      <div className="row-left rv-actions">
+                        <button className="btn sm" onClick={() => setOpenId(null)}>Cancelar</button>
+                        <button className="btn sm primary" disabled={sending || !(draft[r.id] ?? "").trim()} onClick={() => void reply(r)}>{sending ? "Enviando…" : "Enviar resposta"}</button>
+                      </div>
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+            <ShowMore shown={Math.min(limit, shown.length)} total={shown.length} onMore={() => setLimit((n) => n + REVIEWS_PAGE)} />
+          </section>
+        </>
       )}
     </>
   );
