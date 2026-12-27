@@ -182,7 +182,7 @@ button.cx-tile:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .cx-row-open { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
   .cx-row-open .tw-ring { transform: scale(.82); transform-origin: left center; }
   .cx-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .cx-store-filter { max-width: none; min-width: 0; width: 100%; }
+  .cx .cx-store-filter { max-width: none; min-width: 0; width: 100%; }
   .cx-row, .cx-alert { grid-template-columns: minmax(0, 1fr); }
   .cx-acts { justify-items: start; }
   .cx-acts-btns { justify-content: flex-start; }
