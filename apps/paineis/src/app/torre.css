@@ -349,11 +349,11 @@ table.dz-rank th, .dz-card .wk-block h3, .totals-head { text-transform: none; le
 .t-warn { color: var(--warn) !important; }
 .t-bad { color: var(--bad) !important; }
 .t-muted { color: var(--muted) !important; }
-.t-accent { color: var(--accent) !important; }
+.t-accent { color: var(--accent-text) !important; }
 .tag[data-tone="warn"], .warn-box { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
 .tag[data-tone="ok"] { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 .tag[data-tone="off"] { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
-.tag[data-tone="accent"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.tag[data-tone="accent"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
 .tag[data-tone="bad"] { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
 .bills-alert[data-tone="bad"] { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--bad); }
 .step .bar { background: var(--line); }
@@ -563,3 +563,35 @@ html[data-theme="dark"] .shell.torre .lane.ringing { background: color-mix(in sr
 .tbar-live.off i { background: var(--muted); animation: none; }
 html[data-theme="dark"] .conn-bar svg { color: #c23a12; }
 html[data-theme="dark"] .conn-bar { box-shadow: none; }
+
+/* ---------- Lista para o 10, item 2 (27/12): contraste ----------
+   Letra branca precisa de 4,5:1 no fundo. O laranja da marca (#E8461A) dá 3,95 com branco;
+   fundos cheios com letra branca usam --accent-fill, um tom mais fundo do mesmo laranja.
+   Números coloridos pequenos usam as cores do tema (--ok, --bad, --warn), já conferidas. */
+:root { --accent-fill: #c83c14; --good: var(--ok); }
+@media screen { html[data-theme="dark"] { --accent-fill: #d23f16; } }
+.btn.primary, .button, html[data-theme="dark"] .btn.primary, html[data-theme="dark"] .button,
+.btn.primary:hover:not(:disabled), .nav-badge, .avatar, .banner-cta,
+.tabs button.on .count, .kcol-head .count, .dz-rank tr:nth-child(1) .dz-rank-pos,
+.shell.torre .lane-novos.ringing .lane-count, .shell.torre .lane-tab.lane-novos.has .count { background: var(--accent-fill); color: #fff; }
+.shell.torre .lane-novos.ringing .lane-count { border-color: var(--accent-fill); }
+.btn.primary, html[data-theme="dark"] .btn.primary { box-shadow: none; }
+.btn.primary:disabled, .button:disabled { background: var(--soft); color: var(--muted); }
+/* Linha do tempo do pedido e contadores de atraso */
+.watch-tl .seg-ok { color: #fff; }
+html[data-theme="dark"] .watch-tl .seg-ok { color: #0e0f12; }
+html[data-theme="dark"] .watch-tl .seg-late, html[data-theme="dark"] .tw-svc-tabs button b.late,
+html[data-theme="dark"] .tw-svc-tabs button.on b.late { color: #0e0f12; }
+.watch-chip.ok strong { color: var(--ok); }
+.watch-chip.late.on strong, html[data-theme="dark"] .watch-chip.late.on strong { color: var(--bad); }
+.watch-chip.risk.on strong { color: var(--warn); }
+.watch-chip.late.on { background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+/* Setas de alta e baixa, avisos pequenos */
+.dz-pct.up, .dz-pct.new, .pill-delta.up, html[data-theme="dark"] .pill-delta.up { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.dz-pct.down, .pill-delta.down, html[data-theme="dark"] .pill-delta.down { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.dz-warn-txt, html[data-theme="dark"] .dz-warn-txt, .dz-rank-sub.dz-warn-txt { color: var(--bad); }
+/* Estrelas: o amarelo claro some no fundo branco (2,15:1) */
+.stars { color: var(--warn); }
+html[data-theme="dark"] .stars { color: #f5b544; }
+html[data-theme="dark"] .tag.kind-loja { color: #ff9a73; background: color-mix(in srgb, #ff9a73 14%, transparent); }
+html[data-theme="dark"] .tag.kind-entregador { color: #c4b5fd; background: color-mix(in srgb, #c4b5fd 14%, transparent); }
