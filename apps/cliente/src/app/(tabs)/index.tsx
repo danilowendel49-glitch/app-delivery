@@ -82,7 +82,7 @@ export default function Inicio() {
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
         ? supabase.from("orders").select("id, number, stores(name, cover_url), order_items(quantity, product_snapshot)")
-          .eq("customer_id", session.user.id).eq("status", "entregue").order("created_at", { ascending: false }).limit(3)
+          .eq("customer_id", session.user.id).eq("status", "entregue").order("created_at", { ascending: false }).limit(12)
         : Promise.resolve({ data: [] as Recent[] }),
     ]).then(([st, sg, bn, dl, fv, rc]) => {
       if (!active) return;
@@ -95,7 +95,14 @@ export default function Inicio() {
       setDeals(dealRows
         .map((d) => ({ id: d.id, name: d.name, price_cents: d.price_cents, original_price_cents: d.original_price_cents, photo_url: d.photo_url, storeName: d.stores?.name ?? "" }))
         .sort((a, b) => b.original_price_cents / b.price_cents - a.original_price_cents / a.price_cents).slice(0, 12));
-      setRecent((rc.data as Recent[] | null) ?? []);
+      // Pedidos iguais (mesma loja, mesmos itens) aparecem uma vez só: mostra os 3 últimos diferentes
+      const seen = new Set<string>();
+      setRecent(((rc.data as Recent[] | null) ?? []).filter((o) => {
+        const key = `${o.stores?.name}|${o.order_items.map((i) => `${i.quantity}x${i.product_snapshot?.name ?? ""}`).sort().join(",")}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, 3));
       setStores(st);
       setFavorites(new Set((fv.data ?? []).map((f) => f.store_id)));
       setSegments(sg.data ?? []);

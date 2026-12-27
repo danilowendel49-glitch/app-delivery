@@ -203,7 +203,9 @@
 
 /* ---------- Horário da loja: abre, fecha e "tirar" na mesma linha ---------- */
 .hours-row .period { flex-wrap: nowrap; }
-.hours-row .period > .input { flex: 1 1 96px; min-width: 0; max-width: 132px; }
+/* 148 px cabe "08:00 AM" com o reloginho em computador com relógio de 12 horas */
+.hours-row .period > .input { flex: 1 1 112px; min-width: 0; max-width: 148px; }
+.hours-row > div { min-width: 0; }
 .hours-row .period > :not(.input) { flex: none; }
 .as-cards td ul { list-style: none; margin: 0; padding: 0; }
 

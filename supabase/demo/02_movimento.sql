@@ -129,10 +129,10 @@ begin
     update public.wallet_entries set created_at = created_at - shift, week = app.week_of(created_at - shift) where order_id = o;
   end loop;
 
-  -- Lojas abertas das 8h às 23h30 (para dar para pedir durante o dia)
+  -- Lojas abertas das 8h às 23h (domingo das 10h), dentro do horário do app (para dar para pedir durante o dia)
   delete from public.store_hours where store_id in (select id from public.stores where city_id = orizona);
   insert into public.store_hours (store_id, weekday, opens_at, closes_at)
-  select s.id, d, '08:00', '23:30' from public.stores s cross join generate_series(0, 6) d where s.city_id = orizona;
+  select s.id, d, case when d = 0 then '10:00' else '08:00' end::time, '23:00' from public.stores s cross join generate_series(0, 6) d where s.city_id = orizona;
 
   -- Promoções da etapa 9
   insert into public.coupons (city_id, code, title, type, value, rules, valid_to)

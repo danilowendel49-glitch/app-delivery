@@ -281,6 +281,7 @@ export default function StoreOrders() {
               <View style={s.emptyIcon}><Icon name="receipt-outline" size={28} color={theme.muted} /></View>
               <T v="title">{closed ? "A loja está fechada" : "Nenhum pedido agora"}</T>
               <T v="muted" style={{ textAlign: "center" }}>{closed ? "Abra a loja para voltar a receber pedidos." : "Quando chegar um pedido, ele aparece aqui e o celular toca e vibra até você aceitar ou recusar."}</T>
+              {store.canOrders ? <Button label="Lançar pedido" kind="secondary" onPress={() => router.push("/loja-lancar")} style={{ alignSelf: "stretch", marginTop: 8 }} /> : null}
             </View>
           ) : STORE_COLUMNS.filter((c) => c.key !== "feito").map((c) => {
             // Mais urgente em cima (atrasado primeiro, depois quem espera há mais tempo), como no painel do computador
@@ -323,7 +324,8 @@ export default function StoreOrders() {
           </View>
         )}
       </ScrollView>
-      {store.canOrders ? (
+      {/* Com a lista vazia o botão fica dentro do aviso, para não cobrir o texto */}
+      {store.canOrders && !(tab === "agora" && live.length === 0) ? (
         <Pressable onPress={() => router.push("/loja-lancar")} accessibilityRole="button" accessibilityLabel="Lançar pedido"
           style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
           <Icon name="add" size={22} color="#fff" />

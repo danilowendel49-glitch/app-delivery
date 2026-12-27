@@ -408,7 +408,7 @@ export function CentralPage() {
                   <td>{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "—" : "Retirada"}</td>
                   <td>{PAY[o.payment_method]?.[0] ?? o.payment_method}</td>
                   <td>{STATUS_LABEL[o.status] ?? o.status}</td>
-                  <td className={partnerText(o).cls}>{partnerText(o).text}</td>
+                  <td className={partnerText(o).cls}>{partnerText(o).text.replace(/^Entregador: /, "")}</td>
                   <td className="price">{brl(o.total_cents)}</td>
                 </tr>
               );
