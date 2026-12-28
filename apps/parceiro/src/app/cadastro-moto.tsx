@@ -196,7 +196,7 @@ export default function CadastroMoto() {
                   {photo ? <Image source={{ uri: photo.uri }} style={s.thumb} accessibilityLabel={`Foto: ${d.label}`} />
                     : <View style={[s.thumb, s.empty]}><Icon name="camera-outline" color={theme.muted} /></View>}
                   <View style={{ flex: 1, gap: 6 }}>
-                    <T v="title" style={{ fontSize: font.md }}>{d.label}{photo ? " ✓" : ""}</T>
+                    <T v="title" style={{ fontSize: font.md }}>{d.label}{photo ? <>{" "}<Icon name="checkmark-circle" size={16} color={theme.greenText} /></> : null}</T>
                     <T v="small">{d.hint}</T>
                     <View style={s.row}>
                       {Platform.OS !== "web" ? <Chip label="Tirar foto" icon="camera-outline" onPress={() => pick(d.key, true)} /> : null}

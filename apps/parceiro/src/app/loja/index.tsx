@@ -316,7 +316,7 @@ export default function StoreOrders() {
                     </View>
                     <Chip label={`Para ${scheduleText(o.scheduled_for!, now)}`} tone="gold" icon="calendar-outline" />
                     <T v="body" lines={2}>{itemsSummary(o)}</T>
-                    <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long}</T>
+                    <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}><Icon name={pay.paid ? "checkmark-circle" : "cash-outline"} size={13} color={pay.paid ? theme.greenSoft : theme.gold} />{" "}{pay.long.replace(/^[✓$]\s*/, "")}</T>
                   </Card>
                 </FadeIn>
               );

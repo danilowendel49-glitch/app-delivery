@@ -69,7 +69,7 @@ export default function Convite() {
             <Line label="Nome" value={invite.full_name} />
             <Line label="CPF" value={maskCPF(invite.cpf)} />
             <Line label="Veículo" value={[VEHICLE[invite.vehicle], invite.vehicle_model, invite.plate].filter(Boolean).join(" · ")} />
-            <Line label="Documentos" value={invite.documents_ok ? "Enviados pela central ✓" : "A central ainda não enviou as fotos"} />
+            <Line label="Documentos" value={invite.documents_ok ? "Enviados pela central" : "A central ainda não enviou as fotos"} />
             <T v="small">Algum dado errado? Fale com a central antes de aceitar.</T>
           </Card>
 

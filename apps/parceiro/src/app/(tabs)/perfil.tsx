@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AppearancePicker } from "../../components/appearance-picker";
+import { AppearancePicker, TextSizePicker } from "../../components/appearance-picker";
 import { PayoutPix } from "../../components/payout-pix";
 import { ChangePhone } from "../../components/change-phone";
 import { TipKey } from "../../components/tip-key";
@@ -88,15 +88,9 @@ export default function Perfil() {
           </View>
         </Card>
 
+        <Group title="Minha conta" />
         <Card style={{ gap: 0, paddingVertical: 4 }}>
           {rows.map((r, i) => <Row key={r.label} {...r} last={i === rows.length - 1} />)}
-        </Card>
-
-        <Card style={{ gap: 0, paddingVertical: 4 }}>
-          <Link icon="receipt-outline" label="Extrato semana a semana" onPress={() => router.push("/extrato")} />
-          {ai ? <Link icon="sparkles-outline" label="Tirar dúvidas com a assistente virtual" onPress={() => router.push("/assistente")} /> : null}
-          <Link icon="alert-circle-outline" label="Ocorrências" onPress={() => router.push("/ocorrencias")} />
-          <Link icon="document-text-outline" label="Casos e defesa" onPress={() => router.push("/defesa")} last />
         </Card>
 
         {p ? (
@@ -122,10 +116,23 @@ export default function Perfil() {
           </Card>
         ) : null}
 
+        {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
+
+        <Group title="Recebimentos" />
+        <Card style={{ gap: 0, paddingVertical: 4 }}>
+          <Link icon="receipt-outline" label="Extrato semana a semana" onPress={() => router.push("/extrato")} last />
+        </Card>
         {session && p ? <PayoutPix partnerId={session.user.id} current={p.pix_key} onChanged={load} /> : null}
         {session && p ? <TipKey partnerId={session.user.id} /> : null}
-        {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
+
+        <Group title="Ajuda e app" />
+        <Card style={{ gap: 0, paddingVertical: 4 }}>
+          {ai ? <Link icon="sparkles-outline" label="Tirar dúvidas com a assistente virtual" onPress={() => router.push("/assistente")} /> : null}
+          <Link icon="alert-circle-outline" label="Ocorrências" onPress={() => router.push("/ocorrencias")} />
+          <Link icon="document-text-outline" label="Casos e defesa" onPress={() => router.push("/defesa")} last />
+        </Card>
         <AppearancePicker />
+        <TextSizePicker />
 
         <Button label="Sair" kind="secondary" onPress={signOut} />
       </ScrollView>
@@ -134,6 +141,11 @@ export default function Perfil() {
 }
 
 type IconName = Parameters<typeof Icon>[0]["name"];
+
+/** Título de bloco do Perfil (Minha conta, Recebimentos, Ajuda e app). */
+function Group({ title }: { title: string }) {
+  return <T v="h2" style={{ marginTop: 6 }}>{title}</T>;
+}
 
 function Row({ icon, label, value, last }: { icon: IconName; label: string; value: string; last?: boolean }) {
   return (

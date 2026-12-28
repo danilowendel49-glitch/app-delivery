@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(15);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -71,6 +71,12 @@ select is((select count(*)::int from wallet_entries where owner_id = :gabriel an
 -- Cliente (não é parceiro) não marca meta
 select pg_temp.login(:cliente);
 select throws_ok($$ select partner_set_personal_goal('entregas', 'dia', 3) $$, null, null, 'quem não é entregador não marca meta');
+select pg_temp.logout();
+
+-- Ranking: só a linha do próprio entregador, sem nome de ninguém
+select pg_temp.login(:gabriel);
+select is(jsonb_array_length(partner_goals_progress() -> 'ranking'), 1, 'ranking traz só a posição do próprio entregador');
+select is((partner_goals_progress() -> 'ranking' -> 0) ? 'name', false, 'ranking não traz nome');
 select pg_temp.logout();
 
 select * from finish();

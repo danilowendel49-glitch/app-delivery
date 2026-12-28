@@ -123,7 +123,7 @@ export default function StoreToday() {
             </Card>
             <Card style={{ gap: 4 }}>
               <T v="title">Avaliações de hoje</T>
-              <T v="muted">{d.ratings_today === 0 ? "Nenhuma avaliação ainda hoje." : `${d.ratings_today} avaliação${d.ratings_today > 1 ? "ões" : ""}, média ${String(d.rating_avg_today).replace(".", ",")} ★`}</T>
+              <T v="muted">{d.ratings_today === 0 ? "Nenhuma avaliação ainda hoje." : `${d.ratings_today} avaliação${d.ratings_today > 1 ? "ões" : ""}, média ${String(d.rating_avg_today).replace(".", ",")}`}</T>
             </Card>
           </>
         ) : null}
