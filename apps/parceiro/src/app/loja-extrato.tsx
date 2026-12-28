@@ -39,6 +39,8 @@ export default function StoreStatement() {
 
   if (store === null) return <Redirect href="/" />;
   if (!store) return <Loading />;
+  // Aberta sem período (link antigo ou digitado): volta para a lista de repasses em vez de ficar carregando
+  if (!from || !to) return <Redirect href="/loja/repasses" />;
 
   const details = payout?.details ?? null;
   const sum = (k: "subtotal_cents" | "commission_cents" | "store_cents") => (d?.orders ?? []).reduce((a, o) => a + o[k], 0);

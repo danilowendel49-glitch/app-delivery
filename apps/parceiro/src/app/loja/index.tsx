@@ -207,6 +207,14 @@ export default function StoreOrders() {
             <T v="small" style={{ color: closed ? theme.danger : outside ? theme.gold : theme.greenSoft, fontFamily: fonts.bold }}>{byCentral ? "Fechada pela central" : closed ? "Fechada" : outside ? (outside === "app fechado na cidade" ? "App fechado" : "Fora do horário") : "Aberta"}</T>
           </Pressable>
         </View>
+        {/* O som é o que avisa do pedido novo: fica no alto, onde o botão Lançar pedido não cobre */}
+        {!alarm.enabled ? (
+          <Pressable onPress={alarm.enable} accessibilityRole="button" style={[s.sound, ringing && { backgroundColor: theme.accent }]}>
+            <Icon name="volume-mute-outline" size={18} color={ringing ? theme.onColor : theme.gold} />
+            <T v="small" style={{ flex: 1, color: ringing ? theme.onColor : theme.text }}>{ringing ? "Pedido novo e o som está desligado" : "Som do alerta desligado neste navegador"}</T>
+            <T v="title" style={{ fontSize: font.sm, color: ringing ? theme.onColor : theme.accentSoft }}>Ativar som</T>
+          </Pressable>
+        ) : null}
         {byCentral ? (
           <Card style={{ borderColor: theme.danger }}>
             <T v="title">A central fechou a loja {closedUntilText(openInfo?.city_closed_until)}</T>
@@ -263,13 +271,6 @@ export default function StoreOrders() {
           </View>
         </View>
 
-        {!alarm.enabled ? (
-          <Pressable onPress={alarm.enable} accessibilityRole="button" style={[s.sound, ringing && { backgroundColor: theme.accent }]}>
-            <Icon name="volume-mute-outline" size={18} color={ringing ? theme.onColor : theme.gold} />
-            <T v="small" style={{ flex: 1, color: ringing ? theme.onColor : theme.text }}>{ringing ? "Pedido novo e o som está desligado" : "Som do alerta desligado neste navegador"}</T>
-            <T v="title" style={{ fontSize: font.sm, color: ringing ? theme.onColor : theme.accentSoft }}>Ativar som</T>
-          </Pressable>
-        ) : null}
         <ErrorText>{error}</ErrorText>
         {!store.canOrders ? (
           <Card><T v="title">Tela não liberada</T><T v="muted">O dono da loja não liberou os Pedidos para você. Você vê a lista, mas não consegue aceitar nem avançar pedido. Peça a ele para liberar em Equipe, no painel da loja.</T></Card>
