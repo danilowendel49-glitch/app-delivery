@@ -339,7 +339,7 @@ const RULES: { key: string; label: string; hint: string; fallback: number; money
   { key: "dispatch_radius_step_km", label: "Quanto o raio aumenta (km)", hint: "Somado ao raio a cada passo, até o raio máximo", fallback: 1 },
   { key: "dispatch_bonus_cents", label: "Bônus quando ninguém aceita (R$)", hint: "Somado à oferta quando ninguém aceita, pago pela operação. Não vale para quem já recusou ou deixou passar aquele pedido", fallback: 200, money: true },
   { key: "dispatch_bonus_rounds", label: "Rodadas sem aceite para o bônus subir", hint: "A cada tantas rodadas em que ninguém aceita, o bônus é somado ao pedido, no máximo 3 vezes", fallback: 3 },
-  { key: "decline_cooldown_min", label: "Minutos sem receber de novo o pedido recusado (0 a 60)", hint: "Quem recusa fica esse tempo sem receber o mesmo pedido, e nele não ganha o bônus de quando ninguém aceita. 0 tira a espera", fallback: 5 },
+  { key: "decline_cooldown_min", label: "Minutos sem receber de novo o que recusou (0 a 60)", hint: "Quem recusa fica esse tempo sem receber o mesmo pedido, corrida ou encomenda. No pedido recusado, também não ganha o bônus de quando ninguém aceita. 0 tira a espera", fallback: 5 },
   { key: "group_store_m", label: "Juntar 2 pedidos: distância entre as lojas (m)", hint: "Lojas até essa distância uma da outra podem ir na mesma viagem", fallback: 300 },
   { key: "group_dest_m", label: "Juntar 2 pedidos: distância entre as entregas (m)", hint: "Entregas até essa distância uma da outra (ou no mesmo bairro) podem ir juntas", fallback: 1500 },
   { key: "referral_reward_cents", label: "Indique e ganhe: quem indicou ganha (R$)", hint: "Crédito na carteira depois do primeiro pedido entregue do amigo", fallback: 1000, money: true },
