@@ -14,7 +14,7 @@ concurrency:
 jobs:
   pedido:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 70
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.DEMO_SUPABASE_PROJECT_ID && secrets.DEMO_SUPABASE_DB_PASSWORD || secrets.SUPABASE_DB_PASSWORD }}
@@ -38,3 +38,9 @@ jobs:
         run: pnpm exec supabase db query --remote -f ferramentas/demo-mapa/confere.sql --yes -o table
       - name: Confere
         run: pnpm exec supabase db query --remote --yes -o table "select o.number, o.status, app.lat(p.position) lat, app.lng(p.position) lng, p.position_updated_at from public.orders o join public.partners p on p.id = o.partner_id where o.customer_id = 'a0000000-0000-0000-0000-000000000006' and o.status = 'coletado' order by o.created_at desc limit 1"
+      - name: Moto andando por 50 minutos (o agendador do banco de teste não está rodando)
+        run: |
+          for i in $(seq 1 150); do
+            pnpm exec supabase db query --remote --yes "select app.demo_move_courier()" > /dev/null || true
+            sleep 20
+          done
