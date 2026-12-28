@@ -4,7 +4,7 @@ import { formatBRL, storePaymentText } from "@app/shared";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { itemsSummary, type StoreOrder } from "../lib/store";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { SlideUp, TimerRing } from "./motion";
 import { Button, Icon, Ripple, T } from "./ui";
 
@@ -22,18 +22,18 @@ export function NewOrderAlert({ order, waitedSec, more, busy, onAccept, onOpen, 
       <SafeAreaView style={{ flex: 1 }}>
         <SlideUp style={s.sheet}>
           <View style={s.top}>
-            <View style={s.tag}><Icon name="notifications" size={14} color="#fff" /><T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>Pedido novo</T></View>
+            <View style={s.tag}><Icon name="notifications" size={14} color={theme.onColor} /><T v="small" style={{ color: theme.onColor, fontFamily: fonts.bold }}>Pedido novo</T></View>
             <View style={{ flex: 1 }} />
             <Pressable onPress={onLater} accessibilityRole="button" style={s.later}><T v="small" style={{ color: theme.text }}>Ver depois</T></Pressable>
           </View>
 
           <View style={{ alignItems: "center", gap: 6 }}>
             <TimerRing size={210} stroke={10} left={left} total={LIMIT}>
-              <Ripple color={theme.accent} size={64}><View style={s.bell}><Icon name="restaurant" size={28} color="#fff" /></View></Ripple>
-              <T v="h1" style={{ fontSize: 34, marginTop: 6 }}>#{order.number}</T>
+              <Ripple color={theme.accent} size={64}><View style={s.bell}><Icon name="restaurant" size={28} color={theme.onColor} /></View></Ripple>
+              <T v="h1" style={{ fontSize: font.x3, marginTop: 6 }}>#{order.number}</T>
               <T v="small">esperando há {mm}</T>
             </TimerRing>
-            <T v="h1" style={{ fontSize: 36, marginTop: 6 }}>{formatBRL(order.total_cents)}</T>
+            <T v="h1" style={{ fontSize: font.x4, marginTop: 6 }}>{formatBRL(order.total_cents)}</T>
             <View style={s.chips}>
               <View style={s.chip}><Icon name={order.type === "entrega" ? "bicycle" : "bag-handle-outline"} size={15} /><T v="small" style={{ color: theme.text }}>{order.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T></View>
               <View style={[s.chip, { backgroundColor: pay.paid ? theme.greenBg : theme.goldBg }]}>
@@ -46,7 +46,7 @@ export function NewOrderAlert({ order, waitedSec, more, busy, onAccept, onOpen, 
           <ScrollView style={s.items} contentContainerStyle={{ gap: 8, padding: 14 }}>
             {order.order_items.map((i) => (
               <View key={i.id} style={s.item}>
-                <View style={s.qty}><T v="title" style={{ fontSize: 13 }}>{i.quantity}×</T></View>
+                <View style={s.qty}><T v="title" style={{ fontSize: font.sm }}>{i.quantity}×</T></View>
                 <View style={{ flex: 1 }}>
                   <T v="body">{i.product_snapshot?.name ?? "Item"}</T>
                   {i.options_snapshot?.length ? <T v="small" lines={2}>{i.options_snapshot.map((o) => o.name).join(", ")}</T> : null}
@@ -60,7 +60,7 @@ export function NewOrderAlert({ order, waitedSec, more, busy, onAccept, onOpen, 
           <View style={{ flex: 1 }} />
           {more > 0 ? <T v="small" style={{ textAlign: "center" }}>+ {more} {more === 1 ? "pedido esperando" : "pedidos esperando"} depois deste</T> : null}
           <Button label="Aceitar pedido" kind="green" busy={busy} onPress={onAccept} />
-          <Pressable onPress={onOpen} accessibilityRole="button" style={s.open}><T v="title" style={{ color: theme.muted, fontSize: 14 }}>Ver detalhes ou recusar</T></Pressable>
+          <Pressable onPress={onOpen} accessibilityRole="button" style={s.open}><T v="title" style={{ color: theme.muted, fontSize: font.md }}>Ver detalhes ou recusar</T></Pressable>
         </SlideUp>
       </SafeAreaView>
     </View>
@@ -71,13 +71,13 @@ const s = StyleSheet.create({
   backdrop: { backgroundColor: theme.background, zIndex: 50 },
   sheet: { flex: 1, padding: 16, gap: 14 },
   top: { flexDirection: "row", alignItems: "center" },
-  tag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  bell: { width: 64, height: 64, borderRadius: 32, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  later: { paddingHorizontal: 14, minHeight: 40, justifyContent: "center", borderRadius: 999, backgroundColor: theme.surface },
+  tag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
+  bell: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  later: { paddingHorizontal: 14, minHeight: 40, justifyContent: "center", borderRadius: radius.pill, backgroundColor: theme.surface },
   chips: { flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "center" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  items: { flexGrow: 0, maxHeight: 260, backgroundColor: theme.surface, borderRadius: 20 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  items: { flexGrow: 0, maxHeight: 260, backgroundColor: theme.surface, borderRadius: radius.lg },
   item: { flexDirection: "row", gap: 10, alignItems: "center" },
-  qty: { minWidth: 36, height: 30, borderRadius: 8, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  qty: { minWidth: 36, height: 30, borderRadius: radius.sm, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   open: { alignItems: "center", minHeight: 44, justifyContent: "center" },
 });

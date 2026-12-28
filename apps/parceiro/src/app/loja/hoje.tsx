@@ -9,7 +9,7 @@ import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Header, Icon, Loading, 
 import { friendly } from "../../lib/errors";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Today = {
   day: string; delivered: number; sold_cents: number; in_progress: number; scheduled: number; cancelled: number; refused: number;
@@ -81,11 +81,11 @@ export default function StoreToday() {
         {d ? (
           <>
             <Card style={s.hero}>
-              <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.5 }}>VENDIDO HOJE</T>
-              <CountUp value={d.sold_cents} format={formatBRL} style={{ fontSize: 34 }} />
+              <T v="small" style={{ fontFamily: fonts.bold, letterSpacing: 0.5 }}>VENDIDO HOJE</T>
+              <CountUp value={d.sold_cents} format={formatBRL} style={{ fontSize: font.x3 }} />
               <View style={[s.trend, { backgroundColor: d.sold_cents >= d.yesterday_sold_cents ? theme.greenBg : theme.dangerBg }]}>
                 <Icon name={d.sold_cents >= d.yesterday_sold_cents ? "trending-up" : "trending-down"} size={16} color={d.sold_cents >= d.yesterday_sold_cents ? theme.greenSoft : theme.danger} />
-                <T v="small" style={{ color: d.sold_cents >= d.yesterday_sold_cents ? theme.greenSoft : theme.danger, fontFamily: "PlusJakartaSans_700Bold" }}>{vsYesterday(d.sold_cents, d.yesterday_sold_cents)}</T>
+                <T v="small" style={{ color: d.sold_cents >= d.yesterday_sold_cents ? theme.greenSoft : theme.danger, fontFamily: fonts.bold }}>{vsYesterday(d.sold_cents, d.yesterday_sold_cents)}</T>
               </View>
               {/* Hoje contra ontem na mesma hora */}
               {(() => {
@@ -112,7 +112,7 @@ export default function StoreToday() {
               {d.top_products.length === 0 ? <T v="muted">Nenhum pedido entregue ainda hoje.</T> : d.top_products.map((p, i) => (
                 <View key={p.name} style={{ gap: 6 }}>
                   <View style={s.rank}>
-                    <View style={[s.medal, i === 0 && { backgroundColor: theme.accent }]}><T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>{i + 1}</T></View>
+                    <View style={[s.medal, i === 0 && { backgroundColor: theme.accent }]}><T v="small" style={{ color: i === 0 ? theme.onColor : theme.text, fontFamily: fonts.bold }}>{i + 1}</T></View>
                     <T v="body" lines={1} style={{ flex: 1 }}>{p.name}</T>
                     <T v="title">{p.qty} un.</T>
                     <T v="small" style={{ width: 84, textAlign: "right" }}>{formatBRL(p.cents)}</T>
@@ -148,12 +148,12 @@ function Kpi({ label, value, note, warn }: { label: string; value: string; note?
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
-  hero: { gap: 6, padding: 18, borderRadius: 24 },
-  trend: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  hero: { gap: 6, padding: 18, borderRadius: radius.xl },
+  trend: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   cmp: { flexDirection: "row", alignItems: "center", gap: 10 },
   cmpLabel: { width: 44 },
   cmpVal: { width: 84, textAlign: "right", color: theme.text },
-  medal: { width: 24, height: 24, borderRadius: 12, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  medal: { width: 24, height: 24, borderRadius: radius.pill, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   kpi: { flexBasis: "47%", flexGrow: 1, gap: 2, padding: 14 },
   rank: { flexDirection: "row", alignItems: "center", gap: 10 },

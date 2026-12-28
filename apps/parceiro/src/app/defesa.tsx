@@ -10,7 +10,7 @@ import { buzz } from "../components/motion";
 import { Button, Card, Chip, ErrorText, Loading, T } from "../components/ui";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 const DECISION_TONE = { arquivado: "green", advertencia: "gold", suspensao: "gold", desligamento: "neutral" } as const;
 
@@ -92,18 +92,18 @@ function CaseCard({ c, onChange }: { c: PartnerCase; onChange: () => void }) {
       <T v="body">{c.details}</T>
       {c.evidence.length ? <T v="small">A central juntou {c.evidence.length} foto(s) como prova.</T> : null}
       {c.held && c.hold_note ? <T v="small" style={{ color: theme.gold }}>Parado até a decisão: {c.hold_note}</T> : null}
-      <T v="title" style={{ fontSize: 14 }}>{caseStatusText(c)}</T>
+      <T v="title" style={{ fontSize: font.md }}>{caseStatusText(c)}</T>
 
       {c.decision ? (
         <View style={s.box}>
-          <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Motivo da decisão</T>
+          <T v="small" style={{ fontFamily: fonts.bold }}>Motivo da decisão</T>
           <T v="body">{c.decision_note}</T>
         </View>
       ) : null}
 
       {c.defense_at ? (
         <View style={s.box}>
-          <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Sua defesa · {caseDateText(c.defense_at)}</T>
+          <T v="small" style={{ fontFamily: fonts.bold }}>Sua defesa · {caseDateText(c.defense_at)}</T>
           <T v="body">{c.defense}</T>
           {c.defense_evidence.length ? <T v="small">{c.defense_evidence.length} foto(s) enviada(s)</T> : null}
         </View>
@@ -127,6 +127,6 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 10 },
   top: { paddingTop: 8 },
   between: { flexDirection: "row", alignItems: "center", gap: 8 },
-  box: { backgroundColor: theme.surface2, borderRadius: 14, padding: 12, gap: 4 },
-  input: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 96, color: theme.text, textAlignVertical: "top" },
+  box: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12, gap: 4 },
+  input: { backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, minHeight: 96, color: theme.text, textAlignVertical: "top" },
 });

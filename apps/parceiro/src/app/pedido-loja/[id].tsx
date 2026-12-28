@@ -11,7 +11,7 @@ import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
 import { STORE_ORDER_SELECT, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 // A loja não recebe o telefone do cliente: quem fala com o cliente é a central.
 type Customer = { name: string; orders_here: number };
@@ -292,8 +292,8 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   item: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   line: { height: 1, backgroundColor: theme.line },
-  input: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, color: theme.text, fontFamily: "PlusJakartaSans_700Bold", fontSize: 16 },
+  input: { backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 52, color: theme.text, fontFamily: fonts.bold, fontSize: font.base },
   reasons: { gap: 8 },
-  reason: { borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, paddingVertical: 12 },
+  reason: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, paddingVertical: 12 },
   reasonOn: { borderColor: theme.accent, backgroundColor: theme.surface2 },
 });

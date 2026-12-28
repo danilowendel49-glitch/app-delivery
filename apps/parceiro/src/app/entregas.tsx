@@ -15,7 +15,7 @@ import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { usePartner } from "../lib/partner";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Route = { here: Point | null; city: string | null; orders: BatchOrder[] };
 
@@ -134,12 +134,12 @@ export default function Entregas() {
           <>
             {allLink ? (
               <Pressable style={s.allRoute} accessibilityRole="link" onPress={() => Linking.openURL(allLink)}>
-                <Icon name="git-network-outline" size={22} color="#fff" />
+                <Icon name="git-network-outline" size={22} color={theme.onColor} />
                 <View style={{ flex: 1 }}>
-                  <T v="title" style={{ color: "#fff" }}>Abrir rota com todas as paradas</T>
-                  <T v="small" style={{ color: "#fff", opacity: 0.9 }}>Google Maps, na ordem abaixo</T>
+                  <T v="title" style={{ color: theme.onColor }}>Abrir rota com todas as paradas</T>
+                  <T v="small" style={{ color: theme.onColor, opacity: 0.9 }}>Google Maps, na ordem abaixo</T>
                 </View>
-                <Icon name="open-outline" size={18} color="#fff" />
+                <Icon name="open-outline" size={18} color={theme.onColor} />
               </Pressable>
             ) : null}
 
@@ -158,7 +158,7 @@ export default function Entregas() {
                 {plan.pickups.map((st) => (
                   <Card key={st.store_id} style={{ gap: 10 }}>
                     <View style={s.row}>
-                      <View style={s.stopIcon}><Icon name="storefront" size={20} color="#fff" /></View>
+                      <View style={s.stopIcon}><Icon name="storefront" size={20} color={theme.onColor} /></View>
                       <View style={{ flex: 1 }}>
                         <T v="title" lines={1}>{st.store_name}</T>
                         {st.store_address ? <T v="small" lines={1}>{st.store_address}</T> : null}
@@ -198,7 +198,7 @@ export default function Entregas() {
               return (
                 <Card key={o.id} style={[{ gap: 10 }, onHand && step === 3 && { borderColor: theme.green, borderWidth: 1.5 }]}>
                   <View style={s.row}>
-                    <View style={[s.pos, onHand && { backgroundColor: theme.accent }]}><T v="title" style={{ color: "#fff" }}>{i + 1}</T></View>
+                    <View style={[s.pos, onHand && { backgroundColor: theme.accent }]}><T v="title" style={{ color: onHand ? theme.onColor : theme.text }}>{i + 1}</T></View>
                     <View style={{ flex: 1 }}>
                       <T v="title" lines={1}>#{o.number} · {o.customer_name ?? "Cliente"}</T>
                       <T v="small" lines={2}>{[o.street, o.neighborhood].filter(Boolean).join(" · ")}</T>
@@ -228,7 +228,7 @@ export default function Entregas() {
                     <View style={s.actions}>
                       {link ? (
                         <Pressable style={s.navBtn} accessibilityRole="link" onPress={() => Linking.openURL(link)}>
-                          <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Ir</T>
+                          <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Ir</T>
                         </Pressable>
                       ) : null}
                       <Button style={{ flex: 1 }} label="Cheguei no cliente" busy={busy === `cliente-${o.id}`} onPress={() => void arrivedClient(o.id)} />
@@ -252,7 +252,7 @@ export default function Entregas() {
                   )}
 
                   <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/rota/[id]", params: { id: o.id } })} style={s.more}>
-                    <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>Abrir pedido (itens, conversa, problema)</T>
+                    <T v="small" style={{ color: theme.accentSoft, fontFamily: fonts.bold }}>Abrir pedido (itens, conversa, problema)</T>
                     <Icon name="chevron-forward" size={14} color={theme.accentSoft} />
                   </Pressable>
                 </Card>
@@ -269,20 +269,20 @@ export default function Entregas() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   top: { paddingTop: 8 },
-  allRoute: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.accent, borderRadius: 18, padding: 14, minHeight: 56 },
-  summary: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.goldBg, borderRadius: 14, padding: 12 },
-  note: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.greenBg, borderRadius: 14, padding: 12 },
-  section: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.5, marginTop: 4 },
+  allRoute: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.accent, borderRadius: radius.lg, padding: 14, minHeight: 56 },
+  summary: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.goldBg, borderRadius: radius.md, padding: 12 },
+  note: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.greenBg, borderRadius: radius.md, padding: 12 },
+  section: { fontFamily: fonts.bold, letterSpacing: 0.5, marginTop: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stopIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  pos: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  stopIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  pos: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   arrows: { gap: 4 },
-  arrow: { width: 36, height: 30, borderRadius: 10, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, padding: 10 },
+  arrow: { width: 36, height: 30, borderRadius: radius.sm, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: radius.md, padding: 10 },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  navBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, paddingHorizontal: 16, borderRadius: 14, backgroundColor: theme.surface2 },
-  code: { width: 110, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface2, color: theme.text, fontSize: 22, textAlign: "center",
-    fontFamily: "PlusJakartaSans_800ExtraBold", letterSpacing: 6 },
-  codeEmpty: { fontSize: 15, letterSpacing: 0, fontFamily: "PlusJakartaSans_400Regular" },
+  navBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, paddingHorizontal: 16, borderRadius: radius.md, backgroundColor: theme.surface2 },
+  code: { width: 110, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface2, color: theme.text, fontSize: font.xl, textAlign: "center",
+    fontFamily: fonts.heavy, letterSpacing: 6 },
+  codeEmpty: { fontSize: font.base, letterSpacing: 0, fontFamily: fonts.regular },
   more: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", minHeight: 32 },
 });

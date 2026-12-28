@@ -1,21 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 const NATIVE = Platform.OS !== "web";
 
 type Variant = "h1" | "h2" | "title" | "body" | "muted" | "small" | "big" | "accent";
 
 const variants: Record<Variant, TextStyle> = {
-  h1: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 26, color: theme.text, letterSpacing: -0.3 },
-  h2: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 18, color: theme.text },
-  title: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
-  body: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text },
-  muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: theme.muted },
-  small: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: theme.muted },
-  big: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 40, color: theme.text, letterSpacing: -1, lineHeight: 44 },
-  accent: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accentSoft },
+  h1: { fontFamily: fonts.heavy, fontSize: font.x2, color: theme.text, letterSpacing: -0.3 },
+  h2: { fontFamily: fonts.heavy, fontSize: font.lg, color: theme.text },
+  title: { fontFamily: fonts.bold, fontSize: font.base, color: theme.text },
+  body: { fontFamily: fonts.regular, fontSize: font.md, color: theme.text },
+  muted: { fontFamily: fonts.regular, fontSize: font.sm, color: theme.muted },
+  small: { fontFamily: fonts.regular, fontSize: font.xs, color: theme.muted },
+  big: { fontFamily: fonts.heavy, fontSize: font.x4, color: theme.text, letterSpacing: -1, lineHeight: 44 },
+  accent: { fontFamily: fonts.bold, fontSize: font.md, color: theme.accentSoft },
 };
 
 export function T({ v = "body", style, children, lines }: { v?: Variant; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number }) {
@@ -39,18 +39,18 @@ export function Button({ label, onPress, disabled, busy, style, kind = "primary"
       style={({ pressed }) => [s.button, kind === "secondary" && s.secondary, kind === "green" && { backgroundColor: theme.green },
         disabled && !busy && s.off, busy && { opacity: 0.7 }, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }, style]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.buttonText, disabled && { color: theme.muted }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={kind === "secondary" ? theme.text : theme.onColor} /> : <Text style={[s.buttonText, kind === "secondary" && { color: theme.text }, disabled && { color: theme.muted }]}>{label}</Text>}
     </Pressable>
   );
 }
 
 type Tone = "neutral" | "green" | "gold" | "danger" | "accent";
 const TONES: Record<Tone, { bg: string; fg: string }> = {
-  neutral: { bg: theme.line, fg: "#E4E4E7" },
+  neutral: { bg: theme.line, fg: theme.chipText },
   green: { bg: theme.greenBg, fg: theme.greenSoft },
   gold: { bg: theme.goldBg, fg: theme.gold },
   danger: { bg: theme.dangerBg, fg: theme.danger },
-  accent: { bg: theme.accent, fg: "#fff" },
+  accent: { bg: theme.accent, fg: theme.onColor },
 };
 
 /** Etiqueta pequena colorida (ex.: "Pago pelo app", "Conta para a meta"). */
@@ -160,15 +160,15 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 
 const s = StyleSheet.create({
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
-  chipText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 7 },
+  chipText: { fontFamily: fonts.bold, fontSize: font.xs },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 4 },
-  button: { backgroundColor: theme.accent, borderRadius: 18, minHeight: 56, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
+  button: { backgroundColor: theme.accent, borderRadius: radius.lg, minHeight: 56, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface2 },
   /** Botão desligado: cinza, nunca laranja apagado (que parecia marrom e quebrado) */
   off: { backgroundColor: theme.surface2 },
-  buttonText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 16, color: "#fff" },
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 16, gap: 6 },
-  track: { height: 8, borderRadius: 4, backgroundColor: theme.line, overflow: "hidden" },
-  bar: { height: 8, borderRadius: 4 },
+  buttonText: { fontFamily: fonts.heavy, fontSize: font.base, color: theme.onColor },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 6 },
+  track: { height: 8, borderRadius: radius.pill, backgroundColor: theme.line, overflow: "hidden" },
+  bar: { height: 8, borderRadius: radius.pill },
 });

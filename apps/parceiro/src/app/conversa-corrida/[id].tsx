@@ -10,7 +10,7 @@ import { HScroll } from "../../components/hscroll";
 import { ErrorText, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Msg = { id: number; sender_role: "cliente" | "entregador"; body: string; created_at: string };
 type Ride = { number: number; kind: RideKind; status: string; partner_id: string | null };
@@ -73,8 +73,8 @@ export default function RideChat() {
             const mine = m.sender_role === "entregador";
             return (
               <View key={m.id} style={[s.bubble, mine ? s.mine : s.theirs]}>
-                <T v="body" style={mine ? { color: "#fff" } : undefined}>{m.body}</T>
-                <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: "#FFE4D9" }]}>{hm.format(new Date(m.created_at))}</T>
+                <T v="body" style={mine ? { color: theme.onColor } : undefined}>{m.body}</T>
+                <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: theme.onColorSoft }]}>{hm.format(new Date(m.created_at))}</T>
               </View>
             );
           })}
@@ -94,7 +94,7 @@ export default function RideChat() {
                 multiline maxLength={500} accessibilityLabel="Mensagem" />
               <Pressable accessibilityRole="button" accessibilityLabel="Enviar" disabled={busy || !text.trim()} onPress={() => void send(text)}
                 style={[s.sendBtn, (busy || !text.trim()) && { opacity: 0.5 }]}>
-                <Icon name="send" color="#fff" />
+                <Icon name="send" color={theme.onColor} />
               </Pressable>
             </View>
           </View>
@@ -109,12 +109,12 @@ const s = StyleSheet.create({
   pad: { padding: 16 },
   top: { padding: 16, paddingBottom: 8 },
   list: { padding: 16, gap: 8, flexGrow: 1 },
-  bubble: { maxWidth: "82%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: 4 },
-  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface2, borderBottomLeftRadius: 4 },
+  bubble: { maxWidth: "82%", borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: radius.xs },
+  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface2, borderBottomLeftRadius: radius.xs },
   composer: { borderTopWidth: 1, borderTopColor: theme.line, padding: 12, gap: 8 },
-  quick: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  quick: { backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  input: { flex: 1, backgroundColor: theme.surface2, color: theme.text, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15 },
-  sendBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, backgroundColor: theme.surface2, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: fonts.regular, fontSize: font.base },
+  sendBtn: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
 });

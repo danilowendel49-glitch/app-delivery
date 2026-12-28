@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 import { Button, Card, ErrorText, Icon, T } from "./ui";
 
 export type Modes = {
@@ -91,15 +91,15 @@ function Option({ label, hint, icon, on, disabled, onPress }: {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: on, disabled }} accessibilityLabel={`${label}, ${hint}`}
       onPress={disabled || on ? undefined : onPress} style={[s.option, on && s.on, disabled && !on && { opacity: 0.5 }]}>
-      <Icon name={icon} color={on ? "#fff" : theme.text} />
-      <T v="title" style={{ fontSize: 14, color: on ? "#fff" : theme.text }}>{label}</T>
-      <T v="small" style={on ? { color: "#fff" } : undefined}>{hint}</T>
+      <Icon name={icon} color={on ? theme.onColor : theme.text} />
+      <T v="title" style={{ fontSize: font.md, color: on ? theme.onColor : theme.text }}>{label}</T>
+      <T v="small" style={on ? { color: theme.onColor } : undefined}>{hint}</T>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
   row: { flexDirection: "row", gap: 10, alignItems: "center" },
-  option: { flex: 1, gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 14, padding: 12, minHeight: 88 },
+  option: { flex: 1, gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, padding: 12, minHeight: 88 },
   on: { backgroundColor: theme.accent, borderColor: theme.accent },
 });

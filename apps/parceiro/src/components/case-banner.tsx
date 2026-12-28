@@ -4,7 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 export function CaseBanner() {
@@ -35,5 +35,5 @@ export function CaseBanner() {
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 14, borderWidth: 1.5, borderColor: theme.gold },
+  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, borderWidth: 1.5, borderColor: theme.gold },
 });

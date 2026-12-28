@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { theme } from "../theme";
+import { theme, fonts, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 const NATIVE = Platform.OS !== "web";
@@ -125,11 +125,11 @@ export function SwipeButton({ label, onConfirm, color = theme.accent, busy, disa
 }
 
 const sw = StyleSheet.create({
-  track: { height: 72, borderRadius: 36, backgroundColor: theme.surface, borderWidth: 1.5, justifyContent: "center", overflow: "hidden" },
-  fill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 36, opacity: 0.9 },
+  track: { height: 72, borderRadius: radius.pill, backgroundColor: theme.surface, borderWidth: 1.5, justifyContent: "center", overflow: "hidden" },
+  fill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: radius.pill, opacity: 0.9 },
   labelWrap: { position: "absolute", left: 72, right: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  knob: { position: "absolute", left: 6, width: 56, height: 56, borderRadius: 28, backgroundColor: "#fff", alignItems: "center", justifyContent: "center",
-    shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  knob: { position: "absolute", left: 6, width: 56, height: 56, borderRadius: radius.pill, backgroundColor: theme.onColor, alignItems: "center", justifyContent: "center",
+    shadowColor: theme.shadow, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
 });
 
 /** Confete que cai uma vez (entrega concluída, meta batida). */
@@ -138,7 +138,7 @@ export function Confetti({ count = 28 }: { count?: number }) {
     v: new Animated.Value(0),
     left: (i * 37) % 100,
     delay: (i % 7) * 70,
-    color: [theme.accent, theme.gold, theme.greenText, "#fff", theme.blue][i % 5]!,
+    color: [theme.accent, theme.gold, theme.greenText, theme.onColor, theme.blue][i % 5]!,
     spin: (i % 2 ? 1 : -1) * (180 + (i % 5) * 90),
     drift: ((i % 5) - 2) * 18,
     size: 6 + (i % 3) * 3,
@@ -150,7 +150,7 @@ export function Confetti({ count = 28 }: { count?: number }) {
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {pieces.map((p, i) => (
         <Animated.View key={i} style={{
-          position: "absolute", top: -20, left: `${p.left}%`, width: p.size, height: p.size * 1.6, borderRadius: 2, backgroundColor: p.color,
+          position: "absolute", top: -20, left: `${p.left}%`, width: p.size, height: p.size * 1.6, borderRadius: radius.xs, backgroundColor: p.color,
           opacity: p.v.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
           transform: [
             { translateY: p.v.interpolate({ inputRange: [0, 1], outputRange: [0, 520] }) },
@@ -214,9 +214,9 @@ export function WeekBars({ days, height = 64 }: { days: number[]; height?: numbe
     <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: height + 26 }}>
       {days.map((d, i) => (
         <View key={i} style={{ flex: 1, alignItems: "center", gap: 6 }}>
-          <Animated.View style={{ width: "100%", borderRadius: 6, backgroundColor: i === today ? theme.accent : theme.surface2,
+          <Animated.View style={{ width: "100%", borderRadius: radius.xs, backgroundColor: i === today ? theme.accent : theme.surface2,
             height: v.interpolate({ inputRange: [0, 1], outputRange: [4, Math.max(4, (d / max) * height)] }) }} />
-          <T v="small" style={i === today ? { color: theme.text, fontFamily: "PlusJakartaSans_700Bold" } : undefined}>{DAYS[i]}</T>
+          <T v="small" style={i === today ? { color: theme.text, fontFamily: fonts.bold } : undefined}>{DAYS[i]}</T>
         </View>
       ))}
     </View>

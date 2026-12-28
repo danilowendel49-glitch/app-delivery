@@ -10,7 +10,7 @@ import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Coupon = { id: string; code: string; title: string | null; type: PromoTemplate["type"]; value: number; valid_to: string | null; active: boolean; rules: Record<string, unknown> };
 const VALIDITY: Record<PromoTemplate["validity"], string> = { hoje: "Só hoje", fim_de_semana: "Até domingo", "7_dias": "Por 7 dias", "30_dias": "Por 30 dias", sem_prazo: "Sem prazo" };
@@ -149,6 +149,6 @@ const s = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: 12 },
   pickedCard: { borderWidth: 1, borderColor: theme.accent },
   ok: { borderWidth: 1, borderColor: theme.green },
-  input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, letterSpacing: 1 },
-  preview: { backgroundColor: theme.surface2, borderRadius: 12, padding: 12, gap: 4 },
+  input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 48, fontFamily: fonts.bold, fontSize: font.base, letterSpacing: 1 },
+  preview: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12, gap: 4 },
 });

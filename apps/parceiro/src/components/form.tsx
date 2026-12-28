@@ -3,7 +3,7 @@ import { typedCents, typedCentsText, typedHour } from "@app/shared";
 import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions } from "react-native";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -31,8 +31,8 @@ export function TextField({ value, onChange, placeholder, label, multiline, keyb
 export function MoneyField({ value, onChange, label, placeholder = "0,00" }: { value: number | null; onChange: (c: number | null) => void; label: string; placeholder?: string }) {
   return (
     <View style={f.money}>
-      <T v="title" style={{ color: theme.muted, fontSize: 16 }}>R$</T>
-      <TextInput style={[f.input, { flex: 1, minWidth: 0, width: 40, borderWidth: 0, paddingHorizontal: 0, fontSize: 20, fontFamily: "PlusJakartaSans_700Bold" }]}
+      <T v="title" style={{ color: theme.muted, fontSize: font.base }}>R$</T>
+      <TextInput style={[f.input, { flex: 1, minWidth: 0, width: 40, borderWidth: 0, paddingHorizontal: 0, fontSize: font.xl, fontFamily: fonts.bold }]}
         value={typedCentsText(value)} onChangeText={(t) => onChange(typedCents(t))} placeholder={placeholder} placeholderTextColor={theme.muted}
         keyboardType="number-pad" accessibilityLabel={label} />
     </View>
@@ -59,7 +59,7 @@ export function Choice<K extends string>({ value, options, onChange, label }: { 
       {options.map(([k, text]) => (
         <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)}
           style={[f.choiceItem, value === k && f.choiceOn]}>
-          <T v="title" style={{ fontSize: 14, color: value === k ? "#fff" : theme.text, textAlign: "center" }}>{text}</T>
+          <T v="title" style={{ fontSize: font.md, color: value === k ? theme.onColor : theme.text, textAlign: "center" }}>{text}</T>
         </Pressable>
       ))}
     </View>
@@ -75,7 +75,7 @@ export function SwitchRow({ label, hint, value, onChange, disabled }: { label: s
         <T v="title">{label}</T>
         {hint ? <T v="small">{hint}</T> : null}
       </View>
-      <View style={[f.switch, { backgroundColor: value ? theme.green : theme.surface2 }]}><View style={[f.knob, { left: value ? 25 : 3 }]} /></View>
+      <View style={[f.switch, { backgroundColor: value ? theme.green : theme.control }]}><View style={[f.knob, { left: value ? 25 : 3 }]} /></View>
     </Pressable>
   );
 }
@@ -86,10 +86,10 @@ export function MenuRow({ icon, title, hint, onPress, badge }: { icon: React.Com
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [f.menuRow, pressed && { opacity: 0.85 }]}>
       <View style={f.menuIcon}><Icon name={icon} size={22} color={theme.accentSoft} /></View>
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="title" style={{ fontSize: 16 }}>{title}</T>
+        <T v="title" style={{ fontSize: font.base }}>{title}</T>
         {hint ? <T v="small" lines={2}>{hint}</T> : null}
       </View>
-      {badge ? <View style={f.badge}><T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>{badge}</T></View> : null}
+      {badge ? <View style={f.badge}><T v="small" style={{ color: theme.onColor, fontFamily: fonts.bold }}>{badge}</T></View> : null}
       <Icon name="chevron-forward" color={theme.muted} />
     </Pressable>
   );
@@ -117,18 +117,18 @@ export function BackHeader({ title, subtitle, fallback = "/loja/conta", right, o
 
 export const f = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
-  headTitle: { fontSize: 20, lineHeight: 26 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
-  input: { minWidth: 0, backgroundColor: theme.surface, color: theme.text, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, borderWidth: 1, borderColor: theme.border },
-  money: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, minHeight: 56, borderWidth: 1, borderColor: theme.border },
-  hour: { width: 92, textAlign: "center", fontFamily: "PlusJakartaSans_700Bold" },
+  headTitle: { fontSize: font.xl, lineHeight: 26 },
+  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  input: { minWidth: 0, backgroundColor: theme.surface, color: theme.text, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 52, fontFamily: fonts.regular, fontSize: font.base, borderWidth: 1, borderColor: theme.border },
+  money: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 56, borderWidth: 1, borderColor: theme.border },
+  hour: { width: 92, textAlign: "center", fontFamily: fonts.bold },
   choice: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  choiceItem: { flexGrow: 1, flexBasis: 100, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  choiceItem: { flexGrow: 1, flexBasis: 100, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   choiceOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  switch: { width: 52, height: 30, borderRadius: 15 },
-  knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: "#fff" },
-  menuRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: 18, padding: 14, minHeight: 72 },
-  menuIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  badge: { backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },
+  switch: { width: 52, height: 30, borderRadius: radius.pill },
+  knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: radius.pill, backgroundColor: theme.onColor },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, minHeight: 72 },
+  menuIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  badge: { backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
 });

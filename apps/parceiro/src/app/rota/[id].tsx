@@ -14,7 +14,7 @@ import { BackHeader } from "../../components/form";
 import { friendly } from "../../lib/errors";
 import { usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Address = { street?: string; number?: string | null; complement?: string | null; reference?: string | null; neighborhood?: string | null; lat?: number | null; lng?: number | null };
 type Order = {
@@ -162,7 +162,7 @@ export default function Rota() {
           <T v="h1">Entrega concluída!</T>
           <T v="muted">Pedido #{order.number} · {order.stores?.name}</T>
           <View style={s.earned}>
-            <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>NA SUA CARTEIRA</T>
+            <T v="small" style={{ color: theme.greenSoft, fontFamily: fonts.bold }}>NA SUA CARTEIRA</T>
             <CountUp value={order.partner_amount_cents ?? 0} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
             {goalPrize > 0 ? <T v="title" style={{ color: theme.greenText }}>+ {formatBRL(goalPrize)} da meta batida!</T> : null}
             {home ? <T v="small">Hoje: {formatBRL(home.earned_today_cents)} · {home.deliveries_today} {home.deliveries_today === 1 ? "entrega" : "entregas"}</T> : null}
@@ -189,7 +189,7 @@ export default function Rota() {
           <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Conversa, ${unread} novas` : "Conversa"} style={s.round}
             onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "entregador" } })}>
             <Icon name="chatbubble-ellipses-outline" />
-            {unread ? <View style={s.unread}><T v="small" style={{ color: "#fff", fontSize: 10, fontFamily: "PlusJakartaSans_700Bold" }}>{unread}</T></View> : null}
+            {unread ? <View style={s.unread}><T v="small" style={{ color: theme.onColor, fontSize: font.xs, fontFamily: fonts.bold }}>{unread}</T></View> : null}
           </Pressable>
         ) : null} />
       </View>
@@ -204,9 +204,9 @@ export default function Rota() {
           <FadeIn key={step}>
             <View style={s.now}>
               <View style={s.nowHead}>
-                <Breathe><View style={s.nowIcon}><Icon name={place.icon} size={24} color="#fff" /></View></Breathe>
+                <Breathe><View style={s.nowIcon}><Icon name={place.icon} size={24} color={theme.onColor} /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{ROUTE_STEPS[step].title.toUpperCase()}</T>
+                  <T v="small" style={{ color: theme.accentSoft, fontFamily: fonts.bold }}>{ROUTE_STEPS[step].title.toUpperCase()}</T>
                   <T v="h2" lines={1}>{place.name}</T>
                   <T v="small" lines={2}>{place.line}</T>
                 </View>
@@ -214,10 +214,10 @@ export default function Rota() {
               {step === 0 || step === 2 ? (
                 <View style={s.nav}>
                   <Pressable style={s.navBtn} onPress={() => Linking.openURL(maps.google)} accessibilityRole="link">
-                    <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Google Maps</T>
+                    <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Google Maps</T>
                   </Pressable>
                   <Pressable style={s.navBtn} onPress={() => Linking.openURL(maps.waze)} accessibilityRole="link">
-                    <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Waze</T>
+                    <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Waze</T>
                   </Pressable>
                 </View>
               ) : null}
@@ -225,7 +225,7 @@ export default function Rota() {
                 <View style={s.items}>
                   <T v="small">{order.status === "pronto" ? "Pedido pronto · confira com a loja" : "A loja está preparando · confira com a loja"}</T>
                   {order.order_items.map((i, n) => (
-                    <View key={n} style={s.itemRow}><View style={s.qty}><T v="title" style={{ fontSize: 13 }}>{i.quantity}×</T></View><T v="body" style={{ flex: 1 }}>{i.product_snapshot?.name ?? "Item"}</T></View>
+                    <View key={n} style={s.itemRow}><View style={s.qty}><T v="title" style={{ fontSize: font.sm }}>{i.quantity}×</T></View><T v="body" style={{ flex: 1 }}>{i.product_snapshot?.name ?? "Item"}</T></View>
                   ))}
                 </View>
               ) : null}
@@ -269,10 +269,10 @@ export default function Rota() {
             </View>
             <View style={s.nav}>
               <Pressable style={s.navBtn} onPress={() => Linking.openURL(liveMaps.google)} accessibilityRole="link">
-                <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Ir até o cliente</T>
+                <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Ir até o cliente</T>
               </Pressable>
               <Pressable style={s.navBtn} onPress={() => Linking.openURL(liveMaps.waze)} accessibilityRole="link">
-                <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Waze</T>
+                <Icon name="navigate-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Waze</T>
               </Pressable>
             </View>
           </View>
@@ -292,7 +292,7 @@ export default function Rota() {
             <Pressable onPress={() => codeRef.current?.focus()} style={s.codeRow} accessibilityRole="button" accessibilityLabel="Digitar o código">
               {[0, 1, 2, 3].map((i) => (
                 <View key={i} style={[s.codeBox, code.length === i && s.codeBoxOn, code[i] ? s.codeBoxFilled : null]}>
-                  <T v="h1" style={{ fontSize: 30 }}>{code[i] ?? ""}</T>
+                  <T v="h1" style={{ fontSize: font.x3 }}>{code[i] ?? ""}</T>
                 </View>
               ))}
             </Pressable>
@@ -340,28 +340,28 @@ export default function Rota() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   top: { paddingTop: 8 },
-  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
-  unread: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  now: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },
+  round: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  unread: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  now: { backgroundColor: theme.surface, borderRadius: radius.xl, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },
   nowHead: { flexDirection: "row", gap: 14, alignItems: "center" },
-  nowIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  nowIcon: { width: 52, height: 52, borderRadius: radius.lg, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   nav: { flexDirection: "row", gap: 8 },
-  navBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface2 },
+  navBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface2 },
   items: { gap: 8 },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  qty: { minWidth: 36, height: 30, borderRadius: 8, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  qty: { minWidth: 36, height: 30, borderRadius: radius.sm, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   pinTag: { flexDirection: "row", alignItems: "center", gap: 8 },
-  live: { backgroundColor: theme.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1.5, borderColor: theme.greenText },
-  liveDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: theme.greenText },
-  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, padding: 12 },
+  live: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 12, borderWidth: 1.5, borderColor: theme.greenText },
+  liveDot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: theme.greenText },
+  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12 },
   codeRow: { flexDirection: "row", gap: 10, justifyContent: "center" },
-  codeBox: { width: 62, height: 72, borderRadius: 16, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+  codeBox: { width: 62, height: 72, borderRadius: radius.lg, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
   codeBoxOn: { borderColor: theme.accent },
   codeBoxFilled: { borderColor: theme.green },
   hiddenInput: { position: "absolute", opacity: 0, width: 1, height: 1 },
   tl: { flexDirection: "row", gap: 12 },
   tlRail: { alignItems: "center", width: 20 },
-  tlDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
+  tlDot: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
   tlLine: { flex: 1, width: 2, backgroundColor: theme.border, marginVertical: 2 },
-  earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
+  earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: radius.xl, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
 });

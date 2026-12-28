@@ -13,7 +13,7 @@ import { Button, Card, Icon, Loading, T } from "../components/ui";
 import { pickPhoto, uploadStorePhoto } from "../lib/menu-photo";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Data = {
   name: string; logo_url: string | null; cover_url: string | null; address: string | null; min_order_cents: number; prep_minutes: number;
@@ -131,7 +131,7 @@ export default function StoreData() {
               {data[field]
                 ? <Image source={{ uri: data[field]! }} style={field === "logo_url" ? s.logo : s.cover} accessibilityIgnoresInvertColors />
                 : <View style={[field === "logo_url" ? s.logo : s.cover, s.empty]}><Icon name="image-outline" color={theme.muted} /></View>}
-              <T v="title" style={{ fontSize: 14 }}>{field === "logo_url" ? "Logo" : "Foto de capa"}</T>
+              <T v="title" style={{ fontSize: font.md }}>{field === "logo_url" ? "Logo" : "Foto de capa"}</T>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${field === "logo_url" ? "Logo" : "Capa"}: tirar foto`} onPress={() => photo(field, true)} disabled={busy !== null} style={s.iconBtn}><Icon name="camera-outline" size={18} /></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${field === "logo_url" ? "Logo" : "Capa"}: escolher da galeria`} onPress={() => photo(field, false)} disabled={busy !== null} style={s.iconBtn}><Icon name="images-outline" size={18} /></Pressable>
@@ -152,12 +152,12 @@ export default function StoreData() {
             const outside = outsideCityText(outsideCityHours(rows, cityInfo.city_hours));
             return (
               <View style={[s.copy, { flexDirection: "column", alignItems: "flex-start", gap: 4 }]}>
-                <T v="title" style={{ fontSize: 14 }}>Horário do app em {cityInfo.city}</T>
+                <T v="title" style={{ fontSize: font.md }}>Horário do app em {cityInfo.city}</T>
                 <T v="small">{weekHoursText(cityInfo.city_hours)}</T>
                 {outside.length ? <>
                   <T v="small" style={{ color: theme.gold }}>O seu horário passa do horário do app: {outside.join("; ")}. Nesses trechos o cliente vê a loja fechada.</T>
                   <Pressable accessibilityRole="button" onPress={() => setWeek(EMPTY_WEEK.map((_, d) => clipToCityHours(rows, cityInfo.city_hours).filter((x) => x.weekday === d).map((x) => ({ opens_at: x.opens_at, closes_at: x.closes_at }))) as WeekHours)}>
-                    <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>Ajustar ao horário do app</T>
+                    <T v="small" style={{ color: theme.accentSoft, fontFamily: fonts.bold }}>Ajustar ao horário do app</T>
                   </Pressable>
                 </> : <T v="small" style={{ color: theme.muted }}>Quem define é a central da cidade.</T>}
               </View>
@@ -166,7 +166,7 @@ export default function StoreData() {
           {firstOpen >= 0 ? (
             <Pressable accessibilityRole="button" onPress={() => setWeek((w) => copyDayToWeek(w, firstOpen))} style={s.copy}>
               <Icon name="copy-outline" size={18} color={theme.accentSoft} />
-              <T v="title" style={{ fontSize: 14, flex: 1 }}>Usar o horário de {WEEKDAYS_LONG[firstOpen]!.toLowerCase()} em todos os dias</T>
+              <T v="title" style={{ fontSize: font.md, flex: 1 }}>Usar o horário de {WEEKDAYS_LONG[firstOpen]!.toLowerCase()} em todos os dias</T>
             </Pressable>
           ) : <T v="small">Ligue os dias em que a loja abre.</T>}
           {WEEKDAYS_LONG.map((name, d) => {
@@ -176,9 +176,9 @@ export default function StoreData() {
               <View key={name} style={s.day}>
                 <Pressable accessibilityRole="switch" accessibilityState={{ checked: openDay }} accessibilityLabel={`${name}: ${openDay ? "aberto" : "fechado"}`}
                   onPress={() => toggleDay(d, !openDay)} style={s.dayHead}>
-                  <T v="title" style={{ flex: 1, fontSize: 15 }}>{name}</T>
+                  <T v="title" style={{ flex: 1, fontSize: font.base }}>{name}</T>
                   <T v="small" style={{ color: openDay ? theme.greenSoft : theme.muted }}>{openDay ? "Aberto" : "Fechado"}</T>
-                  <View style={[s.miniSwitch, { backgroundColor: openDay ? theme.green : theme.surface2 }]}><View style={[s.miniKnob, { left: openDay ? 21 : 3 }]} /></View>
+                  <View style={[s.miniSwitch, { backgroundColor: openDay ? theme.green : theme.control }]}><View style={[s.miniKnob, { left: openDay ? 21 : 3 }]} /></View>
                 </Pressable>
                 {day.map((p, i) => (
                   <View key={i} style={s.period}>
@@ -250,16 +250,16 @@ export default function StoreData() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 16, paddingBottom: 40 },
-  photoCard: { flex: 1, backgroundColor: theme.surface, borderRadius: 16, padding: 12, gap: 8, alignItems: "flex-start" },
-  logo: { width: 64, height: 64, borderRadius: 16 },
-  cover: { width: "100%", height: 64, borderRadius: 12 },
+  photoCard: { flex: 1, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 12, gap: 8, alignItems: "flex-start" },
+  logo: { width: 64, height: 64, borderRadius: radius.lg },
+  cover: { width: "100%", height: 64, borderRadius: radius.md },
   empty: { backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  iconBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   day: { gap: 8, borderTopWidth: 1, borderTopColor: theme.line, paddingTop: 10 },
   dayHead: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
-  miniSwitch: { width: 44, height: 26, borderRadius: 13 },
-  miniKnob: { position: "absolute", top: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
+  miniSwitch: { width: 44, height: 26, borderRadius: radius.pill },
+  miniKnob: { position: "absolute", top: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
   period: { flexDirection: "row", alignItems: "center", gap: 10 },
   link: { minHeight: 40, justifyContent: "center" },
-  copy: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, paddingHorizontal: 12, minHeight: 48 },
+  copy: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 48 },
 });

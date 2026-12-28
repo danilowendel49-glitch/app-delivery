@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePartner, type OfferDetails, type RideOfferDetails } from "../lib/partner";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { SlideUp, SwipeButton, TimerRing, buzz } from "./motion";
 import { Chip, ErrorText, Icon, T } from "./ui";
 
@@ -69,7 +69,7 @@ export function OfferSheet() {
             <View style={s.head}>
               <View style={s.tag}>
                 <Icon name="notifications" size={14} color={theme.accentSoft} />
-                <T v="title" style={{ fontSize: 13 }}>{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Nova corrida"}</T>
+                <T v="title" style={{ fontSize: font.sm }}>{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Nova corrida"}</T>
               </View>
               {activeCount > 0 ? <Chip tone="accent" icon="layers-outline" label="Junto com a sua entrega" /> : null}
             </View>
@@ -77,11 +77,11 @@ export function OfferSheet() {
             {/* Valor no meio do anel que esvazia com o tempo */}
             <View style={{ alignItems: "center", marginTop: 4 }}>
               <TimerRing size={ring} stroke={10} left={left} total={total}>
-                <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>VOCÊ GANHA</T>
+                <T v="small" style={{ fontFamily: fonts.bold }}>VOCÊ GANHA</T>
                 <T v="big" style={{ fontSize: ring < 230 ? 38 : 44, lineHeight: ring < 230 ? 44 : 50 }}>{formatBRL(amount)}</T>
                 <View style={[s.secs, left <= 10 && { backgroundColor: theme.dangerBg }]}>
                   <Icon name="timer-outline" size={14} color={left <= 10 ? theme.danger : theme.muted} />
-                  <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>{left} s</T>
+                  <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: fonts.bold }}>{left} s</T>
                 </View>
               </TimerRing>
             </View>
@@ -98,7 +98,7 @@ export function OfferSheet() {
               {pickups(details).map((x, i) => (
                 <View style={s.stop} key={`coleta-${i}`}>
                   <View style={s.rail}>
-                    <View style={[s.pin, { backgroundColor: "#fff" }]}><Icon name="storefront" size={14} color={theme.accent} /></View>
+                    <View style={[s.pin, { backgroundColor: theme.onColor }]}><Icon name="storefront" size={14} color={theme.accent} /></View>
                     <View style={s.line} />
                   </View>
                   <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
@@ -111,7 +111,7 @@ export function OfferSheet() {
               {details.map((x, i) => (
                 <View style={s.stop} key={i}>
                   <View style={s.rail}>
-                    <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color="#fff" /></View>
+                    <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color={theme.onColor} /></View>
                     {i < details.length - 1 ? <View style={s.line} /> : null}
                   </View>
                   <View style={{ flex: 1, gap: 1, paddingBottom: i < details.length - 1 ? 14 : 0 }}>
@@ -135,7 +135,7 @@ export function OfferSheet() {
           <View style={s.actions}>
             <SwipeButton label="Deslize para aceitar" color={theme.green} onConfirm={() => void onAccept()} busy={busy === "aceitar"} disabled={busy === "recusar"} />
             <Pressable onPress={() => void onDecline()} disabled={busy !== null} accessibilityRole="button" style={s.decline}>
-              <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : "Recusar esta corrida"}</T>
+              <T v="title" style={{ color: theme.muted, fontSize: font.md }}>{busy === "recusar" ? "Recusando…" : "Recusar esta corrida"}</T>
             </Pressable>
           </View>
         </SlideUp>
@@ -163,16 +163,16 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
             <View style={s.head}>
               <View style={s.tag}>
                 <Icon name={d.kind === "moto" ? "person" : "cube"} size={14} color={theme.accentSoft} />
-                <T v="title" style={{ fontSize: 13 }}>{d.kind === "moto" ? "Nova corrida · passageiro" : d.mode === "buscar" ? "Nova encomenda · buscar" : "Nova encomenda · levar"}</T>
+                <T v="title" style={{ fontSize: font.sm }}>{d.kind === "moto" ? "Nova corrida · passageiro" : d.mode === "buscar" ? "Nova encomenda · buscar" : "Nova encomenda · levar"}</T>
               </View>
             </View>
             <View style={{ alignItems: "center", marginTop: 4 }}>
               <TimerRing size={ring} stroke={10} left={left} total={total}>
-                <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>VOCÊ GANHA</T>
+                <T v="small" style={{ fontFamily: fonts.bold }}>VOCÊ GANHA</T>
                 <T v="big" style={{ fontSize: ring < 230 ? 38 : 44, lineHeight: ring < 230 ? 44 : 50 }}>{formatBRL(amount)}</T>
                 <View style={[s.secs, left <= 10 && { backgroundColor: theme.dangerBg }]}>
                   <Icon name="timer-outline" size={14} color={left <= 10 ? theme.danger : theme.muted} />
-                  <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>{left} s</T>
+                  <T v="small" style={{ color: left <= 10 ? theme.danger : theme.text, fontFamily: fonts.bold }}>{left} s</T>
                 </View>
               </TimerRing>
             </View>
@@ -184,7 +184,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
             <View style={s.stops}>
               <View style={s.stop}>
                 <View style={s.rail}>
-                  <View style={[s.pin, { backgroundColor: "#fff" }]}><Icon name="cube" size={14} color={theme.accent} /></View>
+                  <View style={[s.pin, { backgroundColor: theme.onColor }]}><Icon name="cube" size={14} color={theme.accent} /></View>
                   <View style={s.line} />
                 </View>
                 <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
@@ -195,7 +195,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
               </View>
               <View style={s.stop}>
                 <View style={s.rail}>
-                  <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color="#fff" /></View>
+                  <View style={[s.pin, { backgroundColor: theme.accent }]}><Icon name="home" size={13} color={theme.onColor} /></View>
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
                   <T v="small">{d.kind === "moto" ? "Destino" : "Entrega"} · {formatKm(d.delivery_km)} {d.kind === "moto" ? "de viagem" : "da coleta"}</T>
@@ -219,7 +219,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
           <View style={s.actions}>
             <SwipeButton label="Deslize para aceitar" color={theme.green} onConfirm={onAccept} busy={busy === "aceitar"} disabled={busy === "recusar"} />
             <Pressable onPress={onDecline} disabled={busy !== null} accessibilityRole="button" style={s.decline}>
-              <T v="title" style={{ color: theme.muted, fontSize: 14 }}>{busy === "recusar" ? "Recusando…" : d.kind === "moto" ? "Recusar esta corrida" : "Recusar esta encomenda"}</T>
+              <T v="title" style={{ color: theme.muted, fontSize: font.md }}>{busy === "recusar" ? "Recusando…" : d.kind === "moto" ? "Recusar esta corrida" : "Recusar esta encomenda"}</T>
             </Pressable>
           </View>
         </SlideUp>
@@ -232,7 +232,7 @@ function Fact({ icon, value, label }: { icon: React.ComponentProps<typeof Icon>[
   return (
     <View style={s.fact}>
       <Icon name={icon} size={18} color={theme.accentSoft} />
-      <T v="title" style={{ fontSize: 15 }}>{value}</T>
+      <T v="title" style={{ fontSize: font.base }}>{value}</T>
       <T v="small">{label}</T>
     </View>
   );
@@ -242,15 +242,15 @@ const s = StyleSheet.create({
   backdrop: { backgroundColor: theme.background },
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, gap: 16 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  tag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  secs: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.surface2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 4 },
+  tag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
+  secs: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.surface2, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, marginTop: 4 },
   facts: { flexDirection: "row", gap: 8 },
-  fact: { flex: 1, alignItems: "center", gap: 2, backgroundColor: theme.surface, borderRadius: 16, paddingVertical: 12 },
-  stops: { backgroundColor: theme.surface, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 16 },
+  fact: { flex: 1, alignItems: "center", gap: 2, backgroundColor: theme.surface, borderRadius: radius.lg, paddingVertical: 12 },
+  stops: { backgroundColor: theme.surface, borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 16 },
   stop: { flexDirection: "row", gap: 12 },
   rail: { alignItems: "center", width: 30 },
-  pin: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  line: { flex: 1, width: 2, marginVertical: 4, borderRadius: 1, backgroundColor: theme.border },
+  pin: { width: 30, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  line: { flex: 1, width: 2, marginVertical: 4, borderRadius: radius.pill, backgroundColor: theme.border },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   actions: { paddingHorizontal: 20, paddingBottom: 8, paddingTop: 6, gap: 4 },
   decline: { minHeight: 48, alignItems: "center", justifyContent: "center" },

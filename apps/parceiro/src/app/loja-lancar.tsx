@@ -12,7 +12,7 @@ import { friendly } from "../lib/errors";
 import { printStoreOrder } from "../lib/receipt";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Hood = { id: string; name: string; delivery_fee_cents: number };
 const PAYS = [
@@ -166,6 +166,6 @@ const s = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   row2: { flexDirection: "row", gap: 10 },
-  input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: 12, paddingHorizontal: 12, minHeight: 48, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15 },
+  input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 48, fontFamily: fonts.regular, fontSize: font.base },
   total: { flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderTopColor: theme.line, paddingTop: 10 },
 });

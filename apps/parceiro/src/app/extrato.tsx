@@ -9,7 +9,7 @@ import { Card, Chip, ErrorText, Loading, T } from "../components/ui";
 import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 import { HScroll } from "../components/hscroll";
 
 const dm = (iso: string) => {
@@ -60,7 +60,7 @@ export default function Extrato() {
               <Pressable key={w.week} onPress={() => setWeek(w.week)} accessibilityRole="tab" accessibilityState={{ selected: on }}
                 accessibilityLabel={`Semana de ${dm(w.week)}`} style={[s.week, on && { backgroundColor: theme.text }]}>
                 <T v="small" style={{ color: on ? theme.background : theme.muted }}>Semana de</T>
-                <T v="title" style={{ fontSize: 14, color: on ? theme.background : theme.text }}>{dm(w.week)}</T>
+                <T v="title" style={{ fontSize: font.md, color: on ? theme.background : theme.text }}>{dm(w.week)}</T>
               </Pressable>
             );
           })}
@@ -123,7 +123,7 @@ function Sum({ label, cents, last }: { label: string; cents: number; last?: bool
   return (
     <View style={[s.sum, !last && s.line]}>
       <T v="muted" style={{ flex: 1 }}>{label}</T>
-      <T v="title" style={{ fontSize: 14 }}>{cents < 0 ? "− " : ""}{formatBRL(Math.abs(cents))}</T>
+      <T v="title" style={{ fontSize: font.md }}>{cents < 0 ? "− " : ""}{formatBRL(Math.abs(cents))}</T>
     </View>
   );
 }
@@ -131,7 +131,7 @@ function Sum({ label, cents, last }: { label: string; cents: number; last?: bool
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 10 },
   top: { paddingTop: 8 },
-  week: { backgroundColor: theme.surface, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, minHeight: 48, justifyContent: "center" },
+  week: { backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 8, minHeight: 48, justifyContent: "center" },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   sum: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
   line: { borderBottomWidth: 1, borderBottomColor: theme.surface2 },

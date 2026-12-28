@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 import { Button, Card, ErrorText, T } from "./ui";
 
 const PLACEHOLDER: Record<TipKeyType, string> = {
@@ -68,13 +68,13 @@ export function PayoutPix({ partnerId, current, onChanged }: { partnerId: string
       <T v="small">É para onde vai o Pix de segunda. Para sua segurança, a troca só vale depois que a central aprovar.</T>
       {pending ? (
         <View style={s.box}>
-          <T v="title" style={{ color: theme.gold, fontSize: 14 }}>Troca esperando a central</T>
+          <T v="title" style={{ color: theme.gold, fontSize: font.md }}>Troca esperando a central</T>
           <T v="small" style={{ color: theme.text }}>Nova chave: {payoutKeyLabel(last.new_key)}. Até a aprovação, o Pix continua na chave atual.</T>
           <Button label="Desistir da troca" kind="secondary" busy={busy} onPress={() => void cancel()} />
         </View>
       ) : refused && last ? (
         <View style={s.box}>
-          <T v="title" style={{ color: theme.danger, fontSize: 14 }}>A central não aprovou a troca</T>
+          <T v="title" style={{ color: theme.danger, fontSize: font.md }}>A central não aprovou a troca</T>
           {last.review_note ? <T v="small" style={{ color: theme.text }}>Motivo: {last.review_note}</T> : null}
         </View>
       ) : null}
@@ -84,7 +84,7 @@ export function PayoutPix({ partnerId, current, onChanged }: { partnerId: string
             {TIP_KEY_TYPES.map(([k, label]) => (
               <Pressable key={k} onPress={() => { setType(k); setValue(""); setError(null); }} accessibilityRole="radio"
                 accessibilityState={{ selected: type === k }} accessibilityLabel={label} style={[s.chip, type === k && s.chipOn]}>
-                <T v="title" style={{ fontSize: 13, color: type === k ? "#fff" : theme.text }}>{label}</T>
+                <T v="title" style={{ fontSize: font.sm, color: type === k ? theme.onColor : theme.text }}>{label}</T>
               </Pressable>
             ))}
           </View>
@@ -107,9 +107,9 @@ export function PayoutPix({ partnerId, current, onChanged }: { partnerId: string
 }
 
 const s = StyleSheet.create({
-  box: { backgroundColor: theme.surface2, borderRadius: 14, padding: 12, gap: 6 },
+  box: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12, gap: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderRadius: 12, borderWidth: 1, borderColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
+  chip: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   chipOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  input: { borderRadius: 12, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
+  input: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
 });

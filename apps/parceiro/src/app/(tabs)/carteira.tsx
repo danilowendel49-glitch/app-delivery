@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WeekBars } from "../../components/motion";
 import { Button, Card, CountUp, Header, Loading, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, radius } from "../../theme";
 
 type Wallet = {
   payout_date: string; balance_cents: number; cash_cents: number; earned_cents: number; bonus_cents: number;
@@ -37,11 +37,11 @@ export default function Carteira() {
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
         <Header title="Carteira" subtitle="Seus ganhos e o Pix de segunda" />
         <View style={s.hero}>
-          <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
+          <T v="small" style={{ color: theme.onColor, opacity: 0.9 }}>
             {w.balance_cents >= 0 ? `A receber na segunda, ${dayMonth(w.payout_date)}` : `Você repassa na segunda, ${dayMonth(w.payout_date)}`}
           </T>
-          <CountUp value={Math.abs(w.balance_cents)} format={formatBRL} style={{ color: "#fff" }} />
-          <T v="small" style={{ color: "#fff", opacity: 0.9 }}>
+          <CountUp value={Math.abs(w.balance_cents)} format={formatBRL} style={{ color: theme.onColor }} />
+          <T v="small" style={{ color: theme.onColor, opacity: 0.9 }}>
             {w.cash_cents > 0 ? `Já descontados ${formatBRL(w.cash_cents)} recebidos em dinheiro. ` : ""}
             {w.balance_cents >= 0 ? "Pix automático na sua chave." : "Esse valor você acerta com a central."}
           </T>
@@ -53,7 +53,7 @@ export default function Carteira() {
           {PERIODS.map(([key, label]) => (
             <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: period === key }} onPress={() => setPeriod(key)}
               style={[s.tab, period === key && { backgroundColor: theme.text }]}>
-              <T v="title" style={{ fontSize: 13, color: period === key ? theme.background : theme.muted }}>{label}</T>
+              <T v="title" style={{ fontSize: font.sm, color: period === key ? theme.background : theme.muted }}>{label}</T>
             </Pressable>
           ))}
         </View>
@@ -96,9 +96,9 @@ export default function Carteira() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
-  hero: { backgroundColor: theme.accent, borderRadius: 24, padding: 22, gap: 4, overflow: "hidden" },
-  tabs: { flexDirection: "row", backgroundColor: theme.surface, borderRadius: 12, padding: 4, gap: 4 },
-  tab: { flex: 1, borderRadius: 9, paddingVertical: 8, alignItems: "center" },
+  hero: { backgroundColor: theme.accent, borderRadius: radius.xl, padding: 22, gap: 4, overflow: "hidden" },
+  tabs: { flexDirection: "row", backgroundColor: theme.surface, borderRadius: radius.md, padding: 4, gap: 4 },
+  tab: { flex: 1, borderRadius: radius.sm, paddingVertical: 8, alignItems: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   cell: { flexBasis: "47%", flexGrow: 1, gap: 2 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: theme.surface2 },

@@ -3,7 +3,7 @@ import { TIP_KEY_TYPES, formatBRL, normalizeTipKey, tipKeyLabel, tipKeyType, typ
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 import { Button, Card, ErrorText, T } from "./ui";
 
 const PLACEHOLDER: Record<TipKeyType, string> = {
@@ -65,7 +65,7 @@ export function TipKey({ partnerId }: { partnerId: string }) {
             {TIP_KEY_TYPES.map(([k, label]) => (
               <Pressable key={k} onPress={() => { setType(k); setValue(""); setError(null); }} accessibilityRole="radio"
                 accessibilityState={{ selected: type === k }} accessibilityLabel={label} style={[s.chip, type === k && s.chipOn]}>
-                <T v="title" style={{ fontSize: 13, color: type === k ? "#fff" : theme.text }}>{label}</T>
+                <T v="title" style={{ fontSize: font.sm, color: type === k ? theme.onColor : theme.text }}>{label}</T>
               </Pressable>
             ))}
           </View>
@@ -96,7 +96,7 @@ export function TipKey({ partnerId }: { partnerId: string }) {
           {tips.map((t) => (
             <View key={t.order_id} style={s.tip}>
               <T v="muted">{day.format(new Date(t.created_at))}</T>
-              <T v="title" style={{ fontSize: 14 }}>{formatBRL(t.amount_cents)}</T>
+              <T v="title" style={{ fontSize: font.md }}>{formatBRL(t.amount_cents)}</T>
             </View>
           ))}
         </View>
@@ -107,8 +107,8 @@ export function TipKey({ partnerId }: { partnerId: string }) {
 
 const s = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderRadius: 12, borderWidth: 1, borderColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
+  chip: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   chipOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  input: { borderRadius: 12, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
+  input: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
   tip: { flexDirection: "row", justifyContent: "space-between" },
 });

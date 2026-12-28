@@ -2,7 +2,7 @@
 // Feito só com caixas, sem biblioteca: leve para Android simples.
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 export function MapArt({ height, route = false, pulse = false, children }: {
   height: number; route?: boolean; pulse?: boolean; children?: ReactNode;
@@ -39,12 +39,12 @@ export function MapArt({ height, route = false, pulse = false, children }: {
 const s = StyleSheet.create({
   map: { backgroundColor: theme.map, overflow: "hidden" },
   street: { position: "absolute", backgroundColor: theme.surface2 },
-  heat: { position: "absolute", borderRadius: 999, backgroundColor: theme.accent },
-  route: { position: "absolute", backgroundColor: theme.accent, borderRadius: 3, marginLeft: 5, marginTop: 5 },
-  store: { position: "absolute", width: 26, height: 26, marginLeft: -1, marginTop: -1, borderRadius: 7, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  storeBag: { width: 12, height: 10, borderRadius: 2, backgroundColor: theme.accent },
-  dest: { position: "absolute", width: 22, height: 22, marginLeft: -1, marginTop: -2, borderRadius: 11, backgroundColor: "#fff", borderWidth: 6, borderColor: theme.accent },
+  heat: { position: "absolute", borderRadius: radius.pill, backgroundColor: theme.accent },
+  route: { position: "absolute", backgroundColor: theme.accent, borderRadius: radius.xs, marginLeft: 5, marginTop: 5 },
+  store: { position: "absolute", width: 26, height: 26, marginLeft: -1, marginTop: -1, borderRadius: radius.xs, backgroundColor: theme.onColor, alignItems: "center", justifyContent: "center" },
+  storeBag: { width: 12, height: 10, borderRadius: radius.xs, backgroundColor: theme.accent },
+  dest: { position: "absolute", width: 22, height: 22, marginLeft: -1, marginTop: -2, borderRadius: radius.pill, backgroundColor: theme.onColor, borderWidth: 6, borderColor: theme.accent },
   meWrap: { position: "absolute", width: 0, height: 0, marginLeft: 7, marginTop: 7, alignItems: "center", justifyContent: "center" },
-  meHalo: { position: "absolute", width: 64, height: 64, borderRadius: 32, backgroundColor: theme.blue, opacity: 0.18 },
-  me: { position: "absolute", width: 20, height: 20, borderRadius: 10, backgroundColor: theme.blue, borderWidth: 3, borderColor: "#fff" },
+  meHalo: { position: "absolute", width: 64, height: 64, borderRadius: radius.pill, backgroundColor: theme.blue, opacity: 0.18 },
+  me: { position: "absolute", width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.blue, borderWidth: 3, borderColor: theme.onColor },
 });

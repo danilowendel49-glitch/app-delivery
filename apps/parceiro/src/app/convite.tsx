@@ -10,7 +10,7 @@ import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { usePartner } from "../lib/partner";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 export type MyInvite = {
   id: string; city: string; full_name: string; cpf: string; vehicle: "moto" | "carro" | "bicicleta";
@@ -82,7 +82,7 @@ export default function Convite() {
 
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: contract }} onPress={() => { setContract(!contract); setError(null); }} style={s.contract}>
             <View style={[s.box, contract && { backgroundColor: theme.accent, borderColor: theme.accent }]}>
-              {contract ? <Icon name="checkmark" size={16} color="#fff" /> : null}
+              {contract ? <Icon name="checkmark" size={16} color={theme.onColor} /> : null}
             </View>
             <T v="muted" style={{ flex: 1 }}>
               Li e aceito o contrato de parceiro: sou autônomo, escolho quando ficar online e recebo por entrega toda segunda-feira.
@@ -110,7 +110,7 @@ function Line({ label, value }: { label: string; value: string }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 12 },
   line: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  input: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  input: { fontFamily: fonts.regular, fontSize: font.base, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11 },
   contract: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  box: { width: 24, height: 24, borderRadius: radius.xs, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center", marginTop: 2 },
 });

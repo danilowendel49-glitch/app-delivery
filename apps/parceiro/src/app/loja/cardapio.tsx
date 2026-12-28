@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Category = { id: string; name: string; position: number; active: boolean };
 type Product = { id: string; name: string; price_cents: number; active: boolean; category_id: string | null; sold_out_until: string | null; stock: number | null; position: number; photo_url: string | null };
@@ -79,10 +79,10 @@ export default function StoreMenu() {
         <Button label="+ Adicionar produto" onPress={() => router.push("/loja-produto")} />
         <View style={s.row}>
           <Pressable accessibilityRole="button" onPress={() => router.push("/loja-vitrine")} style={s.action}>
-            <Icon name="eye-outline" size={18} color={theme.accentSoft} /><T v="title" style={{ fontSize: 14 }}>Como o cliente vê</T>
+            <Icon name="eye-outline" size={18} color={theme.accentSoft} /><T v="title" style={{ fontSize: font.md }}>Como o cliente vê</T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push("/loja-categorias")} style={s.action}>
-            <Icon name="list-outline" size={18} color={theme.accentSoft} /><T v="title" style={{ fontSize: 14 }}>Categorias</T>
+            <Icon name="list-outline" size={18} color={theme.accentSoft} /><T v="title" style={{ fontSize: font.md }}>Categorias</T>
           </Pressable>
         </View>
         <TextInput style={s.search} placeholder="Buscar produto" placeholderTextColor={theme.muted} value={query} onChangeText={setQuery}
@@ -135,11 +135,11 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  search: { backgroundColor: theme.surface, color: theme.text, borderRadius: 14, paddingHorizontal: 14, minHeight: 48, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, borderWidth: 1, borderColor: theme.border },
-  item: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 16, paddingVertical: 10, paddingLeft: 10, paddingRight: 12, minHeight: 72 },
+  search: { backgroundColor: theme.surface, color: theme.text, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48, fontFamily: fonts.regular, fontSize: font.base, borderWidth: 1, borderColor: theme.border },
+  item: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.lg, paddingVertical: 10, paddingLeft: 10, paddingRight: 12, minHeight: 72 },
   itemMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
-  action: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 14, minHeight: 48, paddingHorizontal: 10 },
-  thumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: theme.surface2 },
+  action: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, minHeight: 48, paddingHorizontal: 10 },
+  thumb: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: theme.surface2 },
   noPhoto: { alignItems: "center", justifyContent: "center" },
   itemOff: { opacity: 0.75, borderWidth: 1, borderColor: theme.dangerBg },
 });

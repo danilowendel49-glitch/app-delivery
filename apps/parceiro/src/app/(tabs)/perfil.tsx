@@ -3,15 +3,17 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppearancePicker } from "../../components/appearance-picker";
 import { PayoutPix } from "../../components/payout-pix";
 import { ChangePhone } from "../../components/change-phone";
 import { TipKey } from "../../components/tip-key";
 import { Button, Card, Chip, ErrorText, Header, Icon, T } from "../../components/ui";
+import { loadPartnerAi } from "../../lib/assistant";
 import { firstName, usePartner } from "../../lib/partner";
 import { forgetPushToken } from "../../lib/push";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, radius } from "../../theme";
 
 const VEHICLE: Record<string, string> = { moto: "Moto", carro: "Carro", bicicleta: "Bicicleta" };
 
@@ -19,6 +21,14 @@ export default function Perfil() {
   const { session } = useSession();
   const { name, home, setOnline } = usePartner();
   const [p, setP] = useState<{ vehicle: string; vehicle_model: string | null; plate: string | null; pix_key: string | null } | null>(null);
+
+  // A assistente só aparece na cidade onde ela está ligada (antes o atalho abria uma tela dizendo que não atende)
+  const [ai, setAi] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void loadPartnerAi().then((info) => { if (alive) setAi(info?.enabled === true); });
+    return () => { alive = false; };
+  }, []);
 
   const [editCar, setEditCar] = useState(false);
   const [model, setModel] = useState("");
@@ -84,7 +94,7 @@ export default function Perfil() {
 
         <Card style={{ gap: 0, paddingVertical: 4 }}>
           <Link icon="receipt-outline" label="Extrato semana a semana" onPress={() => router.push("/extrato")} />
-          <Link icon="sparkles-outline" label="Tirar dúvidas com a assistente virtual" onPress={() => router.push("/assistente")} />
+          {ai ? <Link icon="sparkles-outline" label="Tirar dúvidas com a assistente virtual" onPress={() => router.push("/assistente")} /> : null}
           <Link icon="alert-circle-outline" label="Ocorrências" onPress={() => router.push("/ocorrencias")} />
           <Link icon="document-text-outline" label="Casos e defesa" onPress={() => router.push("/defesa")} last />
         </Card>
@@ -115,6 +125,7 @@ export default function Perfil() {
         {session && p ? <PayoutPix partnerId={session.user.id} current={p.pix_key} onChanged={load} /> : null}
         {session && p ? <TipKey partnerId={session.user.id} /> : null}
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
+        <AppearancePicker />
 
         <Button label="Sair" kind="secondary" onPress={signOut} />
       </ScrollView>
@@ -129,7 +140,7 @@ function Row({ icon, label, value, last }: { icon: IconName; label: string; valu
     <View style={[s.row, !last && s.rowLine]}>
       <Icon name={icon} size={18} color={theme.muted} />
       <T v="muted" style={{ flex: 1 }}>{label}</T>
-      <T v="title" style={{ fontSize: 14, flexShrink: 1, textAlign: "right" }} lines={1}>{value}</T>
+      <T v="title" style={{ fontSize: font.md, flexShrink: 1, textAlign: "right" }} lines={1}>{value}</T>
     </View>
   );
 }
@@ -138,17 +149,17 @@ function Link({ icon, label, onPress, last }: { icon: IconName; label: string; o
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.row, !last && s.rowLine]}>
       <Icon name={icon} size={18} color={theme.muted} />
-      <T v="title" style={{ flex: 1, fontSize: 14 }}>{label}</T>
+      <T v="title" style={{ flex: 1, fontSize: font.md }}>{label}</T>
       <Icon name="chevron-forward" size={18} color={theme.muted} />
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  input: { borderRadius: 12, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
+  input: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.surface2, backgroundColor: theme.surface2, paddingHorizontal: 14, minHeight: 48, color: theme.text },
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
   me: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 60, height: 60, borderRadius: radius.pill, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   chips: { flexDirection: "row", gap: 6, flexWrap: "wrap", marginTop: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   rowLine: { borderBottomWidth: 1, borderBottomColor: theme.surface2 },

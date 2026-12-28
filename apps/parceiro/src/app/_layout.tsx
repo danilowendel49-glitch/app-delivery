@@ -20,7 +20,7 @@ function RootLayout() {
     <SessionProvider>
       <StoreProvider>
       <PartnerProvider>
-        <StatusBar style="light" />
+        <StatusBar style={theme.statusBar} />
         <PushRegistrar />
         {/* No celular ocupa a tela toda; no computador fica do tamanho de um celular, no meio */}
         <View style={{ flex: 1, backgroundColor: theme.page, alignItems: "center" }}>

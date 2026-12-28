@@ -15,7 +15,7 @@ import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
 import { STORE_ORDER_SELECT, itemsSummary, startOfTodaySP, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
@@ -176,7 +176,7 @@ export default function StoreOrders() {
             <View style={{ gap: 6 }}>
               <View style={s.row}>
                 <Icon name="flame-outline" size={15} color={prep.late ? theme.danger : theme.gold} />
-                <T v="small" style={{ flex: 1, color: prep.late ? theme.danger : theme.text, fontFamily: "PlusJakartaSans_700Bold" }}>Preparo: {prep.text}</T>
+                <T v="small" style={{ flex: 1, color: prep.late ? theme.danger : theme.text, fontFamily: fonts.bold }}>Preparo: {prep.text}</T>
               </View>
               <Progress percent={prep.ratio * 100} color={prep.late ? theme.danger : prep.ratio > 0.8 ? theme.gold : theme.greenText} />
             </View>
@@ -204,7 +204,7 @@ export default function StoreOrders() {
           <Pressable onPress={() => router.push("/loja/conta")} accessibilityRole="button" accessibilityLabel={closed ? "Loja fechada: abrir" : "Loja aberta"}
             style={[s.state, { backgroundColor: closed ? theme.dangerBg : outside ? theme.goldBg : theme.greenBg }]}>
             <View style={[s.dot, { backgroundColor: closed ? theme.danger : outside ? theme.gold : theme.greenText }]} />
-            <T v="small" style={{ color: closed ? theme.danger : outside ? theme.gold : theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{byCentral ? "Fechada pela central" : closed ? "Fechada" : outside ? (outside === "app fechado na cidade" ? "App fechado" : "Fora do horário") : "Aberta"}</T>
+            <T v="small" style={{ color: closed ? theme.danger : outside ? theme.gold : theme.greenSoft, fontFamily: fonts.bold }}>{byCentral ? "Fechada pela central" : closed ? "Fechada" : outside ? (outside === "app fechado na cidade" ? "App fechado" : "Fora do horário") : "Aberta"}</T>
           </Pressable>
         </View>
         {byCentral ? (
@@ -221,12 +221,12 @@ export default function StoreOrders() {
         <View style={s.hero}>
           <View style={s.row}>
             <View style={{ flex: 1 }}>
-              <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.5 }}>VENDIDO HOJE</T>
-              <CountUp value={soldToday} format={formatBRL} style={{ fontSize: 30 }} />
+              <T v="small" style={{ fontFamily: fonts.bold, letterSpacing: 0.5 }}>VENDIDO HOJE</T>
+              <CountUp value={soldToday} format={formatBRL} style={{ fontSize: font.x3 }} />
               <T v="small">{plural(countToday, "entregue", "entregues")} · {live.length} em andamento</T>
             </View>
             <Pressable onPress={() => router.push("/loja/hoje")} accessibilityRole="button" style={s.more}>
-              <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>Ver o dia</T>
+              <T v="small" style={{ color: theme.accentSoft, fontFamily: fonts.bold }}>Ver o dia</T>
               <Icon name="chevron-forward" size={14} color={theme.accentSoft} />
             </Pressable>
           </View>
@@ -253,9 +253,9 @@ export default function StoreOrders() {
               const on = t.key === tab;
               return (
                 <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, on && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                  <T v="title" style={{ fontSize: 14, color: on ? "#fff" : theme.muted }}>{t.label}</T>
-                  {t.count > 0 ? <View style={[s.count, on && { backgroundColor: "rgba(255,255,255,0.25)" }, t.key === "agora" && waiting.length > 0 && !on && { backgroundColor: theme.accent }]}>
-                    <T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 }}>{t.count}</T>
+                  <T v="title" style={{ fontSize: font.md, color: on ? theme.onColor : theme.muted }}>{t.label}</T>
+                  {t.count > 0 ? <View style={[s.count, on && { backgroundColor: theme.onColorGlassStrong }, t.key === "agora" && waiting.length > 0 && !on && { backgroundColor: theme.accent }]}>
+                    <T v="small" style={{ color: on || (t.key === "agora" && waiting.length > 0) ? theme.onColor : theme.text, fontFamily: fonts.bold, fontSize: font.xs }}>{t.count}</T>
                   </View> : null}
                 </Pressable>
               );
@@ -265,9 +265,9 @@ export default function StoreOrders() {
 
         {!alarm.enabled ? (
           <Pressable onPress={alarm.enable} accessibilityRole="button" style={[s.sound, ringing && { backgroundColor: theme.accent }]}>
-            <Icon name="volume-mute-outline" size={18} color={ringing ? "#fff" : theme.gold} />
-            <T v="small" style={{ flex: 1, color: ringing ? "#fff" : theme.text }}>{ringing ? "Pedido novo e o som está desligado" : "Som do alerta desligado neste navegador"}</T>
-            <T v="title" style={{ fontSize: 13, color: ringing ? "#fff" : theme.accentSoft }}>Ativar som</T>
+            <Icon name="volume-mute-outline" size={18} color={ringing ? theme.onColor : theme.gold} />
+            <T v="small" style={{ flex: 1, color: ringing ? theme.onColor : theme.text }}>{ringing ? "Pedido novo e o som está desligado" : "Som do alerta desligado neste navegador"}</T>
+            <T v="title" style={{ fontSize: font.sm, color: ringing ? theme.onColor : theme.accentSoft }}>Ativar som</T>
           </Pressable>
         ) : null}
         <ErrorText>{error}</ErrorText>
@@ -328,8 +328,8 @@ export default function StoreOrders() {
       {store.canOrders && !(tab === "agora" && live.length === 0) ? (
         <Pressable onPress={() => router.push("/loja-lancar")} accessibilityRole="button" accessibilityLabel="Lançar pedido"
           style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
-          <Icon name="add" size={22} color="#fff" />
-          <T v="title" style={{ color: "#fff" }}>Lançar pedido</T>
+          <Icon name="add" size={22} color={theme.onColor} />
+          <T v="title" style={{ color: theme.onColor }}>Lançar pedido</T>
         </Pressable>
       ) : null}
       {alertOrder ? (
@@ -353,28 +353,28 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { paddingHorizontal: 16, paddingBottom: 110, gap: 14 },
   head: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12 },
-  state: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40 },
-  dot: { width: 9, height: 9, borderRadius: 5 },
+  state: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40 },
+  dot: { width: 9, height: 9, borderRadius: radius.xs },
   tabsWrap: { backgroundColor: theme.background, paddingVertical: 6 },
-  tabs: { flexDirection: "row", gap: 6, backgroundColor: theme.surface, borderRadius: 16, padding: 4 },
-  tab: { flex: 1, minHeight: 42, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  tabs: { flexDirection: "row", gap: 6, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 4 },
+  tab: { flex: 1, minHeight: 42, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   tabOn: { backgroundColor: theme.accent },
-  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  sound: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.goldBg, borderRadius: 14, paddingHorizontal: 14, minHeight: 48 },
-  section: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.6, marginTop: 4 },
+  count: { minWidth: 20, height: 20, borderRadius: radius.pill, paddingHorizontal: 5, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  sound: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.goldBg, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48 },
+  section: { fontFamily: fonts.bold, letterSpacing: 0.6, marginTop: 4 },
   order: { gap: 8, overflow: "hidden", paddingLeft: 20 },
   stripe: { position: "absolute", left: 0, top: 0, bottom: 0, width: 5 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   payRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   newCard: { borderWidth: 1.5, borderColor: theme.accent },
-  hero: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 14 },
+  hero: { backgroundColor: theme.surface, borderRadius: radius.xl, padding: 16, gap: 14 },
   more: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 10, minHeight: 36 },
   funnel: { flexDirection: "row", gap: 8 },
-  tile: { alignItems: "center", gap: 2, paddingVertical: 10, borderRadius: 14, backgroundColor: theme.surface2, borderWidth: 1.5, borderColor: "transparent" },
+  tile: { alignItems: "center", gap: 2, paddingVertical: 10, borderRadius: radius.md, backgroundColor: theme.surface2, borderWidth: 1.5, borderColor: "transparent" },
   steps: { flexDirection: "row", gap: 4 },
-  stepBar: { flex: 1, height: 4, borderRadius: 2 },
+  stepBar: { flex: 1, height: 4, borderRadius: radius.pill },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
-  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  fab: { position: "absolute", right: 16, bottom: 16, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 20, minHeight: 54,
-    shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  emptyIcon: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  fab: { position: "absolute", right: 16, bottom: 16, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 20, minHeight: 54,
+    shadowColor: theme.shadow, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
 });
