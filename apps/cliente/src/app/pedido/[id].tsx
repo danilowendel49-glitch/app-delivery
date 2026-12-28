@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CardOnDeliveryAlert } from "../../components/card-on-delivery";
 import { MoneySplit } from "../../components/money-split";
 import { ShareLocation } from "../../components/share-location";
+import { CourierMap } from "../../components/courier-map";
 import { PushAsk } from "../../components/push-ask";
 import { RequireLogin } from "../../components/require-login";
 import { RidePhoto } from "../../components/ride-photo";
@@ -214,6 +215,9 @@ function PedidoScreen() {
             </View>
           )}
         </View>
+
+        {/* Pedido a caminho: o mapa com o entregador logo abaixo das etapas */}
+        {order.type === "entrega" && !order.own_delivery ? <CourierMap orderId={order.id} enRoute={order.status === "coletado"} /> : null}
 
         {order.order_issues?.map((i) => (
           <View key={i.id} style={s.hero}>

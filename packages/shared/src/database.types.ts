@@ -4350,6 +4350,9 @@ isOneToOne: false
 "notice_opened":
 { Args: { "send_id": string }; Returns: undefined
                            },
+"order_courier_location":
+{ Args: { "order_id": string }; Returns: Json
+                           },
 "order_customer":
 { Args: { "order_id": string }; Returns: Json
                            },
