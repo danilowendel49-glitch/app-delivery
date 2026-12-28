@@ -1951,14 +1951,14 @@ isOneToOne: false
                   ]
                 },"partner_goals": {
                   Row: {
-                    "active": boolean,"bonus_cents": number,"city_id": string,"created_at": string,"id": string,"period": string,"target": number,"title": string,"until_time": string | null,"weekdays": (number)[] | null
+                    "active": boolean,"bonus_cents": number,"city_id": string,"created_at": string,"from_time": string | null,"id": string,"kind": string,"period": string,"target": number,"title": string,"until_time": string | null,"weekdays": (number)[] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"bonus_cents": number,"city_id": string,"created_at"?: string,"id"?: string,"period": string,"target": number,"title": string,"until_time"?: string | null,"weekdays"?: (number)[] | null
+                    "active"?: boolean,"bonus_cents": number,"city_id": string,"created_at"?: string,"from_time"?: string | null,"id"?: string,"kind"?: string,"period": string,"target": number,"title": string,"until_time"?: string | null,"weekdays"?: (number)[] | null
                   }
                   Update: {
-                    "active"?: boolean,"bonus_cents"?: number,"city_id"?: string,"created_at"?: string,"id"?: string,"period"?: string,"target"?: number,"title"?: string,"until_time"?: string | null,"weekdays"?: (number)[] | null
+                    "active"?: boolean,"bonus_cents"?: number,"city_id"?: string,"created_at"?: string,"from_time"?: string | null,"id"?: string,"kind"?: string,"period"?: string,"target"?: number,"title"?: string,"until_time"?: string | null,"weekdays"?: (number)[] | null
                   }
                   Relationships: [
                     {

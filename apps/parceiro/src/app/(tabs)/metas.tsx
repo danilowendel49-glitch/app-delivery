@@ -12,11 +12,13 @@ import { theme, font, fonts, radius } from "../../theme";
 
 type Goals = {
   level: string; rating: number | null; accept_rate: number | null; rain_bonus_cents: number; rain_until: string | null; city: string;
-  goals: { id: string; title: string; period: string; target: number; bonus_cents: number; until_time: string | null; done: number; paid: boolean }[];
+  goals: { id: string; title: string; kind?: "entregas" | "ganhos" | "pico"; from_time?: string | null; period: string; target: number; bonus_cents: number; until_time: string | null; done: number; paid: boolean }[];
   personal: PersonalGoal | null;
   ranking: { pos: number; me: boolean; deliveries: number }[];
   ranking_total?: number;
 };
+
+const hour = (t: string) => t.replace(":00", "h");
 
 export default function Metas() {
   const [g, setG] = useState<Goals | null>(null);
@@ -45,19 +47,29 @@ export default function Metas() {
             const pct = goal.target ? Math.min(goal.done, goal.target) / goal.target : 0;
             return (
               <FadeIn key={goal.id} delay={i * 80} style={s.goalCell}>
-                <Card style={{ alignItems: "center", gap: 8, paddingVertical: 18 }}>
+                <Card style={{ alignItems: "center", gap: 8, paddingVertical: 18, flex: 1 }}>
                   <Ring size={110} stroke={10} progress={pct} color={goal.paid ? theme.greenText : theme.accent}>
                     {goal.paid ? <Icon name="checkmark" size={36} color={theme.greenText} /> : (
                       <>
-                        <T v="h2" style={{ fontSize: font.xl }}>{Math.min(goal.done, goal.target)}<T v="small">/{goal.target}</T></T>
-                        <T v="small">entregas</T>
+                        {goal.kind === "ganhos" ? (
+                          <>
+                            <T v="h2" style={{ fontSize: font.lg }} lines={1}>{formatBRL(Math.min(goal.done, goal.target))}</T>
+                            <T v="small">de {formatBRL(goal.target)}</T>
+                          </>
+                        ) : (
+                          <>
+                            <T v="h2" style={{ fontSize: font.xl }}>{Math.min(goal.done, goal.target)}<T v="small">/{goal.target}</T></T>
+                            <T v="small">entregas</T>
+                          </>
+                        )}
                       </>
                     )}
                   </Ring>
                   <T v="title" style={{ textAlign: "center" }} lines={2}>{goal.title}</T>
                   <View style={s.badge}><T v="small" style={{ color: theme.gold, fontFamily: fonts.bold }}>+ {formatBRL(goal.bonus_cents)}</T></View>
                   <T v="small" style={{ textAlign: "center" }}>
-                    {goal.paid ? "Bônus na carteira" : goal.until_time ? `Termina às ${goal.until_time.replace(":00", "h")}` : goal.period === "semana" ? "Até domingo" : "Hoje"}
+                    {goal.paid ? "Bônus na carteira" : goal.kind === "pico" && goal.from_time && goal.until_time ? `Só entregas das ${hour(goal.from_time)} às ${hour(goal.until_time)}`
+                      : goal.kind === "ganhos" ? `Só o valor das entregas, ${goal.period === "semana" ? "até domingo" : "hoje"}` : goal.until_time ? `Termina às ${goal.until_time.replace(":00", "h")}` : goal.period === "semana" ? "Até domingo" : "Hoje"}
                   </T>
                 </Card>
               </FadeIn>

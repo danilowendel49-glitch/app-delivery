@@ -64,7 +64,8 @@ export default function Home() {
     void refresh();
     void supabase.rpc("partner_peak").then(({ data }) => setPeak((data as Peak | null) ?? null));
     void supabase.rpc("partner_goals_progress").then(({ data }) => {
-      const goals = ((data as { goals?: Goal[] } | null)?.goals ?? []);
+      // O anel do Início conta entregas do dia: metas por valor e de pico ficam só na aba Metas
+      const goals = ((data as { goals?: (Goal & { kind?: string })[] } | null)?.goals ?? []).filter((g) => (g.kind ?? "entregas") === "entregas");
       setMine((data as { personal?: PersonalGoal | null } | null)?.personal ?? null);
       setGoal(goals.find((g) => g.period === "dia") ?? goals[0] ?? null);
     });
