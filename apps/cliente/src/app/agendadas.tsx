@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
 import { Button, Icon, Loading, ScreenHeader, T } from "../components/ui";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 type Schedule = {
   id: string; kind: "encomenda" | "moto"; scheduled_for: string; estimate_cents: number;
@@ -67,10 +67,10 @@ function Agendadas() {
               <Button label="Acompanhar" onPress={() => router.push({ pathname: "/encomenda/[id]", params: { id: x.ride_id! } })} />
             ) : null}
             {x.status === "cancelada" ? <T v="small">Cancelado por você.</T> : null}
-            {x.status === "falhou" ? <T v="small" style={{ color: "#B91C1C" }}>Não deu para chamar: {x.fail_reason ?? "tente pedir de novo"}</T> : null}
+            {x.status === "falhou" ? <T v="small" style={{ color: theme.danger }}>Não deu para chamar: {x.fail_reason ?? "tente pedir de novo"}</T> : null}
           </View>
         ))}
-        {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+        {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -83,7 +83,7 @@ export default function Tela() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  icon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
 });

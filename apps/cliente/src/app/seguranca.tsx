@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
 import { Button, Field, Icon, Loading, ScreenHeader, T } from "../components/ui";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 
 type Contact = { name: string; phone: string };
 
@@ -63,7 +63,7 @@ function Seguranca() {
           {contacts.map((c, i) => (
             <View key={i} style={s.contact}>
               <View style={s.contactHead}>
-                <T v="title" style={{ fontSize: 14, flex: 1 }}>Contato {i + 1}</T>
+                <T v="title" style={{ fontSize: font.md, flex: 1 }}>Contato {i + 1}</T>
                 <Pressable onPress={() => { setSaved(false); setContacts((l) => l!.filter((_, j) => j !== i)); }} accessibilityRole="button"
                   accessibilityLabel={`Tirar contato ${i + 1}`} hitSlop={8} style={s.remove}>
                   <Icon name="trash-outline" size={18} color={theme.muted} />
@@ -85,7 +85,7 @@ function Seguranca() {
               accessibilityRole="radio" accessibilityState={{ checked: mode === m.key }}>
               <View style={[s.radio, mode === m.key && s.radioOn]} />
               <View style={{ flex: 1 }}>
-                <T v="title" style={{ fontSize: 14 }}>{m.title}</T>
+                <T v="title" style={{ fontSize: font.md }}>{m.title}</T>
                 <T v="small">{m.hint}</T>
               </View>
             </Pressable>
@@ -100,7 +100,7 @@ function Seguranca() {
           <T v="small">• Depois da corrida, dá para pedir para não receber mais aquele piloto.</T>
         </View>
 
-        {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+        {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
         {saved ? <T v="small" style={{ color: theme.success }}>Salvo.</T> : null}
         <Button label="Salvar" onPress={() => void save()} busy={busy} />
       </ScrollView>
@@ -115,13 +115,13 @@ export default function Tela() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
   contact: { gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border, paddingTop: 10 },
   contactHead: { flexDirection: "row", alignItems: "center" },
   remove: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
   optionOn: { backgroundColor: theme.tint, borderWidth: 1.5, borderColor: theme.accent },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
+  radio: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderColor: theme.accent, borderWidth: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
 });

@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useCart } from "../lib/cart";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 /**
@@ -19,7 +19,7 @@ export function CartPanel({ storeId, storeName, minOrderCents = 0 }: { storeId: 
     <View style={s.panel} accessibilityLabel="Sua sacola">
       <View style={s.head}>
         <Icon name="bag-handle" size={18} color={theme.accent} />
-        <T v="h2" style={{ fontSize: 17, flex: 1 }}>Sua sacola</T>
+        <T v="h2" style={{ fontSize: font.lg, flex: 1 }}>Sua sacola</T>
       </View>
       {!mine || mine.items.length === 0 ? (
         <View style={s.empty}>
@@ -37,16 +37,16 @@ export function CartPanel({ storeId, storeName, minOrderCents = 0 }: { storeId: 
               <View key={i.key} style={s.item}>
                 {i.photoUrl ? <Image source={i.photoUrl} style={s.photo} contentFit="cover" /> : null}
                 <View style={{ flex: 1, gap: 2 }}>
-                  <T v="title" style={{ fontSize: 14 }} lines={2}>{i.name}</T>
+                  <T v="title" style={{ fontSize: font.md }} lines={2}>{i.name}</T>
                   {i.optionsText ? <T v="small" lines={2}>{i.optionsText}</T> : null}
-                  <T v="price" style={{ fontSize: 14 }}>{formatBRL(i.unitCents * i.quantity)}</T>
+                  <T v="price" style={{ fontSize: font.md }}>{formatBRL(i.unitCents * i.quantity)}</T>
                 </View>
                 <View style={s.qty}>
                   <Pressable onPress={() => (i.quantity > 1 ? setQuantity(i.key, i.quantity - 1) : remove(i.key))} style={s.qtyBtn}
                     accessibilityRole="button" accessibilityLabel={i.quantity > 1 ? `Tirar um ${i.name}` : `Remover ${i.name}`}>
                     <Icon name={i.quantity > 1 ? "remove" : "trash-outline"} size={15} color={theme.accent} />
                   </Pressable>
-                  <T v="title" style={{ minWidth: 18, textAlign: "center", fontSize: 14 }}>{i.quantity}</T>
+                  <T v="title" style={{ minWidth: 18, textAlign: "center", fontSize: font.md }}>{i.quantity}</T>
                   <Pressable onPress={() => setQuantity(i.key, i.quantity + 1)} style={s.qtyBtn} accessibilityRole="button" accessibilityLabel={`Mais um ${i.name}`}>
                     <Icon name="add" size={15} color={theme.accent} />
                   </Pressable>
@@ -57,7 +57,7 @@ export function CartPanel({ storeId, storeName, minOrderCents = 0 }: { storeId: 
           <View style={s.foot}>
             <View style={s.row}><T v="muted">Subtotal</T><T v="title">{formatBRL(subtotalCents)}</T></View>
             {subtotalCents < minOrderCents
-              ? <T v="small" style={{ color: theme.accentText, fontFamily: "PlusJakartaSans_700Bold" }}>Faltam {formatBRL(minOrderCents - subtotalCents)} para o pedido mínimo de {formatBRL(minOrderCents)}</T>
+              ? <T v="small" style={{ color: theme.accentText, fontFamily: fonts.bold }}>Faltam {formatBRL(minOrderCents - subtotalCents)} para o pedido mínimo de {formatBRL(minOrderCents)}</T>
               : <T v="small">Entrega e descontos aparecem no pagamento.</T>}
             <Button label="Revisar e pagar" onPress={() => router.push("/sacola")} />
           </View>
@@ -68,13 +68,13 @@ export function CartPanel({ storeId, storeName, minOrderCents = 0 }: { storeId: 
 }
 
 const s = StyleSheet.create({
-  panel: { flex: 1, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.line, overflow: "hidden" },
+  panel: { flex: 1, backgroundColor: theme.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: theme.line, overflow: "hidden" },
   head: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, borderBottomWidth: 1, borderBottomColor: theme.line },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 24 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.line },
-  photo: { width: 48, height: 48, borderRadius: 10 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 999, padding: 2 },
-  qtyBtn: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  photo: { width: 48, height: 48, borderRadius: radius.sm },
+  qty: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: radius.pill, padding: 2 },
+  qtyBtn: { width: 30, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   foot: { padding: 16, gap: 10, borderTopWidth: 1, borderTopColor: theme.line },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 });

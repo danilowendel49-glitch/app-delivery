@@ -18,7 +18,7 @@ import { supabase } from "../../lib/supabase";
 import { getChosenAddress } from "../../lib/address";
 import { CartPanel } from "../../components/cart-panel";
 import { useWide } from "../../lib/wide";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius, fs } from "../../theme";
 import { HScroll } from "../../components/hscroll";
 
 type Product = {
@@ -226,8 +226,8 @@ export default function Loja() {
                 <T v="small">{[store.segments?.name, store.address].filter(Boolean).join(" · ")}</T>
               </View>
               <View style={s.stats}>
-                <Pill icon="ellipse" iconColor={open ? "#16A34A" : "#A1A1AA"} text={open ? "Aberta agora" : nextOpeningText(store.store_hours) ?? "Fechada"} strong />
-                {store.rating ? <Pill icon="star" iconColor="#F5A524" text={store.rating.toFixed(1).replace(".", ",")} strong /> : null}
+                <Pill icon="ellipse" iconColor={open ? theme.successStrong : theme.muted} text={open ? "Aberta agora" : nextOpeningText(store.store_hours) ?? "Fechada"} strong />
+                {store.rating ? <Pill icon="star" iconColor={theme.star} text={store.rating.toFixed(1).replace(".", ",")} strong /> : null}
                 <Pill icon="time-outline" text={storeEtaText(store.prep_minutes, busy)} />
                 {myFee ? <Pill icon="bicycle-outline" text={`${myFee.cents === 0 ? "Entrega grátis" : `Entrega ${formatBRL(myFee.cents)}`} · ${myFee.hood}`} />
                   : fee != null ? <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : hoods.some((h) => h.delivery_fee_cents !== fee) ? `Entrega a partir de ${formatBRL(fee)}` : `Entrega ${formatBRL(fee)}`} /> : null}
@@ -248,7 +248,7 @@ export default function Loja() {
             <View style={s.storeTabs} accessibilityRole="tablist" onLayout={(e) => setTabsW(e.nativeEvent.layout.width)}>
               {([["produtos", "Produtos"], ["avaliacoes", "Avaliações"], ["info", "Informações"]] as const).map(([k, label]) => (
                 <Pressable key={k} onPress={() => setTab(k)} style={s.storeTab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-                  <T v="title" style={{ fontSize: 15, color: tab === k ? theme.accentText : theme.muted }}>{label}</T>
+                  <T v="title" style={{ fontSize: font.base, color: tab === k ? theme.accentText : theme.muted }}>{label}</T>
                 </Pressable>
               ))}
               {tabsW > 0 && <Animated.View style={[s.tabLine, { width: tabsW / 3, transform: [{ translateX: tabX }] }]} />}
@@ -257,7 +257,7 @@ export default function Loja() {
               <HScroll contentContainerStyle={s.tabs} style={{ backgroundColor: theme.surface }}>
                 {sections.map((sec, i) => (
                   <Pressable key={sec.key} style={s.tab} onPress={() => listRef.current?.scrollToLocation({ sectionIndex: i, itemIndex: 0, viewOffset: 60 })}>
-                    <T v="title" style={{ fontSize: 13 }}>{sec.title}</T>
+                    <T v="title" style={{ fontSize: font.sm }}>{sec.title}</T>
                   </Pressable>
                 ))}
               </HScroll>
@@ -281,8 +281,8 @@ export default function Loja() {
             <Icon name="arrow-back" size={22} />
           </Pressable>
           <StoreLogo uri={store.logo_url} name={store.name} size={32} />
-          <T v="title" lines={1} style={{ flex: 1, fontSize: 16 }}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
-          {store.rating ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Ionicons name="star" size={13} color="#F5A524" /><T v="title" style={{ fontSize: 13 }}>{store.rating.toFixed(1).replace(".", ",")}</T></View> : null}
+          <T v="title" lines={1} style={{ flex: 1, fontSize: font.base }}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
+          {store.rating ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Ionicons name="star" size={13} color={theme.star} /><T v="title" style={{ fontSize: font.sm }}>{store.rating.toFixed(1).replace(".", ",")}</T></View> : null}
         </SafeAreaView>
       </Animated.View>
       </View>
@@ -299,16 +299,16 @@ function ProductRow({ p, card }: { p: Product; card?: boolean }) {
     <FadeIn>
       <Tap role="link" label={p.name} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })} disabled={off} style={[s.product, card && s.productCard, off && { opacity: 0.5 }]}>
         <View style={{ flex: 1, gap: 4 }}>
-          <T v="title" style={{ fontSize: 15 }}>{p.name}</T>
-          {p.description ? <T v="small" lines={2} style={{ lineHeight: 17 }}>{p.description}</T> : null}
+          <T v="title" style={{ fontSize: font.base }}>{p.name}</T>
+          {p.description ? <T v="small" lines={2} style={{ lineHeight: fs(17) }}>{p.description}</T> : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
             <T v="price" style={discount > 0 ? { color: theme.success } : undefined}>{from !== p.price_cents ? `a partir de ${formatBRL(from)}` : `${formatBRL(from)}${saleUnitSuffix(p.unit)}`}</T>
             {p.original_price_cents && p.original_price_cents > from ? (
               <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
             ) : null}
-            {discount > 0 && <View style={s.badge}><T v="small" style={{ color: theme.success, fontFamily: "PlusJakartaSans_700Bold" }}>-{discount}%</T></View>}
+            {discount > 0 && <View style={s.badge}><T v="small" style={{ color: theme.success, fontFamily: fonts.bold }}>-{discount}%</T></View>}
           </View>
-          {off && <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Esgotado hoje</T>}
+          {off && <T v="small" style={{ fontFamily: fonts.bold }}>Esgotado hoje</T>}
         </View>
         {p.photo_url
           ? <Image source={p.photo_url} style={s.photo} contentFit="cover" transition={150} />
@@ -327,11 +327,11 @@ function Reviews({ reviews, rating }: { reviews: Review[] | null; rating: number
       {reviews.map((r) => (
         <View key={r.id} style={s.box}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <T v="title" style={{ color: "#B7791F" }} >{"★".repeat(r.store_rating)}{"☆".repeat(5 - r.store_rating)}</T>
+            <T v="title" style={{ color: theme.warn }} >{"★".repeat(r.store_rating)}{"☆".repeat(5 - r.store_rating)}</T>
             <T v="small">{dmy.format(new Date(r.created_at))}</T>
           </View>
-          {r.comment ? <T v="body" style={{ fontSize: 15 }}>{r.comment}</T> : null}
-          {r.store_reply ? <View style={s.reply}><T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>Resposta da loja</T><T v="body">{r.store_reply}</T></View> : null}
+          {r.comment ? <T v="body" style={{ fontSize: font.base }}>{r.comment}</T> : null}
+          {r.store_reply ? <View style={s.reply}><T v="small" style={{ fontFamily: fonts.bold }}>Resposta da loja</T><T v="body">{r.store_reply}</T></View> : null}
         </View>
       ))}
     </View>
@@ -350,21 +350,21 @@ function Info({ store, hoods }: { store: Store; hoods: { name: string; delivery_
         <T v="h2">Horário</T>
         {byDay.map((d) => (
           <View key={d.name} style={s.infoRow}>
-            <T v="body" style={{ fontSize: 15 }}>{d.name}</T>
-            <T v="body" style={{ fontSize: 15, color: d.times.length ? theme.text : theme.muted }}>{d.times.length ? d.times.join(" e ") : "Fechada"}</T>
+            <T v="body" style={{ fontSize: font.base }}>{d.name}</T>
+            <T v="body" style={{ fontSize: font.base, color: d.times.length ? theme.text : theme.muted }}>{d.times.length ? d.times.join(" e ") : "Fechada"}</T>
           </View>
         ))}
       </View>
       {store.address ? (
         <View style={s.box}>
           <T v="h2">Endereço</T>
-          <T v="body" style={{ fontSize: 15 }}>{store.address}</T>
+          <T v="body" style={{ fontSize: font.base }}>{store.address}</T>
         </View>
       ) : null}
       <View style={s.box}>
         <T v="h2">Formas de pagamento</T>
         {APP_PAYMENT_METHODS.filter(([k]) => store.payment_methods.includes(k)).map(([k, label]) => (
-          <T key={k} v="body" style={{ fontSize: 15 }}>{label}</T>
+          <T key={k} v="body" style={{ fontSize: font.base }}>{label}</T>
         ))}
         <T v="muted">{store.accepts_delivery && store.accepts_pickup ? "Entrega e retirada no balcão" : store.accepts_delivery ? "Só entrega" : "Só retirada no balcão"}</T>
         {store.min_order_cents > 0 ? <T v="muted">Pedido mínimo: {formatBRL(store.min_order_cents)}</T> : null}
@@ -374,8 +374,8 @@ function Info({ store, hoods }: { store: Store; hoods: { name: string; delivery_
           <T v="h2">Bairros atendidos</T>
           {hoods.map((h) => (
             <View key={h.name} style={s.infoRow}>
-              <T v="body" style={{ fontSize: 15, flex: 1 }}>{h.name}</T>
-              <T v="body" style={{ fontSize: 15 }}>{h.delivery_fee_cents === 0 ? "Grátis" : formatBRL(h.delivery_fee_cents)}</T>
+              <T v="body" style={{ fontSize: font.base, flex: 1 }}>{h.name}</T>
+              <T v="body" style={{ fontSize: font.base }}>{h.delivery_fee_cents === 0 ? "Grátis" : formatBRL(h.delivery_fee_cents)}</T>
             </View>
           ))}
         </View>
@@ -388,7 +388,7 @@ function Pill({ icon, iconColor, text, strong }: { icon: React.ComponentProps<ty
   return (
     <View style={s.pill}>
       <Ionicons name={icon} size={icon === "ellipse" ? 9 : 14} color={iconColor ?? theme.muted} />
-      <T v="small" style={{ color: theme.text, fontFamily: strong ? "PlusJakartaSans_700Bold" : "PlusJakartaSans_400Regular" }}>{text}</T>
+      <T v="small" style={{ color: theme.text, fontFamily: strong ? fonts.bold : fonts.regular }}>{text}</T>
     </View>
   );
 }
@@ -397,34 +397,34 @@ const s = StyleSheet.create({
   cover: { width: "100%", height: 220 },
   coverWide: { height: 260 },
   wideWrap: { flexDirection: "row", gap: 24, paddingHorizontal: 24, paddingTop: 20 },
-  wideMenu: { flex: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden", backgroundColor: theme.surface },
+  wideMenu: { flex: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: "hidden", backgroundColor: theme.surface },
   wideCart: { width: 360, paddingBottom: 20 },
   pair: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: theme.surface },
-  productCard: { flex: 1, borderWidth: 1, borderColor: theme.line, borderRadius: 16, minHeight: 132 },
+  productCard: { flex: 1, borderWidth: 1, borderColor: theme.line, borderRadius: radius.lg, minHeight: 132 },
   bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.line },
   barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
-  barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  barBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   back: { position: "absolute", left: 12, top: 4 },
   fav: { position: "absolute", right: 12, top: 4 },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
-  head: { backgroundColor: theme.surface, marginTop: -22, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingTop: 52, gap: 12 },
-  logoWrap: { position: "absolute", top: -38, left: 16, padding: 3, borderRadius: 22, backgroundColor: theme.surface },
-  pill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.background, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  notice: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.tint, borderRadius: 12, padding: 10 },
-  group: { flexDirection: "row", gap: 8, alignItems: "center", borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 10, minHeight: 44 },
-  logo: { width: 56, height: 56, borderRadius: 14 },
+  round: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
+  head: { backgroundColor: theme.surface, marginTop: -22, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 16, paddingTop: 52, gap: 12 },
+  logoWrap: { position: "absolute", top: -38, left: 16, padding: 3, borderRadius: radius.xl, backgroundColor: theme.surface },
+  pill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.background, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
+  notice: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.tint, borderRadius: radius.md, padding: 10 },
+  group: { flexDirection: "row", gap: 8, alignItems: "center", borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, padding: 10, minHeight: 44 },
+  logo: { width: 56, height: 56, borderRadius: radius.md },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   storeTabs: { flexDirection: "row", backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.border },
   storeTab: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
-  tabLine: { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: theme.accent },
-  box: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
-  reply: { backgroundColor: theme.soft, borderRadius: 12, padding: 10, gap: 2 },
+  tabLine: { position: "absolute", left: 0, bottom: -1, height: 3, borderRadius: radius.pill, backgroundColor: theme.accent },
+  box: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 8 },
+  reply: { backgroundColor: theme.soft, borderRadius: radius.md, padding: 10, gap: 2 },
   infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, minHeight: 28, alignItems: "center" },
   tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: theme.surface },
-  tab: { paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: theme.background, justifyContent: "center" },
+  tab: { paddingHorizontal: 14, height: 40, borderRadius: radius.pill, backgroundColor: theme.background, justifyContent: "center" },
   sectionTitle: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8, backgroundColor: theme.surface },
   product: { flexDirection: "row", gap: 14, backgroundColor: theme.surface, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: theme.line },
-  photo: { width: 104, height: 104, borderRadius: 14 },
+  photo: { width: 104, height: 104, borderRadius: radius.md },
   noPhoto: { backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
-  badge: { backgroundColor: theme.successSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  badge: { backgroundColor: theme.successSoft, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 1 },
 });

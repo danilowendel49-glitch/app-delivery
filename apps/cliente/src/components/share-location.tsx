@@ -5,7 +5,7 @@ import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 const HINT = "Funciona com o app aberto. Para sozinho quando o pedido for entregue.";
@@ -67,7 +67,7 @@ export function ShareLocation({ orderId, enRoute }: { orderId: string; enRoute: 
     <View style={[s.card, sharing && s.on]}>
       <View style={s.row}>
         <View style={[s.icon, sharing && { backgroundColor: theme.success }]}>
-          <Icon name={sharing ? "radio" : "navigate"} size={20} color="#fff" />
+          <Icon name={sharing ? "radio" : "navigate"} size={20} color={theme.onColor} />
         </View>
         <View style={{ flex: 1 }}>
           <T v="title">{sharing ? "Compartilhando onde você está" : "Não está no endereço?"}</T>
@@ -88,9 +88,9 @@ export function ShareLocation({ orderId, enRoute }: { orderId: string; enRoute: 
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10, borderWidth: 1.5, borderColor: "transparent" },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1.5, borderColor: "transparent" },
   on: { borderColor: theme.success, backgroundColor: theme.successSoft },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  icon: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   stop: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

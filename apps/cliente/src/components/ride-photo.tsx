@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { T } from "./ui";
 
 export function RidePhoto({ path, label, bucket = "ride-photos" }: { path: string; label: string; bucket?: "ride-photos" | "delivery-photos" }) {
@@ -22,6 +22,6 @@ export function RidePhoto({ path, label, bucket = "ride-photos" }: { path: strin
 
 const s = StyleSheet.create({
   box: { flex: 1, gap: 6 },
-  img: { width: "100%", aspectRatio: 1, borderRadius: 14, backgroundColor: theme.soft },
+  img: { width: "100%", aspectRatio: 1, borderRadius: radius.md, backgroundColor: theme.soft },
   empty: { borderWidth: 1, borderColor: theme.border },
 });

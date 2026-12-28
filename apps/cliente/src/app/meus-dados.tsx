@@ -8,7 +8,7 @@ import { RequireLogin } from "../components/require-login";
 import { Button, Field, Loading, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 type Profile = {
   full_name: string | null; cpf: string | null; email: string | null; birth_date: string | null;
@@ -180,12 +180,12 @@ export default function MeusDadosScreen() {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
   divider: { height: 1, backgroundColor: theme.line },
   toggle: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
-  track: { width: 46, height: 28, borderRadius: 14, backgroundColor: theme.control, padding: 3 },
+  track: { width: 46, height: 28, borderRadius: radius.pill, backgroundColor: theme.control, padding: 3 },
   trackOn: { backgroundColor: theme.accent },
-  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff" },
+  knob: { width: 22, height: 22, borderRadius: radius.pill, backgroundColor: theme.onColor },
   knobOn: { marginLeft: 18 },
 });

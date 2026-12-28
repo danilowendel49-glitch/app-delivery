@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, T } from "../components/ui";
 import { useCity } from "../lib/city";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Hit = { kind: "loja" | "produto"; id: string; title: string; subtitle: string; storeId: string; photo: string | null };
 
@@ -90,7 +90,7 @@ export default function Buscar() {
               {SUGGESTIONS.map((w) => (
                 <Pressable key={w} onPress={() => setQ(w)} style={s.chip} accessibilityRole="button">
                   <Icon name="trending-up" size={16} color={theme.accent} />
-                  <T v="title" style={{ fontSize: 14 }}>{w}</T>
+                  <T v="title" style={{ fontSize: font.md }}>{w}</T>
                 </Pressable>
               ))}
             </View>
@@ -125,17 +125,17 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   top: { flexDirection: "row", alignItems: "center", gap: 8, margin: 16, marginBottom: 0 },
   back: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  searchBox: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border },
+  searchBox: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border },
   searchOn: { borderColor: theme.accent, borderWidth: 2 },
   // No navegador o campo ganhava uma segunda borda quadrada por dentro ao clicar
-  input: { flex: 1, height: 46, fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text, ...(Platform.OS === "web" ? { outlineStyle: "none" } as object : null) },
-  thumb: { width: 52, height: 52, borderRadius: 12 },
+  input: { flex: 1, height: 46, fontFamily: fonts.regular, fontSize: font.base, color: theme.text, ...(Platform.OS === "web" ? { outlineStyle: "none" } as object : null) },
+  thumb: { width: 52, height: 52, borderRadius: radius.md },
   thumbLogo: { borderWidth: 1, borderColor: theme.border },
   thumbEmpty: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", gap: 6, paddingVertical: 40 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: theme.border },
-  phrase: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: theme.border },
-  understood: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.tintStrong, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 10 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: theme.border },
+  phrase: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: theme.border },
+  understood: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.tintStrong, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 10 },
 });

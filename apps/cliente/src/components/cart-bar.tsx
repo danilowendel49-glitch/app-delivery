@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useCart } from "../lib/cart";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 import { T } from "./ui";
 
 const native = Platform.OS !== "web";
@@ -45,11 +45,11 @@ export function CartBar({ storeId }: { storeId?: string }) {
         <Pressable onPress={() => router.push("/sacola")} accessibilityRole="button" accessibilityLabel={`Ver sacola, ${count} itens`}
           style={({ pressed }) => [s.bar, pressed && { opacity: 0.92 }]}>
           <Animated.View style={[s.count, { transform: [{ scale: badge }] }]}>
-            <Ionicons name="bag-handle" size={14} color="#fff" />
-            <T v="title" style={{ color: "#fff", fontSize: 13 }}>{count}</T>
+            <Ionicons name="bag-handle" size={14} color={theme.onColor} />
+            <T v="title" style={{ color: theme.onColor, fontSize: font.sm }}>{count}</T>
           </Animated.View>
-          <T v="title" style={{ color: "#fff", flex: 1, fontSize: 16 }}>Ver sacola</T>
-          <T v="title" style={{ color: "#fff", fontSize: 16 }}>{formatBRL(subtotalCents)}</T>
+          <T v="title" style={{ color: theme.onColor, flex: 1, fontSize: font.base }}>Ver sacola</T>
+          <T v="title" style={{ color: theme.onColor, fontSize: font.base }}>{formatBRL(subtotalCents)}</T>
         </Pressable>
       </Animated.View>
     </View>
@@ -59,8 +59,8 @@ export function CartBar({ storeId }: { storeId?: string }) {
 const s = StyleSheet.create({
   wrap: { position: "absolute", left: 16, right: 16, bottom: 16 },
   bar: {
-    backgroundColor: theme.accent, borderRadius: 18, minHeight: 58, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12,
+    backgroundColor: theme.accent, borderRadius: radius.lg, minHeight: 58, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 12,
     shadowColor: theme.accent, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6,
   },
-  count: { flexDirection: "row", gap: 4, backgroundColor: "rgba(0,0,0,0.18)", borderRadius: 10, minWidth: 28, height: 28, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  count: { flexDirection: "row", gap: 4, backgroundColor: "rgba(0,0,0,0.18)", borderRadius: radius.sm, minWidth: 28, height: 28, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
 });

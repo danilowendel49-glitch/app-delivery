@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, View, type ScrollView } from "react-native";
 import type { ComponentRef } from "react";
-import { theme } from "../theme";
+import { theme, font, fonts, radius, decor } from "../theme";
 import { HScroll } from "./hscroll";
 import { T } from "./ui";
 
@@ -66,9 +66,9 @@ export function BannerCarousel({ banners, compact, hero, top }: { banners: Banne
               {b.title || b.subtitle ? (
                 <View style={[s.text, b.image_url ? s.shade : null, hero && s.heroText, top && { paddingTop: top.padTop, paddingBottom: top.padBottom + 22 }]}>
                   {b.title ? <T v="small" style={s.kicker}>{b.title}</T> : null}
-                  {b.subtitle ? <T v="h2" style={{ color: "#fff", fontSize: hero ? 19 : compact ? 17 : 18 }} lines={2}>{b.subtitle.replace(/R\$ /g, "R$\u00a0")}</T> : null}
-                  {b.coupon_code ? <T v="small" style={{ color: "#fff" }}>Use o cupom {b.coupon_code}</T> : null}
-                  {b.cta_label ? <View style={s.cta}><T v="title" style={{ color: "#fff", fontSize: 13 }}>{b.cta_label}</T></View> : null}
+                  {b.subtitle ? <T v="h2" style={{ color: theme.onColor, fontSize: hero ? 19 : compact ? 17 : 18 }} lines={2}>{b.subtitle.replace(/R\$ /g, "R$\u00a0")}</T> : null}
+                  {b.coupon_code ? <T v="small" style={{ color: theme.onColor }}>Use o cupom {b.coupon_code}</T> : null}
+                  {b.cta_label ? <View style={s.cta}><T v="title" style={{ color: theme.onColor, fontSize: font.sm }}>{b.cta_label}</T></View> : null}
                 </View>
               ) : null}
             </Pressable>
@@ -90,21 +90,21 @@ export function BannerCarousel({ banners, compact, hero, top }: { banners: Banne
 }
 
 const s = StyleSheet.create({
-  banner: { height: 156, borderRadius: 20, overflow: "hidden", backgroundColor: "#2A211D" },
+  banner: { height: 156, borderRadius: radius.lg, overflow: "hidden", backgroundColor: decor.photoBack },
   // Banner menor que "flutua" sobre o topo laranja: fica na primeira tela, em destaque
   compact: { height: 176 },
   // Banner de ponta a ponta no topo, com endereço, busca e perfil por cima
-  hero: { height: 228, borderRadius: 0, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  hero: { height: 228, borderRadius: 0, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
   heroText: { justifyContent: "flex-end", paddingBottom: 30, paddingTop: 56, backgroundColor: "rgba(27,27,31,0.45)" },
   flat: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   heroDots: { position: "absolute", left: 0, right: 0, bottom: 12 },
   text: { flex: 1, padding: 18, gap: 4, justifyContent: "center" },
   shade: { backgroundColor: "rgba(27,27,31,0.55)" },
-  kicker: { color: "#FDBA74", fontFamily: "PlusJakartaSans_700Bold", textTransform: "uppercase", letterSpacing: 0.4 },
-  cta: { alignSelf: "flex-start", backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },
+  kicker: { color: theme.accentBright, fontFamily: fonts.bold, textTransform: "uppercase", letterSpacing: 0.4 },
+  cta: { alignSelf: "flex-start", backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.control },
+  dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: theme.control },
   dotOn: { width: 18, backgroundColor: theme.accent },
   dotLight: { backgroundColor: "rgba(255,255,255,0.45)" },
-  dotLightOn: { backgroundColor: "#fff" },
+  dotLightOn: { backgroundColor: theme.onColor },
 });

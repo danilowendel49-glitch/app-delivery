@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { CenterPin, CourierDot, MapFallback, type PinMapProps } from "./pin-map-parts";
 
 export type { PinMapProps };
@@ -48,7 +48,7 @@ export function PinMap({ center, onMove, pin, extra, courier, height, onUnavaila
         onRegionChangeComplete={onMove ? (r) => onMove({ lat: r.latitude, lng: r.longitude }) : undefined}
       >
         {!onMove && pin ? <Marker coordinate={{ latitude: pin.lat, longitude: pin.lng }} pinColor={theme.accent} title={label} /> : null}
-        {extra ? <Marker coordinate={{ latitude: extra.lat, longitude: extra.lng }} pinColor="#1A73E8" title="Você está aqui" /> : null}
+        {extra ? <Marker coordinate={{ latitude: extra.lat, longitude: extra.lng }} pinColor={theme.info} title="Você está aqui" /> : null}
         {courier ? (
           <Marker coordinate={{ latitude: courier.lat, longitude: courier.lng }} anchor={{ x: 0.5, y: 0.5 }} title="Entregador" tracksViewChanges={false}>
             <CourierDot />
@@ -61,5 +61,5 @@ export function PinMap({ center, onMove, pin, extra, courier, height, onUnavaila
 }
 
 const s = StyleSheet.create({
-  wrap: { borderRadius: 16, overflow: "hidden", backgroundColor: theme.soft },
+  wrap: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.soft },
 });

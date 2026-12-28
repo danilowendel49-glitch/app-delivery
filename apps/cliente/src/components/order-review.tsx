@@ -5,7 +5,7 @@ import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 type Review = { store_rating: number | null; partner_rating: number | null; comment: string | null };
@@ -74,10 +74,10 @@ function Stars({ label, value, onChange }: { label: string; value: number; onCha
         {[1, 2, 3, 4, 5].map((n) => onChange ? (
           <Pressable key={n} onPress={() => onChange(n)} accessibilityRole="radio" accessibilityState={{ selected: value === n }}
             accessibilityLabel={`${n} ${n === 1 ? "estrela" : "estrelas"} para ${label}`} style={s.star}>
-            <Icon name={n <= value ? "star" : "star-outline"} size={26} color={n <= value ? "#B45309" : theme.muted} />
+            <Icon name={n <= value ? "star" : "star-outline"} size={26} color={n <= value ? theme.warn : theme.muted} />
           </Pressable>
         ) : (
-          <Icon key={n} name={n <= value ? "star" : "star-outline"} size={18} color={n <= value ? "#B45309" : theme.muted} />
+          <Icon key={n} name={n <= value ? "star" : "star-outline"} size={18} color={n <= value ? theme.warn : theme.muted} />
         ))}
       </View>
     </View>
@@ -165,11 +165,11 @@ export function Tip({ tip, onDone, onDeclare, who = "o entregador" }: {
 }
 
 const s = StyleSheet.create({
-  box: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 10 },
+  box: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 10 },
   starsRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   star: { width: 40, height: 48, alignItems: "center", justifyContent: "center" },
-  input: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, padding: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
+  input: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, padding: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
+  chip: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   chipOn: { borderColor: theme.accent, borderWidth: 2 },
 });

@@ -11,7 +11,7 @@ import { useCart } from "../../lib/cart";
 import { setActiveGroup } from "../../lib/group";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, radius } from "../../theme";
 
 type Line = {
   id: number; product_id: string; name: string; photo_url: string | null; quantity: number; unit_cents: number; total_cents: number;
@@ -174,7 +174,7 @@ export default function Grupo() {
 
       {open || (g.status === "fechado" && g.is_host) ? (
         <SafeAreaView edges={["bottom"]} style={s.footer}>
-          <View style={s.line}><T v="muted">Produtos de todos</T><T v="price" style={{ fontSize: 18 }}>{formatBRL(g.subtotal_cents)}</T></View>
+          <View style={s.line}><T v="muted">Produtos de todos</T><T v="price" style={{ fontSize: font.lg }}>{formatBRL(g.subtotal_cents)}</T></View>
           {g.is_host && g.store.min_order_cents > g.subtotal_cents && total > 0
             ? <T v="small">Faltam {formatBRL(g.store.min_order_cents - g.subtotal_cents)} para o pedido mínimo da loja.</T> : null}
           {open ? <Button secondary={g.is_host && total > 0} label={g.people.some((p) => p.me && p.items.length) ? "Escolher mais itens" : "Escolher meus itens"} onPress={choose} /> : null}
@@ -193,11 +193,11 @@ export default function Grupo() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   center: { padding: 32, gap: 14, alignItems: "center", paddingTop: 80 },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
-  badge: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
+  badge: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: theme.line, paddingTop: 10 },
   remove: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    shadowColor: theme.shadow, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
 });

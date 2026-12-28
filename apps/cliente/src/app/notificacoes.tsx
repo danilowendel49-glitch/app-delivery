@@ -8,7 +8,7 @@ import { Loading, T, ScreenHeader } from "../components/ui";
 import { usePushState } from "../lib/push";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 type Prefs = { promocoes: boolean; favoritas: boolean; lembretes: boolean; marketing_consent: boolean };
 
@@ -81,10 +81,10 @@ function Toggle({ title, text, on, onChange, disabled }: { title: string; text: 
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 4, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 4, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
   sep: { height: 1, backgroundColor: theme.line },
-  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control, justifyContent: "center" },
+  sw: { width: 44, height: 26, borderRadius: radius.pill, backgroundColor: theme.control, justifyContent: "center" },
   swOn: { backgroundColor: theme.accent },
-  knob: { position: "absolute", left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
+  knob: { position: "absolute", left: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
 });

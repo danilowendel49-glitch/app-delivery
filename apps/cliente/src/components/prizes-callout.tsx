@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius, fs } from "../theme";
 import { Icon, T } from "./ui";
 
 type Summary = {
@@ -48,7 +48,7 @@ export function PrizesButton({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable style={style} onPress={() => router.push("/premios")} accessibilityRole="button" accessibilityLabel={label}>
       <Icon name="gift-outline" color={theme.accentText} size={20} />
-      <View style={s.badge}><T v="title" style={{ color: "#fff", fontSize: 11, lineHeight: 14, fontFamily: "PlusJakartaSans_800ExtraBold" }}>{toClaim ? "!" : spins > 9 ? "9+" : spins}</T></View>
+      <View style={s.badge}><T v="title" style={{ color: theme.onColor, fontSize: font.xs, lineHeight: fs(14), fontFamily: fonts.heavy }}>{toClaim ? "!" : spins > 9 ? "9+" : spins}</T></View>
     </Pressable>
   );
 }
@@ -75,15 +75,15 @@ export function PrizesCallout() {
         <T v="title">{title}</T>
         <T v="small" lines={2}>{sub}</T>
       </View>
-      {spins > 0 && !toClaim ? <View style={s.go}><T v="title" style={{ fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold" }}>Girar</T></View> : <Icon name="chevron-forward" size={18} />}
+      {spins > 0 && !toClaim ? <View style={s.go}><T v="title" style={{ fontSize: font.sm, fontFamily: fonts.heavy }}>Girar</T></View> : <Icon name="chevron-forward" size={18} />}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 12, paddingLeft: 14, minHeight: 64,
+  box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 12, paddingLeft: 14, minHeight: 64,
     borderWidth: 1, borderColor: theme.line },
-  icon: { width: 42, height: 42, borderRadius: 13, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: "#C83C14", alignItems: "center", justifyContent: "center" },
-  go: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
+  icon: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: radius.pill, paddingHorizontal: 4, backgroundColor: theme.accentDeep, alignItems: "center", justifyContent: "center" },
+  go: { minHeight: 44, paddingHorizontal: 16, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
 });

@@ -27,7 +27,7 @@ import { Pulse } from "../../components/vitrine";
 import { useBusyExtra } from "../../lib/busy";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius, fs } from "../../theme";
 
 type Payment = { refunds: { id: string; amount_cents: number; status: "aguardando_aprovacao" | "pendente" | "feito" | "falhou"; updated_at: string }[] };
 type OrderRow = {
@@ -179,7 +179,7 @@ function PedidoScreen() {
           ) : order.status === "agendado" && order.scheduled_for ? (
             <>
               <T v="muted">{order.type === "entrega" ? "Entrega agendada para" : "Retirada agendada para"}</T>
-              <T v="h1" style={{ fontSize: 26 }}>{scheduleText(order.scheduled_for)}</T>
+              <T v="h1" style={{ fontSize: font.x2 }}>{scheduleText(order.scheduled_for)}</T>
               <T v="small">A loja recebe o pedido perto da hora e começa a preparar. Você pode cancelar até a loja aceitar.</T>
             </>
           ) : (
@@ -187,7 +187,7 @@ function PedidoScreen() {
               <T v="muted">{order.scheduled_for
                 ? (order.type === "entrega" ? "Agendado para chegar por volta de" : "Agendado para retirar por volta de")
                 : order.type === "entrega" ? "Chega entre" : "Pronto para retirar entre"}</T>
-              <T v="h1" style={{ fontSize: 30 }}>{eta}</T>
+              <T v="h1" style={{ fontSize: font.x3 }}>{eta}</T>
               <T v="accent">{tracking.stages[tracking.current]?.label ?? ORDER_STATUS_LABEL[order.status]}</T>
               <T v="small">{tracking.now}{tracking.next ? ` ${tracking.next}` : ""}</T>
             </>
@@ -202,7 +202,7 @@ function PedidoScreen() {
                 const now = i === tracking.current;
                 const dot = (
                   <View style={[s.step, (done || now) && s.stepOn]}>
-                    <Icon name={done ? "checkmark" : STEP_ICON[st.key]} size={now ? 16 : 14} color={done || now ? "#fff" : theme.muted} />
+                    <Icon name={done ? "checkmark" : STEP_ICON[st.key]} size={now ? 16 : 14} color={done || now ? theme.onColor : theme.muted} />
                   </View>
                 );
                 return (
@@ -440,26 +440,27 @@ function Line({ label, value }: { label: string; value: string }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  hero: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 6 },
+  hero: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 6 },
   progress: { flexDirection: "row", gap: 6, marginTop: 10 },
-  bar: { height: 5, borderRadius: 3, backgroundColor: theme.border },
+  bar: { height: 5, borderRadius: radius.pill, backgroundColor: theme.border },
   steps: { flexDirection: "row", alignItems: "flex-start", marginTop: 6 },
   // Cada etapa: bolinha com a linha dos dois lados e o nome embaixo, para a pessoa saber o que cada desenho quer dizer
   stepCell: { flex: 1, alignItems: "center", gap: 6 },
   stepTop: { flexDirection: "row", alignItems: "center", alignSelf: "stretch" },
   stepLine: { flex: 1, height: 3, backgroundColor: theme.border },
   stepLineHide: { backgroundColor: "transparent" },
-  stepLabel: { fontSize: 11, lineHeight: 14, textAlign: "center" },
-  stepLabelNow: { color: theme.accentText, fontFamily: "PlusJakartaSans_700Bold" },
+  // O nome passa um pouco da largura da etapa, para "Recebido" caber inteiro mesmo com a letra maior
+  stepLabel: { fontSize: Math.min(font.xs, 13), lineHeight: fs(15), textAlign: "center", marginHorizontal: -8, letterSpacing: -0.2 },
+  stepLabelNow: { color: theme.accentText, fontFamily: fonts.bold },
   stepLineOn: { backgroundColor: theme.accent },
-  step: { width: 30, height: 30, borderRadius: 15, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  step: { width: 30, height: 30, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   stepOn: { backgroundColor: theme.accent },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
   divider: { height: 1, backgroundColor: theme.border, marginVertical: 4 },
   qr: { width: 200, height: 200, alignSelf: "center" },
-  pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 10, backgroundColor: theme.soft },
+  pixCode: { borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, padding: 10, backgroundColor: theme.soft },
 });
 
 /** Ícone de cada etapa do acompanhamento (a atual pulsa). */

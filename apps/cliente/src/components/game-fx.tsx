@@ -3,9 +3,10 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import { decor, theme } from "../theme";
 
 const native = Platform.OS !== "web";
-export const FESTIVE = ["#E8461A", "#FFB020", "#7C3AED", "#16A34A", "#EC4899", "#2563EB", "#FDE047"];
+export const FESTIVE = [theme.accent, theme.gold, decor.purple, theme.successStrong, decor.pink, decor.blue, decor.lemon];
 
 /** Número entre 0 e 1 que parece sorteado, mas é sempre o mesmo para a mesma entrada. */
 function seeded(n: number, seed: number): number {

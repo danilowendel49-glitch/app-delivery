@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { alreadyAsked, askPushPermission, usePushState } from "../lib/push";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 export function PushAsk({ context = "pedido" }: { context?: "pedido" | "avisos" }) {
@@ -42,6 +42,6 @@ export function PushAsk({ context = "pedido" }: { context?: "pedido" | "avisos" 
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: "row", gap: 12, backgroundColor: theme.tint, borderRadius: 18, padding: 14 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  card: { flexDirection: "row", gap: 12, backgroundColor: theme.tint, borderRadius: radius.lg, padding: 14 },
+  icon: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
 });

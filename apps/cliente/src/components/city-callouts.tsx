@@ -5,7 +5,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 type Info = { holiday: { name: string; block: string } | null; whatsapp_group_url: string | null; store_order_mode?: string; ai_assistant?: boolean };
@@ -26,8 +26,8 @@ export function HolidayCallout({ info }: { info: Info | null }) {
   if (!text) return null;
   return (
     <View style={s.holiday} accessibilityRole="alert">
-      <Icon name="calendar-outline" color="#B45309" size={22} />
-      <T style={{ flex: 1, color: "#1B1B1F" }}>{text}</T>
+      <Icon name="calendar-outline" color={theme.warn} size={22} />
+      <T style={{ flex: 1, color: theme.text }}>{text}</T>
     </View>
   );
 }
@@ -46,8 +46,8 @@ export function CityClosedCallout({ cityId }: { cityId: string | undefined }) {
   if (!state || state.open) return null;
   return (
     <View style={s.holiday} accessibilityRole="alert">
-      <Icon name="time-outline" color="#B45309" size={22} />
-      <T style={{ flex: 1, color: "#1B1B1F" }}>{state.opens_today_at
+      <Icon name="time-outline" color={theme.warn} size={22} />
+      <T style={{ flex: 1, color: theme.text }}>{state.opens_today_at
         ? `O app está fechado agora na cidade. Abre hoje às ${state.opens_today_at}. Dá para ver as lojas e, onde a loja aceita, agendar.`
         : "O app está fechado agora na cidade. Volta no próximo horário de funcionamento. Dá para ver as lojas e, onde a loja aceita, agendar."}</T>
     </View>
@@ -59,17 +59,17 @@ export function WhatsappGroupCallout({ info }: { info: Info | null }) {
   if (!link) return null;
   return (
     <Pressable style={s.group} onPress={() => void Linking.openURL(link)} accessibilityRole="link" accessibilityLabel="Entrar no grupo de promoções no WhatsApp">
-      <Icon name="logo-whatsapp" color="#15803D" size={24} />
+      <Icon name="logo-whatsapp" color={theme.success} size={24} />
       <View style={{ flex: 1 }}>
-        <T v="title" style={{ color: "#1B1B1F" }}>Grupo de promoções</T>
-        <T v="small" lines={2} style={{ color: "#3F3F46" }}>Entre no grupo da cidade no WhatsApp e fique sabendo das ofertas.</T>
+        <T v="title" style={{ color: theme.text }}>Grupo de promoções</T>
+        <T v="small" lines={2} style={{ color: theme.text }}>Entre no grupo da cidade no WhatsApp e fique sabendo das ofertas.</T>
       </View>
-      <Icon name="chevron-forward" size={18} color="#1B1B1F" />
+      <Icon name="chevron-forward" size={18} color={theme.text} />
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  holiday: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.warnSoft, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.dark ? theme.line : "#FDE68A" },
-  group: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.successSoft, borderRadius: 16, padding: 14, minHeight: 64, borderWidth: 1, borderColor: theme.dark ? theme.line : "#BBF7D0" },
+  holiday: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.warnSoft, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: theme.goldSoft },
+  group: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.successSoft, borderRadius: radius.lg, padding: 14, minHeight: 64, borderWidth: 1, borderColor: theme.successLine },
 });

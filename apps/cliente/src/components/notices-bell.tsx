@@ -4,10 +4,10 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Icon } from "./ui";
 
-export function NoticesBell({ style, color = "#fff" }: { style?: StyleProp<ViewStyle>; color?: string }) {
+export function NoticesBell({ style, color = theme.onColor }: { style?: StyleProp<ViewStyle>; color?: string }) {
   const { session } = useSession();
   const [unread, setUnread] = useState(0);
   useFocusEffect(useCallback(() => {
@@ -28,8 +28,8 @@ export function NoticesBell({ style, color = "#fff" }: { style?: StyleProp<ViewS
 
 const s = StyleSheet.create({
   badge: {
-    position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
-    backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff",
+    position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: radius.pill, paddingHorizontal: 4,
+    backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: theme.onColor,
   },
-  badgeText: { color: "#fff", fontFamily: "PlusJakartaSans_700Bold", fontSize: 10 },
+  badgeText: { color: theme.onColor, fontFamily: fonts.bold, fontSize: font.xs },
 });

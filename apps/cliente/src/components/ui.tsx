@@ -2,20 +2,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Variant = "h1" | "h2" | "title" | "body" | "muted" | "small" | "price" | "accent";
 
 const variants: Record<Variant, TextStyle> = {
-  h1: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 24, color: theme.text, letterSpacing: -0.3 },
-  h2: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 18, color: theme.text },
-  title: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
-  body: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text },
+  h1: { fontFamily: fonts.bold, fontSize: font.x2, color: theme.text, letterSpacing: -0.3 },
+  h2: { fontFamily: fonts.bold, fontSize: font.lg, color: theme.text },
+  title: { fontFamily: fonts.bold, fontSize: font.base, color: theme.text },
+  body: { fontFamily: fonts.regular, fontSize: font.md, color: theme.text },
   // Letra de apoio um ponto maior (27/12): 12 era pequena demais para quem tem dificuldade de leitura
-  muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.muted },
-  small: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: theme.muted },
-  price: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
-  accent: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accentText },
+  muted: { fontFamily: fonts.regular, fontSize: font.md, color: theme.muted },
+  small: { fontFamily: fonts.regular, fontSize: font.sm, color: theme.muted },
+  price: { fontFamily: fonts.bold, fontSize: font.base, color: theme.text },
+  accent: { fontFamily: fonts.bold, fontSize: font.md, color: theme.accentText },
 };
 
 export function T({ v = "body", style, children, lines }: { v?: Variant; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number }) {
@@ -38,7 +38,7 @@ export function Button({ label, onPress, disabled, busy, style, secondary, label
       disabled={disabled || busy}
       style={({ pressed }) => [s.button, secondary && s.secondary, (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.85 }, style]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={[s.buttonText, secondary && { color: theme.text }, labelColor ? { color: labelColor } : null]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={theme.onColor} /> : <Text style={[s.buttonText, secondary && { color: theme.text }, labelColor ? { color: labelColor } : null]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -68,16 +68,16 @@ export function Field({ label, value, onChange, placeholder, style, keyboard, ma
 
 const s = StyleSheet.create({
   input: {
-    borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, minHeight: 46, width: "100%",
-    fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, color: theme.text, backgroundColor: theme.surface,
+    borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 46, width: "100%",
+    fontFamily: fonts.regular, fontSize: font.base, color: theme.text, backgroundColor: theme.surface,
     // No navegador a borda do foco vem do próprio campo (laranja), sem o contorno do navegador por cima
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
   },
   inputOn: { borderColor: theme.accent, borderWidth: 2, paddingHorizontal: 11 },
-  button: { backgroundColor: theme.accent, borderRadius: 14, minHeight: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
+  button: { backgroundColor: theme.accent, borderRadius: radius.md, minHeight: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-  buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: "#fff" },
-  prompt: { backgroundColor: theme.surface, borderRadius: 20, padding: 24, gap: 12, alignItems: "center" },
+  buttonText: { fontFamily: fonts.bold, fontSize: font.base, color: theme.onColor },
+  prompt: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 24, gap: 12, alignItems: "center" },
   placeholder: { backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
 });
 
@@ -89,7 +89,7 @@ export function LoginPrompt({ title, text, next, icon = "person-circle-outline" 
     <View style={s.prompt}>
       <Ionicons name={icon} size={48} color={theme.accent} />
       <T v="h2" style={{ textAlign: "center" }}>{title}</T>
-      <T v="muted" style={{ textAlign: "center", fontSize: 15 }}>{text}</T>
+      <T v="muted" style={{ textAlign: "center", fontSize: font.base }}>{text}</T>
       <Button label="Entrar com meu celular" onPress={() => router.push({ pathname: "/entrar", params: next ? { next } : {} })} style={{ alignSelf: "stretch" }} />
     </View>
   );
@@ -122,5 +122,5 @@ export function ScreenHeader({ title, subtitle, close, fallback = "/", right }: 
 const headerStyles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 8, paddingRight: 16, minHeight: 56, paddingVertical: 8,
     backgroundColor: theme.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
-  back: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  back: { width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
 });

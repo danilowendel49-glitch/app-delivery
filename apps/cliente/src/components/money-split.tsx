@@ -2,7 +2,7 @@ import { formatBRL } from "@app/shared";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 type Split = {
@@ -64,8 +64,8 @@ function Part({ icon, label, hint, value }: { icon: React.ComponentProps<typeof 
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  icon: { width: 34, height: 34, borderRadius: 10, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  icon: { width: 34, height: 34, borderRadius: radius.sm, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   divider: { height: 1, backgroundColor: theme.line },
 });

@@ -11,7 +11,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, fonts, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void }) {
@@ -88,12 +88,12 @@ export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => 
 
           {assistant ? (
             <Pressable style={s.assistant} onPress={() => go("/assistente")} accessibilityRole="button" accessibilityLabel="Conversar com a assistente virtual">
-              <View style={s.assistantIcon}><Icon name="sparkles" size={20} color="#fff" /></View>
+              <View style={s.assistantIcon}><Icon name="sparkles" size={20} color={theme.onColor} /></View>
               <View style={{ flex: 1 }}>
-                <T v="title" style={{ color: "#fff" }}>Conversar com a assistente</T>
-                <T v="small" style={{ color: "#fff", opacity: 0.85 }}>Resposta na hora, a qualquer horário</T>
+                <T v="title" style={{ color: theme.onColor }}>Conversar com a assistente</T>
+                <T v="small" style={{ color: theme.onColor, opacity: 0.85 }}>Resposta na hora, a qualquer horário</T>
               </View>
-              <Icon name="chevron-forward" size={18} color="#fff" />
+              <Icon name="chevron-forward" size={18} color={theme.onColor} />
             </Pressable>
           ) : null}
 
@@ -101,7 +101,7 @@ export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => 
           {CUSTOMER_FAQ.map((f, i) => (
             <Pressable key={f.q} style={s.faq} onPress={() => setFaq(faq === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: faq === i }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <T v="body" style={{ flex: 1, fontFamily: "PlusJakartaSans_700Bold" }}>{f.q}</T>
+                <T v="body" style={{ flex: 1, fontFamily: fonts.bold }}>{f.q}</T>
                 <Icon name={faq === i ? "chevron-up" : "chevron-down"} size={16} />
               </View>
               {faq === i ? <T v="small">{f.a}</T> : null}
@@ -148,14 +148,14 @@ export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => 
 
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
-  sheet: { maxHeight: "86%", backgroundColor: theme.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
+  sheet: { maxHeight: "86%", backgroundColor: theme.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 16, gap: 10 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  order: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.tint, borderRadius: 16, padding: 14 },
-  assistant: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.inverse, borderRadius: 16, padding: 14 },
-  assistantIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  faq: { backgroundColor: theme.surface, borderRadius: 14, padding: 12, gap: 6 },
-  ticket: { backgroundColor: theme.surface, borderRadius: 14, padding: 12, gap: 4 },
-  option: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, backgroundColor: theme.surface },
+  order: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.tint, borderRadius: radius.lg, padding: 14 },
+  assistant: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.inverse, borderRadius: radius.lg, padding: 14 },
+  assistantIcon: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  faq: { backgroundColor: theme.surface, borderRadius: radius.md, padding: 12, gap: 6 },
+  ticket: { backgroundColor: theme.surface, borderRadius: radius.md, padding: 12, gap: 4 },
+  option: { borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, padding: 12, backgroundColor: theme.surface },
   optionOn: { borderColor: theme.accent, backgroundColor: theme.tint },
-  input: { minHeight: 90, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, color: theme.text, backgroundColor: theme.surface, textAlignVertical: "top" },
+  input: { minHeight: 90, borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, padding: 12, color: theme.text, backgroundColor: theme.surface, textAlignVertical: "top" },
 });

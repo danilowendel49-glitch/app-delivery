@@ -3,7 +3,7 @@ import { useBusyExtra } from "../lib/busy";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Placeholder, T } from "./ui";
 
 export type StoreSummary = {
@@ -32,7 +32,7 @@ export function StoreCard({ store }: { store: StoreSummary }) {
     <Pressable onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={[s.card, !store.open && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={store.favorite ? `${store.name}, favorita` : store.name}>
         {store.cover_url ? <Image source={store.cover_url} style={s.cover} contentFit="cover" /> : <Placeholder label="Foto de capa da loja" style={s.cover} />}
         {store.cashbackBp ? (
-          <View style={s.cashback}><T v="title" style={{ color: "#fff", fontSize: 12 }}>{(store.cashbackBp / 100).toLocaleString("pt-BR")}% de cashback</T></View>
+          <View style={s.cashback}><T v="title" style={{ color: theme.onColor, fontSize: font.xs }}>{(store.cashbackBp / 100).toLocaleString("pt-BR")}% de cashback</T></View>
         ) : null}
         <View style={s.row}>
           {store.logo_url ? <Image source={store.logo_url} style={s.logo} /> : <Placeholder label="Logo" style={s.logo} />}
@@ -47,10 +47,10 @@ export function StoreCard({ store }: { store: StoreSummary }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 18, overflow: "hidden" },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, overflow: "hidden" },
   cover: { height: 120, width: "100%" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12 },
-  logo: { width: 44, height: 44, borderRadius: 12 },
-  cashback: { position: "absolute", top: 10, left: 10, backgroundColor: "#166534", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  closed: { fontFamily: "PlusJakartaSans_700Bold" },
+  logo: { width: 44, height: 44, borderRadius: radius.md },
+  cashback: { position: "absolute", top: 10, left: 10, backgroundColor: theme.successDeep, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  closed: { fontFamily: fonts.bold },
 });

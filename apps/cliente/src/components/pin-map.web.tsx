@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { LatLng } from "../lib/geo";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { CenterPin, MapFallback, type PinMapProps } from "./pin-map-parts";
 
 export type { PinMapProps };
@@ -45,8 +45,8 @@ export const mapsConfigured = () => Boolean(KEY);
 // Moto do entregador: círculo laranja com borda branca e uma moto simples (desenho próprio)
 const COURIER_ICON = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">`
-  + `<circle cx="17" cy="17" r="15.5" fill="${theme.accent}" stroke="#fff" stroke-width="3"/>`
-  + `<g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">`
+  + `<circle cx="17" cy="17" r="15.5" fill="${theme.accent}" stroke="${theme.onColor}" stroke-width="3"/>`
+  + `<g fill="none" stroke="${theme.onColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">`
   + `<circle cx="11" cy="20" r="3"/><circle cx="23" cy="20" r="3"/><path d="M11 20h5l3-6h3l1 6M19 14l-1-2h-2"/></g></svg>`,
 );
 
@@ -105,7 +105,7 @@ export function PinMap({ center, onMove, pin, extra, courier, height, onUnavaila
     if (!extra) { extraMarker.current?.setMap(null); extraMarker.current = null; return; }
     extraMarker.current ??= new g.Marker({
       map: map.current, position: extra, title: "Você está aqui",
-      icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: "#1A73E8", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 3 },
+      icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: theme.info, fillOpacity: 1, strokeColor: theme.onColor, strokeWeight: 3 },
     });
     extraMarker.current.setPosition(extra);
   }, [g, extra]);
@@ -137,5 +137,5 @@ export function PinMap({ center, onMove, pin, extra, courier, height, onUnavaila
 }
 
 const s = StyleSheet.create({
-  wrap: { borderRadius: 16, overflow: "hidden", backgroundColor: theme.soft },
+  wrap: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.soft },
 });

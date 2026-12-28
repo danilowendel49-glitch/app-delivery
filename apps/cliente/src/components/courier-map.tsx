@@ -6,7 +6,7 @@ import { courierText, type CourierLocation } from "@app/shared";
 import { useEffect, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { PinMap } from "./pin-map";
 import { Icon, T } from "./ui";
 
@@ -47,7 +47,7 @@ export function CourierMap({ orderId, enRoute }: { orderId: string; enRoute: boo
     <View style={s.card} accessibilityLiveRegion="polite">
       <View style={s.row}>
         <View style={[s.icon, !loc.tracking && { backgroundColor: theme.muted }]}>
-          <Icon name="bicycle" size={20} color="#fff" />
+          <Icon name="bicycle" size={20} color={theme.onColor} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <T v="small">Acompanhe o entregador</T>
@@ -71,7 +71,7 @@ export function CourierMap({ orderId, enRoute }: { orderId: string; enRoute: boo
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  icon: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
 });

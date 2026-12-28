@@ -6,7 +6,7 @@ import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useCart } from "../lib/cart";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { T } from "./ui";
 
 const native = Platform.OS !== "web";
@@ -72,12 +72,12 @@ export function ActiveOrderBar() {
         <Pressable onPress={() => router.push(`/pedido/${order.id}`)} accessibilityRole="button"
           accessibilityLabel={`Pedido ${order.number}: ${notice ?? label}. Abrir acompanhamento`}
           style={({ pressed }) => [s.bar, pressed && { opacity: 0.92 }]}>
-          <View style={s.dot}><Ionicons name="bicycle" size={18} color="#fff" /></View>
+          <View style={s.dot}><Ionicons name="bicycle" size={18} color={theme.onColor} /></View>
           <View style={{ flex: 1 }}>
             <T v="small" style={{ color: "rgba(255,255,255,0.75)" }} lines={1}>Pedido #{order.number} · {order.stores?.name ?? ""}</T>
-            <T v="title" style={{ color: "#fff" }} lines={2}>{notice ?? label}</T>
+            <T v="title" style={{ color: theme.onColor }} lines={2}>{notice ?? label}</T>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#fff" />
+          <Ionicons name="chevron-forward" size={18} color={theme.onColor} />
         </Pressable>
       </Animated.View>
     </View>
@@ -87,9 +87,9 @@ export function ActiveOrderBar() {
 const s = StyleSheet.create({
   wrap: { position: "absolute", left: 16, right: 16 },
   bar: {
-    backgroundColor: theme.dark ? "#2A2B31" : "#1B1B1F", borderRadius: 18, minHeight: 58, paddingHorizontal: 14, paddingVertical: 10,
+    backgroundColor: theme.dark ? theme.inkSoft : theme.ink, borderRadius: radius.lg, minHeight: 58, paddingHorizontal: 14, paddingVertical: 10,
     flexDirection: "row", alignItems: "center", gap: 12,
-    shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6,
+    shadowColor: theme.shadow, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6,
   },
-  dot: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  dot: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
 });

@@ -9,7 +9,7 @@ import { useCart } from "../../lib/cart";
 import { reorderToCart } from "../../lib/reorder";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Row = {
   id: string; number: number; status: OrderStatus; total_cents: number; created_at: string; scheduled_for: string | null;
@@ -105,7 +105,7 @@ export default function Pedidos() {
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
               {FILTERS.map(([k, label]) => (
                 <Pressable key={k} onPress={() => setFilter(k)} style={[s.chip, filter === k && s.chipOn]} accessibilityRole="button" accessibilityState={{ selected: filter === k }}>
-                  <T v="title" style={{ fontSize: 14, color: filter === k ? "#fff" : theme.text }}>{label}</T>
+                  <T v="title" style={{ fontSize: font.md, color: filter === k ? theme.onColor : theme.text }}>{label}</T>
                 </Pressable>
               ))}
             </View>
@@ -142,34 +142,34 @@ export default function Pedidos() {
                     <T v="title" lines={1}>{item.stores?.name}</T>
                     <T v="small">#{item.number} · {dateFmt.format(new Date(item.created_at))}</T>
                   </View>
-                  <T v="price" style={{ fontSize: 16 }}>{formatBRL(item.total_cents)}</T>
+                  <T v="price" style={{ fontSize: font.base }}>{formatBRL(item.total_cents)}</T>
                 </View>
                 <T v="muted" lines={2}>{itemsText(item)}</T>
                 <View style={[s.status, { backgroundColor: tone(item.status).bg }]}>
                   {live ? <Pulse><View style={[s.dot, { backgroundColor: tone(item.status).fg }]} /></Pulse>
                     : <Icon name={tone(item.status).icon} size={14} color={tone(item.status).fg} />}
-                  <T v="title" style={{ fontSize: 12, color: tone(item.status).fg }}>{statusText}</T>
+                  <T v="title" style={{ fontSize: font.xs, color: tone(item.status).fg }}>{statusText}</T>
                 </View>
               </Pressable>
               <View style={s.actions}>
                 {live ? (
                   <Pressable onPress={open} style={[s.btn, s.btnMain]} accessibilityRole="button">
-                    <T v="title" style={{ color: "#fff", fontSize: 14 }}>Ver acompanhamento</T>
+                    <T v="title" style={{ color: theme.onColor, fontSize: font.md }}>Ver acompanhamento</T>
                   </Pressable>
                 ) : (
                   <>
                     <Pressable onPress={() => void again(item)} disabled={busy === item.id} style={[s.btn, s.btnSoft]}
                       accessibilityRole="button" accessibilityLabel={`Pedir de novo o pedido ${item.number}`}>
                       <Icon name="refresh" size={16} color={theme.accent} />
-                      <T v="title" style={{ color: theme.accentText, fontSize: 14 }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
+                      <T v="title" style={{ color: theme.accentText, fontSize: font.md }}>{busy === item.id ? "Montando…" : "Pedir de novo"}</T>
                     </Pressable>
                     <Pressable onPress={open} style={s.btn} accessibilityRole="button" accessibilityLabel={`Ver detalhes do pedido ${item.number}`}>
-                      <T v="title" style={{ fontSize: 14 }}>Ver detalhes</T>
+                      <T v="title" style={{ fontSize: font.md }}>Ver detalhes</T>
                     </Pressable>
                   </>
                 )}
               </View>
-              {notice?.id === item.id ? <T v="accent" style={{ fontSize: 13 }}>{notice.text}</T> : null}
+              {notice?.id === item.id ? <T v="accent" style={{ fontSize: font.sm }}>{notice.text}</T> : null}
             </View>
           );
         }}
@@ -210,16 +210,16 @@ function RideList({ title, rides }: { title: string; rides: RideRow[] }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 14, gap: 12, borderWidth: 1, borderColor: theme.line },
-  status: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 12, borderWidth: 1, borderColor: theme.line },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  dot: { width: 8, height: 8, borderRadius: radius.pill },
   btnSoft: { backgroundColor: theme.tint, borderColor: theme.tint, flexDirection: "row", gap: 6 },
   live: { borderWidth: 2, borderColor: theme.accent },
   top: { flexDirection: "row", alignItems: "center", gap: 8 },
-  section: { fontFamily: "PlusJakartaSans_700Bold", letterSpacing: 0.4, marginTop: 8 },
+  section: { fontFamily: fonts.bold, letterSpacing: 0.4, marginTop: 8 },
   actions: { flexDirection: "row", gap: 8 },
-  btn: { flex: 1, minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  btn: { flex: 1, minHeight: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   btnMain: { backgroundColor: theme.accent, borderColor: theme.accent },
-  chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: radius.pill, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
 });

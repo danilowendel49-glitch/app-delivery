@@ -12,7 +12,7 @@ import { setActiveGroup, useActiveGroup } from "../lib/group";
 import { useSession } from "../lib/session";
 import { GROUPS_SELECT, toMenuGroups } from "../lib/menu";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 
 /** Sacola (início do protótipo 1-app-cliente/Checkout). O passo seguinte é checkout.tsx. */
 export default function Sacola() {
@@ -152,8 +152,8 @@ export default function Sacola() {
               <T v="title" lines={2}>{i.name}</T>
               {i.optionsText ? <T v="small">{i.optionsText}</T> : null}
               {i.notes ? <T v="small">Obs.: {i.notes}</T> : null}
-              <T v="price" style={{ fontSize: 16, marginTop: 2 }}>{formatBRL(i.unitCents * i.quantity)}</T>
-              {problems[i.key] && <T v="accent" style={{ fontSize: 12 }}>{problems[i.key]}</T>}
+              <T v="price" style={{ fontSize: font.base, marginTop: 2 }}>{formatBRL(i.unitCents * i.quantity)}</T>
+              {problems[i.key] && <T v="accent" style={{ fontSize: font.xs }}>{problems[i.key]}</T>}
             </View>
             <View style={s.qty}>
               <Pressable onPress={() => setQuantity(i.key, i.quantity - 1)} style={s.qtyBtn} accessibilityLabel={i.quantity === 1 ? "Tirar da sacola" : "Diminuir"}>
@@ -179,8 +179,8 @@ export default function Sacola() {
                   {p.photoUrl ? <Image source={p.photoUrl} style={s.sugPhoto} /> : <View style={[s.sugPhoto, s.noPhoto]}><Icon name="fast-food-outline" size={26} color={theme.tintIcon} /></View>}
                   <T v="small" lines={2} style={{ color: theme.text, minHeight: 32 }}>{p.name}</T>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                    <T v="price" style={{ fontSize: 14 }}>{formatBRL(p.priceCents)}</T>
-                    <View style={s.sugAdd}><Icon name="add" size={16} color="#fff" /></View>
+                    <T v="price" style={{ fontSize: font.md }}>{formatBRL(p.priceCents)}</T>
+                    <View style={s.sugAdd}><Icon name="add" size={16} color={theme.onColor} /></View>
                   </View>
                 </Pressable>
               ))}
@@ -193,14 +193,14 @@ export default function Sacola() {
         )}
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={s.footer} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
-        <View style={s.line}><T v="muted">Produtos</T><T v="price" style={{ fontSize: 18 }}>{formatBRL(subtotalCents)}</T></View>
+        <View style={s.line}><T v="muted">Produtos</T><T v="price" style={{ fontSize: font.lg }}>{formatBRL(subtotalCents)}</T></View>
         {minOrder > 0 && !group && <MinOrderBar subtotal={subtotalCents} min={minOrder} />}
         {!group ? <T v="small">Taxa de entrega, cupom e pagamento aparecem no próximo passo.</T> : null}
         {!session ? <T v="small">Para pagar, entre com seu celular. A sacola fica guardada.</T> : null}
         {group ? (
           <>
             <T v="small">{group.isHost ? "Seus itens entram no pedido em grupo. Você paga tudo quando fechar o grupo." : `Seus itens entram no pedido em grupo. ${group.hostName} paga o pedido inteiro.`}</T>
-            {groupError ? <T v="accent" style={{ fontSize: 13 }}>{groupError}</T> : null}
+            {groupError ? <T v="accent" style={{ fontSize: font.sm }}>{groupError}</T> : null}
             <Button label="Mandar para o pedido em grupo" disabled={!checked || blocked} busy={sending} onPress={() => void sendToGroup()} />
             <Pressable onPress={() => setActiveGroup(null)} accessibilityRole="button" style={{ alignSelf: "center", padding: 6 }}>
               <T v="small" style={{ textDecorationLine: "underline" }}>Sair do grupo e pedir só para mim</T>
@@ -227,12 +227,12 @@ function MinOrderBar({ subtotal, min }: { subtotal: number; min: number }) {
     <View style={{ gap: 6 }} accessibilityLabel={done ? "Pedido mínimo atingido" : `Faltam ${formatBRL(min - subtotal)} para o pedido mínimo`}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Icon name={done ? "checkmark-circle" : "information-circle"} size={16} color={done ? theme.success : theme.accent} />
-        <T v="title" style={{ fontSize: 13, color: done ? theme.success : theme.text }}>
+        <T v="title" style={{ fontSize: font.sm, color: done ? theme.success : theme.text }}>
           {done ? "Pedido mínimo atingido" : `Faltam ${formatBRL(min - subtotal)} para o pedido mínimo de ${formatBRL(min)}`}
         </T>
       </View>
       <View style={s.track}>
-        <Animated.View style={[s.fill, { backgroundColor: done ? "#16A34A" : theme.accent, width: w.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />
+        <Animated.View style={[s.fill, { backgroundColor: done ? theme.successStrong : theme.accent, width: w.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />
       </View>
     </View>
   );
@@ -246,21 +246,21 @@ function Header({ storeName }: { storeName?: string }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 12, alignItems: "center" },
-  photo: { width: 76, height: 76, borderRadius: 14 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: 999, height: 40, alignSelf: "flex-end" },
+  item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 12, alignItems: "center" },
+  photo: { width: 76, height: 76, borderRadius: radius.md },
+  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: radius.pill, height: 40, alignSelf: "flex-end" },
   qtyBtn: { width: 38, height: 40, alignItems: "center", justifyContent: "center" },
-  sug: { width: 132, backgroundColor: theme.surface, borderRadius: 16, padding: 8, gap: 6, borderWidth: 1, borderColor: theme.line },
-  sugPhoto: { width: 116, height: 84, borderRadius: 12 },
-  sugAdd: { width: 26, height: 26, borderRadius: 13, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  sug: { width: 132, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 8, gap: 6, borderWidth: 1, borderColor: theme.line },
+  sugPhoto: { width: 116, height: 84, borderRadius: radius.md },
+  sugAdd: { width: 26, height: 26, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   noPhoto: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
-  more: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 16, padding: 14 },
-  track: { height: 8, borderRadius: 4, backgroundColor: theme.line, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4 },
+  more: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14 },
+  track: { height: 8, borderRadius: radius.pill, backgroundColor: theme.line, overflow: "hidden" },
+  fill: { height: 8, borderRadius: radius.pill },
   empty: { alignItems: "center", gap: 8, padding: 32, paddingTop: 80 },
-  emptyIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  notice: { backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
+  emptyIcon: { width: 96, height: 96, borderRadius: radius.pill, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    shadowColor: theme.shadow, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  notice: { backgroundColor: theme.warnSoft, borderRadius: radius.md, padding: 12 },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 });

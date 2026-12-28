@@ -23,6 +23,11 @@ export function addressLine(a: Pick<Address, "street" | "number" | "neighborhood
   return `${a.street}${a.number ? `, ${a.number}` : ""}${a.neighborhoods?.name ? ` · ${a.neighborhoods.name}` : ""}`;
 }
 
+/** Nome do endereço na lista: o apelido (Casa, Trabalho) ou, sem apelido, a rua e o número (nunca só "Endereço"). */
+export function addressTitle(a: Pick<Address, "label" | "street" | "number">): string {
+  return a.label?.trim() || `${a.street}${a.number ? `, ${a.number}` : ""}`;
+}
+
 // Endereço escolhido por último, guardado por cidade
 const key = (cityId: string) => `endereco:${cityId}`;
 export const getChosenAddress = (cityId: string) => AsyncStorage.getItem(key(cityId));

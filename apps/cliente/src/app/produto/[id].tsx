@@ -9,7 +9,7 @@ import { useCart } from "../../lib/cart";
 import { useOpenStates } from "../../lib/open-states";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Data = {
   id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null; unit: string;
@@ -142,19 +142,19 @@ export default function Produto() {
         <View style={[s.block, s.sheet]}>
           <Pressable onPress={() => router.replace({ pathname: "/loja/[id]", params: { id: data.stores.id } })} style={s.storeChip} accessibilityRole="link">
             <Icon name="storefront" size={13} color={theme.accent} />
-            <T v="title" style={{ fontSize: 12, color: theme.accentText }}>{data.stores.name}</T>
+            <T v="title" style={{ fontSize: font.xs, color: theme.accentText }}>{data.stores.name}</T>
           </Pressable>
-          <T v="h1" style={{ fontSize: 26 }}>{data.name}</T>
+          <T v="h1" style={{ fontSize: font.x2 }}>{data.name}</T>
           {data.description ? <T v="muted">{data.description}</T> : null}
           {data.product_components.length > 0 ? (
             <T v="small">Este combo inclui: {[...data.product_components].sort((a, b) => a.position - b.position).map((c) => `${c.quantity}× ${c.products?.name ?? "item"}`).join(", ")}</T>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 4 }}>
-            {data.price_cents > 0 && <T v="h2" style={{ fontSize: 22, color: data.original_price_cents && data.original_price_cents > data.price_cents ? theme.success : theme.text }}>{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
+            {data.price_cents > 0 && <T v="h2" style={{ fontSize: font.x2, color: data.original_price_cents && data.original_price_cents > data.price_cents ? theme.success : theme.text }}>{formatBRL(data.price_cents)}{saleUnitSuffix(data.unit)}</T>}
             {data.original_price_cents && data.original_price_cents > data.price_cents ? (
               <>
                 <T v="muted" style={{ textDecorationLine: "line-through" }}>{formatBRL(data.original_price_cents)}</T>
-                <View style={s.off}><T v="title" style={{ color: "#fff", fontSize: 12 }}>-{Math.round((1 - data.price_cents / data.original_price_cents) * 100)}%</T></View>
+                <View style={s.off}><T v="title" style={{ color: theme.onColor, fontSize: font.xs }}>-{Math.round((1 - data.price_cents / data.original_price_cents) * 100)}%</T></View>
               </>
             ) : null}
           </View>
@@ -168,7 +168,7 @@ export default function Produto() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={s.qty}>
                 <Pressable onPress={() => setGrams((g) => Math.max(minGrams, g - step))} style={s.qtyBtn} accessibilityLabel="Diminuir o peso"><Icon name="remove" size={20} color={grams > minGrams ? theme.accent : theme.control} /></Pressable>
-                <T v="title" style={{ fontSize: 17, minWidth: 76, textAlign: "center" }}>{formatGrams(grams)}</T>
+                <T v="title" style={{ fontSize: font.lg, minWidth: 76, textAlign: "center" }}>{formatGrams(grams)}</T>
                 <Pressable onPress={() => setGrams((g) => Math.max(minGrams, Math.min(maxGrams - (maxGrams % step), g + step)))} style={s.qtyBtn} accessibilityLabel="Aumentar o peso"><Icon name="add" size={20} color={theme.accent} /></Pressable>
               </View>
               <T v="muted" style={{ flex: 1 }}>{formatGrams(grams)} por {formatBRL(weightPriceCents(data.price_cents, grams))}</T>
@@ -190,7 +190,7 @@ export default function Produto() {
                 </View>
                 {min > 0 && (
                   <View style={[s.tag, { backgroundColor: ok ? theme.success : theme.text }]}>
-                    <T v="small" style={{ color: "#fff", fontFamily: "PlusJakartaSans_700Bold" }}>{ok ? "Pronto" : "Obrigatório"}</T>
+                    <T v="small" style={{ color: theme.onColor, fontFamily: fonts.bold }}>{ok ? "Pronto" : "Obrigatório"}</T>
                   </View>
                 )}
               </View>
@@ -207,7 +207,7 @@ export default function Produto() {
                     </View>
                     {o.priceCents > 0 && <T v="muted">{g.pricing === "soma" ? "+ " : ""}{formatBRL(o.priceCents)}</T>}
                     <View style={[radio ? s.radio : s.check, on && (radio ? s.radioOn : s.checkOn)]}>
-                      {on && !radio && <Icon name="checkmark" size={14} color="#fff" />}
+                      {on && !radio && <Icon name="checkmark" size={14} color={theme.onColor} />}
                     </View>
                   </Pressable>
                 );
@@ -249,7 +249,7 @@ export default function Produto() {
                   </View>
                   <Pressable onPress={() => !done && addSuggestion(p)} style={[s.suggestBtn, done && { backgroundColor: theme.success }]}
                              accessibilityRole="button" accessibilityLabel={done ? `${p.name} adicionado` : `Adicionar ${p.name}`}>
-                    <Icon name={done ? "checkmark" : quickAdd(p) ? "add" : "chevron-forward"} size={20} color="#fff" />
+                    <Icon name={done ? "checkmark" : quickAdd(p) ? "add" : "chevron-forward"} size={20} color={theme.onColor} />
                   </Pressable>
                 </View>
               );
@@ -279,7 +279,7 @@ export default function Produto() {
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           {byWeight ? null : <View style={s.qty}>
             <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} style={s.qtyBtn} accessibilityLabel="Diminuir"><Icon name="remove" size={20} color={qty > 1 ? theme.accent : theme.control} /></Pressable>
-            <T v="title" style={{ fontSize: 17, minWidth: 20, textAlign: "center" }}>{qty}</T>
+            <T v="title" style={{ fontSize: font.lg, minWidth: 20, textAlign: "center" }}>{qty}</T>
             <Pressable onPress={() => setQty((q) => Math.min(maxQty, q + 1))} style={s.qtyBtn} accessibilityLabel="Aumentar"><Icon name="add" size={20} color={qty < maxQty ? theme.accent : theme.control} /></Pressable>
           </View>}
           <Button
@@ -297,27 +297,27 @@ export default function Produto() {
 
 const s = StyleSheet.create({
   photo: { width: "100%", height: 300 },
-  sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20 },
-  storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: theme.tint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  off: { backgroundColor: "#DC2626", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  roundShadow: { shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
+  sheet: { marginTop: -28, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: 20 },
+  storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: theme.tint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  off: { backgroundColor: theme.dangerStrong, borderRadius: radius.sm, paddingHorizontal: 7, paddingVertical: 2 },
+  roundShadow: { shadowColor: theme.shadow, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  round: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   block: { backgroundColor: theme.surface, padding: 16, gap: 8, marginBottom: 10 },
   group: { backgroundColor: theme.surface, marginBottom: 10, borderWidth: 1, borderColor: "transparent" },
   groupHead: { flexDirection: "row", alignItems: "center", backgroundColor: theme.soft, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
-  tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  tag: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
   option: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.line },
-  optionPhoto: { width: 40, height: 40, borderRadius: 10, backgroundColor: theme.soft },
+  optionPhoto: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: theme.soft },
   suggest: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 },
-  suggestBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.control },
+  suggestBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  radio: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
+  check: { width: 22, height: 22, borderRadius: radius.xs, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },
-  notes: { minHeight: 70, backgroundColor: theme.soft, borderRadius: 14, padding: 12, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: 999, height: 52, paddingHorizontal: 4 },
+  notes: { minHeight: 70, backgroundColor: theme.soft, borderRadius: radius.md, padding: 12, fontFamily: fonts.regular, fontSize: font.md, color: theme.text, textAlignVertical: "top" },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 10, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    shadowColor: theme.shadow, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  qty: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.tint, borderRadius: radius.pill, height: 52, paddingHorizontal: 4 },
   qtyBtn: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
-  replace: { gap: 8, backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
+  replace: { gap: 8, backgroundColor: theme.warnSoft, borderRadius: radius.md, padding: 12 },
 });

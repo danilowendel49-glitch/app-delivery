@@ -5,7 +5,7 @@ import { Loading } from "../../components/ui";
 import { useCity } from "../../lib/city";
 import { useSession } from "../../lib/session";
 import { NARROW_PAGE, useWide } from "../../lib/wide";
-import { theme } from "../../theme";
+import { theme, font, fonts } from "../../theme";
 import { View } from "react-native";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -32,7 +32,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: theme.background },
         tabBarActiveTintColor: theme.accentText,
         tabBarInactiveTintColor: theme.muted,
-        tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: font.xs },
         // Celular deitado: o rótulo continua embaixo do ícone (ao lado, "Promoções" ficava cortado)
         tabBarLabelPosition: "below-icon",
         tabBarStyle: wide ? { display: "none" } : { backgroundColor: theme.surface, borderTopColor: theme.border, minHeight: 60 },
