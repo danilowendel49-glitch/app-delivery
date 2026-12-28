@@ -32,6 +32,9 @@ jobs:
       - name: Trava (só banco de teste)
         run: pnpm exec supabase db query --remote -f supabase/demo-trava.sql --yes
       - name: Pedido a caminho com a moto andando
+        if: hashFiles('ferramentas/demo-mapa/criar') != ''
         run: pnpm exec supabase db query --remote -f ferramentas/demo-mapa/pedido-a-caminho.sql --yes
+      - name: Moto andando?
+        run: pnpm exec supabase db query --remote -f ferramentas/demo-mapa/confere.sql --yes -o table
       - name: Confere
         run: pnpm exec supabase db query --remote --yes -o table "select o.number, o.status, app.lat(p.position) lat, app.lng(p.position) lng, p.position_updated_at from public.orders o join public.partners p on p.id = o.partner_id where o.customer_id = 'a0000000-0000-0000-0000-000000000006' and o.status = 'coletado' order by o.created_at desc limit 1"
