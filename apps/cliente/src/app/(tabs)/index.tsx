@@ -1,8 +1,9 @@
 import { CUSTOMER_SORTS, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
-import { router } from "expo-router";
-import { useEffect, useState, type ComponentProps } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
 import { CityClosedCallout, HolidayCallout, useCityInfo, WhatsappGroupCallout } from "../../components/city-callouts";
 import { SurpriseCard, YearReviewCallout } from "../../components/home-delight";
@@ -153,8 +154,48 @@ export default function Inicio() {
   const filterChips = ([["abertas", "Abertas", "time-outline"], ["frete", "Entrega grátis", "bicycle-outline"], ["desconto", "Desconto", "pricetag-outline"], ["cashback", "Cashback", "wallet-outline"], ["favoritas", "Favoritas", "heart-outline"]] as const)
     .filter(([k]) => counts[k] > 0 || filter === k);
 
+  // Celular com banner: a foto vai até o topo da tela, por trás do relógio e da câmera, e a página sobe por cima dela em folha
+  // (como na tela da loja). O texto do banner e os botões começam abaixo da área da câmera, medida pelo aparelho.
+  const insets = useSafeAreaInsets();
+  const inset = insets.top;
+  const heroOn = !wide && banners.length > 0;
+  const heroH = inset + 56 + 190;
+  const [overHero, setOverHero] = useState(true);
+  useEffect(() => {
+    const limit = heroH - inset - 30;
+    const id = scrollY.addListener(({ value }) => setOverHero((was) => (value < limit) === was ? was : value < limit));
+    return () => scrollY.removeListener(id);
+  }, [scrollY, heroH, inset]);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  const topRow = (light: boolean) => (
+    <View style={s.topRow}>
+      <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
+        <Icon name="location" size={20} color={light ? "#fff" : theme.accentText} />
+        <View style={{ flexShrink: 1 }}>
+          <T v="small" style={[{ fontSize: 12 }, light && { color: "rgba(255,255,255,0.85)" }]}>Você está em</T>
+          <T v="title" style={[{ fontSize: 15 }, light && { color: "#fff" }]} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+        </View>
+        <Icon name="chevron-down" size={16} color={light ? "#fff" : theme.text} />
+      </Pressable>
+      <View style={{ flex: 1 }} />
+      <PrizesButton style={s.iconBtn} />
+      <NoticesBell style={s.iconBtn} color={theme.text} />
+      <Pressable onPress={() => router.push("/perfil")} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
+        <Icon name={session ? "person" : "person-outline"} size={20} color={theme.text} />
+      </Pressable>
+    </View>
+  );
+  const searchBar = (
+    <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
+      <Icon name="search" size={20} color={theme.muted} />
+      <T v="muted" style={{ fontSize: 15, flex: 1 }} lines={1}>Buscar loja ou produto</T>
+    </Pressable>
+  );
+
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={heroOn ? [] : ["top"]}>
+      {heroOn && focused ? <StatusBar style={overHero ? "light" : theme.statusBar} /> : null}
       <AnimatedList
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
@@ -169,33 +210,17 @@ export default function Inicio() {
           <View style={{ gap: 20, paddingBottom: 12 }}>
             {/* Topo: endereço, avisos e perfil numa linha; o banner fica sozinho logo abaixo, sem nada por cima */}
             <View style={{ gap: 12 }}>
-              {wide ? null : (
-                <View style={s.topRow}>
-                  <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-                    <Icon name="location" size={20} color={theme.accentText} />
-                    <View style={{ flexShrink: 1 }}>
-                      <T v="small" style={{ fontSize: 12 }}>Você está em</T>
-                      <T v="title" style={{ fontSize: 15 }} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
-                    </View>
-                    <Icon name="chevron-down" size={16} color={theme.text} />
-                  </Pressable>
-                  <View style={{ flex: 1 }} />
-                  <PrizesButton style={s.iconBtn} />
-                  <NoticesBell style={s.iconBtn} color={theme.text} />
-                  <Pressable onPress={() => router.push("/perfil")} style={s.iconBtn} accessibilityRole="button" accessibilityLabel={session ? "Perfil" : "Entrar ou ver perfil"}>
-                    <Icon name={session ? "person" : "person-outline"} size={20} color={theme.text} />
-                  </Pressable>
+              {heroOn ? (
+                <View style={s.bnWrap}>
+                  <BannerCarousel banners={banners} hero top={{ height: heroH, padTop: inset + 64, padBottom: 30, flat: true }} />
+                  <View style={[s.bnRow, { top: inset + 6 }]}>{topRow(true)}</View>
+                  <View style={s.bnSheet}>{searchBar}</View>
                 </View>
-              )}
-              {banners.length > 0 ? <View style={wide ? s.heroWide : undefined}><BannerCarousel banners={banners} compact={!wide} hero={wide} /></View> : null}
+              ) : wide ? null : topRow(false)}
+              {banners.length > 0 && wide ? <View style={s.heroWide}><BannerCarousel banners={banners} hero /></View> : null}
             </View>
             <ServiceRow cityId={city?.id} />
-            {wide ? null : (
-              <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
-                <Icon name="search" size={20} color={theme.muted} />
-                <T v="muted" style={{ fontSize: 15, flex: 1 }} lines={1}>Buscar loja ou produto</T>
-              </Pressable>
-            )}
+            {wide || heroOn ? null : searchBar}
             <CityClosedCallout cityId={city?.id} />
             <HolidayCallout info={cityInfo} />
             {recent.length > 0 ? (wide ? (
@@ -313,7 +338,8 @@ export default function Inicio() {
           </View>
         ) : <StoreListSkeleton />}
       />
-      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} />}
+      {heroOn ? <Animated.View pointerEvents="none" style={[s.topCover, { height: inset, opacity: scrollY.interpolate({ inputRange: [heroH - inset - 60, heroH - inset - 20], outputRange: [0, 1], extrapolate: "clamp" }) }]} /> : null}
+      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} top={(heroOn ? inset : 0) + 8} />}
       <ActiveOrderBar />
       {wide ? null : <CartBar />}
     </SafeAreaView>
@@ -333,11 +359,11 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
 const AnimatedList = Animated.createAnimatedComponent(FlatList<StoreSummary & { favorite?: boolean }>);
 
 /** Busca que desce do alto, com sombra, depois que o topo some da tela. */
-function FloatingSearch({ scrollY, showAt }: { scrollY: Animated.Value; showAt: number }) {
+function FloatingSearch({ scrollY, showAt, top }: { scrollY: Animated.Value; showAt: number; top: number }) {
   const y = scrollY.interpolate({ inputRange: [showAt, showAt + 60], outputRange: [-80, 0], extrapolate: "clamp" });
   const opacity = scrollY.interpolate({ inputRange: [showAt, showAt + 40], outputRange: [0, 1], extrapolate: "clamp" });
   return (
-    <Animated.View style={[s.floatWrap, { opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">
+    <Animated.View style={[s.floatWrap, { top, opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">
       <Pressable onPress={() => router.push("/buscar")} style={s.floatSearch} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
         <Icon name="search" size={18} color={theme.accent} />
         <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>Buscar pizza, lanche, açaí…</T>
@@ -354,6 +380,10 @@ const s = StyleSheet.create({
   cols: { gap: 16 },
   col: { flex: 1, maxWidth: "33.33%" },
   heroWide: { borderRadius: 28, overflow: "hidden" },
+  topCover: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: theme.background },
+  bnWrap: { marginHorizontal: -16, marginTop: -16 },
+  bnRow: { position: "absolute", left: 16, right: 16 },
+  bnSheet: { marginTop: -28, backgroundColor: theme.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 16 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   where: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, flexShrink: 1 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },

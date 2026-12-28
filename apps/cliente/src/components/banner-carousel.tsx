@@ -15,7 +15,9 @@ const GAP = 12;
  * Banners da cidade: um por vez, na largura da tela, encaixando no lugar ao soltar,
  * com as bolinhas embaixo dizendo em qual está. Antes o próximo banner aparecia cortado do lado.
  */
-export function BannerCarousel({ banners, compact, hero }: { banners: Banner[]; compact?: boolean; hero?: boolean }) {
+export function BannerCarousel({ banners, compact, hero, top }: { banners: Banner[]; compact?: boolean; hero?: boolean;
+  /** Banner colado no topo da tela: altura, espaço livre em cima (câmera e botões) e embaixo (curva), e se o canto de baixo é reto */
+  top?: { height: number; padTop: number; padBottom: number; flat?: boolean } }) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -57,12 +59,12 @@ export function BannerCarousel({ banners, compact, hero }: { banners: Banner[]; 
           onScroll={(e) => setIndex(Math.max(0, Math.min(banners.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))))}
         >
           {banners.map((b) => (
-            <Pressable key={b.id} style={[s.banner, compact && s.compact, hero && s.hero, { width }]} accessibilityRole="button"
+            <Pressable key={b.id} style={[s.banner, compact && s.compact, hero && s.hero, top && { height: top.height }, top?.flat && s.flat, { width }]} accessibilityRole="button"
               accessibilityLabel={[b.title, b.subtitle].filter(Boolean).join(". ") || "Promoção"}
               onPress={() => (b.store_id ? router.push({ pathname: "/loja/[id]", params: { id: b.store_id } }) : router.push("/buscar"))}>
               {b.image_url ? <Image source={b.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
               {b.title || b.subtitle ? (
-                <View style={[s.text, b.image_url ? s.shade : null, hero && s.heroText]}>
+                <View style={[s.text, b.image_url ? s.shade : null, hero && s.heroText, top && { paddingTop: top.padTop, paddingBottom: top.padBottom + 22 }]}>
                   {b.title ? <T v="small" style={s.kicker}>{b.title}</T> : null}
                   {b.subtitle ? <T v="h2" style={{ color: "#fff", fontSize: hero ? 19 : compact ? 17 : 18 }} lines={2}>{b.subtitle.replace(/R\$ /g, "R$\u00a0")}</T> : null}
                   {b.coupon_code ? <T v="small" style={{ color: "#fff" }}>Use o cupom {b.coupon_code}</T> : null}
@@ -74,7 +76,7 @@ export function BannerCarousel({ banners, compact, hero }: { banners: Banner[]; 
         </HScroll>
       )}
       {banners.length > 1 && (
-        <View style={[s.dots, hero && s.heroDots]} accessibilityRole="adjustable" accessibilityLabel={`Banner ${index + 1} de ${banners.length}`}>
+        <View style={[s.dots, hero && s.heroDots, top && { bottom: top.padBottom + 6 }]} accessibilityRole="adjustable" accessibilityLabel={`Banner ${index + 1} de ${banners.length}`}>
           {banners.map((b, i) => (
             <Pressable key={b.id} hitSlop={8} onPress={() => ref.current?.scrollTo({ x: i * step, animated: true })}
               accessibilityLabel={`Ir para o banner ${i + 1}`}>
@@ -94,6 +96,7 @@ const s = StyleSheet.create({
   // Banner de ponta a ponta no topo, com endereço, busca e perfil por cima
   hero: { height: 228, borderRadius: 0, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   heroText: { justifyContent: "flex-end", paddingBottom: 30, paddingTop: 56, backgroundColor: "rgba(27,27,31,0.45)" },
+  flat: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   heroDots: { position: "absolute", left: 0, right: 0, bottom: 12 },
   text: { flex: 1, padding: 18, gap: 4, justifyContent: "center" },
   shade: { backgroundColor: "rgba(27,27,31,0.55)" },
