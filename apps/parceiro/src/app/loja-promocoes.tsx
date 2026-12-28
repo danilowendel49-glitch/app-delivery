@@ -10,6 +10,7 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
+import { LostCustomers } from "../components/store-growth";
 import { BackHeader, Choice, Field, HourField, MoneyField, SwitchRow, TextField } from "../components/form";
 import { friendly } from "../lib/errors";
 import { useStore } from "../lib/store";
@@ -132,6 +133,7 @@ export default function StorePromos() {
                 </Card>
               );
             })}
+            <LostCustomers storeId={store.id} allowed={allowed} onCreated={() => { void load(); }} />
             <View style={{ gap: 10 }}>
               <T v="h2">Modelos prontos</T>
               <T v="small">Toque em um modelo, confira e mude o que quiser antes de publicar.</T>

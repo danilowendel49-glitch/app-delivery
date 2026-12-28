@@ -101,10 +101,13 @@ export default function StoreAccount() {
           {store.screens.includes("cupons") ? (
             <MenuRow icon="pricetag-outline" title="Cupons e promoções" hint="Criar, editar e modelos prontos: primeiro pedido, frete grátis, desconto do dia" onPress={() => router.push("/loja-promocoes")} />
           ) : null}
+          {store.isOwner ? (
+            <MenuRow icon="people-outline" title="Equipe" hint="Funcionários e o que cada um pode usar" onPress={() => router.push("/loja-equipe")} />
+          ) : null}
           <MenuRow icon="print-outline" title="Impressora" hint={printer ? `${printer.name}${printer.autoPrint ? " · imprime ao aceitar" : ""}` : "Ligar uma impressora térmica por Bluetooth"} onPress={() => router.push("/loja-impressora")} />
           <MenuRow icon="chatbubbles-outline" title="Falar com a central" hint="Dúvida, problema ou sugestão" onPress={() => router.push("/loja-suporte")} />
         </View>
-        <T v="small" style={{ textAlign: "center" }}>Equipe, relatórios, assistente de pizzas e combos ficam no painel da loja, no computador.</T>
+        <T v="small" style={{ textAlign: "center" }}>Relatórios, assistente de pizzas e combos ficam no painel da loja, no computador.</T>
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         <AppearancePicker />
         <TextSizePicker />
