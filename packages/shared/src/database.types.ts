@@ -1287,6 +1287,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"monitor_actions": {
+                  Row: {
+                    "before_count": number,"cause": string,"cause_key": string,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"source": string,"steps": NonNullable<Json>,"subject": NonNullable<Json>,"title": string,"undone_at": string | null,"undone_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "before_count"?: number,"cause": string,"cause_key": string,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"source"?: string,"steps"?: NonNullable<Json>,"subject"?: NonNullable<Json>,"title": string,"undone_at"?: string | null,"undone_by"?: string | null
+                  }
+                  Update: {
+                    "before_count"?: number,"cause"?: string,"cause_key"?: string,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"source"?: string,"steps"?: NonNullable<Json>,"subject"?: NonNullable<Json>,"title"?: string,"undone_at"?: string | null,"undone_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "monitor_actions_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "monitor_actions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "monitor_actions_undone_by_fkey"
+      columns: ["undone_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"monitor_claims": {
+                  Row: {
+                    "cause_key": string,"city_id": string,"claimed_at": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cause_key": string,"city_id": string,"claimed_at"?: string,"profile_id": string
+                  }
+                  Update: {
+                    "cause_key"?: string,"city_id"?: string,"claimed_at"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "monitor_claims_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "monitor_claims_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"moto_pilots": {
                   Row: {
                     "birth_date": string,"city_id": string,"cnh_category": string,"cnh_ear": boolean,"cnh_first_date": string,"course_done": boolean,"created_at": string,"documents": NonNullable<Json>,"extra_helmet": boolean,"is_woman": boolean,"partner_id": string,"plate": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"rides_done": number,"status": string,"updated_at": string,"vehicle_model": string | null,"vehicle_year": number | null
@@ -2835,14 +2893,14 @@ isOneToOne: false
                   ]
                 },"ride_settings": {
                   Row: {
-                    "base_cents": number,"cancel_fee_cents": number,"cancel_free_minutes": number,"city_id": string,"commission_bp": number,"commission_fixed_cents": number,"commission_mode": string,"enabled": boolean,"extra_cents": number,"first_ride_top_rated": boolean,"flat_cents": number,"flat_enabled": boolean,"flat_km": number,"holiday_bp": number,"kind": string,"loss_paid_by": string,"max_declared_cents": number,"max_km": number,"max_surcharge_bp": number,"min_cents": number,"night_bp": number,"pause_note": string | null,"paused": boolean,"per_km_cents": number,"photo_proof": boolean,"pickup_code": boolean,"rain_bp": number,"return_bp": number,"round_trip_bp": number,"search_minutes": number,"size_g_cents": number,"size_m_cents": number,"stop_cents": number,"updated_at": string,"updated_by": string | null,"wait_free_minutes": number,"wait_per_minute_cents": number,"women_option": boolean
+                    "base_cents": number,"cancel_fee_cents": number,"cancel_free_minutes": number,"city_id": string,"commission_bp": number,"commission_fixed_cents": number,"commission_mode": string,"enabled": boolean,"extra_cents": number,"first_ride_top_rated": boolean,"flat_cents": number,"flat_enabled": boolean,"flat_km": number,"holiday_bp": number,"kind": string,"loss_paid_by": string,"max_declared_cents": number,"max_km": number,"max_surcharge_bp": number,"min_cents": number,"night_bp": number,"pause_note": string | null,"paused": boolean,"paused_until": string | null,"per_km_cents": number,"photo_proof": boolean,"pickup_code": boolean,"rain_bp": number,"return_bp": number,"round_trip_bp": number,"search_minutes": number,"size_g_cents": number,"size_m_cents": number,"stop_cents": number,"updated_at": string,"updated_by": string | null,"wait_free_minutes": number,"wait_per_minute_cents": number,"women_option": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "base_cents"?: number,"cancel_fee_cents"?: number,"cancel_free_minutes"?: number,"city_id": string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"flat_cents"?: number,"flat_enabled"?: boolean,"flat_km"?: number,"holiday_bp"?: number,"kind": string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"round_trip_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
+                    "base_cents"?: number,"cancel_fee_cents"?: number,"cancel_free_minutes"?: number,"city_id": string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"flat_cents"?: number,"flat_enabled"?: boolean,"flat_km"?: number,"holiday_bp"?: number,"kind": string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"paused_until"?: string | null,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"round_trip_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
                   }
                   Update: {
-                    "base_cents"?: number,"cancel_fee_cents"?: number,"cancel_free_minutes"?: number,"city_id"?: string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"flat_cents"?: number,"flat_enabled"?: boolean,"flat_km"?: number,"holiday_bp"?: number,"kind"?: string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"round_trip_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
+                    "base_cents"?: number,"cancel_fee_cents"?: number,"cancel_free_minutes"?: number,"city_id"?: string,"commission_bp"?: number,"commission_fixed_cents"?: number,"commission_mode"?: string,"enabled"?: boolean,"extra_cents"?: number,"first_ride_top_rated"?: boolean,"flat_cents"?: number,"flat_enabled"?: boolean,"flat_km"?: number,"holiday_bp"?: number,"kind"?: string,"loss_paid_by"?: string,"max_declared_cents"?: number,"max_km"?: number,"max_surcharge_bp"?: number,"min_cents"?: number,"night_bp"?: number,"pause_note"?: string | null,"paused"?: boolean,"paused_until"?: string | null,"per_km_cents"?: number,"photo_proof"?: boolean,"pickup_code"?: boolean,"rain_bp"?: number,"return_bp"?: number,"round_trip_bp"?: number,"search_minutes"?: number,"size_g_cents"?: number,"size_m_cents"?: number,"stop_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"wait_free_minutes"?: number,"wait_per_minute_cents"?: number,"women_option"?: boolean
                   }
                   Relationships: [
                     {
@@ -3864,6 +3922,18 @@ isOneToOne: false
 "city_message_extras":
 { Args: { "city": string }; Returns: Json
                            },
+"city_monitor":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_monitor_apply":
+{ Args: { "before_count"?: number,"cause": string,"cause_key": string,"city": string,"steps": (string)[],"subject"?: Json,"title": string }; Returns: Json
+                           },
+"city_monitor_claim":
+{ Args: { "cause_key": string,"city": string,"take"?: boolean }; Returns: undefined
+                           },
+"city_monitor_undo":
+{ Args: { "action": string }; Returns: Json
+                           },
 "city_moto_pilots":
 { Args: { "city": string }; Returns: Json
                            },
@@ -3906,6 +3976,9 @@ isOneToOne: false
 "city_partner_notices":
 { Args: { "city": string }; Returns: Json
                            },
+"city_pause_service":
+{ Args: { "city": string,"kind": string,"minutes": number }; Returns: Json
+                           },
 "city_pay_bill":
 { Args: { "bill_id": string,"paid"?: boolean,"source"?: string }; Returns: undefined
                            },
@@ -3944,6 +4017,9 @@ isOneToOne: false
                            },
 "city_rain":
 { Args: { "city": string }; Returns: Json
+                           },
+"city_reassign_order":
+{ Args: { "order_id": string,"partner_id": string }; Returns: undefined
                            },
 "city_remove_card_machine":
 { Args: { "machine": string }; Returns: undefined
@@ -4070,6 +4146,9 @@ isOneToOne: false
                            },
 "city_set_partner_documents":
 { Args: { "documents": Json,"invite": string }; Returns: undefined
+                           },
+"city_set_partner_limit":
+{ Args: { "city": string,"max_orders": number,"minutes"?: number }; Returns: Json
                            },
 "city_set_partner_status":
 { Args: { "note"?: string,"partner_id": string,"status": Database["public"]['Enums']["partner_status"] }; Returns: undefined

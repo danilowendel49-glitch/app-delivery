@@ -16,7 +16,7 @@ import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 /** Nome curto na barra de baixo do celular, onde cabem uns 9 caracteres por botão. */
 const MBAR_SHORT: Record<string, string> = {
   "Modo cozinha": "Cozinha", "Horários e loja": "Loja", "Horários e abertura": "Horários", "Encomendas e mototáxi": "Encomendas",
-  "Horários de pico": "Pico", "Taxas e regras": "Regras", "Visão geral": "Início", "Ranking das cidades": "Ranking",
+  "Horários de pico": "Pico", "Monitoramento": "Monitor", "Taxas e regras": "Regras", "Visão geral": "Início", "Ranking das cidades": "Ranking",
   "Cadastros e aprovações": "Cadastros", "Cupons e avisos": "Cupons", "Contas a pagar": "Contas", "Roleta e sorteios": "Roleta",
   "Extrato da fidelidade": "Fidelidade", "Pronto para ligar": "Pronto",
 };
@@ -256,11 +256,12 @@ export const PATHS: Record<string, string> = {
   ampulheta: "M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9",
   lapis: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
   pausa: "M9 5v14M15 5v14",
+  monitor: "M3 4h18v12H3zM8 20h8M12 16v4M7 12l3-3 2 2 4-4",
   brilho: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18",
   medalha: "M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 10.5L6 3h4l2 5 2-5h4l-2.5 7.5",
 };
 const ICON_FOR: [RegExp, keyof typeof PATHS][] = [
-  [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
+  [/^pedidos|central de pedidos/i, "pedidos"], [/^central/i, "central"], [/^monitoramento/i, "monitor"], [/cardápio/i, "cardapio"], [/dashboard|visão geral/i, "painel"],
   [/cupo|marketing/i, "cupom"], [/fidelidade/i, "dinheiro"], [/avalia|qualidade/i, "estrela"], [/repasse|financeiro|caixa/i, "carteira"], [/horários e abertura/i, "relogio"], [/horários e loja|^lojas$|gerenciar lojas|lojas no app/i, "loja"],
   [/equipe|entregadores$/i, "equipe"], [/suporte/i, "ajuda"], [/mapa/i, "mapa"], [/relatório/i, "relatorio"], [/pico/i, "raio"],
   [/saúde/i, "saude"], [/lojas e entregadores|cadastros|clientes/i, "pessoas"], [/notas/i, "nota"], [/avisos/i, "megafone"], [/roleta|sorteio/i, "presente"],
