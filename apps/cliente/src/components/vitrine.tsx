@@ -106,39 +106,6 @@ export function CategoryRail({ items, selected, onSelect, onAccent }: {
   );
 }
 
-/**
- * Faixa compacta dos segmentos, presa no alto da tela inicial quando o cliente rola até a lista de lojas:
- * a lupa da busca e os segmentos com foto pequena, para trocar de segmento sem voltar ao começo.
- */
-export function StickyRail({ items, selected, onSelect, onSearch }: {
-  items: { id: string; name: string; icon: string | null }[]; selected: string | null; onSelect: (id: string | null) => void; onSearch: () => void;
-}) {
-  return (
-    <View style={s.sticky}>
-      <Pressable onPress={onSearch} style={s.stickySearch} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos" hitSlop={4}>
-        <Ionicons name="search" size={20} color={theme.text} />
-      </Pressable>
-      <HScroll contentContainerStyle={s.stickyRow} style={{ flex: 1 }}>
-        {items.map((it) => {
-          const on = selected === it.id;
-          return (
-            <Pressable key={it.id} onPress={() => onSelect(on ? null : it.id)} style={[s.stickyChip, on && s.stickyChipOn]}
-              accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={it.name}>
-              <View style={s.stickyPic}>
-                {isUrl(it.icon)
-                  ? <Image source={it.icon} style={s.railImg} contentFit="cover" transition={150} />
-                  : <Ionicons name={SEGMENT_ICONS[it.icon ?? ""] ?? "storefront"} size={16} color={theme.accent} />}
-              </View>
-              <T v="title" lines={1} style={{ fontSize: font.sm, color: on ? theme.onColor : theme.text }}>{it.name}</T>
-              {on ? <Ionicons name="close" size={14} color={theme.onColor} /> : null}
-            </Pressable>
-          );
-        })}
-      </HScroll>
-    </View>
-  );
-}
-
 function RailRow({ children }: { children: ReactNode }) {
   return <View style={s.rail}>{children}</View>;
 }
@@ -326,14 +293,6 @@ const s = StyleSheet.create({
   openAll: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: theme.tint, borderRadius: radius.md, minHeight: 48 },
   rail: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
   railScroll: { flexDirection: "row", gap: 6, paddingHorizontal: 16 },
-  sticky: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, paddingVertical: 8, backgroundColor: theme.background,
-    borderBottomWidth: 1, borderBottomColor: theme.line },
-  stickySearch: { width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
-  stickyRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 12 },
-  stickyChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingLeft: 4, paddingRight: 12, borderRadius: radius.pill,
-    backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
-  stickyChipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
-  stickyPic: { width: 34, height: 34, borderRadius: radius.pill, overflow: "hidden", backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   railItemFixed: { alignItems: "center", gap: 6, width: 66 },
   railItem: { alignItems: "center", gap: 6, flex: 1, minWidth: 60, maxWidth: 84 },
   railCircle: { width: 62, height: 62, borderRadius: radius.pill, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: "transparent" },

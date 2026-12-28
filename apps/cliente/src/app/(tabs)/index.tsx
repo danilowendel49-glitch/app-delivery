@@ -1,6 +1,6 @@
 import { CUSTOMER_SORTS, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -16,7 +16,7 @@ import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
 import { HScroll } from "../../components/hscroll";
 import { PagedRow } from "../../components/paged-row";
-import { CategoryRail, DealCard, Pulse, SectionTitle, StoreBigCard, StickyRail, StoreListSkeleton, StoreLogo, StoreRow, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
+import { CategoryRail, DealCard, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, StoreLogo, StoreRow, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { ADDRESS_SELECT, addressPoint, getChosenAddress, type Address } from "../../lib/address";
 import { useCart } from "../../lib/cart";
@@ -57,9 +57,6 @@ export default function Inicio() {
   // Busca flutuante: aparece no alto quando o cliente rola a tela, para buscar sem voltar ao topo
   const [scrollY] = useState(() => new Animated.Value(0));
   const [refreshing, setRefreshing] = useState(false);
-  // Onde a faixa de segmentos começa na lista: dali para baixo ela fica presa no alto da tela
-  const [segY, setSegY] = useState<number | null>(null);
-  const listRef = useRef<FlatList>(null);
   // No computador: lojas em 3 colunas, menu em cima (sem a fileira do topo) e sacola no menu
   const wide = useWide();
   const cols = wide ? 3 : 1;
@@ -160,7 +157,6 @@ export default function Inicio() {
   // Celular com banner: a foto vai até o topo da tela, por trás do relógio e da câmera, e a página sobe por cima dela em folha
   // (como na tela da loja). O texto do banner e os botões começam abaixo da área da câmera, medida pelo aparelho.
   const insets = useSafeAreaInsets();
-  const sticky = !wide && usedSegments.length > 0;
   const inset = insets.top;
   const heroOn = !wide && banners.length > 0;
   const heroH = inset + 56 + 190;
@@ -201,7 +197,6 @@ export default function Inicio() {
     <SafeAreaView style={s.screen} edges={heroOn ? [] : ["top"]}>
       {heroOn && focused ? <StatusBar style={overHero ? "light" : theme.statusBar} /> : null}
       <AnimatedList
-        ref={listRef as never}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
         key={`cols-${cols}`}
@@ -276,7 +271,7 @@ export default function Inicio() {
             {wide ? <YearReviewCallout /> : null}
             {wide ? <WhatsappGroupCallout info={cityInfo} /> : null}
             {usedSegments.length > 0 ? (
-              <View style={{ gap: 12 }} onLayout={(e) => setSegY(Math.round(e.nativeEvent.layout.y + 16))}>
+              <View style={{ gap: 12 }}>
                 {wide ? <SectionTitle title="O que você quer hoje?" /> : <HeadRow title="O que você quer hoje?" right={<SurpriseButton />} />}
                 <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />
               </View>
@@ -344,13 +339,7 @@ export default function Inicio() {
         ) : <StoreListSkeleton />}
       />
       {heroOn ? <Animated.View pointerEvents="none" style={[s.topCover, { height: inset, opacity: scrollY.interpolate({ inputRange: [heroH - inset - 60, heroH - inset - 20], outputRange: [0, 1], extrapolate: "clamp" }) }]} /> : null}
-      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} hideAt={sticky ? segY : null} top={(heroOn ? inset : 0) + 8} />}
-      {sticky && segY != null ? (
-        <StickyBar scrollY={scrollY} at={segY} top={heroOn ? inset : 0}>
-          <StickyRail items={usedSegments} selected={segment} onSearch={() => router.push("/buscar")}
-            onSelect={(id) => { setSegment(id); listRef.current?.scrollToOffset({ offset: segY, animated: false }); }} />
-        </StickyBar>
-      ) : null}
+      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} top={(heroOn ? inset : 0) + 8} />}
       <ActiveOrderBar />
       {wide ? null : <CartBar />}
     </SafeAreaView>
@@ -369,26 +358,10 @@ function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPres
 
 const AnimatedList = Animated.createAnimatedComponent(FlatList<StoreSummary & { favorite?: boolean }>);
 
-/** Faixa que desce e fica presa no alto quando a lista chega em `at` (a faixa de segmentos). */
-function StickyBar({ scrollY, at, top, children }: { scrollY: Animated.Value; at: number; top: number; children: React.ReactNode }) {
-  const y = scrollY.interpolate({ inputRange: [at - 1, at], outputRange: [-120, 0], extrapolate: "clamp" });
-  const opacity = scrollY.interpolate({ inputRange: [at - 1, at + 30], outputRange: [0, 1], extrapolate: "clamp" });
-  return <Animated.View style={[s.stickyWrap, { top, opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">{children}</Animated.View>;
-}
-
-/** Busca que desce do alto, com sombra, depois que o topo some da tela. Some de novo quando a faixa de segmentos
- *  fica presa no alto (ela já tem a lupa). */
-function FloatingSearch({ scrollY, showAt, hideAt, top }: { scrollY: Animated.Value; showAt: number; hideAt: number | null; top: number }) {
-  // Com a faixa de segmentos perto do topo, a busca solta não chega a aparecer (a faixa já tem a lupa)
-  const never = hideAt != null && hideAt < showAt + 140;
-  const hide = hideAt;
-  const y = hide == null
-    ? scrollY.interpolate({ inputRange: [showAt, showAt + 60], outputRange: [-80, 0], extrapolate: "clamp" })
-    : scrollY.interpolate({ inputRange: [showAt, showAt + 60, Math.max(showAt + 61, hide - 20), Math.max(showAt + 62, hide)], outputRange: [-80, 0, 0, -80], extrapolate: "clamp" });
-  const opacity = hide == null
-    ? scrollY.interpolate({ inputRange: [showAt, showAt + 40], outputRange: [0, 1], extrapolate: "clamp" })
-    : scrollY.interpolate({ inputRange: [showAt, showAt + 40, Math.max(showAt + 41, hide - 30), Math.max(showAt + 42, hide)], outputRange: [0, 1, 1, 0], extrapolate: "clamp" });
-  if (never) return null;
+/** Busca que desce do alto, com sombra, depois que o topo some da tela (fica presa enquanto o cliente rola). */
+function FloatingSearch({ scrollY, showAt, top }: { scrollY: Animated.Value; showAt: number; top: number }) {
+  const y = scrollY.interpolate({ inputRange: [showAt, showAt + 60], outputRange: [-80, 0], extrapolate: "clamp" });
+  const opacity = scrollY.interpolate({ inputRange: [showAt, showAt + 40], outputRange: [0, 1], extrapolate: "clamp" });
   return (
     <Animated.View style={[s.floatWrap, { top, opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">
       <Pressable onPress={() => router.push("/buscar")} style={s.floatSearch} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
@@ -434,7 +407,6 @@ const s = StyleSheet.create({
   storeLine: { backgroundColor: theme.surface, paddingHorizontal: 14, borderLeftWidth: 1, borderRightWidth: 1, borderColor: theme.line },
   storeFirst: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   storeLast: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
-  stickyWrap: { position: "absolute", left: 0, right: 0 },
   floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
   floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: radius.pill, paddingLeft: 16, paddingRight: 6, minHeight: 50,
     borderWidth: 1, borderColor: theme.line, shadowColor: theme.shadow, shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
