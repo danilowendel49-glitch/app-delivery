@@ -16,7 +16,7 @@ import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme, font, radius } from "../../theme";
 
-type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; stops_cents?: number; stop_count?: number; stop_cents?: number };
+type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; stops_cents?: number; stop_count?: number; stop_cents?: number; pix_direto_ok?: boolean };
 
 const SAFETY = [
   "Um passageiro por vez, sempre de capacete (o piloto leva um para você).",
@@ -89,13 +89,16 @@ function NovaCorrida() {
   }, [from, to, key, stops, svcState, quoteTick, off]);
   const quote = quoted?.key === key ? quoted.quote : null;
   const quoteError = quoted?.key === key ? quoted.error : null;
+  // Pix direto só aparece com entregador online que tenha chave (agendado: decide na hora da corrida)
+  const pixOk = !!when || quote?.pix_direto_ok !== false;
+  const pay: RidePayment = pixOk ? payment : "dinheiro";
   // Enquanto a pessoa digita ("50,") o valor ainda não fecha: não pode derrubar a tela.
   const changeCents = change.trim() ? parseBRLOrNull(change) : null;
 
   async function send() {
     setError(null);
     if (!quote || !from || !to) return setError("Escolha de onde e para onde");
-    if (payment === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
+    if (pay === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
     const normalized = forOther ? normalizeContactPhone(phone) : null;
     if (forOther && name.trim().length < 2) return setError("Informe o nome de quem vai viajar");
     if (forOther && !normalized) return setError("Informe o celular de quem vai viajar, com DDD");
@@ -104,8 +107,8 @@ function NovaCorrida() {
       const { error: err } = await supabase.rpc("ride_schedule", {
         kind: "moto", scheduled_for: when,
         args: {
-          from_address: from, to_address: to, payment_method: payment,
-          change_for_cents: payment === "dinheiro" && changeCents ? changeCents : null, notes: notes.trim() || null,
+          from_address: from, to_address: to, payment_method: pay,
+          change_for_cents: pay === "dinheiro" && changeCents ? changeCents : null, notes: notes.trim() || null,
           passenger_name: forOther ? name.trim() : null, passenger_phone: forOther ? normalized : null, women_only: women, quiet,
         },
       });
@@ -114,8 +117,8 @@ function NovaCorrida() {
       return router.replace("/agendadas");
     }
     const { data, error: err } = await supabase.rpc("moto_request", {
-      from_address: from, to_address: to, payment_method: payment, expected_price_cents: quote.price_cents,
-      change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined, notes: notes.trim() || undefined,
+      from_address: from, to_address: to, payment_method: pay, expected_price_cents: quote.price_cents,
+      change_for_cents: pay === "dinheiro" && changeCents ? changeCents : undefined, notes: notes.trim() || undefined,
       passenger_name: forOther ? name.trim() : undefined, passenger_phone: forOther ? normalized ?? undefined : undefined,
       women_only: women,
       quiet,
@@ -178,14 +181,15 @@ function NovaCorrida() {
 
         <View style={s.card}>
           <T v="title">Pagamento direto ao piloto</T>
-          {([["dinheiro", "Dinheiro", "cash-outline"], ["pix_direto", "Pix na chave do piloto", "qr-code-outline"]] as const).map(([k, label, icon]) => (
-            <Pressable key={k} style={[s.option, payment === k && s.optionOn]} onPress={() => setPayment(k)} accessibilityRole="radio" accessibilityState={{ checked: payment === k }}>
-              <View style={[s.radio, payment === k && s.radioOn]} />
+          {([["dinheiro", "Dinheiro", "cash-outline"], ["pix_direto", "Pix na chave do piloto", "qr-code-outline"]] as const).filter(([k]) => k !== "pix_direto" || pixOk).map(([k, label, icon]) => (
+            <Pressable key={k} style={[s.option, pay === k && s.optionOn]} onPress={() => setPayment(k)} accessibilityRole="radio" accessibilityState={{ checked: pay === k }}>
+              <View style={[s.radio, pay === k && s.radioOn]} />
               <Icon name={icon} size={18} />
               <T v="title" style={{ fontSize: font.md, flex: 1 }}>{label}</T>
             </Pressable>
           ))}
-          {payment === "dinheiro" ? <Field label="Troco para (opcional)" value={change} onChange={setChange} placeholder="0,00" keyboard="numeric" /> : null}
+          {!pixOk ? <T v="small">Pix direto volta quando houver piloto online com chave Pix.</T> : null}
+          {pay === "dinheiro" ? <Field label="Troco para (opcional)" value={change} onChange={setChange} placeholder="0,00" keyboard="numeric" /> : null}
         </View>
 
         <View style={[s.card, { gap: 6 }]}>
