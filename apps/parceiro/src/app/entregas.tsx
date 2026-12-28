@@ -121,7 +121,7 @@ export default function Entregas() {
 
   return (
     <SafeAreaView style={s.screen}>
-      <View style={s.top}><BackHeader title="Minhas entregas" subtitle={`${deliveries.length} ${deliveries.length === 1 ? "pedido" : "pedidos"} · ${formatBRL(total)} pelas corridas`} onBack={() => router.replace("/")} /></View>
+      <View style={s.top}><BackHeader title="Minhas entregas" subtitle={`${deliveries.length} ${deliveries.length === 1 ? "pedido" : "pedidos"} · ${formatBRL(total)} pelas entregas`} onBack={() => router.replace("/")} /></View>
 
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
         {!deliveries.length ? (

@@ -151,8 +151,8 @@ function Row({ icon, label, value, last }: { icon: IconName; label: string; valu
   return (
     <View style={[s.row, !last && s.rowLine]}>
       <Icon name={icon} size={18} color={theme.muted} />
-      <T v="muted" style={{ flex: 1 }}>{label}</T>
-      <T v="title" style={{ fontSize: font.md, flexShrink: 1, textAlign: "right" }} lines={1}>{value}</T>
+      <T v="muted">{label}</T>
+      <T v="title" style={{ fontSize: font.md, flex: 1, textAlign: "right" }} lines={2}>{value}</T>
     </View>
   );
 }

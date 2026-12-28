@@ -10,6 +10,8 @@ import { font, fonts, radius, theme } from "../theme";
 import { Ring } from "./motion";
 import { Button, Card, ErrorText, Icon, T } from "./ui";
 
+/** O mototaxista conta corridas; o entregador, entregas (a conta no banco soma as duas coisas). */
+export type Noun = "entregas" | "corridas";
 export type PersonalGoal = { kind: "entregas" | "ganhos"; period: "dia" | "semana"; target: number; done: number };
 
 const QUICK: Record<PersonalGoal["kind"], Record<PersonalGoal["period"], number[]>> = {
@@ -18,19 +20,20 @@ const QUICK: Record<PersonalGoal["kind"], Record<PersonalGoal["period"], number[
 };
 
 /** "3 de 10 entregas" ou "R$ 85,00 de R$ 150,00". */
-export function goalText(g: PersonalGoal) {
-  return g.kind === "entregas" ? `${Math.min(g.done, g.target)} de ${g.target} entregas` : `${formatBRL(g.done)} de ${formatBRL(g.target)}`;
+export function goalText(g: PersonalGoal, noun: Noun = "entregas") {
+  return g.kind === "entregas" ? `${Math.min(g.done, g.target)} de ${g.target} ${noun}` : `${formatBRL(g.done)} de ${formatBRL(g.target)}`;
 }
 
 /** "Faltam 7 entregas hoje" ou "Faltam R$ 65,00 na semana", ou a meta batida. */
-export function goalLeft(g: PersonalGoal) {
+export function goalLeft(g: PersonalGoal, noun: Noun = "entregas") {
   const left = g.target - g.done;
   const when = g.period === "dia" ? "hoje" : "nesta semana";
   if (left <= 0) return `Você bateu sua meta ${when}!`;
-  return g.kind === "entregas" ? `Faltam ${left} ${left === 1 ? "entrega" : "entregas"} ${when}` : `Faltam ${formatBRL(left)} ${when}`;
+  return g.kind === "entregas" ? `Faltam ${left} ${left === 1 ? noun.slice(0, -1) : noun} ${when}` : `Faltam ${formatBRL(left)} ${when}`;
 }
 
-export function PersonalGoalCard({ goal, onChanged }: { goal: PersonalGoal | null; onChanged: () => void }) {
+export function PersonalGoalCard({ goal, onChanged, noun = "entregas" }: { goal: PersonalGoal | null; onChanged: () => void; noun?: Noun }) {
+  const Noun = noun === "corridas" ? "Corridas" : "Entregas";
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useState<PersonalGoal["kind"]>(goal?.kind ?? "entregas");
   const [period, setPeriod] = useState<PersonalGoal["period"]>(goal?.period ?? "dia");
@@ -51,7 +54,7 @@ export function PersonalGoalCard({ goal, onChanged }: { goal: PersonalGoal | nul
   };
   const save = async () => {
     const t = target();
-    if (!t) return setError(kind === "entregas" ? "Diga quantas entregas" : "Diga quanto quer ganhar");
+    if (!t) return setError(kind === "entregas" ? `Diga quantas ${noun}` : "Diga quanto quer ganhar");
     setBusy(true);
     setError(null);
     const { error: e } = await supabase.rpc("partner_set_personal_goal", { kind, period, target: t });
@@ -73,14 +76,14 @@ export function PersonalGoalCard({ goal, onChanged }: { goal: PersonalGoal | nul
     return (
       <Card style={{ gap: 12 }}>
         <T v="title">{goal ? "Mudar minha meta" : "Criar minha meta"}</T>
-        <Segment value={kind} onChange={(k) => { setKind(k); setValue(""); }} options={[["entregas", "Entregas"], ["ganhos", "Ganhos em R$"]]} label="Tipo da meta" />
+        <Segment value={kind} onChange={(k) => { setKind(k); setValue(""); }} options={[["entregas", Noun], ["ganhos", "Ganhos em R$"]]} label="Tipo da meta" />
         <Segment value={period} onChange={setPeriod} options={[["dia", "Hoje"], ["semana", "Na semana"]]} label="Período" />
         <View style={s.inputRow}>
           {kind === "ganhos" ? <T v="h2">R$</T> : null}
           <TextInput value={value} onChangeText={(t) => setValue(t.replace(/\D/g, "").slice(0, kind === "ganhos" ? 5 : 3))} keyboardType="number-pad"
             placeholder={kind === "ganhos" ? "150" : "10"} placeholderTextColor={theme.muted} style={s.input}
-            accessibilityLabel={kind === "ganhos" ? "Quanto quer ganhar, em reais" : "Quantas entregas"} />
-          {kind === "entregas" ? <T v="muted">entregas</T> : null}
+            accessibilityLabel={kind === "ganhos" ? "Quanto quer ganhar, em reais" : `Quantas ${noun}`} />
+          {kind === "entregas" ? <T v="muted">{noun}</T> : null}
         </View>
         <View style={s.quick}>
           {QUICK[kind][period].map((n) => {
@@ -109,7 +112,7 @@ export function PersonalGoalCard({ goal, onChanged }: { goal: PersonalGoal | nul
           <View style={s.icon}><Icon name="flag-outline" color={theme.accentSoft} /></View>
           <View style={{ flex: 1 }}>
             <T v="title">Minha meta</T>
-            <T v="small">Quantas entregas ou quanto você quer ganhar hoje ou na semana. O app mostra quanto falta.</T>
+            <T v="small">Quantas {noun} ou quanto você quer ganhar hoje ou na semana. O app mostra quanto falta.</T>
           </View>
         </View>
         <Button label="Criar minha meta" onPress={open} />
@@ -126,8 +129,8 @@ export function PersonalGoalCard({ goal, onChanged }: { goal: PersonalGoal | nul
         </Ring>
         <View style={{ flex: 1, gap: 2 }}>
           <T v="small" style={{ fontFamily: fonts.bold }}>MINHA META {goal.period === "dia" ? "DE HOJE" : "DA SEMANA"}</T>
-          <T v="h2">{goalText(goal)}</T>
-          <T v="small" style={{ color: done ? theme.greenSoft : theme.muted }}>{goalLeft(goal)}</T>
+          <T v="h2">{goalText(goal, noun)}</T>
+          <T v="small" style={{ color: done ? theme.greenSoft : theme.muted }}>{goalLeft(goal, noun)}</T>
         </View>
       </View>
       <Button label="Mudar minha meta" kind="secondary" onPress={open} />

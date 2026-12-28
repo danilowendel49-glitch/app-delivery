@@ -77,7 +77,7 @@ export default function Extrato() {
         </Card>
 
         <Card style={{ gap: 0, paddingVertical: 4 }}>
-          <Sum label="Entregas" cents={g.deliveries} />
+          <Sum label="Entregas e corridas" cents={g.deliveries} />
           <Sum label="Bônus e metas" cents={g.bonus} />
           <Sum label="Dinheiro dos clientes (a devolver)" cents={g.cash} />
           <Sum label="Vales, bonificações e descontos" cents={g.adjustments} last />

@@ -52,7 +52,7 @@ export default function Ocorrencias() {
         <SosButton />
         <Card style={{ gap: 10 }}>
           <T v="title">O que aconteceu?</T>
-          <T v="small">Problema com um pedido? Use “Tive um problema” na tela da entrega. Em emergência, ligue 192 (SAMU) ou 190 (Polícia).</T>
+          <T v="small">Problema com um pedido ou uma corrida em andamento? Use “Tive um problema” ou “Tive um imprevisto” na tela dele. Em emergência, ligue 192 (SAMU) ou 190 (Polícia).</T>
           {PARTNER_OCCURRENCE_KINDS.map(([k, label]) => (
             <Pressable key={k} onPress={() => { setKind(k); setSent(null); }} accessibilityRole="radio" accessibilityState={{ selected: kind === k }}
               accessibilityLabel={label} style={[s.option, kind === k && s.optionOn]}>
