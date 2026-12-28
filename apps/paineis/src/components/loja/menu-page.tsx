@@ -169,6 +169,8 @@ export function MenuPage() {
             { label: "Importar planilha", onClick: () => setSheet(true) },
             { label: "Turbinar (preços e descrições)", onClick: () => setTurbo(true) },
           ]} />
+          <button className="btn" onClick={() => window.open(`${process.env.NEXT_PUBLIC_CLIENT_URL || `${window.location.origin}/app`}/loja/${store.id}`, "_blank", "noopener")}
+            title="Abre a loja no app do cliente, do jeito que o cliente vê (o que está escondido ou pausado não aparece)">Ver como o cliente vê</button>
           <button className="btn" onClick={() => setImporting(true)} title="A inteligência artificial lê a foto, o PDF, o texto ou o link do cardápio e você só revisa">{products.length ? "Atualizar com IA" : "Cadastrar com IA"}</button>
           <button className="btn primary" onClick={() => setEditing({ id: null })}>+ Novo produto</button>
         </div>

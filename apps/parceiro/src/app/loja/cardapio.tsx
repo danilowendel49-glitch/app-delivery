@@ -1,6 +1,6 @@
 // Cardápio no celular: cadastrar e editar produto (toque no produto), pausar o que acabou (botão da direita,
 // "esgotado hoje" volta sozinho amanhã), arrumar categorias e ver a loja como o cliente vê.
-// Só o avançado (assistente de pizzas, combos, código de barras, planilha) fica no painel do computador.
+// Cadastro com IA pela foto em /loja-cardapio-ia. Só o avançado (assistente de pizzas, combos, código de barras, planilha) fica no painel do computador.
 import { endOfTodayISO, formatBRL, isProductSoldOut } from "@app/shared";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
@@ -77,6 +77,14 @@ export default function StoreMenu() {
         <Header title="Cardápio" subtitle="Toque no produto para mudar. O botão da direita pausa o que acabou." />
         {salvo ? <Card style={{ backgroundColor: theme.greenBg }}><T v="body" style={{ color: theme.greenSoft }}>“{salvo}” salvo. Já aparece para os clientes.</T></Card> : null}
         <Button label="+ Adicionar produto" onPress={() => router.push("/loja-produto")} />
+        <Pressable accessibilityRole="button" onPress={() => router.push("/loja-cardapio-ia")} style={s.ai}>
+          <Icon name="sparkles-outline" size={20} color={theme.accentSoft} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="title">Cadastrar com IA pela foto</T>
+            <T v="small">Tire foto do cardápio e confira antes de salvar.</T>
+          </View>
+          <Icon name="chevron-forward" color={theme.muted} />
+        </Pressable>
         <View style={s.row}>
           <Pressable accessibilityRole="button" onPress={() => router.push("/loja-vitrine")} style={s.action}>
             <Icon name="eye-outline" size={18} color={theme.accentSoft} /><T v="title" style={{ fontSize: font.md }}>Como o cliente vê</T>
@@ -138,6 +146,7 @@ const s = StyleSheet.create({
   search: { backgroundColor: theme.surface, color: theme.text, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48, fontFamily: fonts.regular, fontSize: font.base, borderWidth: 1, borderColor: theme.border },
   item: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.lg, paddingVertical: 10, paddingLeft: 10, paddingRight: 12, minHeight: 72 },
   itemMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
+  ai: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.md, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: theme.border },
   action: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, minHeight: 48, paddingHorizontal: 10 },
   thumb: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: theme.surface2 },
   noPhoto: { alignItems: "center", justifyContent: "center" },
