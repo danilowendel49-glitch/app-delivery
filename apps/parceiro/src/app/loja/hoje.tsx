@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GrowBar } from "../../components/motion";
+import { StoreHealthCard } from "../../components/store-growth";
 import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Header, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { useStore } from "../../lib/store";
@@ -121,6 +122,7 @@ export default function StoreToday() {
                 </View>
               ))}
             </Card>
+            <StoreHealthCard storeId={store.id} />
             <Card style={{ gap: 4 }}>
               <T v="title">Avaliações de hoje</T>
               <T v="muted">{d.ratings_today === 0 ? "Nenhuma avaliação ainda hoje." : `${d.ratings_today} avaliação${d.ratings_today > 1 ? "ões" : ""}, média ${String(d.rating_avg_today).replace(".", ",")}`}</T>

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, Button, Card, Chip, ErrorText, Loading, T } from "../../components/ui";
 import { BackHeader } from "../../components/form";
+import { TrackLinkButton } from "../../components/track-link";
 import { useChatUnread } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
@@ -277,6 +278,7 @@ export default function StoreOrderDetail() {
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
             {col !== null && store.canOrders ? <Button label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com o cliente ou o entregador"} kind={unread ? "primary" : "secondary"}
               onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "loja" } })} /> : null}
+            {col !== null && order.source !== "app" ? <TrackLinkButton orderId={order.id} number={order.number} /> : null}
             {!isNew && col !== null ? <Button label="Imprimir comanda" kind="secondary" busy={printing} disabled={busy} onPress={() => { void printNow(); }} /> : null}
             {printMsg ? <T v="small" style={{ color: printMsg.startsWith("Comanda enviada") ? theme.greenSoft : theme.danger }}>{printMsg}</T> : null}
           </View>

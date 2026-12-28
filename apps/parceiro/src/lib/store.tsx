@@ -16,6 +16,8 @@ export type StoreInfo = {
   canOrders: boolean;
   /** Telas que este acesso pode usar (o dono usa todas; o funcionário, as que o dono liberou em Equipe) */
   screens: StoreScreen[];
+  /** Dono da loja (só o dono cuida da Equipe) */
+  isOwner: boolean;
 };
 
 type StoreCtx = {
@@ -43,10 +45,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
       .then(({ data }) => {
         if (!active) return;
-        const role = data?.[0] as { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders" | "screens"> | null } | undefined;
+        const role = data?.[0] as { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders" | "screens" | "isOwner"> | null } | undefined;
         const row = role?.stores ?? null;
         const screens = role ? storeScreensFor([role], role.store_id) : [];
-        setState({ uid, store: row && role ? { ...row, screens, canOrders: screens.includes("pedidos") } : null });
+        setState({ uid, store: row && role ? { ...row, screens, canOrders: screens.includes("pedidos"), isOwner: role.role === "loja_dono" } : null });
       });
     return () => { active = false; };
   }, [uid, loading, version]);
