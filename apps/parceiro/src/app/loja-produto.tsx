@@ -100,7 +100,7 @@ export default function StoreProduct() {
     return <SafeAreaView style={s.screen}><View style={s.content}><BackHeader title="Produto" fallback="/loja/cardapio" /><Card><T v="title">Tela não liberada</T><T v="muted">Peça ao dono da loja para liberar o Cardápio para você em Equipe.</T></Card></View></SafeAreaView>;
   }
 
-  const set = (patch: Partial<Draft>) => { setDraft({ ...draft, ...patch }); setSaved(null); };
+  const set = (patch: Partial<Draft>) => { setDraft({ ...draft, ...patch }); setSaved(null); setError(null); };
   const pizzaCats = new Set(categories.filter((c) => c.pizza_config).map((c) => c.id));
   const choosable = categories.filter((c) => !pizzaCats.has(c.id) || c.id === draft.category_id);
 

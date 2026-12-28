@@ -1,13 +1,13 @@
 // Lançar pedido pelo celular da loja (cliente ligou, chamou no WhatsApp ou pediu no balcão).
 // Mesma função do painel (launch_order): o pedido entra direto em preparo e, se for entrega,
 // vai para os entregadores do app (ou para o motoboy da loja, se ela usa motoboy próprio).
-import { formatBRL, normalizePhoneBR, parseBRL } from "@app/shared";
+import { formatBRL, normalizePhoneBR } from "@app/shared";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Loading, T } from "../components/ui";
-import { BackHeader } from "../components/form";
+import { BackHeader, MoneyField } from "../components/form";
 import { friendly } from "../lib/errors";
 import { printStoreOrder } from "../lib/receipt";
 import { useStore } from "../lib/store";
@@ -22,7 +22,6 @@ const PAYS = [
 ] as const;
 
 /** "12,50" → 1250; vazio ou inválido → null */
-const cents = (v: string) => { try { return v.trim() ? parseBRL(v) : null; } catch { return null; } };
 
 export default function StoreLaunch() {
   const { store } = useStore();
@@ -35,9 +34,10 @@ export default function StoreLaunch() {
   const [number, setNumber] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
-  const [value, setValue] = useState("");
+  // Dinheiro igual ao do cadastro de produto: só números, a vírgula entra sozinha (4000 vira R$ 40,00)
+  const [value, setValue] = useState<number | null>(null);
   const [pay, setPay] = useState<(typeof PAYS)[number]["id"]>("dinheiro_entrega");
-  const [change, setChange] = useState("");
+  const [change, setChange] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,10 +60,10 @@ export default function StoreLaunch() {
   }
 
   const chosen = hoods.find((h) => h.id === hood);
-  const subtotal = cents(value);
+  const subtotal = value;
   const fee = type === "entrega" ? chosen?.delivery_fee_cents ?? 0 : 0;
   const total = (subtotal ?? 0) + fee;
-  const changeFor = pay === "dinheiro_entrega" ? cents(change) : null;
+  const changeFor = pay === "dinheiro_entrega" ? change : null;
   const phoneOk = normalizePhoneBR(phone) !== null;
   const ready = phoneOk && (subtotal ?? 0) > 0 && notes.trim().length > 0 && (type === "retirada" || (!!hood && street.trim().length > 0));
 
@@ -124,7 +124,11 @@ export default function StoreLaunch() {
 
         <Card style={{ gap: 10 }}>
           <Field label="O que o cliente pediu (vai na comanda)" value={notes} onChange={setNotes} placeholder="Ex.: 2 X-Tudo, 1 Coca 2 L, sem cebola" multiline />
-          <Field label="Valor do pedido, sem a entrega (R$)" value={value} onChange={setValue} placeholder="0,00" keyboard="decimal-pad" />
+          <View style={{ gap: 6 }}>
+            <T v="small">Valor do pedido, sem a entrega</T>
+            <MoneyField label="Valor do pedido, sem a entrega" value={value} onChange={setValue} />
+            <T v="small">Digite só os números: 4000 vira R$ 40,00.</T>
+          </View>
           <T v="small">Pagamento</T>
           <View style={s.row}>
             {PAYS.map((p) => (
@@ -133,7 +137,10 @@ export default function StoreLaunch() {
               </Pressable>
             ))}
           </View>
-          {pay === "dinheiro_entrega" ? <Field label="Troco para (opcional, R$)" value={change} onChange={setChange} placeholder="Sem troco" keyboard="decimal-pad" /> : null}
+          {pay === "dinheiro_entrega" ? <View style={{ gap: 6 }}>
+            <T v="small">Troco para (opcional)</T>
+            <MoneyField label="Troco para (opcional)" value={change} onChange={setChange} placeholder="Sem troco" />
+          </View> : null}
           <View style={s.total}>
             <T v="title" style={{ flex: 1 }}>Total{type === "entrega" ? ` (entrega ${formatBRL(fee)})` : ""}</T>
             <T v="h2">{formatBRL(total)}</T>
