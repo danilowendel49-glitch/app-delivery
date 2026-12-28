@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  MONITOR_SERVICE_LABEL, actionOutcome, buildMonitor, canUndoAction, elapsedText, groupMonitor, listenLive, liveTopic, monitorScope, monitorTrend, plural, pushMonitorSample,
+  MONITOR_SERVICE_LABEL, buildMonitor, elapsedText, groupMonitor, listenLive, liveTopic, monitorScope, monitorTrend, plural, pushMonitorSample,
   type LiveStatus, type Monitor, type MonitorAction, type MonitorActionStep, type MonitorCause, type MonitorCauseKind, type MonitorData, type MonitorGroup,
   type MonitorGroupBy, type MonitorItem, type MonitorSample, type MonitorService, type MonitorStep,
 } from "@app/shared";
@@ -17,15 +17,14 @@ import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
 import { useNewOrderAlarm } from "@/components/loja/orders-data";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
+import { MonitorLog, MonitorNotice, MonitorTabs, hhmm, type MonitorApplied } from "./monitor-parts";
 
 type Json = import("@app/shared").Database["public"]["Functions"]["city_monitor_apply"]["Args"]["subject"];
 type View = "causa" | MonitorGroupBy;
-type Applied = { key: string; title: string; steps: MonitorActionStep[] };
+
 type Solve = { cause: MonitorCauseKind | "ajuste"; key: string; title: string; steps: string[]; subject: Record<string, unknown>; count: number };
 type Snapshot = { city: string; data: MonitorData; history: MonitorSample[]; ringUntil: number };
 
-const HHMM = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
-const hhmm = (t: string | number) => HHMM.format(new Date(t));
 const VIEWS: [View, string][] = [["causa", "Causa"], ["servico", "Serviço"], ["loja", "Loja"], ["bairro", "Bairro"]];
 const SHORT: Record<MonitorCauseKind, string> = {
   emergencia: "Emergência", cozinha: "Cozinhas", sem_entregador: "Entregadores", loja_nao_aceitou: "Lojas sem aceitar", sem_sinal: "Sem sinal", coleta_parada: "Coletas",
@@ -65,7 +64,7 @@ export function MonitorPage() {
   const [listed, setListed] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [applied, setApplied] = useState<Applied | null>(null);
+  const [applied, setApplied] = useState<MonitorApplied | null>(null);
   const [pausing, setPausing] = useState<"encomenda" | "moto" | null>(null);
   const [order, setOrder] = useState<{ id: string; number: number } | null>(null);
   const [full, setFull] = useState(false);
@@ -156,12 +155,6 @@ export function MonitorPage() {
       : <Loading kind="page" label="Carregando o monitoramento…" />;
   }
 
-  // frases do aviso: sem ponto dobrado ("Gabriel R..") e sem repetir o título
-  const noDot = (t: string | null | undefined) => (t ?? "").replace(/\.+$/, "");
-  const appliedDone = applied
-    ? applied.steps.filter((s) => s.ok).map((s) => noDot(s.detail)).filter((d) => d && d.toLowerCase() !== applied.title.toLowerCase())
-    : [];
-
   const solve = async (s: Solve) => {
     if (busy) return;
     setBusy(s.key); setError(null); setApplied(null);
@@ -170,7 +163,7 @@ export function MonitorPage() {
     });
     setBusy(null);
     if (err) { setError(err.message); return; }
-    setApplied({ key: s.key, title: s.title, steps: ((res as { steps?: MonitorActionStep[] } | null)?.steps ?? []) });
+    setApplied({ title: s.title, steps: ((res as { steps?: MonitorActionStep[] } | null)?.steps ?? []), plain: s.cause === "ajuste" });
     setPausing(null);
     reload();
   };
@@ -404,7 +397,7 @@ export function MonitorPage() {
   return (
     <div className="mn" ref={root}>
       <div className="mn-top">
-        <h1>Monitoramento</h1>
+        <MonitorTabs current="monitor" />
         <span className="mn-where">{city.name}</span>
         <span className="mn-grow" />
         {busyCity ? <span className="mn-chip warn"><i />Movimento alto<span>prazo do app com + {busyCity.extra_minutes} min</span></span> : null}
@@ -415,16 +408,7 @@ export function MonitorPage() {
 
       {failed ? <p className="mn-stale" role="status">Sem conexão agora. Mostrando os dados das {hhmm(data.checked_at)}.</p> : null}
       {error ? <p className="mn-note bad" role="alert"><span>{error}</span><button type="button" className="mn-x" onClick={() => setError(null)}>fechar</button></p> : null}
-      {applied ? (
-        <p className={`mn-note${applied.steps.some((s) => s.ok) ? "" : " bad"}`} role="status">
-          <span>
-            <b>{applied.title}.</b>{" "}
-            {appliedDone.map((d) => `${d}. `).join("")}
-            {applied.steps.filter((s) => !s.ok).map((s) => <em key={s.key}>Não foi feito: {noDot(s.detail)}. </em>)}
-          </span>
-          <button type="button" className="mn-x" onClick={() => setApplied(null)}>fechar</button>
-        </p>
-      ) : null}
+      {applied ? <MonitorNotice applied={applied} onClose={() => setApplied(null)} /> : null}
 
       <section className="mn-panel mn-band" aria-label="Resumo dos atrasos">
         <div className="mn-sum">
@@ -499,31 +483,7 @@ export function MonitorPage() {
 
           <section className="mn-panel" aria-label="Soluções em andamento">
             <div className="mn-ph"><h2>Soluções em andamento</h2><span>o que já foi feito e se funcionou</span></div>
-            {data.actions.length === 0 ? <p className="mn-none">Nada aplicado nas últimas 6 horas.</p> : (
-              <div className="mn-log">
-                {data.actions.slice(0, 8).map((a) => {
-                  const out = actionOutcome(a, m, now);
-                  const ok = a.steps.filter((s) => s.ok && s.detail).map((s) => s.detail);
-                  // num ajuste simples o passo diz o mesmo que o título: não repete
-                  const done = [...ok.filter((d) => d?.toLowerCase() !== a.title.toLowerCase()), ...(a.by ? [`por ${a.by}`] : [])];
-                  const missed = a.steps.filter((s) => !s.ok && s.detail);
-                  return (
-                    <div key={a.id} className="mn-ev">
-                      <time dateTime={a.created_at}>{hhmm(a.created_at)}</time>
-                      <div>
-                        <span className="mn-ev-t">{a.source === "automatico" ? <em>Automático</em> : null}{a.title}</span>
-                        {done.length ? <span className="mn-ev-d">{done.join(" · ")}</span> : null}
-                        {missed.length && ok.length ? <span className="mn-ev-d"><em>Não foi feito:</em> {missed.map((s) => s.detail).join(" · ")}</span> : null}
-                        <span className={`mn-ev-r ${out.tone}`}>
-                          <i />{out.text}
-                          {canUndoAction(a) ? <button type="button" className="mn-link" disabled={busy !== null} onClick={() => undo(a)}>{busy === `u:${a.id}` ? "Desfazendo…" : "Desfazer"}</button> : null}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <MonitorLog actions={data.actions} m={m} now={now} busy={busy} onUndo={undo} empty="Nada aplicado nas últimas 6 horas." />
           </section>
         </div>
       </div>

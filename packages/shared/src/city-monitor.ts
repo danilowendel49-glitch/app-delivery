@@ -441,8 +441,32 @@ export function actionOutcome(a: MonitorAction, m: Monitor, now: number): Monito
 }
 
 /** Passos que têm volta pelo "Desfazer". */
-export const MONITOR_UNDOABLE = ["limite", "pausar_encomendas", "pausar_mototaxi", "bonus_pico", "prazo_cidade", "cozinha_cheia"];
+export const MONITOR_UNDOABLE = ["limite", "pausar_encomendas", "pausar_mototaxi", "bonus_pico", "prazo_cidade", "cozinha_cheia", "chuva"];
 export const canUndoAction = (a: MonitorAction) => !a.undone_at && a.steps.some((s) => s.ok && MONITOR_UNDOABLE.includes(s.key));
+
+/** Um modo da operação vale por 2 horas (o banco usa o mesmo tempo). */
+export const MONITOR_MODE_MINUTES = 120;
+/**
+ * Ajustes soltos que já não têm o que desfazer: os trocados por um ajuste mais novo da mesma ferramenta
+ * (subiu para 3, depois para 4: só o último tem volta) e os modos que já venceram.
+ * Todos os modos contam como uma ferramenta só.
+ */
+export function staleAdjusts(actions: readonly MonitorAction[], now: number): Set<string> {
+  const tool = (a: MonitorAction) => (a.cause_key.startsWith("modo:") ? "modo" : a.cause_key);
+  const newest = new Map<string, MonitorAction>();
+  for (const a of actions) {
+    if (a.cause !== "ajuste") continue;
+    const cur = newest.get(tool(a));
+    if (!cur || new Date(a.created_at).getTime() > new Date(cur.created_at).getTime()) newest.set(tool(a), a);
+  }
+  const stale = new Set<string>();
+  for (const a of actions) {
+    if (a.cause !== "ajuste") continue;
+    const expired = tool(a) === "modo" && minutesSince(a.created_at, now) >= MONITOR_MODE_MINUTES;
+    if (newest.get(tool(a))?.id !== a.id || expired) stale.add(a.id);
+  }
+  return stale;
+}
 
 export type MonitorSample = { t: number; total: number };
 /** Guarda um ponto por minuto da última meia hora (a tela mostra a linha de subida ou queda). */

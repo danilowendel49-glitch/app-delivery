@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import type { MonitorData, MonitorPartner, MonitorRide } from "./city-monitor";
+import { buildPeakTools, peakModeStatus, peakModeSummary, type PeakToolsData } from "./peak-tools";
+
+const NOW = new Date("2026-12-28T16:24:00-03:00").getTime();
+const ago = (m: number) => new Date(NOW - m * 60000).toISOString();
+const inMin = (m: number) => new Date(NOW + m * 60000).toISOString();
+const courier = (active: number, free = false): MonitorPartner => ({ id: `p${Math.random()}`, name: "Gabriel M.", mode: "entregas", active, free, gps_at: ago(1) });
+const pilot = (free: boolean): MonitorPartner => ({ id: `m${Math.random()}`, name: "Jonas P.", mode: "moto", active: free ? 0 : 99, free, gps_at: ago(1) });
+const ride = (p: Partial<MonitorRide>): MonitorRide => ({
+  id: `r${Math.random()}`, number: 87, kind: "moto", status: "procurando", created_at: ago(2), accepted_at: null, picked_at: null, pickup: "Rodoviária", dropoff: "Centro",
+  partner_id: null, partner_name: null, gps_at: null, dispatch_alert: false, sos_at: null, nearest: null, ...p,
+});
+const monitor = (p: Partial<MonitorData>): MonitorData => ({
+  checked_at: new Date(NOW).toISOString(), rules: {}, orders: [], rides: [], swaps: [], partners: [], offline: { couriers: 0, pilots: 0 },
+  capacity: { waiting: 0, waiting_ready: 0, free_partners: 0, online_partners: 0, mode: "auto", active: false, extra_minutes: 10 },
+  limit: { now: 2, normal: 2, until: null },
+  services: { encomenda: { enabled: true, paused: false, paused_until: null }, moto: { enabled: true, paused: false, paused_until: null } },
+  call: null, late_pending: 0, peak_boost_until: null, peak_bonus_cents: 100, can_peak: true, actions: [], claims: [], ...p,
+});
+const tools = (p: Partial<PeakToolsData>): PeakToolsData => ({
+  mode: { key: "normal" },
+  presets: { pico: { limit: 3, eta_minutes: 10 }, pico_forte: { limit: 4, eta_minutes: 20, pause_parcels: true }, chuva: { eta_minutes: 15, rain: true } },
+  rain: { on: false, until: null, bonus_cents: 150, extra_cents: 200, can_switch: true, is_admin: true },
+  short_radius: { auto: true, km: 3, active: false, off_until: null },
+  pilot_call: null,
+  can: { admin: true, network: false, rain: true, peak: true }, ...p,
+});
+const tool = (m: MonitorData, t: PeakToolsData, key: string) => buildPeakTools(m, t, NOW).flatMap((g) => g.tools).find((x) => x.key === key)!;
+
+describe("modos da operação", () => {
+  it("cada cartão diz o que o modo liga, com os números da cidade", () => {
+    const m = monitor({});
+    expect(peakModeSummary("normal", m, tools({}))).toBe("2 por entregador e prazo normal");
+    expect(peakModeSummary("pico", m, tools({}))).toBe("3 por entregador e prazo + 10 min");
+    expect(peakModeSummary("pico_forte", m, tools({}))).toBe("4 por entregador, prazo + 20 min e encomendas em pausa");
+    expect(peakModeSummary("chuva", m, tools({}))).toBe("valores de chuva e prazo + 15 min");
+  });
+  it("não promete pausar encomendas numa cidade sem encomendas, nem chuva sem valores", () => {
+    const m = monitor({ services: { encomenda: { enabled: false, paused: false, paused_until: null } } });
+    expect(peakModeSummary("pico_forte", m, tools({}))).toBe("4 por entregador e prazo + 20 min");
+    expect(peakModeSummary("chuva", m, tools({ rain: { on: false, until: null, bonus_cents: 0, extra_cents: 0, can_switch: true, is_admin: true } })))
+      .toBe("chuva (sem valores definidos) e prazo + 15 min");
+  });
+  it("a linha do modo diz quem ligou, até quando e o que ficou de fora", () => {
+    expect(peakModeStatus(tools({}), NOW).text).toContain("modo Normal");
+    const st = peakModeStatus(tools({ mode: { key: "chuva", since: ago(20), until: inMin(100), by: "Reinaldo",
+      steps: [{ key: "prazo_cidade", ok: true, detail: "Prazo do app com + 15 min por 2 horas" }, { key: "chuva", ok: false, detail: "O franqueado ainda não definiu os valores da chuva" }] } }), NOW);
+    expect(st.text).toBe("Modo Chuva ligado às 16:04 por Reinaldo. Volta ao Normal sozinho às 18:04 (faltam 1 h 40 min).");
+    const mode = (sinceMin: number, untilMin: number) => tools({ mode: { key: "pico", since: ago(sinceMin), until: inMin(untilMin), steps: [], by: null } });
+    expect(peakModeStatus(mode(0, 120), NOW).text).toBe("Modo Pico ligado às 16:24. Volta ao Normal sozinho às 18:24 (faltam 2 h).");
+    expect(peakModeStatus(mode(119, 1), NOW).text).toBe("Modo Pico ligado às 14:25. Volta ao Normal sozinho às 16:25 (falta 1 min).");
+    expect(st.missed).toEqual(["O franqueado ainda não definiu os valores da chuva"]);
+  });
+});
+
+describe("o que acontece se usar agora", () => {
+  it("entregas por entregador: conta as vagas que 1 a mais abre", () => {
+    const m = monitor({ partners: [courier(2), courier(2), courier(1, true), courier(0, true)], capacity: { waiting: 6, waiting_ready: 5, free_partners: 2, online_partners: 4, mode: "auto", active: false, extra_minutes: 10 } });
+    const t = tool(m, tools({}), "limite");
+    expect(t.now).toBe("2");
+    expect(t.effect).toBe("Com 3, abre 2 vagas agora para os 5 prontos esperando.");
+    expect(tool(monitor({ limit: { now: 5, normal: 2, until: inMin(60) } }), tools({}), "limite")).toMatchObject({ now: "5, até 17:24", effect: "Já está no máximo (5).", tone: "on" });
+    expect(tool(monitor({ partners: [courier(1, true)], capacity: { waiting: 0, waiting_ready: 0, free_partners: 1, online_partners: 1, mode: "auto", active: false, extra_minutes: 10 } }), tools({}), "limite").effect)
+      .toBe("Com 3 não muda nada agora: nenhum entregador está cheio (1 livre).");
+  });
+  it("bônus: mostra quanto custa com os pedidos que esperam, em centavos certos", () => {
+    const m = monitor({ peak_bonus_cents: 150, capacity: { waiting: 21, waiting_ready: 15, free_partners: 0, online_partners: 9, mode: "auto", active: true, extra_minutes: 10 } });
+    expect(tool(m, tools({}), "bonus").effect).toBe("Cerca de R$ 31,50 se os 21 que esperam saírem nessa hora.");
+    expect(tool(monitor({ can_peak: false }), tools({}), "bonus").blocked).toBe("O franqueado não liberou esta ferramenta para você");
+    expect(tool(monitor({ peak_boost_until: inMin(40) }), tools({}), "bonus")).toMatchObject({ now: "Ligado até 17:04", tone: "on" });
+  });
+  it("chamar desligados: respeita a espera de 30 min e diz quantos entraram", () => {
+    expect(tool(monitor({ offline: { couriers: 4, pilots: 0 } }), tools({}), "chamar")).toMatchObject({ effect: "4 entregadores desligados recebem o aviso.", blocked: undefined });
+    const called = tool(monitor({ offline: { couriers: 4, pilots: 0 }, call: { at: ago(12), called: 4, next_at: inMin(18), came: 2 } }), tools({}), "chamar");
+    expect(called.effect).toBe("4 chamados, 2 entraram. Dá para chamar de novo às 16:42.");
+    expect(called.blocked).toBe("De novo às 16:42");
+    expect(tool(monitor({}), tools({}), "chamar").blocked).toBe("Ninguém desligado");
+  });
+  it("prazo do app e chuva dizem o efeito de verdade", () => {
+    expect(tool(monitor({}), tools({}), "prazo").effect).toBe("Quem pedir agora já vê o prazo maior e só entrega até 3 km. Pedidos já feitos não mudam.");
+    expect(tool(monitor({}), tools({ short_radius: { auto: false, km: 3, active: false, off_until: null } }), "prazo").effect).toBe("Quem pedir agora já vê o prazo maior. Pedidos já feitos não mudam.");
+    expect(tool(monitor({ capacity: { waiting: 0, waiting_ready: 0, free_partners: 0, online_partners: 0, mode: "ligado", active: true, extra_minutes: 20 } }), tools({}), "prazo").now).toBe("+ 20 min");
+    expect(tool(monitor({}), tools({}), "chuva").effect).toBe("Entregador ganha + R$ 1,50 por entrega e o cliente paga + R$ 2,00 na taxa.");
+    expect(tool(monitor({}), tools({ can: { admin: false, network: false, rain: false, peak: true } }), "chuva").blocked).toBe("O franqueado não liberou esta ferramenta para você");
+  });
+  it("encomendas e mototáxi: ligado, em pausa com hora e desligado", () => {
+    const paused = monitor({ services: { encomenda: { enabled: true, paused: true, paused_until: inMin(30) }, moto: { enabled: false, paused: false, paused_until: null } },
+      rides: [ride({ kind: "encomenda", status: "a_caminho" }), ride({ kind: "encomenda", status: "procurando" })] });
+    expect(tool(paused, tools({}), "encomendas")).toMatchObject({ now: "Em pausa até 16:54", tone: "warn", effect: "1 em andamento continua." });
+    expect(tool(paused, tools({}), "mototaxi")).toMatchObject({ now: "Desligado", tone: "off", effect: "Só a rede liga o mototáxi numa cidade." });
+    expect(tool(paused, tools({}), "pilotos").blocked).toBe("Mototáxi desligado");
+    const franq = monitor({ services: { encomenda: { enabled: true, paused: true, paused_until: null } } });
+    expect(tool(franq, tools({}), "encomendas").now).toBe("Em pausa pelo franqueado");
+    const moto = monitor({ partners: [pilot(true), pilot(false), pilot(false)], rides: [ride({})], offline: { couriers: 0, pilots: 2 } });
+    expect(tool(moto, tools({}), "mototaxi").effect).toBe("Pausando, 1 corrida que já existe continua. Agora há 1 piloto livre de 3 e 1 corrida esperando.");
+    const motoPaused = monitor({ partners: [pilot(true)], services: { moto: { enabled: true, paused: true, paused_until: inMin(20) } } });
+    expect(tool(motoPaused, tools({}), "mototaxi")).toMatchObject({ now: "Em pausa até 16:44", effect: "Agora há 1 piloto livre de 1." });
+    expect(tool(monitor({ partners: [pilot(true)] }), tools({}), "mototaxi").effect).toBe("Pausando, ninguém novo pede corrida. Agora há 1 piloto livre de 1.");
+    expect(tool(moto, tools({}), "pilotos").effect).toBe("2 pilotos desligados recebem o aviso.");
+    expect(tool(moto, tools({ pilot_call: { at: ago(5), called: 2, next_at: inMin(25) } }), "pilotos")).toMatchObject({ now: "Chamados às 16:19", blocked: "De novo às 16:49" });
+  });
+  it("as três seções vêm na ordem dos serviços, com a situação de cada um", () => {
+    const g = buildPeakTools(monitor({ capacity: { waiting: 21, waiting_ready: 15, free_partners: 2, online_partners: 14, mode: "auto", active: true, extra_minutes: 10 } }), tools({}), NOW);
+    expect(g.map((x) => x.label)).toEqual(["Delivery", "Encomendas", "Mototáxi"]);
+    expect(g[0]).toMatchObject({ headline: "21 esperando entregador", note: "2 livres de 14 na rua" });
+    expect(g[0]!.tools.map((x) => x.key)).toEqual(["limite", "chamar", "bonus", "prazo", "chuva"]);
+  });
+});

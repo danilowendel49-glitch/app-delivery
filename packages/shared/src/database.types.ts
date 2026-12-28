@@ -1933,14 +1933,14 @@ isOneToOne: false
                   ]
                 },"partner_calls": {
                   Row: {
-                    "bonus_cents": number,"called": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string
+                    "bonus_cents": number,"called": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bonus_cents"?: number,"called"?: number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string
+                    "bonus_cents"?: number,"called"?: number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string
                   }
                   Update: {
-                    "bonus_cents"?: number,"called"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string
+                    "bonus_cents"?: number,"called"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string
                   }
                   Relationships: [
                     {
@@ -3775,6 +3775,9 @@ isOneToOne: false
 "city_call_partners":
 { Args: { "city": string }; Returns: Json
                            },
+"city_call_pilots":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_cancel_adjustment":
 { Args: { "adjustment": string }; Returns: number
                            },
@@ -4000,6 +4003,9 @@ isOneToOne: false
 "city_peak_reports":
 { Args: { "city": string }; Returns: Json
                            },
+"city_peak_tools":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
@@ -4140,6 +4146,9 @@ isOneToOne: false
                            },
 "city_set_featured_stores":
 { Args: { "city": string,"store_ids": (string)[] }; Returns: undefined
+                           },
+"city_set_mode":
+{ Args: { "city": string,"mode": string }; Returns: Json
                            },
 "city_set_operator_screens":
 { Args: { "role_id": string,"screens": (string)[] }; Returns: undefined
