@@ -6,7 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { supabase, supabaseConfigured } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 const DEMO = process.env.EXPO_PUBLIC_DEMO === "1";
 
@@ -135,7 +135,7 @@ function Button({ label, onPress, busy, disabled }: { label: string; onPress: ()
       disabled={busy || disabled}
       style={[styles.button, (busy || disabled) && styles.buttonOff]}
     >
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{label}</Text>}
+      {busy ? <ActivityIndicator color={theme.onColor} /> : <Text style={styles.buttonText}>{label}</Text>}
     </Pressable>
   );
 }
@@ -143,24 +143,24 @@ function Button({ label, onPress, busy, disabled }: { label: string; onPress: ()
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   body: { flex: 1, padding: 24, gap: 16, justifyContent: "center" },
-  brand: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 28, color: theme.accent },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 20, gap: 12 },
-  h1: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 20, color: theme.text },
-  muted: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.muted },
+  brand: { fontFamily: fonts.bold, fontSize: font.x2, color: theme.accent },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 20, gap: 12 },
+  h1: { fontFamily: fonts.bold, fontSize: font.xl, color: theme.text },
+  muted: { fontFamily: fonts.regular, fontSize: font.md, color: theme.muted },
   input: {
-    fontFamily: "PlusJakartaSans_400Regular", fontSize: 18, color: theme.text, borderWidth: 1,
-    borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    fontFamily: fonts.regular, fontSize: font.lg, color: theme.text, borderWidth: 1,
+    borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
   },
-  code: { letterSpacing: 8, textAlign: "center", fontFamily: "PlusJakartaSans_700Bold" },
-  button: { backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+  code: { letterSpacing: 8, textAlign: "center", fontFamily: fonts.bold },
+  button: { backgroundColor: theme.accent, borderRadius: radius.md, paddingVertical: 14, alignItems: "center" },
   buttonOff: { opacity: 0.5 },
-  buttonText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, color: "#fff" },
-  link: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: theme.accent, textAlign: "center" },
-  error: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 14, color: "#D92D20" },
+  buttonText: { fontFamily: fonts.bold, fontSize: font.base, color: theme.onColor },
+  link: { fontFamily: fonts.bold, fontSize: font.md, color: theme.accent, textAlign: "center" },
+  error: { fontFamily: fonts.bold, fontSize: font.md, color: theme.dangerStrong },
   demo: {
-    borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
     flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8,
   },
-  demoLabel: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15, color: theme.text },
-  footer: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 12, color: theme.muted, textAlign: "center" },
+  demoLabel: { fontFamily: fonts.bold, fontSize: font.base, color: theme.text },
+  footer: { fontFamily: fonts.regular, fontSize: font.xs, color: theme.muted, textAlign: "center" },
 });

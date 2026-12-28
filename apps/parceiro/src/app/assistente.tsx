@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, Loading, T } from "../components/ui";
 import { askAssistant, loadPartnerAi, loadRecentChat, type AssistantMessage, type PartnerAi } from "../lib/assistant";
 import { useSession } from "../lib/session";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const STARTERS = ["Quanto ganhei hoje e na semana?", "Qual foi minha última corrida?", "Como funciona o dinheiro na mão?", "Como troco minha chave Pix?"];
@@ -103,7 +103,7 @@ export default function Assistente() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={s.top}>
           <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="chevron-back" size={22} color={theme.text} /></Pressable>
-          <View style={s.avatar}><Icon name="sparkles" size={20} color="#fff" /></View>
+          <View style={s.avatar}><Icon name="sparkles" size={20} color={theme.onColor} /></View>
           <View style={{ flex: 1 }}>
             <T v="title">Assistente virtual</T>
             <T v="small" lines={1}>Inteligência artificial</T>
@@ -127,7 +127,7 @@ export default function Assistente() {
             <ScrollView ref={scroll} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
               {messages.length === 0 ? (
                 <View style={s.hello}>
-                  <View style={[s.avatar, { width: 56, height: 56, borderRadius: 28 }]}><Icon name="sparkles" size={28} color="#fff" /></View>
+                  <View style={[s.avatar, { width: 56, height: 56, borderRadius: radius.pill }]}><Icon name="sparkles" size={28} color={theme.onColor} /></View>
                   <T v="h2" style={{ textAlign: "center" }}>Oi! Como posso ajudar?</T>
                   <T v="muted" style={{ textAlign: "center" }}>
                     Mostro seus ganhos e suas últimas corridas e tiro dúvidas do app. Não mexo em pagamento: o que precisar de uma pessoa, eu passo para a central.
@@ -146,8 +146,8 @@ export default function Assistente() {
                 const mine = m.role === "user";
                 return (
                   <View key={m.id} style={[s.bubble, mine ? s.mine : s.theirs]}>
-                    <T v="body" style={mine ? { color: "#fff" } : undefined}>{m.body}</T>
-                    <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: "#FFE3D6" }]}>{hm.format(new Date(m.created_at))}</T>
+                    <T v="body" style={mine ? { color: theme.onColor } : undefined}>{m.body}</T>
+                    <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: theme.onColorSoft }]}>{hm.format(new Date(m.created_at))}</T>
                   </View>
                 );
               })}
@@ -183,7 +183,7 @@ export default function Assistente() {
                   onSubmitEditing={Platform.OS === "web" ? () => void send(text) : undefined} blurOnSubmit={Platform.OS === "web"} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Enviar" disabled={busy || !text.trim()} onPress={() => void send(text)}
                   style={[s.sendBtn, (busy || !text.trim()) && { opacity: 0.5 }]}>
-                  <Icon name="send" size={20} color="#fff" />
+                  <Icon name="send" size={20} color={theme.onColor} />
                 </Pressable>
               </View>
               <T v="small" style={{ textAlign: "center" }}>Não escreva senha, código de entrega nem número de cartão.</T>
@@ -198,25 +198,25 @@ export default function Assistente() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   top: { flexDirection: "row", alignItems: "center", gap: 10, padding: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: theme.line },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  avatar: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   newChat: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   off: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
   list: { padding: 16, gap: 8, flexGrow: 1 },
   hello: { alignItems: "center", gap: 10, paddingVertical: 24, paddingHorizontal: 8 },
   starters: { alignSelf: "stretch", gap: 8, marginTop: 8 },
-  starter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, backgroundColor: theme.surface, borderRadius: 14,
+  starter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md,
     paddingHorizontal: 14, paddingVertical: 13, borderWidth: 1, borderColor: theme.border },
-  bubble: { maxWidth: "84%", borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9, gap: 2 },
-  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: 5 },
-  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface, borderBottomLeftRadius: 5, borderWidth: 1, borderColor: theme.border },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.muted },
-  handoff: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.greenBg, borderRadius: 16, padding: 14, marginTop: 4 },
-  error: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.dangerBg, borderRadius: 14, padding: 12 },
+  bubble: { maxWidth: "84%", borderRadius: radius.lg, paddingHorizontal: 13, paddingVertical: 9, gap: 2 },
+  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: radius.xs },
+  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface, borderBottomLeftRadius: radius.xs, borderWidth: 1, borderColor: theme.border },
+  dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: theme.muted },
+  handoff: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.greenBg, borderRadius: radius.lg, padding: 14, marginTop: 4 },
+  error: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.dangerBg, borderRadius: radius.md, padding: 12 },
   composer: { borderTopWidth: 1, borderTopColor: theme.border, padding: 12, gap: 8, backgroundColor: theme.surface },
-  quick: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.background, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: theme.border },
+  quick: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.background, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: theme.border },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120,
-    fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, borderWidth: 1, borderColor: theme.border },
-  sendBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120,
+    fontFamily: fonts.regular, fontSize: font.base, borderWidth: 1, borderColor: theme.border },
+  sendBtn: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
 });

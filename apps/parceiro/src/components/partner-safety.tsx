@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 import { Button, ErrorText, Icon, T } from "./ui";
 
 type Cash = { cash_cents: number; limit_cents: number; blocked: boolean; near: boolean; left_cents?: number | null };
@@ -26,7 +26,7 @@ export function CashBanner() {
     <View style={[s.box, { borderColor: cash.blocked ? theme.danger : theme.gold }]} accessibilityRole="alert">
       <Icon name="cash-outline" size={20} color={cash.blocked ? theme.danger : theme.gold} />
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="title" style={{ fontSize: 14 }}>
+        <T v="title" style={{ fontSize: font.md }}>
           {cash.blocked ? "Limite de dinheiro na mão atingido" : "Você está perto do limite de dinheiro na mão"}
         </T>
         <T v="small">
@@ -60,7 +60,7 @@ export function SosButton() {
       <View style={[s.box, { borderColor: theme.danger }]} accessibilityRole="alert">
         <Icon name="alert-circle" size={20} color={theme.danger} />
         <View style={{ flex: 1, gap: 8 }}>
-          <T v="title" style={{ fontSize: 14 }}>A central foi avisada com a sua localização</T>
+          <T v="title" style={{ fontSize: font.md }}>A central foi avisada com a sua localização</T>
           <T v="small">Se há risco de vida, ligue agora para o SAMU ou a Polícia.</T>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button label="Ligar 192" kind="secondary" style={{ flex: 1 }} onPress={() => void Linking.openURL("tel:192")} />
@@ -73,7 +73,7 @@ export function SosButton() {
   if (step === "confirm") {
     return (
       <View style={[s.box, { borderColor: theme.danger, flexDirection: "column" }]}>
-        <T v="title" style={{ fontSize: 14 }}>Pedir socorro à central?</T>
+        <T v="title" style={{ fontSize: font.md }}>Pedir socorro à central?</T>
         <T v="small">A central recebe um alerta com a sua última localização e passa suas entregas para outro entregador.</T>
         <ErrorText>{error}</ErrorText>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -87,5 +87,5 @@ export function SosButton() {
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", gap: 10, alignItems: "flex-start", backgroundColor: theme.surface, borderRadius: 16, borderWidth: 1, padding: 14 },
+  box: { flexDirection: "row", gap: 10, alignItems: "flex-start", backgroundColor: theme.surface, borderRadius: radius.lg, borderWidth: 1, padding: 14 },
 });

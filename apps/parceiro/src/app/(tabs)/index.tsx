@@ -9,12 +9,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PartnerNotices } from "../../components/partner-notices";
+import { goalLeft, goalText, type PersonalGoal } from "../../components/personal-goal";
 import { CashBanner } from "../../components/partner-safety";
 import { Breathe, OnlineClock, Ring, WeekBars, buzz } from "../../components/motion";
 import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, Ripple, T } from "../../components/ui";
 import { firstName, isFarFromStores, usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 const STATUS_TEXT: Record<string, string> = {
   em_analise: "Seu cadastro está em análise pela cidade",
@@ -47,6 +48,7 @@ export default function Home() {
   const { modes, reload: reloadModes } = usePartnerModes(home?.online);
   const low = useWindowDimensions().height < 480;
   const [goal, setGoal] = useState<Goal | null>(null);
+  const [mine, setMine] = useState<PersonalGoal | null>(null);
   const [peak, setPeak] = useState<Peak | null>(null);
   const [week, setWeek] = useState<number[] | null>(null);
   // Cadastro feito pela central para o meu celular (só procura quando ainda não sou parceiro)
@@ -63,6 +65,7 @@ export default function Home() {
     void supabase.rpc("partner_peak").then(({ data }) => setPeak((data as Peak | null) ?? null));
     void supabase.rpc("partner_goals_progress").then(({ data }) => {
       const goals = ((data as { goals?: Goal[] } | null)?.goals ?? []);
+      setMine((data as { personal?: PersonalGoal | null } | null)?.personal ?? null);
       setGoal(goals.find((g) => g.period === "dia") ?? goals[0] ?? null);
     });
     void supabase.rpc("partner_wallet", { period: "semana" }).then(({ data }) => setWeek((data as { week_days?: number[] } | null)?.week_days ?? null));
@@ -115,7 +118,7 @@ export default function Home() {
             </View>
             <View style={[s.pill, on && { backgroundColor: theme.greenBg }]}>
               <View style={[s.dot, { backgroundColor: on ? theme.greenText : theme.muted }]} />
-              <T v="small" style={{ color: on ? theme.greenSoft : theme.muted, fontFamily: "PlusJakartaSans_700Bold" }}>{on ? "Online" : "Offline"}</T>
+              <T v="small" style={{ color: on ? theme.greenSoft : theme.muted, fontFamily: fonts.bold }}>{on ? "Online" : "Offline"}</T>
             </View>
           </View>
 
@@ -129,13 +132,13 @@ export default function Home() {
             <FadeIn key={o.id} delay={i * 60}>
               <Pressable accessibilityRole="button" style={s.active}
                 onPress={() => router.push({ pathname: "/rota/[id]", params: { id: o.id } })}>
-                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name="bicycle" color="#fff" size={22} /></View></Breathe>
+                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name="bicycle" color={theme.onColor} size={22} /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>#{o.number} · {ORDER_STEP[o.status] ?? o.status}</T>
-                  <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{o.store_name} → {o.neighborhood ?? "cliente"}</T>
+                  <T v="title" style={{ color: theme.onColor, fontSize: font.base }}>#{o.number} · {ORDER_STEP[o.status] ?? o.status}</T>
+                  <T v="small" style={{ color: theme.onColor, opacity: 0.9 }}>{o.store_name} → {o.neighborhood ?? "cliente"}</T>
                 </View>
-                <T v="title" style={{ color: "#fff" }}>Abrir rota</T>
-                <Icon name="chevron-forward" color="#fff" />
+                <T v="title" style={{ color: theme.onColor }}>Abrir rota</T>
+                <Icon name="chevron-forward" color={theme.onColor} />
               </Pressable>
             </FadeIn>
           ))}
@@ -145,15 +148,15 @@ export default function Home() {
             <FadeIn key={r.id} delay={i * 60}>
               <Pressable accessibilityRole="button" style={s.active}
                 onPress={() => router.push({ pathname: r.kind === "moto" ? "/corrida/[id]" : "/encomenda/[id]", params: { id: r.id } })}>
-                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name={r.kind === "moto" ? "person" : "cube"} color="#fff" size={22} /></View></Breathe>
+                <Breathe scale={1.06}><View style={s.activeIcon}><Icon name={r.kind === "moto" ? "person" : "cube"} color={theme.onColor} size={22} /></View></Breathe>
                 <View style={{ flex: 1 }}>
-                  <T v="title" style={{ color: "#fff", fontSize: 16 }}>{r.kind === "moto"
+                  <T v="title" style={{ color: theme.onColor, fontSize: font.base }}>{r.kind === "moto"
                     ? `Corrida #${r.number} · ${r.status === "a_caminho" ? "Indo buscar" : "Em viagem"}`
                     : `Encomenda #${r.number} · ${r.status === "a_caminho" ? "Indo coletar" : r.status === "devolvendo" ? "Voltando com o item" : "Levando"}`}</T>
-                  <T v="small" style={{ color: "#fff", opacity: 0.9 }}>{r.pickup ?? "coleta"} → {r.dropoff ?? "entrega"}</T>
+                  <T v="small" style={{ color: theme.onColor, opacity: 0.9 }}>{r.pickup ?? "coleta"} → {r.dropoff ?? "entrega"}</T>
                 </View>
-                <T v="title" style={{ color: "#fff" }}>Abrir</T>
-                <Icon name="chevron-forward" color="#fff" />
+                <T v="title" style={{ color: theme.onColor }}>Abrir</T>
+                <Icon name="chevron-forward" color={theme.onColor} />
               </Pressable>
             </FadeIn>
           ))}
@@ -183,9 +186,9 @@ export default function Home() {
                 {on && home.active_orders.length === 0 && !far ? (
                   <View style={s.radarBox}>
                     <Ripple color={theme.greenText} size={200}>
-                      <Ring size={190} stroke={10} progress={target ? done / target : 0} color={theme.greenText} track="rgba(255,255,255,0.08)">
-                        <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>PROCURANDO PEDIDOS</T>
-                        <CountUp value={home.earned_today_cents} format={formatBRL} style={{ fontSize: 32, lineHeight: 38 }} />
+                      <Ring size={190} stroke={10} progress={target ? done / target : 0} color={theme.greenText} track={theme.track}>
+                        <T v="small" style={{ color: theme.greenSoft, fontFamily: fonts.bold }}>PROCURANDO PEDIDOS</T>
+                        <CountUp value={home.earned_today_cents} format={formatBRL} style={{ fontSize: font.x3, lineHeight: 38 }} />
                         <T v="small">{target ? `${done} de ${target} da meta` : `${home.deliveries_today} ${home.deliveries_today === 1 ? "entrega" : "entregas"} hoje`}</T>
                       </Ring>
                     </Ripple>
@@ -193,8 +196,8 @@ export default function Home() {
                 ) : (
                   <View style={s.radarBox}>
                     <Ring size={190} stroke={12} progress={target ? done / target : 0} color={goal?.paid ? theme.greenText : theme.accent}>
-                      <T v="small" style={{ fontFamily: "PlusJakartaSans_700Bold" }}>GANHOS DE HOJE</T>
-                      <CountUp value={home.earned_today_cents} format={formatBRL} style={{ fontSize: 32, lineHeight: 38 }} />
+                      <T v="small" style={{ fontFamily: fonts.bold }}>GANHOS DE HOJE</T>
+                      <CountUp value={home.earned_today_cents} format={formatBRL} style={{ fontSize: font.x3, lineHeight: 38 }} />
                       <T v="small">{target ? `${done} de ${target} entregas` : `${home.deliveries_today} ${home.deliveries_today === 1 ? "entrega" : "entregas"}`}</T>
                     </Ring>
                   </View>
@@ -210,12 +213,19 @@ export default function Home() {
                     <Icon name="chevron-forward" size={16} color={theme.muted} />
                   </Pressable>
                 ) : null}
+                {mine ? (
+                  <Pressable onPress={() => router.push("/metas")} style={[s.goalLine, s.mineLine]} accessibilityRole="button" accessibilityLabel="Minha meta">
+                    <Icon name="flag" size={16} color={mine.done >= mine.target ? theme.greenText : theme.accentSoft} />
+                    <T v="small" style={{ flex: 1, color: theme.text }}>Minha meta: {goalText(mine)} · {goalLeft(mine)}</T>
+                    <Icon name="chevron-forward" size={16} color={theme.muted} />
+                  </Pressable>
+                ) : null}
                 <View style={s.stats}>
                   <Stat icon="cube-outline" value={String(home.deliveries_today)} label={home.deliveries_today === 1 ? "entrega" : "entregas"} />
                   <View style={s.sep} />
                   <View style={s.stat}>
                     <Icon name="time-outline" size={16} color={theme.muted} />
-                    <OnlineClock minutes={home.online_minutes_today} running={on} style={{ fontSize: 16 }} />
+                    <OnlineClock minutes={home.online_minutes_today} running={on} style={{ fontSize: font.base }} />
                     <T v="small">online</T>
                   </View>
                   <View style={s.sep} />
@@ -291,7 +301,7 @@ export default function Home() {
                   {LEVELS.map((l, i) => (
                     <View key={l.name} style={[s.level, i <= lvl && { borderColor: l.color, backgroundColor: `${l.color}1A` }]}>
                       <Icon name={i <= lvl ? "medal" : "medal-outline"} size={22} color={i <= lvl ? l.color : theme.muted} />
-                      <T v="small" style={{ color: i <= lvl ? theme.text : theme.muted, fontFamily: "PlusJakartaSans_700Bold" }}>{l.name}</T>
+                      <T v="small" style={{ color: i <= lvl ? theme.text : theme.muted, fontFamily: fonts.bold }}>{l.name}</T>
                     </View>
                   ))}
                 </View>
@@ -322,19 +332,19 @@ export default function Home() {
         {approved ? (
           on ? (
             <View style={[s.onBar, low && s.barLow]}>
-              <View style={[s.dot, { backgroundColor: theme.greenText, width: 12, height: 12, borderRadius: 6 }]} />
+              <View style={[s.dot, { backgroundColor: theme.greenText, width: 12, height: 12, borderRadius: radius.pill }]} />
               <View style={{ flex: 1 }}>
                 <T v="title">Você está online</T>
                 {low ? null : <T v="small">{far ? "Longe das lojas: chegue mais perto" : `Recebendo pedidos em ${home.city}`}</T>}
               </View>
               <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel="Pausar pedidos" style={({ pressed }) => [s.pause, pressed && { opacity: 0.8 }]}>
                 <Icon name="pause" size={18} color={theme.text} />
-                <T v="title" style={{ fontSize: 14 }}>Pausar</T>
+                <T v="title" style={{ fontSize: font.md }}>Pausar</T>
               </Pressable>
             </View>
           ) : (
             <View style={[s.onBar, s.offBar, low && s.barLow]}>
-              <View style={[s.dot, { backgroundColor: theme.muted, width: 12, height: 12, borderRadius: 6 }]} />
+              <View style={[s.dot, { backgroundColor: theme.muted, width: 12, height: 12, borderRadius: radius.pill }]} />
               <View style={{ flex: 1 }}>
                 <T v="title">Você está offline</T>
                 {low ? null : <T v="small">Fique online para receber pedidos</T>}
@@ -342,8 +352,8 @@ export default function Home() {
               <Breathe scale={1.04}>
                 <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel="Ficar online"
                   style={({ pressed }) => [s.go, low && { minHeight: 40 }, pressed && { transform: [{ scale: 0.95 }] }, busy && { opacity: 0.6 }]}>
-                  <Icon name="power" size={20} color="#fff" />
-                  <T v="title" style={{ color: "#fff", fontSize: 15 }}>Ficar online</T>
+                  <Icon name="power" size={20} color={theme.onColor} />
+                  <T v="title" style={{ color: theme.onColor, fontSize: font.base }}>Ficar online</T>
                 </Pressable>
               </Breathe>
             </View>
@@ -355,16 +365,16 @@ export default function Home() {
 }
 
 const LEVELS = [
-  { name: "Bronze", color: "#D08B5B" },
-  { name: "Prata", color: "#C9CDD6" },
-  { name: "Ouro", color: "#FDBA74" },
+  { name: "Bronze", color: theme.medalBronze },
+  { name: "Prata", color: theme.medalSilver },
+  { name: "Ouro", color: theme.medalGold },
 ];
 
 function Stat({ icon, value, label }: { icon: React.ComponentProps<typeof Icon>["name"]; value: string; label: string }) {
   return (
     <View style={s.stat}>
       <Icon name={icon} size={16} color={theme.muted} />
-      <T v="h2" style={{ fontSize: 16 }}>{value}</T>
+      <T v="h2" style={{ fontSize: font.base }}>{value}</T>
       <T v="small">{label}</T>
     </View>
   );
@@ -374,7 +384,7 @@ function Stat({ icon, value, label }: { icon: React.ComponentProps<typeof Icon>[
 function Heat({ level }: { level: 1 | 2 | 3 }) {
   return (
     <View style={{ flexDirection: "row", gap: 4, marginTop: 4 }}>
-      {[1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= level ? theme.accent : theme.surface2 }} />)}
+      {[1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 5, borderRadius: radius.xs, backgroundColor: i <= level ? theme.accent : theme.surface2 }} />)}
     </View>
   );
 }
@@ -390,29 +400,30 @@ const s = StyleSheet.create({
   empty: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 14 },
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 96, gap: 12 },
   top: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: theme.accent },
-  active: { backgroundColor: theme.accent, borderRadius: 20, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
-  activeIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-  hero: { backgroundColor: theme.surface, borderRadius: 28, paddingTop: 22, paddingBottom: 14, paddingHorizontal: 16, gap: 14, alignItems: "stretch", overflow: "hidden" },
-  heroOn: { backgroundColor: "#16261D" },
+  avatar: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8 },
+  dot: { width: 9, height: 9, borderRadius: radius.xs, backgroundColor: theme.accent },
+  active: { backgroundColor: theme.accent, borderRadius: radius.lg, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  activeIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.onColorGlass, alignItems: "center", justifyContent: "center" },
+  hero: { backgroundColor: theme.surface, borderRadius: radius.xl, paddingTop: 22, paddingBottom: 14, paddingHorizontal: 16, gap: 14, alignItems: "stretch", overflow: "hidden" },
+  heroOn: { backgroundColor: theme.heroOn },
   radarBox: { alignItems: "center", justifyContent: "center", height: 210 },
-  goalLine: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.goldBg, borderRadius: 14, paddingHorizontal: 12, minHeight: 44 },
+  goalLine: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.goldBg, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44 },
+  mineLine: { backgroundColor: theme.surface2 },
   stats: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingTop: 4 },
   stat: { alignItems: "center", gap: 2, flex: 1 },
   sep: { width: 1, height: 34, backgroundColor: theme.line },
-  warn: { flexDirection: "row", gap: 12, backgroundColor: theme.goldBg, borderRadius: 18, padding: 16 },
+  warn: { flexDirection: "row", gap: 12, backgroundColor: theme.goldBg, borderRadius: radius.lg, padding: 16 },
   row2: { flexDirection: "row", gap: 12 },
   half: { flex: 1, gap: 4, minHeight: 136 },
-  badge: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  badge: { width: 34, height: 34, borderRadius: radius.md, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   levels: { flexDirection: "row", gap: 8 },
-  level: { flex: 1, alignItems: "center", gap: 4, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, borderColor: theme.line },
-  go: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52, paddingHorizontal: 20, borderRadius: 26, backgroundColor: theme.green },
-  onBar: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22,
-    backgroundColor: theme.greenBg, borderWidth: 1, borderColor: "rgba(74,222,128,0.3)" },
+  level: { flex: 1, alignItems: "center", gap: 4, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: theme.line },
+  go: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52, paddingHorizontal: 20, borderRadius: radius.xl, backgroundColor: theme.green },
+  onBar: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.xl,
+    backgroundColor: theme.greenBg, borderWidth: 1, borderColor: theme.greenLine },
   barLow: { paddingVertical: 4, marginBottom: 4 },
   offBar: { backgroundColor: theme.surface, borderColor: theme.line, paddingVertical: 10, paddingRight: 10 },
-  pause: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface2, borderRadius: 999, paddingHorizontal: 16, minHeight: 44 },
+  pause: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface2, borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 44 },
 });

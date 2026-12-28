@@ -9,7 +9,7 @@ import { BackHeader } from "../components/form";
 import { friendly } from "../lib/errors";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Review = { id: string; store_rating: number | null; comment: string | null; store_reply: string | null; hidden: boolean; created_at: string; orders: { number: number } | null };
 type Filter = "todas" | "baixas" | "sem_resposta";
@@ -127,8 +127,8 @@ export default function StoreReviews() {
               ) : allowed && openId !== r.id ? (
                 <Pressable onPress={() => setOpenId(r.id)} accessibilityRole="button" accessibilityLabel="Responder"
                   style={({ pressed }) => [s.answer, low && s.answerLow, pressed && { opacity: 0.85 }]}>
-                  <Icon name="chatbubble-ellipses-outline" size={16} color={low ? "#fff" : theme.accentSoft} />
-                  <T v="title" style={{ fontSize: 14, color: low ? "#fff" : theme.accentSoft }}>Responder</T>
+                  <Icon name="chatbubble-ellipses-outline" size={16} color={low ? theme.onColor : theme.accentSoft} />
+                  <T v="title" style={{ fontSize: font.md, color: low ? theme.onColor : theme.accentSoft }}>Responder</T>
                 </Pressable>
               ) : allowed ? (
                 <>
@@ -156,14 +156,14 @@ export default function StoreReviews() {
 }
 
 const s = StyleSheet.create({
-  answer: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 40 },
+  answer: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 40 },
   answerLow: { backgroundColor: theme.accent, borderColor: theme.accent },
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   low: { borderWidth: 1, borderColor: theme.danger },
-  reply: { backgroundColor: theme.surface2, borderRadius: 12, padding: 12, gap: 4 },
-  quick: { backgroundColor: theme.surface2, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: theme.surface2 },
+  reply: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12, gap: 4 },
+  quick: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: theme.surface2 },
   quickOn: { borderColor: theme.accentSoft },
-  input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: 12, padding: 12, minHeight: 80, textAlignVertical: "top", fontFamily: "PlusJakartaSans_400Regular", fontSize: 14 },
+  input: { backgroundColor: theme.surface2, color: theme.text, borderRadius: radius.md, padding: 12, minHeight: 80, textAlignVertical: "top", fontFamily: fonts.regular, fontSize: font.md },
 });

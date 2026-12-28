@@ -11,7 +11,7 @@ import { Icon, Loading, T } from "../components/ui";
 import { BackHeader } from "../components/form";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 
 type DbGroup = { id: string; name: string; min_choices: number; max_choices: number; required: boolean; pricing: OptionPricing; position: number; options: { id: string; name: string; price_cents: number; active: boolean; position: number }[] };
 type Row = { id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null; unit: string; category_id: string | null; sold_out_until: string | null; stock: number | null; option_groups: DbGroup[] };
@@ -56,7 +56,7 @@ export default function StoreShowcase() {
           onBack={() => (open ? setOpen(null) : router.canGoBack() ? router.back() : router.replace("/loja/cardapio"))}
           right={open ? (
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/loja-produto", params: { id: open.id } })} style={s.edit}>
-            <Icon name="create-outline" size={16} color="#fff" /><T v="title" style={{ fontSize: 13, color: "#fff" }}>Mudar</T>
+            <Icon name="create-outline" size={16} color={theme.onColor} /><T v="title" style={{ fontSize: font.sm, color: theme.onColor }}>Mudar</T>
           </Pressable>
         ) : null} />
       </View>
@@ -66,8 +66,8 @@ export default function StoreShowcase() {
             <PreviewStoreHead name={head.name} logo={head.logo_url} cover={head.cover_url} minOrder={head.min_order_cents} prep={head.prep_minutes} open={head.is_open} />
             {noPhoto > 0 || !head.logo_url || !head.cover_url ? (
               <View style={s.tip}>
-                <Icon name="bulb-outline" size={18} color="#B45309" />
-                <T v="small" style={{ color: "#78350F", flex: 1 }}>
+                <Icon name="bulb-outline" size={18} color={theme.tipIcon} />
+                <T v="small" style={{ color: theme.tipText, flex: 1 }}>
                   Falta {[!head.logo_url ? "a logo" : null, !head.cover_url ? "a foto de capa" : null, noPhoto ? `foto em ${noPhoto} ${noPhoto === 1 ? "produto" : "produtos"}` : null].filter(Boolean).join(" e ").replace(/ e (?=.* e )/g, ", ")}. Loja com foto vende mais.
                 </T>
               </View>
@@ -92,7 +92,7 @@ export default function StoreShowcase() {
 
 const s = StyleSheet.create({
   top: { paddingHorizontal: 16, paddingVertical: 10 },
-  edit: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: 14, minHeight: 40 },
+  edit: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 40 },
   section: { color: client.text, backgroundColor: client.surface, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
-  tip: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "#FEF3C7", margin: 12, borderRadius: 12, padding: 10 },
+  tip: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.tipBg, margin: 12, borderRadius: radius.md, padding: 10 },
 });

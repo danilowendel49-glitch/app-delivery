@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, fonts } from "../theme";
 import { buzz } from "./motion";
 import { Button, Card, ErrorText, Icon, T } from "./ui";
 
@@ -97,7 +97,7 @@ export function DeliveryPhotoCard({ orderId, state, onChange, needCode }: {
     return (
       <Pressable accessibilityRole="button" onPress={() => setAbsent(true)} style={s.link}>
         <Icon name="call-outline" size={16} color={theme.accentSoft} />
-        <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>Cliente não atende?</T>
+        <T v="small" style={{ color: theme.accentSoft, fontFamily: fonts.bold }}>Cliente não atende?</T>
       </Pressable>
     );
   }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Button, ErrorText, T } from "./ui";
 
 type Notice = { id: string; title: string; body: string; created_at: string };
@@ -36,8 +36,8 @@ export function PartnerNotices() {
   };
   return (
     <Modal transparent animationType="fade" visible onRequestClose={() => void read()}>
-      <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 }}>
-        <View style={{ backgroundColor: theme.surface, borderRadius: 20, padding: 20, gap: 12, maxHeight: "85%" }} accessibilityViewIsModal>
+      <View style={{ flex: 1, backgroundColor: theme.scrim, justifyContent: "center", padding: 20 }}>
+        <View style={{ backgroundColor: theme.surface, borderRadius: radius.lg, padding: 20, gap: 12, maxHeight: "85%" }} accessibilityViewIsModal>
           <T v="small">Aviso da central{list.length > 1 ? ` · 1 de ${list.length}` : ""}</T>
           <T v="title">{n.title}</T>
           <ScrollView style={{ maxHeight: 360 }}><T>{n.body}</T></ScrollView>

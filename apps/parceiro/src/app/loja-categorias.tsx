@@ -8,7 +8,7 @@ import { BackHeader, TextField } from "../components/form";
 import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/ui";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Category = { id: string; name: string; position: number; active: boolean; pizza_config: unknown; products: { count: number }[] };
 
@@ -108,7 +108,7 @@ export default function StoreCategories() {
                       </View>
                     ) : (
                       <>
-                        <T v="title" style={{ fontSize: 16 }}>{c.name}</T>
+                        <T v="title" style={{ fontSize: font.base }}>{c.name}</T>
                         <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
                           <Chip label={plural(count, "produto", "produtos")} />
                           {!c.active ? <Chip label="Escondida" tone="danger" /> : null}
@@ -121,7 +121,7 @@ export default function StoreCategories() {
                           </Pressable>
                           {count === 0 ? (
                             <Pressable accessibilityRole="button" onPress={() => remove(c)} style={s.link}>
-                              <T v="small" style={{ color: theme.danger, fontFamily: "PlusJakartaSans_700Bold" }}>{armed === c.id ? "Toque de novo para apagar" : "Apagar"}</T>
+                              <T v="small" style={{ color: theme.danger, fontFamily: fonts.bold }}>{armed === c.id ? "Toque de novo para apagar" : "Apagar"}</T>
                             </Pressable>
                           ) : null}
                         </View>
@@ -141,7 +141,7 @@ export default function StoreCategories() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
-  item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 16, padding: 12, alignItems: "center" },
-  arrow: { width: 40, height: 36, borderRadius: 10, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  item: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 12, alignItems: "center" },
+  arrow: { width: 40, height: 36, borderRadius: radius.sm, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
   link: { minHeight: 36, justifyContent: "center" },
 });

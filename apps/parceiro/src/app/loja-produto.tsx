@@ -13,7 +13,7 @@ import { Button, Card, Chip, ErrorText, Icon, Loading, T } from "../components/u
 import { pickPhoto, uploadStorePhoto } from "../lib/menu-photo";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 
 type Category = { id: string; name: string; position: number; pizza_config: unknown };
 type SetItem = { id: string; name: string; price_cents: number; active: boolean; position: number };
@@ -252,15 +252,15 @@ export default function StoreProduct() {
           </Pressable>
           <View style={{ flex: 1, gap: 8 }}>
             <T v="small">Foto de perto, com luz do dia, faz vender mais. Produto sem foto aparece com um espaço vazio.</T>
-            <Pressable accessibilityRole="button" onPress={() => photo(true)} disabled={busy !== null} style={s.smallBtn}><Icon name="camera-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Câmera</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => photo(false)} disabled={busy !== null} style={s.smallBtn}><Icon name="images-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Galeria</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => photo(true)} disabled={busy !== null} style={s.smallBtn}><Icon name="camera-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Câmera</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => photo(false)} disabled={busy !== null} style={s.smallBtn}><Icon name="images-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Galeria</T></Pressable>
             {draft.photo_url ? <Pressable accessibilityRole="button" onPress={() => set({ photo_url: null })} style={s.linkBtn}><T v="small" style={{ color: theme.danger }}>Tirar a foto</T></Pressable> : null}
           </View>
         </View>
 
         {/* 2. Nome e preço */}
         <Field label="Nome do produto">
-          {lock ? <T v="body" style={{ fontSize: 16 }}>{draft.name}</T>
+          {lock ? <T v="body" style={{ fontSize: font.base }}>{draft.name}</T>
             : <TextField label="Nome do produto" value={draft.name} onChange={(v) => set({ name: v })} placeholder="Ex.: Pão de queijo (unidade)" maxLength={80} autoFocus={!id} />}
         </Field>
         {!lock ? (
@@ -340,7 +340,7 @@ export default function StoreProduct() {
               </View>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => setNewSet({ ...NEW_SET, items: NEW_SET.items.map((x) => ({ ...x })) })} style={s.smallBtn}>
-                <Icon name="add" size={18} /><T v="title" style={{ fontSize: 14 }}>Criar escolha nova</T>
+                <Icon name="add" size={18} /><T v="title" style={{ fontSize: font.md }}>Criar escolha nova</T>
               </Pressable>
             )}
           </Card>
@@ -392,13 +392,13 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 16, paddingBottom: 40 },
   photoRow: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
-  photoBox: { width: 140, height: 140, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 2, borderColor: theme.border, borderStyle: "dashed", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  photoBox: { width: 140, height: 140, borderRadius: radius.lg, backgroundColor: theme.surface, borderWidth: 2, borderColor: theme.border, borderStyle: "dashed", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   photoImg: { width: "100%", height: "100%" },
-  smallBtn: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, paddingHorizontal: 12, minHeight: 44 },
+  smallBtn: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44 },
   linkBtn: { minHeight: 36, justifyContent: "center" },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   toggle: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
-  newSet: { gap: 10, backgroundColor: theme.surface2, borderRadius: 16, padding: 12 },
-  delete: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: theme.dangerBg },
+  newSet: { gap: 10, backgroundColor: theme.surface2, borderRadius: radius.lg, padding: 12 },
+  delete: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: theme.dangerBg },
 });
 

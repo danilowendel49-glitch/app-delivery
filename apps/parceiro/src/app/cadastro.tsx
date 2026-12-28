@@ -12,7 +12,7 @@ import { friendly } from "../lib/errors";
 import { usePartner } from "../lib/partner";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 
 type Vehicle = "moto" | "carro" | "bicicleta";
 type DocKey = "cnh" | "selfie" | "veiculo";
@@ -160,7 +160,7 @@ export default function Cadastro() {
                   {photo ? <Image source={{ uri: photo.uri }} style={s.thumb} accessibilityLabel={`Foto: ${d.label}`} />
                     : <View style={[s.thumb, s.empty]}><Icon name="camera-outline" color={theme.muted} /></View>}
                   <View style={{ flex: 1, gap: 6 }}>
-                    <T v="title" style={{ fontSize: 14 }}>{d.label}{photo ? " ✓" : ""}</T>
+                    <T v="title" style={{ fontSize: font.md }}>{d.label}{photo ? " ✓" : ""}</T>
                     <T v="small">{d.hint}</T>
                     <View style={s.row}>
                       {Platform.OS !== "web" ? <Chip label="Tirar foto" icon="camera-outline" onPress={() => pick(d, true)} /> : null}
@@ -174,7 +174,7 @@ export default function Cadastro() {
 
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: contract }} onPress={() => { setContract(!contract); setError(null); }} style={s.contract}>
             <View style={[s.box, contract && { backgroundColor: theme.accent, borderColor: theme.accent }]}>
-              {contract ? <Icon name="checkmark" size={16} color="#fff" /> : null}
+              {contract ? <Icon name="checkmark" size={16} color={theme.onColor} /> : null}
             </View>
             <T v="muted" style={{ flex: 1 }}>
               Li e aceito o contrato de parceiro: sou autônomo, escolho quando ficar online e recebo por entrega toda segunda-feira.
@@ -206,8 +206,8 @@ function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPre
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
       style={[s.chip, on && { backgroundColor: theme.accent, borderColor: theme.accent }]}>
-      {icon ? <Icon name={icon} size={16} color={on ? "#fff" : theme.text} /> : null}
-      <T v="title" style={{ fontSize: 13, color: on ? "#fff" : theme.text }}>{label}</T>
+      {icon ? <Icon name={icon} size={16} color={on ? theme.onColor : theme.text} /> : null}
+      <T v="title" style={{ fontSize: font.sm, color: on ? theme.onColor : theme.text }}>{label}</T>
     </Pressable>
   );
 }
@@ -215,11 +215,11 @@ function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPre
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40 },
-  input: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 16, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40 },
+  input: { fontFamily: fonts.regular, fontSize: font.base, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11 },
   doc: { flexDirection: "row", gap: 12, alignItems: "center" },
-  thumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: theme.surface2 },
+  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: theme.surface2 },
   empty: { alignItems: "center", justifyContent: "center", borderWidth: 1, borderStyle: "dashed", borderColor: theme.border },
   contract: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  box: { width: 24, height: 24, borderRadius: radius.xs, borderWidth: 2, borderColor: theme.border, alignItems: "center", justifyContent: "center", marginTop: 2 },
 });

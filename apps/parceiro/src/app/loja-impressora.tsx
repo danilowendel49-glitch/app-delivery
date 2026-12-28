@@ -10,7 +10,7 @@ import { bluetoothAvailable, classicAvailable, pairedPrinters, printBytes, scanP
 import { testReceipt } from "../lib/receipt";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 const WIDTHS: [32 | 48, string][] = [[32, "58 mm (pequena)"], [48, "80 mm (grande)"]];
 const PAGES: [CodePage, string][] = [["cp850", "Padrão"], ["cp860", "Português (CP860)"], ["ascii", "Sem acentos"]];
@@ -190,5 +190,5 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface2, borderRadius: 14, padding: 12 },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12 },
 });

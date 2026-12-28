@@ -8,7 +8,7 @@ import { StoreNotices } from "../../components/store-notices";
 import { Loading } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { useStore } from "../../lib/store";
-import { theme } from "../../theme";
+import { theme, font, fonts } from "../../theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const icon = (name: IconName) => function TabIcon({ color }: { color: import("react-native").ColorValue }) {
@@ -31,7 +31,7 @@ export default function StoreLayout() {
           headerShown: false,
           tabBarActiveTintColor: theme.accentSoft,
           tabBarInactiveTintColor: theme.muted,
-          tabBarLabelStyle: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 11 },
+          tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: font.xs },
           tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2, height: 72, paddingTop: 8, paddingBottom: 10 },
           sceneStyle: { backgroundColor: theme.background },
         }}

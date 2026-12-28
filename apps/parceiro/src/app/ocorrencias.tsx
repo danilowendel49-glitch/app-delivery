@@ -10,7 +10,7 @@ import { SosButton } from "../components/partner-safety";
 import { friendly } from "../lib/errors";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -91,8 +91,8 @@ export default function Ocorrencias() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, gap: 10 },
   top: { paddingTop: 8 },
-  option: { borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
+  option: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   optionOn: { borderColor: theme.accent, backgroundColor: theme.surface2 },
-  input: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
+  input: { backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
   between: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

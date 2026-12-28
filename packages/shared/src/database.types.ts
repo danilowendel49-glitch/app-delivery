@@ -2053,6 +2053,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_personal_goals": {
+                  Row: {
+                    "kind": string,"partner_id": string,"period": string,"target": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"partner_id": string,"period": string,"target": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "kind"?: string,"partner_id"?: string,"period"?: string,"target"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_personal_goals_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: true
+      referencedRelation: "partners"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_pix_requests": {
                   Row: {
                     "city_id": string,"created_at": string,"id": string,"new_key": string,"old_key": string | null,"partner_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string
@@ -4410,6 +4430,9 @@ isOneToOne: false
 "partner_cash_status":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"partner_clear_personal_goal":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "partner_decline_offer":
 { Args: { "offer_id": string }; Returns: undefined
                            },
@@ -4478,6 +4501,9 @@ isOneToOne: false
                            },
 "partner_set_online":
 { Args: { "lat"?: number,"lng"?: number,"online": boolean }; Returns: undefined
+                           },
+"partner_set_personal_goal":
+{ Args: { "kind": string,"period": string,"target": number }; Returns: Json
                            },
 "partner_shift_cancel":
 { Args: { "slot_id": string }; Returns: undefined

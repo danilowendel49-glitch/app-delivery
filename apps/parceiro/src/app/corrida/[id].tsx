@@ -11,7 +11,7 @@ import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, T } from "../.
 import { friendly } from "../../lib/errors";
 import { usePartner } from "../../lib/partner";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Place = { label?: string | null; street?: string; number?: string | null; complement?: string | null; reference?: string | null; neighborhood?: string | null; lat?: number | null; lng?: number | null };
 type Ride = {
@@ -99,7 +99,7 @@ export default function CorridaDoPiloto() {
           <T v="h1">Corrida finalizada!</T>
           <T v="muted">Corrida #{ride.number}</T>
           <View style={s.earned}>
-            <T v="small" style={{ color: theme.greenSoft, fontFamily: "PlusJakartaSans_700Bold" }}>SEU GANHO</T>
+            <T v="small" style={{ color: theme.greenSoft, fontFamily: fonts.bold }}>SEU GANHO</T>
             <CountUp value={ride.partner_cents + ride.wait_cents} format={(n) => `+ ${formatBRL(n)}`} style={{ color: theme.greenText }} />
             <T v="small" style={{ textAlign: "center" }}>Você recebeu {formatBRL(ride.total_cents)} do passageiro. A parte do app ({formatBRL(ride.commission_cents)}) sai do seu repasse da semana.{ride.prior_fee_cents ? ` A taxa de cancelamento (${formatBRL(ride.prior_fee_cents)}) que veio junto também sai do repasse e vai para quem estava indo.` : ""}</T>
           </View>
@@ -123,16 +123,16 @@ export default function CorridaDoPiloto() {
           <FadeIn key={step}>
             <View style={s.now}>
               <View style={s.nowHead}>
-                <View style={s.nowIcon}><Icon name={step < 2 ? "person" : "flag"} size={24} color="#fff" /></View>
+                <View style={s.nowIcon}><Icon name={step < 2 ? "person" : "flag"} size={24} color={theme.onColor} /></View>
                 <View style={{ flex: 1 }}>
-                  <T v="small" style={{ color: theme.accentSoft, fontFamily: "PlusJakartaSans_700Bold" }}>{stopIdx != null ? `PARADA ${stopIdx + 1} DE ${ride.stops!.length}` : MOTO_STEPS[step]!.title.toUpperCase()}</T>
+                  <T v="small" style={{ color: theme.accentSoft, fontFamily: fonts.bold }}>{stopIdx != null ? `PARADA ${stopIdx + 1} DE ${ride.stops!.length}` : MOTO_STEPS[step]!.title.toUpperCase()}</T>
                   <T v="h2" lines={1}>{place.label || (step < 2 ? "Passageiro" : stopIdx != null ? "Parada" : "Destino")}</T>
                   <T v="small" lines={2}>{line(place)}</T>
                 </View>
               </View>
               {step !== 1 ? (
                 <Pressable style={s.navBtn} onPress={() => Linking.openURL(mapsLink(place))} accessibilityRole="link">
-                  <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Abrir no mapa</T>
+                  <Icon name="map-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Abrir no mapa</T>
                 </Pressable>
               ) : null}
               {place.reference ? <T v="small">Referência: {place.reference}</T> : null}
@@ -142,7 +142,7 @@ export default function CorridaDoPiloto() {
                 {ride.chat_open ? (
                   <Pressable style={s.chatBtn} onPress={() => router.push({ pathname: "/conversa-corrida/[id]", params: { id: ride.id } })}
                     accessibilityRole="button" accessibilityLabel="Conversar com o passageiro">
-                    <Icon name="chatbubble-ellipses-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Conversar</T>
+                    <Icon name="chatbubble-ellipses-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Conversar</T>
                   </Pressable>
                 ) : null}
               </View>
@@ -194,7 +194,7 @@ export default function CorridaDoPiloto() {
             {MOTO_PROBLEMS.map((p) => (
               <Pressable key={p.key} style={s.problem} disabled={busy} accessibilityRole="button"
                 onPress={() => void run(() => supabase.rpc("partner_ride_problem", { ride: ride.id, kind: p.key }))}>
-                <T v="title" style={{ fontSize: 14 }}>{p.title}</T>
+                <T v="title" style={{ fontSize: font.md }}>{p.title}</T>
                 <T v="small">{p.hint}</T>
               </Pressable>
             ))}
@@ -211,7 +211,7 @@ export default function CorridaDoPiloto() {
             {!ride.sos_at ? (
               <Pressable style={[s.link, { marginLeft: "auto" }]} accessibilityRole="button" accessibilityLabel="Emergência"
                 onPress={() => void run(() => supabase.rpc("ride_sos", { ride: ride.id }))}>
-                <Icon name="alert-circle" size={18} color={theme.danger} /><T v="title" style={{ color: theme.danger, fontSize: 14 }}>Emergência</T>
+                <Icon name="alert-circle" size={18} color={theme.danger} /><T v="title" style={{ color: theme.danger, fontSize: font.md }}>Emergência</T>
               </Pressable>
             ) : null}
           </View>
@@ -223,21 +223,21 @@ export default function CorridaDoPiloto() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
-  now: { backgroundColor: theme.surface, borderRadius: 24, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },
+  now: { backgroundColor: theme.surface, borderRadius: radius.xl, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },
   nowHead: { flexDirection: "row", gap: 14, alignItems: "center" },
-  nowIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
-  navBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface2 },
+  nowIcon: { width: 52, height: 52, borderRadius: radius.lg, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  navBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface2 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  chatBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.surface2 },
+  chatBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: theme.surface2 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tagPill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingHorizontal: 10, borderRadius: 10, backgroundColor: theme.surface2 },
-  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: 12, padding: 12 },
+  tagPill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: theme.surface2 },
+  pay: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12 },
   codeRow: { flexDirection: "row", gap: 10, justifyContent: "center" },
-  codeBox: { width: 62, height: 72, borderRadius: 16, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+  codeBox: { width: 62, height: 72, borderRadius: radius.lg, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
   codeBoxOn: { borderColor: theme.accent },
   codeBoxFilled: { borderColor: theme.green },
   hiddenInput: { position: "absolute", opacity: 0, width: 1, height: 1 },
-  problem: { backgroundColor: theme.surface2, borderRadius: 14, padding: 12, gap: 2 },
+  problem: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 12, gap: 2 },
   link: { flexDirection: "row", gap: 6, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
+  earned: { alignItems: "center", gap: 4, backgroundColor: theme.greenBg, borderRadius: radius.xl, paddingVertical: 16, paddingHorizontal: 28, marginTop: 6 },
 });

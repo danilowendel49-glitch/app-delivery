@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { friendly } from "../lib/errors";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { SosButton } from "./partner-safety";
 import { Button, Card, ErrorText, T } from "./ui";
 
@@ -68,7 +68,7 @@ export function PartnerProblem({ orderId }: { orderId: string }) {
 }
 
 const s = StyleSheet.create({
-  option: { borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
+  option: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   optionOn: { borderColor: theme.accent, backgroundColor: theme.surface2 },
-  input: { backgroundColor: theme.surface2, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, color: theme.text },
+  input: { backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 52, color: theme.text },
 });

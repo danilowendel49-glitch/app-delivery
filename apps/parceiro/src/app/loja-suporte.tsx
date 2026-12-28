@@ -8,7 +8,7 @@ import { Button, Card, Chip, ErrorText, Loading, T } from "../components/ui";
 import { useSession } from "../lib/session";
 import { useStore } from "../lib/store";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 type Ticket = { id: string; category: string; subject: string; body: string | null; status: string; reply: string | null; created_at: string };
 const KINDS = [["duvida", "Dúvida"], ["problema", "Problema"], ["sugestao", "Sugestão"]] as const;
@@ -88,5 +88,5 @@ export default function StoreSupport() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 40 },
-  reply: { backgroundColor: theme.surface2, borderRadius: 12, padding: 10, gap: 2 },
+  reply: { backgroundColor: theme.surface2, borderRadius: radius.md, padding: 10, gap: 2 },
 });

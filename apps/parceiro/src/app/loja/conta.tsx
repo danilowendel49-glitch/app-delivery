@@ -5,6 +5,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppearancePicker } from "../../components/appearance-picker";
 import { ChangePhone } from "../../components/change-phone";
 import { FirstStepsCard } from "../../components/first-steps";
 import { MenuRow } from "../../components/form";
@@ -15,7 +16,7 @@ import { useSession } from "../../lib/session";
 import { useSavedPrinter } from "../../lib/printer";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, radius } from "../../theme";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
@@ -59,14 +60,14 @@ export default function StoreAccount() {
                 {paused ? `Volta a receber às ${hm.format(new Date(store.paused_until!))}` : store.is_open ? "Recebendo pedidos agora" : "Não recebe pedidos. Toque para abrir."}
               </T>
             </View>
-            <View style={[s.switch, { backgroundColor: store.is_open ? theme.green : theme.surface2 }, busy && { opacity: 0.6 }]}>
+            <View style={[s.switch, { backgroundColor: store.is_open ? theme.green : theme.control }, busy && { opacity: 0.6 }]}>
               <View style={[s.knob, { left: store.is_open ? 31 : 3 }]} />
             </View>
           </Pressable>
           {store.is_open && !paused ? (
             <Pressable onPress={() => setOpen(true, 30)} disabled={busy} accessibilityRole="button" style={s.pause}>
               <Icon name="pause-circle-outline" size={18} color={theme.text} />
-              <T v="title" style={{ fontSize: 14 }}>Pausar 30 minutos</T>
+              <T v="title" style={{ fontSize: font.md }}>Pausar 30 minutos</T>
               <T v="small" style={{ flex: 1, textAlign: "right" }}>cozinha cheia</T>
             </Pressable>
           ) : null}
@@ -84,7 +85,7 @@ export default function StoreAccount() {
                 ? "O cliente pode marcar dia e hora. O pedido chega perto da hora marcada."
                 : "Desligado: o cliente só pede para agora. Os já agendados continuam valendo."}</T>
             </View>
-            <View style={[s.switch, { backgroundColor: store.accepts_scheduled ? theme.green : theme.surface2 }, busy && { opacity: 0.6 }]}>
+            <View style={[s.switch, { backgroundColor: store.accepts_scheduled ? theme.green : theme.control }, busy && { opacity: 0.6 }]}>
               <View style={[s.knob, { left: store.accepts_scheduled ? 31 : 3 }]} />
             </View>
           </Pressable>
@@ -105,6 +106,7 @@ export default function StoreAccount() {
         </View>
         <T v="small" style={{ textAlign: "center" }}>Equipe, relatórios, assistente de pizzas e combos ficam no painel da loja, no computador.</T>
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
+        <AppearancePicker />
         <Pressable onPress={() => { void forgetPushToken().then(() => supabase.auth.signOut()); }} accessibilityRole="button" style={s.exit}>
           <Icon name="log-out-outline" size={18} color={theme.muted} />
           <T v="muted">Sair da conta</T>
@@ -117,11 +119,11 @@ export default function StoreAccount() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 16, paddingBottom: 32 },
-  status: { borderRadius: 20, padding: 16, gap: 12 },
+  status: { borderRadius: radius.lg, padding: 16, gap: 12 },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 },
-  switch: { width: 62, height: 34, borderRadius: 17 },
-  knob: { position: "absolute", top: 3, width: 28, height: 28, borderRadius: 14, backgroundColor: "#fff" },
-  pause: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 14, paddingHorizontal: 14, minHeight: 48 },
-  option: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 16, minHeight: 56 },
+  switch: { width: 62, height: 34, borderRadius: radius.pill },
+  knob: { position: "absolute", top: 3, width: 28, height: 28, borderRadius: radius.pill, backgroundColor: theme.onColor },
+  pause: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.inkGlass, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48 },
+  option: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, minHeight: 56 },
   exit: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 },
 });
