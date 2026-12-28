@@ -1,0 +1,51 @@
+# Só neste ramo de teste: reinicia uma vez o projeto Supabase da DEMONSTRAÇÃO (sem apagar dados)
+# para destravar o agendador (pg_cron) e confere se as tarefas voltaram.
+name: Demo - reiniciar banco
+
+on:
+  push:
+    branches: [claude/demo-mapa-entregador]
+    paths: ['ferramentas/demo-reiniciar/**']
+
+jobs:
+  reiniciar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.DEMO_SUPABASE_PROJECT_ID && secrets.DEMO_SUPABASE_DB_PASSWORD || secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.DEMO_SUPABASE_PROJECT_ID || secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Liga ao projeto
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+      - name: Trava (só banco de teste)
+        run: pnpm exec supabase db query --remote -f supabase/demo-trava.sql --yes
+      - name: Reinicia
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/restart"
+          sleep 20
+          for i in $(seq 1 40); do
+            st=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID" | jq -r .status || echo "?")
+            echo "Situação do projeto: $st"
+            [ "$st" = "ACTIVE_HEALTHY" ] && break
+            sleep 15
+          done
+          [ "$st" = "ACTIVE_HEALTHY" ]
+      - name: Confere se as tarefas automáticas voltaram
+        run: |
+          for i in $(seq 1 16); do
+            n=$(pnpm exec supabase db query --remote --read-only -o json "select count(*)::int n from cron.job_run_details where start_time > now() - interval '5 minutes'" | jq -r '.. | .n? // empty' | head -1)
+            echo "Tarefas que rodaram nos últimos 5 minutos: ${n:-0}"
+            [ "${n:-0}" -gt 0 ] && exit 0
+            sleep 15
+          done
+          echo "As tarefas ainda não rodaram." >&2; exit 1
