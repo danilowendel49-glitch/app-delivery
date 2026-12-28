@@ -47,6 +47,8 @@ export function OfferSheet() {
   const minutes = details.reduce((s, x) => Math.max(s, x.minutes), 0) + (offers.length - 1) * 5;
   const collect = details.reduce((s, x) => s + x.collect_cents, 0);
   const items = details.reduce((n, x) => n + x.items, 0);
+  // Pedido no caminho: o sistema viu que este pedido, pronto e esperando, encaixa na rota de quem já está com entrega
+  const route = details.find((x) => x.on_route)?.on_route;
 
   async function onAccept() {
     setBusy("aceitar");
@@ -68,11 +70,17 @@ export function OfferSheet() {
           <ScrollView contentContainerStyle={s.content} bounces={false}>
             <View style={s.head}>
               <View style={s.tag}>
-                <Icon name="notifications" size={14} color={theme.accentSoft} />
-                <T v="title" style={{ fontSize: font.sm }}>{offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Nova corrida"}</T>
+                <Icon name={route ? "git-merge-outline" : "notifications"} size={14} color={theme.accentSoft} />
+                <T v="title" style={{ fontSize: font.sm }}>{route ? "No seu caminho" : offers.length > 1 ? `${offers.length} pedidos na mesma rota` : "Nova corrida"}</T>
               </View>
-              {activeCount > 0 ? <Chip tone="accent" icon="layers-outline" label="Junto com a sua entrega" /> : null}
+              {route ? <Chip tone="accent" icon="navigate-outline" label={detourText(route.detour_m)} />
+                : activeCount > 0 ? <Chip tone="accent" icon="layers-outline" label="Junto com a sua entrega" /> : null}
             </View>
+            {route ? (
+              <T v="small" style={{ textAlign: "center" }}>
+                Este pedido está pronto{route.waiting_min > 0 ? ` e espera há ${route.waiting_min} min` : ""}. Ele encaixa na rota que você já está fazendo.
+              </T>
+            ) : null}
 
             {/* Valor no meio do anel que esvazia com o tempo */}
             <View style={{ alignItems: "center", marginTop: 4 }}>
@@ -255,6 +263,12 @@ const s = StyleSheet.create({
   actions: { paddingHorizontal: 20, paddingBottom: 8, paddingTop: 6, gap: 4 },
   decline: { minHeight: 48, alignItems: "center", justifyContent: "center" },
 });
+
+/** "Quase sem desvio" até 100 m; depois arredonda de 50 em 50 m, e em km acima de 1 km (a conta é em linha reta). */
+function detourText(m: number) {
+  if (m < 100) return "Quase sem desvio";
+  return m < 1000 ? `Desvio de uns ${Math.round(m / 50) * 50} m` : `Desvio de uns ${formatKm(m / 1000)}`;
+}
 
 /** Pronto só quando a loja marcou; preparo atrasado continua "em preparo" (a oferta antiga não traz is_ready). */
 function readyNow(d: { is_ready?: boolean; ready_in_minutes: number }) {

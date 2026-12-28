@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  actionOutcome, buildMonitor, canUndoAction, groupMonitor, monitorScope, monitorTrend, pushMonitorSample,
+  actionOutcome, buildMonitor, canUndoAction, groupMonitor, monitorScope, monitorTrend, pushMonitorSample, staleAdjusts,
   type MonitorAction, type MonitorData, type MonitorOrder, type MonitorRide,
 } from "./city-monitor";
 
@@ -235,6 +235,22 @@ describe("se a solução funcionou", () => {
     expect(canUndoAction(action({ steps: [{ key: "avisar_clientes", ok: true, detail: "3 avisados" }] }))).toBe(false);
     expect(canUndoAction(action({ steps: [{ key: "limite", ok: false, detail: "erro" }] }))).toBe(false);
     expect(canUndoAction(action({ undone_at: ago(1) }))).toBe(false);
+    expect(canUndoAction(action({ steps: [{ key: "chuva", ok: true, detail: "Chuva ligada até 20:00" }] }))).toBe(true);
+  });
+  it("ajuste trocado por outro mais novo da mesma ferramenta perde o Desfazer", () => {
+    const adj = (id: string, cause_key: string, min: number) => action({ id, cause: "ajuste", cause_key, created_at: ago(min) });
+    const list = [adj("novo", "ajuste:limite", 2), adj("velho", "ajuste:limite", 9), adj("prazo", "ajuste:prazo", 5), action({ id: "causa", created_at: ago(30) })];
+    expect([...staleAdjusts(list, NOW)]).toEqual(["velho"]);
+    // a ordem da lista não importa: vale a hora
+    expect([...staleAdjusts([...list].reverse(), NOW)]).toEqual(["velho"]);
+    // solução de uma causa (não é ajuste solto) nunca entra
+    expect(staleAdjusts([action({ id: "c1", created_at: ago(40) }), action({ id: "c2", created_at: ago(3) })], NOW).size).toBe(0);
+  });
+  it("os modos contam como uma ferramenta só, e modo vencido (2 horas) não tem mais o que desfazer", () => {
+    const mode = (id: string, m: string, min: number) => action({ id, cause: "ajuste", cause_key: `modo:${m}`, created_at: ago(min) });
+    expect([...staleAdjusts([mode("forte", "pico_forte", 4), mode("pico", "pico", 20)], NOW)]).toEqual(["pico"]);
+    expect(staleAdjusts([mode("agora", "pico", 119)], NOW).size).toBe(0);
+    expect([...staleAdjusts([mode("vencido", "pico", 121)], NOW)]).toEqual(["vencido"]);
   });
 });
 

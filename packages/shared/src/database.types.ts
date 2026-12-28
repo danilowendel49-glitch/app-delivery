@@ -367,6 +367,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"city_autopilot": {
+                  Row: {
+                    "city_id": string,"enabled": boolean,"max_limit": number,"min_waiting": number,"tools": (string)[],"updated_at": string,"updated_by": string | null,"wait_minutes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"enabled"?: boolean,"max_limit"?: number,"min_waiting"?: number,"tools"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wait_minutes"?: number
+                  }
+                  Update: {
+                    "city_id"?: string,"enabled"?: boolean,"max_limit"?: number,"min_waiting"?: number,"tools"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wait_minutes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_autopilot_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: true
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_autopilot_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"city_bills": {
                   Row: {
                     "amount_cents": number,"canceled_at": string | null,"category": string,"city_id": string,"created_at": string,"created_by": string | null,"description": string,"due_date": string,"id": string,"note": string | null,"paid_at": string | null,"paid_by": string | null,"repeat_monthly": boolean,"series_id": string | null,"source": string
@@ -1933,14 +1959,14 @@ isOneToOne: false
                   ]
                 },"partner_calls": {
                   Row: {
-                    "bonus_cents": number,"called": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string
+                    "bonus_cents": number,"called": number,"city_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bonus_cents"?: number,"called"?: number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string
+                    "bonus_cents"?: number,"called"?: number,"city_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string
                   }
                   Update: {
-                    "bonus_cents"?: number,"called"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string
+                    "bonus_cents"?: number,"called"?: number,"city_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string
                   }
                   Relationships: [
                     {
@@ -3763,6 +3789,9 @@ isOneToOne: false
 "city_assign_ride":
 { Args: { "partner": string,"ride": string }; Returns: undefined
                            },
+"city_autopilot_save":
+{ Args: { "changes": Json,"city": string }; Returns: Json
+                           },
 "city_bills_alert":
 { Args: { "city": string }; Returns: Json
                            },
@@ -3773,6 +3802,9 @@ isOneToOne: false
 { Args: { "city": string }; Returns: number
                            },
 "city_call_partners":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_call_pilots":
 { Args: { "city": string }; Returns: Json
                            },
 "city_cancel_adjustment":
@@ -4000,6 +4032,9 @@ isOneToOne: false
 "city_peak_reports":
 { Args: { "city": string }; Returns: Json
                            },
+"city_peak_tools":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_people":
 { Args: { "city": string }; Returns: Json
                            },
@@ -4140,6 +4175,9 @@ isOneToOne: false
                            },
 "city_set_featured_stores":
 { Args: { "city": string,"store_ids": (string)[] }; Returns: undefined
+                           },
+"city_set_mode":
+{ Args: { "city": string,"mode": string }; Returns: Json
                            },
 "city_set_operator_screens":
 { Args: { "role_id": string,"screens": (string)[] }; Returns: undefined

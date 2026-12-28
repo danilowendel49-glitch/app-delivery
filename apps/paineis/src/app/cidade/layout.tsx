@@ -88,7 +88,9 @@ export default function CityLayout({ children }: { children: ReactNode }) {
   const myScreens = isAdmin ? [] : (access.roles.find((r) => r.role === "cidade_operador" && r.city_id === city.id)?.permissions ?? []);
   // Equipe e Contas a pagar são só do franqueado
   const adminOnly = (path: string) => path.startsWith("/cidade/equipe") || path.startsWith("/cidade/contas");
-  const nav = NAV.filter((n) => (adminOnly(n.href) ? isAdmin : cityPathAllowed(myScreens, n.href)));
+  const nav = NAV.filter((n) => (adminOnly(n.href) ? isAdmin : cityPathAllowed(myScreens, n.href)))
+    // As Ferramentas do pico são uma aba do Monitoramento: o item do menu fica aceso nas duas
+    .map((n) => (n.href === "/cidade/monitoramento" && pathname.startsWith("/cidade/monitoramento/") ? { ...n, active: true } : n));
   const blocked = !cityPathAllowed(myScreens, pathname) || (adminOnly(pathname) && !isAdmin);
   const choose = (id: string) => { localStorage.setItem("cidade-atual", id); setCityId(id); };
   const other = cities.find((c) => c.id !== city.id);
