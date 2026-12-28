@@ -61,6 +61,7 @@ export * from "./city-dashboard";
 export * from "./city-score";
 export * from "./card-machines";
 export * from "./order-watch";
+export * from "./city-monitor";
 export * from "./store-mobile";
 export * from "./customer-delight";
 export * from "./phrase-search";
