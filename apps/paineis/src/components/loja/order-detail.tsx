@@ -4,9 +4,10 @@ import { Ico } from "@/components/viz";
 import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storeCourierLine, storePrimaryAction } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { RUSH_DONE_TEXT, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
+import { RUSH_DONE_TEXT, isChatOpen, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
 import { MissingItemForm } from "./missing-item";
 import { TrackLinkButton } from "@/components/pedidos/track-link";
+import { StoreOrderChat } from "./order-chat";
 import { columnOf, paymentText, styleOf, type StoreOrder } from "./orders-data";
 import { useStorePrinters } from "./printers-page";
 import { RowMenu } from "@/components/ui";
@@ -166,7 +167,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
               ? `${addr.street}${addr.number ? `, ${addr.number}` : ""}${addr.complement ? ` (${addr.complement})` : ""} · ${addr.neighborhood ?? ""}${addr.reference ? ` · ${addr.reference}` : ""}`
               : "Retirada no balcão"}
           </div>
-          <div className="muted small-up">Precisa falar com o cliente? Chame a central.</div>
+          <div className="muted small-up">{isChatOpen(order.status) ? "Fale com o cliente pela Conversa, aqui embaixo, sem telefone." : "Precisa falar com o cliente? Chame a central."}</div>
         </div>
       </div>
 
@@ -197,6 +198,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
 
       {order.order_issues?.map((i) => <div key={i.id} className="tip"><strong>Item que faltou</strong><span>{issueTextForStore(i)}</span></div>)}
       {col && order.source !== "app" ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
+      {col ? <StoreOrderChat orderId={order.id} status={order.status} /> : null}
       {error ? <p className="error">{error}</p> : null}
       {rushed ? <p><span className="ok-msg">{rushed}</span></p> : null}
 
