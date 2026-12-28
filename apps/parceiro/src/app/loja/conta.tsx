@@ -99,7 +99,7 @@ export default function StoreAccount() {
             <MenuRow icon="eye-outline" title="Ver como o cliente vê" hint="Confira a loja e os produtos do jeito que aparecem no app" onPress={() => router.push("/loja-vitrine")} />
           ) : null}
           {store.screens.includes("cupons") ? (
-            <MenuRow icon="pricetag-outline" title="Promoções" hint="Modelos prontos: primeiro pedido, frete grátis, desconto do dia" onPress={() => router.push("/loja-promocoes")} />
+            <MenuRow icon="pricetag-outline" title="Cupons e promoções" hint="Criar, editar e modelos prontos: primeiro pedido, frete grátis, desconto do dia" onPress={() => router.push("/loja-promocoes")} />
           ) : null}
           <MenuRow icon="print-outline" title="Impressora" hint={printer ? `${printer.name}${printer.autoPrint ? " · imprime ao aceitar" : ""}` : "Ligar uma impressora térmica por Bluetooth"} onPress={() => router.push("/loja-impressora")} />
           <MenuRow icon="chatbubbles-outline" title="Falar com a central" hint="Dúvida, problema ou sugestão" onPress={() => router.push("/loja-suporte")} />

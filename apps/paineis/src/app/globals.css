@@ -1366,3 +1366,14 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .policy-row strong { font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .policy-row > .form-grid { flex-basis: 100%; }
 .tip-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
+
+/* Cupons da loja: modelos prontos (os mesmos do app no celular) */
+.promo-tpls { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.promo-tpl { font: inherit; color: var(--text); text-align: left; cursor: pointer; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.promo-tpl:hover, .promo-tpl:focus-visible { border-color: var(--accent); outline: none; }
+.promo-tpl strong { font-size: 15px; }
+.promo-tpl .muted { font-size: 13px; }
+.promo-tpl-foot { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.promo-tpl-value { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgb(232 70 26 / 12%); color: var(--accent-text); }
+.promo-example { display: grid; gap: 4px; }
+.promo-tpl-section { margin-top: 12px; }
