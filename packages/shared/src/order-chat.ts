@@ -32,3 +32,26 @@ export const CHAT_QUICK_REPLIES: Record<ChatRole, string[]> = {
   entregador: ["Estou a caminho.", "Cheguei, estou na frente.", "Não achei o endereço, pode me ajudar?"],
   cliente: ["Ok, obrigado!", "Estou esperando no portão.", "Pode deixar na portaria."],
 };
+
+/**
+ * Respostas prontas da loja conforme a conversa e a etapa do pedido.
+ * Antes eram sempre as mesmas três, e o pedido recém-chegado oferecia "Seu pedido está pronto".
+ */
+export function storeQuickReplies(channel: ChatChannel, status: OrderStatus, type: "entrega" | "retirada" = "entrega"): string[] {
+  if (channel === "loja_entregador") {
+    return status === "pronto"
+      ? ["O pedido já está pronto no balcão.", "Pode entrar pela frente.", "Confira a bebida, vai separada."]
+      : ["Falta pouco, uns 5 minutos.", "Pode vir, já está quase pronto.", "Confira a bebida, vai separada."];
+  }
+  if (channel !== "loja_cliente") return [];
+  switch (status) {
+    case "enviado_loja": return ["Recebemos seu pedido, já vamos confirmar.", "Um item está em falta. Podemos trocar?"];
+    case "aceito":
+    case "em_preparo": return ["Seu pedido já está sendo preparado.", "Vai atrasar uns 10 minutos, desculpe.", "Um item está em falta. Podemos trocar?", "Pode deixar, vamos anotar."];
+    case "pronto": return type === "retirada"
+      ? ["Seu pedido está pronto, pode vir buscar.", "Pode deixar, vamos anotar."]
+      : ["Seu pedido está pronto e esperando o entregador.", "Pode deixar, vamos anotar."];
+    case "coletado": return ["Seu pedido já saiu para entrega.", "Qualquer coisa, é só chamar aqui."];
+    default: return [];
+  }
+}

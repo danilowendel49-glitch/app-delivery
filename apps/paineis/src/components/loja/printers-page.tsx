@@ -122,7 +122,14 @@ export function StorePrintersPage() {
           <h2>A loja usa uma impressora só</h2>
           <p>Hoje cada pedido aceito sai inteiro na impressora que estiver ligada. Se a loja tem mais de uma (por exemplo, uma no caixa e outra na cozinha), cadastre cada uma aqui e escolha o que sai em cada.</p>
           <p>A comanda da cozinha sai sem preço, com letra grande e só com os itens dela. O caixa continua com a comanda completa.</p>
-          {pending.padrao ? <p className="error">{plural(pending.padrao, "pedido esperando", "pedidos esperando")} para imprimir há mais de 1 minuto. Confira se a impressora está ligada.</p> : null}
+          {pending.padrao ? <p className="error">{plural(pending.padrao, "pedido esperando", "pedidos esperando")} para imprimir há mais de 1 minuto.</p> : null}
+          {pending.padrao ? (
+            <ol className="small-up print-help">
+              <li>No computador do caixa, abra o programa de impressão da [MARCA] e veja se aparece “Ligado”.</li>
+              <li>Ou, no celular da loja, abra o app empresarial e ligue a impressora em Loja &gt; Impressora.</li>
+              <li>Confira se a impressora está ligada na tomada e com papel.</li>
+            </ol>
+          ) : null}
           <div className="row-left"><button className="btn primary" onClick={starter}>Começar com Caixa + Cozinha</button></div>
         </section>
       ) : (

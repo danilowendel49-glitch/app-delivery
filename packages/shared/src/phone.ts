@@ -35,3 +35,16 @@ export function whatsappLink(phone: string | null | undefined, text?: string): s
   const base = `https://wa.me/${e164.slice(1)}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
+
+/** Formata enquanto a pessoa digita: "6299" → "(62) 99", "62999991234" → "(62) 99999-1234". */
+export function typePhoneBR(input: string): string {
+  let d = input.replace(/\D/g, "");
+  if (d.startsWith("55") && d.length > 11) d = d.slice(2);
+  d = d.slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  const ddd = `(${d.slice(0, 2)}) `;
+  const rest = d.slice(2);
+  if (rest.length <= 4) return ddd + rest;
+  const cut = d.length === 11 ? 5 : 4;
+  return `${ddd}${rest.slice(0, cut)}-${rest.slice(cut)}`;
+}

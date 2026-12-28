@@ -333,11 +333,11 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       </div>
 
       <label className="field">Nome
-        <input value={product.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Combo clássico" />
+        <input value={product.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Combo da casa" />
       </label>
       <label className="field">Descrição
         <textarea rows={2} value={product.description} onChange={(e) => set({ description: e.target.value })}
-                  placeholder="Ex.: Smash de 90 g, batata média e refrigerante lata" />
+                  placeholder="Ex.: o que vem no produto, tamanho e acompanhamento" />
       </label>
       <div className="fields-2">
         <label className="field">{byWeight ? "Preço do quilo (R$)" : "Preço (R$)"}

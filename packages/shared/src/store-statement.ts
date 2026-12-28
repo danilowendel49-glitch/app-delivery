@@ -74,3 +74,27 @@ export function dayBR(isoDay: string, short = false): string {
 export function isProductSoldOut(p: { sold_out_until: string | null; stock: number | null }, now = new Date()): boolean {
   return (p.sold_out_until != null && new Date(p.sold_out_until) > now) || p.stock === 0;
 }
+
+/**
+ * A conta do fechamento em linhas que somam: parte da loja nos pedidos, menos o que ela já recebeu
+ * direto e as taxas, igual ao saldo. Devolve null quando as linhas não fecham com o saldo gravado
+ * (ex.: pagamento online já dividido na hora); aí o painel mostra só o resumo.
+ */
+export function payoutEquation(amountCents: number, details: Record<string, number>, shareCents: number):
+  { label: string; cents: number }[] | null {
+  const minus: [string, string][] = [
+    ["store_collected_cents", "Já recebido direto pela loja"],
+    ["cash_returned_cents", "Dinheiro que o entregador devolveu à loja"],
+    ["unattended_fee_cents", "Taxa de não atendido"],
+    ["missing_item_cents", "Itens que faltaram"],
+  ];
+  const lines = [{ label: "Parte da loja nos pedidos", cents: shareCents }];
+  let rest = shareCents;
+  for (const [k, label] of minus) {
+    const v = details[k] ?? 0;
+    if (v === 0) continue;
+    lines.push({ label, cents: -v });
+    rest -= v;
+  }
+  return rest === amountCents ? lines : null;
+}

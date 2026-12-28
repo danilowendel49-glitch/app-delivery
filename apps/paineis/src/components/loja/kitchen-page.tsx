@@ -54,8 +54,8 @@ export function KitchenPage() {
       <article key={o.id} className={`kitchen-card${late ? " late" : ""}${kind === "accept" ? " new" : ""}`} aria-label={`Pedido ${o.number}`}>
         <header>
           <strong className="kitchen-num">#{o.number}</strong>
+          <span className={`kitchen-time${late ? " late" : prep && prep.ratio >= 0.8 ? " warn" : ""}`}>{prep ? prep.text : `Chegou há ${elapsedText(minutesWaiting(o, now))}`}</span>
           <span className="kitchen-type">{o.type === "retirada" ? "Retirada" : "Entrega"}</span>
-          <span className={`kitchen-time${late ? " late" : ""}`}>{prep ? prep.text : `Chegou há ${elapsedText(minutesWaiting(o, now))}`}</span>
         </header>
         <ul>
           {o.order_items.map((i) => (
@@ -89,11 +89,13 @@ export function KitchenPage() {
         </span>
       </div>
       {error ? <p className="error" role="alert">{error}</p> : null}
-      {orders === null ? <Loading kind="cards" label="Carregando a cozinha…" /> : novos.length + preparo.length === 0 ? (
+      {novos.length ? (
+        <p className="kitchen-wait" role="status">{novos.length === 1 ? "1 pedido novo espera o caixa aceitar." : `${novos.length} pedidos novos esperam o caixa aceitar.`} Eles aparecem aqui quando forem aceitos.</p>
+      ) : null}
+      {orders === null ? <Loading kind="cards" label="Carregando a cozinha…" /> : preparo.length === 0 ? (
         <p className="kitchen-empty">Nenhum pedido para preparar agora.{prontos.length ? ` ${prontos.length === 1 ? "1 pedido pronto espera" : `${prontos.length} pedidos prontos esperam`} a retirada.` : ""}</p>
       ) : (
         <div className="kitchen-grid">
-          {novos.map((o) => card(o, "accept", "Aceitar"))}
           {preparo.map((o) => card(o, "advance", "Pronto"))}
         </div>
       )}

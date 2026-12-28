@@ -10,6 +10,7 @@ import { BRAND_NAME } from "@app/shared";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ThemeToggle, useStoreTheme } from "@/components/loja/theme";
 
 /** Nome curto na barra de baixo do celular, onde cabem uns 9 caracteres por botão. */
@@ -327,7 +328,8 @@ function TopBar({ nav, isOn, onGo }: { nav: NavItem[]; isOn: (i: NavItem) => boo
       <span className="tbar-sp" />
       <LiveBadge />
       {now ? <span className="tbar-clock">{now}</span> : null}
-      <AnimatePresence>
+      {/* O fundo escuro vai direto no <body>: dentro da barra do topo (que tem desfoque) ele só cobria a faixa de cima */}
+      {now !== null ? createPortal(<AnimatePresence>
         {open ? (
           <motion.div key="cmd" className="cmd-bg" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
             <motion.div className="cmd" role="dialog" aria-label="Ir para uma tela" onClick={(e) => e.stopPropagation()}
@@ -349,7 +351,7 @@ function TopBar({ nav, isOn, onGo }: { nav: NavItem[]; isOn: (i: NavItem) => boo
             </motion.div>
           </motion.div>
         ) : null}
-      </AnimatePresence>
+      </AnimatePresence>, document.body) : null}
     </header>
   );
 }

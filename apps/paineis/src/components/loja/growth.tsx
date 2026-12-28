@@ -27,7 +27,7 @@ export function StoreHealthCard() {
       <div className="row">
         <div>
           <h2 className="m-0">Saúde da loja</h2>
-          <div className="muted small-up">Últimos 30 dias · {plural(h.orders, "pedido", "pedidos")}</div>
+          <div className="muted small-up">Últimos 30 dias · {plural(h.orders, "pedido recebido", "pedidos recebidos")} (entregues e cancelados)</div>
         </div>
         {level ? (
           <div className="health-score">
@@ -139,7 +139,8 @@ export function LostCustomers({ onCreated }: { onCreated?: () => void }) {
                   <td>{b.customers}</td>
                   <td>{b.reachable}{b.with_coupon ? <span className="muted"> · {b.with_coupon} já com cupom</span> : null}</td>
                   <td className="muted">{b.top.slice(0, 4).map((t) => `${t.name} (${t.orders})`).join(", ") || "—"}</td>
-                  <td className="num">{can > 0 ? <button className="btn sm primary" disabled={busy !== null} onClick={() => void send(b)}>{busy === b.bucket ? "Criando…" : `Mandar cupom para ${can}`}</button> : null}</td>
+                  <td className="num">{can > 0 ? <button className="btn sm primary" disabled={busy !== null} onClick={() => void send(b)}>{busy === b.bucket ? "Criando…" : `Mandar cupom para ${can}`}</button>
+                    : <span className="muted small-up">{b.reachable === 0 ? "ninguém aceita promoções" : "todos já têm cupom"}</span>}</td>
                 </tr>
               );
             })}

@@ -37,7 +37,7 @@ export function storeHealthLines(h: StoreHealth): HealthLine[] {
         : "Os pedidos saem dentro do prazo prometido.",
     },
     {
-      key: "accept", label: "Tempo para aceitar o pedido", value: h.accept_min == null ? "—" : `${String(h.accept_min).replace(".", ",")} min`,
+      key: "accept", label: "Tempo para aceitar o pedido", value: h.accept_min == null ? "—" : `${Math.max(1, Math.round(h.accept_min))} min`,
       tone: h.accept_min == null ? "ok" : h.accept_min >= 4 ? "bad" : h.accept_min >= 2 ? "warn" : "ok",
       tip: h.accept_min != null && h.accept_min >= 2
         ? "Deixe o som do painel ligado e o app da loja instalado no celular para aceitar mais rápido."
@@ -49,7 +49,7 @@ export function storeHealthLines(h: StoreHealth): HealthLine[] {
       tip: h.issue_pct >= 2 ? "Confira a sacola com a comanda impressa antes de entregar ao entregador." : "Quase nenhum pedido com item faltando.",
     },
     {
-      key: "rating", label: "Nota dos clientes", value: h.rating == null ? "sem avaliações" : `${String(h.rating).replace(".", ",")} (${h.reviews})`,
+      key: "rating", label: "Nota dos clientes nos 30 dias", value: h.rating == null ? "sem avaliações" : `${String(h.rating).replace(".", ",")} (${h.reviews})`,
       tone: h.rating == null ? "ok" : h.rating < 4 ? "bad" : h.rating < 4.5 ? "warn" : "ok",
       tip: h.rating != null && h.rating < 4.5 ? "Responda as avaliações baixas em Avaliações e veja o que mais se repete." : "Os clientes estão satisfeitos. Responder avaliações ajuda a manter.",
     },

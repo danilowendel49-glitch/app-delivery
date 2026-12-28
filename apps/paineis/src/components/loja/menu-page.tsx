@@ -212,8 +212,10 @@ export function MenuPage() {
               </button>
               {selected === c.id && (
                 <div style={{ display: "flex", gap: 6, width: "100%", padding: "2px 6px 8px" }}>
+                  {siblings.length > 1 ? <>
                   <button className="btn sm" aria-label="Subir categoria" title="Subir na ordem do cardápio" disabled={i === 0} onClick={() => moveCategory(c, -1)}><Ico name="cima" size={14} /></button>
                   <button className="btn sm" aria-label="Descer categoria" title="Descer na ordem do cardápio" disabled={i === siblings.length - 1} onClick={() => moveCategory(c, 1)}><Ico name="baixo" size={14} /></button>
+                  </> : null}
                   <button className="btn sm" aria-label="Editar categoria" title="Renomear ou esconder" onClick={() => setEditingCategory(c)}>Editar</button>
                 </div>
               )}
@@ -374,11 +376,11 @@ function BulkBar({ count, allPicked, onAll, categories, sample, onApply }: {
       </label>
       {count > 0 && (
         <>
-          <input className="input" value={percent} onChange={(e) => setPercent(e.target.value.replace(/[^\d-]/g, "").slice(0, 4))} placeholder="Preço: +10 ou -5" aria-label="Mudar o preço em %" />
+          <input className="input" value={percent} onChange={(e) => setPercent(e.target.value.replace(/[^\d-]/g, "").slice(0, 4))} placeholder="Preço em %: 10 ou -5" aria-label="Mudar o preço em %" style={{ width: 170 }} />
           <button className="btn sm" disabled={pct == null || pct === 0 || pct < -90 || pct > 300}
                   title={pct != null && sample != null ? `Ex.: ${formatBRL(sample)} vira ${formatBRL(percentPriceCents(sample, pct))}` : "Digite a porcentagem. Ex.: 10 sobe 10%, -5 baixa 5%"}
                   onClick={() => { onApply({ price_percent: pct! }, `preço ${pct! > 0 ? "subiu" : "baixou"} ${Math.abs(pct!)}%.`); setPercent(""); }}>Aplicar % no preço</button>
-          <input className="input" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Estoque" aria-label="Novo estoque" />
+          <input className="input" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Estoque" aria-label="Novo estoque" style={{ width: 110 }} />
           <button className="btn sm" disabled={stock === ""} onClick={() => { onApply({ stock: Number(stock) }, `estoque ficou em ${stock}.`); setStock(""); }}>Definir estoque</button>
           <button className="btn sm" onClick={() => onApply({ active: true }, "aparecendo no app.")}>Mostrar no app</button>
           <button className="btn sm" onClick={() => onApply({ active: false }, "escondidos do app.")}>Esconder</button>
@@ -447,8 +449,7 @@ function CategoryEditor({ storeId, category, nextPosition, productCount, suggest
         <button className="btn sm" onClick={onClose}>Fechar</button>
       </div>
       <label className="field">Nome
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Hambúrgueres" autoFocus list="categorias-da-plataforma" />
-        <datalist id="categorias-da-plataforma">{suggested.map((x) => <option key={x.id} value={x.name} />)}</datalist>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Hambúrgueres" autoFocus />
       </label>
       {suggested.length > 0 && !category ? (
         <div className="row-left fw" data-testid="category-suggestions">

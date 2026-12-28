@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayBR, isProductSoldOut, payoutChargeNotice, runningStatementPeriod } from "./store-statement";
+import { dayBR, isProductSoldOut, payoutChargeNotice, payoutEquation, runningStatementPeriod } from "./store-statement";
 
 // 21/12/2026, 13h em Brasília
 const now = new Date("2026-12-21T16:00:00Z");
@@ -43,4 +43,21 @@ describe("produto esgotado", () => {
 it("data curta", () => {
   expect(dayBR("2026-12-07")).toBe("07/12/2026");
   expect(dayBR("2026-12-07", true)).toBe("07/12");
+});
+
+describe("payoutEquation", () => {
+  it("monta a conta quando fecha com o saldo", () => {
+    const d = { store_collected_cents: 10_000, unattended_fee_cents: 50, commission_cents: 3_000 };
+    expect(payoutEquation(43_606, d, 53_656)).toEqual([
+      { label: "Parte da loja nos pedidos", cents: 53_656 },
+      { label: "Já recebido direto pela loja", cents: -10_000 },
+      { label: "Taxa de não atendido", cents: -50 },
+    ]);
+  });
+  it("devolve null quando as linhas não fecham", () => {
+    expect(payoutEquation(100, { store_collected_cents: 50 }, 100)).toBeNull();
+  });
+  it("saldo negativo também fecha", () => {
+    expect(payoutEquation(-2_000, { store_collected_cents: 5_000 }, 3_000)?.length).toBe(2);
+  });
 });
