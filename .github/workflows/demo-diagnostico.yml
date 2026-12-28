@@ -1,0 +1,28 @@
+# Só neste ramo de teste: leitura (sem mudar nada) do agendador do banco da DEMONSTRAÇÃO.
+name: Demo - diagnóstico do agendador
+
+on:
+  push:
+    branches: [claude/demo-mapa-entregador]
+    paths: ['ferramentas/demo-diag/**', '.github/workflows/demo-diagnostico.yml']
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.DEMO_SUPABASE_PROJECT_ID && secrets.DEMO_SUPABASE_DB_PASSWORD || secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.DEMO_SUPABASE_PROJECT_ID || secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Liga ao projeto
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+      - name: Agendador (só leitura)
+        run: pnpm exec supabase db query --remote --read-only -f ferramentas/demo-diag/diag.sql -o table
