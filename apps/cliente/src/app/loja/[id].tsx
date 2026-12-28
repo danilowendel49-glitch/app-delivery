@@ -15,6 +15,7 @@ import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
+import { getChosenAddress } from "../../lib/address";
 import { CartPanel } from "../../components/cart-panel";
 import { useWide } from "../../lib/wide";
 import { theme } from "../../theme";
@@ -52,6 +53,7 @@ export default function Loja() {
   const serverOpen = useOpenStates(id ? [id] : []);
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [fee, setFee] = useState<number | null>(null);
+  const [myFee, setMyFee] = useState<{ cents: number; hood: string } | null>(null);
   const [hoods, setHoods] = useState<{ name: string; delivery_fee_cents: number }[]>([]);
   const [tab, setTab] = useState<Tab>("produtos");
   const [reviews, setReviews] = useState<Review[] | null>(null);
@@ -98,6 +100,17 @@ export default function Loja() {
       setHoods(data ?? []);
       setFee(data?.length ? Math.min(...data.map((n) => n.delivery_fee_cents)) : null);
     });
+    // Quem já tem endereço vê a taxa do bairro dele (a mesma que o pagamento cobra), e não a do bairro mais barato.
+    if (session && city?.id) {
+      const cityId = city.id;
+      void getChosenAddress(cityId).then(async (chosen) => {
+        let q = supabase.from("addresses").select("neighborhoods(name, delivery_fee_cents)").eq("city_id", cityId);
+        q = chosen ? q.eq("id", chosen) : q.order("created_at", { ascending: false });
+        const [{ data: rows }, { data: extra }] = await Promise.all([q.limit(1), supabase.rpc("delivery_surcharge_now", { city: cityId })]);
+        const hood = (rows?.[0] as { neighborhoods: { name: string; delivery_fee_cents: number } | null } | undefined)?.neighborhoods;
+        setMyFee(hood ? { cents: hood.delivery_fee_cents + (typeof extra === "number" ? extra : 0), hood: hood.name } : null);
+      });
+    }
   }, [id, session, cityStatus, city?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -216,7 +229,8 @@ export default function Loja() {
                 <Pill icon="ellipse" iconColor={open ? "#16A34A" : "#A1A1AA"} text={open ? "Aberta agora" : nextOpeningText(store.store_hours) ?? "Fechada"} strong />
                 {store.rating ? <Pill icon="star" iconColor="#F5A524" text={store.rating.toFixed(1).replace(".", ",")} strong /> : null}
                 <Pill icon="time-outline" text={storeEtaText(store.prep_minutes, busy)} />
-                {fee != null && <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : `Entrega ${formatBRL(fee)}`} />}
+                {myFee ? <Pill icon="bicycle-outline" text={`${myFee.cents === 0 ? "Entrega grátis" : `Entrega ${formatBRL(myFee.cents)}`} · ${myFee.hood}`} />
+                  : fee != null ? <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : hoods.some((h) => h.delivery_fee_cents !== fee) ? `Entrega a partir de ${formatBRL(fee)}` : `Entrega ${formatBRL(fee)}`} /> : null}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
               <Pressable onPress={startGroup} disabled={groupBusy} accessibilityRole="button" style={s.group}

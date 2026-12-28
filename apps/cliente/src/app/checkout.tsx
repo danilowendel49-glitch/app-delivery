@@ -231,7 +231,7 @@ function CheckoutScreen() {
   return (
     <SafeAreaView style={s.screen}>
       <Header storeName={cart.storeName} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 200 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 230 }} keyboardShouldPersistTaps="handled">
         <View style={s.segment}>
           {types.map((t) => (
             <Pressable key={t} onPress={() => setType(t)} style={[s.segBtn, type === t && s.segOn]} accessibilityRole="radio"
@@ -470,6 +470,17 @@ function CheckoutScreen() {
         {error ? <T v="accent">{error}</T> : null}
         {quote && quote.cashback_earn_cents > 0 ? (
           <T v="small" style={{ textAlign: "center", color: theme.success }}>+ {formatBRL(quote.cashback_earn_cents)} de cashback neste pedido</T>
+        ) : null}
+        {quote ? (
+          <View style={s.lineRow} accessibilityLabel={`Total ${formatBRL(total)}`}>
+            <T v="small" lines={2} style={{ flex: 1, paddingRight: 8 }}>
+              {type === "entrega"
+                ? `Produtos ${formatBRL(quote.subtotal_cents)} + entrega ${quote.free_by_store ? "grátis" : formatBRL(quote.delivery_fee_cents)}`
+                : `Produtos ${formatBRL(quote.subtotal_cents)} · retirada na loja`}
+              {quote.discount_cents + quote.cashback_used_cents > 0 ? ` − ${formatBRL(quote.discount_cents + quote.cashback_used_cents)} de desconto` : ""}
+            </T>
+            <T v="title">Total {formatBRL(total)}</T>
+          </View>
         ) : null}
         <Button label={buttonLabel} onPress={askPlace} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
         {pay === "pix_online" ? null : <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>}
