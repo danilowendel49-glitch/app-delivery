@@ -45,8 +45,8 @@ export const mapsConfigured = () => Boolean(KEY);
 // Moto do entregador: círculo laranja com borda branca e uma moto simples (desenho próprio)
 const COURIER_ICON = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">`
-  + `<circle cx="17" cy="17" r="15.5" fill="${theme.accent}" stroke={theme.onColor} stroke-width="3"/>`
-  + `<g fill="none" stroke={theme.onColor} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">`
+  + `<circle cx="17" cy="17" r="15.5" fill="${theme.accent}" stroke="${theme.onColor}" stroke-width="3"/>`
+  + `<g fill="none" stroke="${theme.onColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">`
   + `<circle cx="11" cy="20" r="3"/><circle cx="23" cy="20" r="3"/><path d="M11 20h5l3-6h3l1 6M19 14l-1-2h-2"/></g></svg>`,
 );
 
