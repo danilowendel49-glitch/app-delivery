@@ -93,13 +93,13 @@ select is(app.store_order_reminders(now() + interval '80 seconds'), 0, 'o mesmo 
 select ok(app.store_order_reminders(now() + interval '130 seconds') > 0, 'com mais de 2 minutos sai o segundo lembrete');
 select is(app.store_order_reminders(now() + interval '200 seconds'), 0, 'depois de 3 minutos a central assume e a loja não é mais lembrada');
 
--- aviso ao cliente só quando ele tem o app do cliente; e nunca usa o celular do app empresarial
+-- o aviso do cliente fica guardado (central de avisos), mas nunca usa o celular do app empresarial
 select pg_temp.login(:cli);
 select register_push_token('ExponentPushToken[cli-parceiro]', 'android', 'parceiro');
 select pg_temp.login(:dono);
 select store_accept_order(:'p2');
 select pg_temp.logout();
-select is((select count(*)::int from campaign_sends where profile_id = :cli and ref like 'pedido:' || :'p2' || ':%'), 0, 'cliente sem o app do cliente instalado não entra na fila de aviso do pedido');
+select is((select coalesce(array_length(tokens, 1), 0) from pending_sends(50) where message like '%aceitou seu pedido%' limit 1), 0, 'cliente sem o app do cliente: o aviso fica guardado, sem celular para enviar (não usa o do app empresarial)');
 select pg_temp.login(:cli);
 select register_push_token('ExponentPushToken[cli]', 'android', 'cliente');
 select pg_temp.login(:dono);

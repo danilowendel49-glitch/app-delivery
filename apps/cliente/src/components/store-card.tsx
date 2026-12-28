@@ -8,7 +8,7 @@ import { Placeholder, T } from "./ui";
 
 export type StoreSummary = {
   id: string; name: string; cover_url: string | null; logo_url: string | null; rating: number | null; prep_minutes: number;
-  segmentName: string | null; open: boolean; openingText: string | null; minFeeCents: number | null; cashbackBp?: number; favorite?: boolean;
+  segmentName: string | null; open: boolean; openingText: string | null; minFeeCents: number | null; /** a taxa é a do bairro do endereço escolhido (e não a mais barata da cidade) */ feeIsMine?: boolean; cashbackBp?: number; favorite?: boolean;
   /** frete grátis acima deste valor (null = sem frete grátis) */
   freeAboveCents?: number | null;
   /** ordem definida pela cidade (null = depois, por nome) */
@@ -26,7 +26,7 @@ export function StoreCard({ store }: { store: StoreSummary }) {
     store.rating ? `★ ${store.rating.toFixed(1).replace(".", ",")}` : null,
     store.segmentName,
     storeEtaText(store.prep_minutes, busy),
-    store.minFeeCents == null ? null : store.minFeeCents === 0 ? "Grátis" : `a partir de ${formatBRL(store.minFeeCents)}`,
+    store.minFeeCents == null ? null : store.minFeeCents === 0 ? "Grátis" : store.feeIsMine ? formatBRL(store.minFeeCents) : `a partir de ${formatBRL(store.minFeeCents)}`,
   ].filter(Boolean).join(" · ");
   return (
     <Pressable onPress={() => router.push({ pathname: "/loja/[id]", params: { id: store.id } })} style={[s.card, !store.open && { opacity: 0.6 }]} accessibilityRole="link" accessibilityLabel={store.favorite ? `${store.name}, favorita` : store.name}>

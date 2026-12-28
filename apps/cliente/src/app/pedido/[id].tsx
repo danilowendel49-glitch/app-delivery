@@ -450,7 +450,7 @@ const s = StyleSheet.create({
   stepLine: { flex: 1, height: 3, backgroundColor: theme.border },
   stepLineHide: { backgroundColor: "transparent" },
   // O nome passa um pouco da largura da etapa, para "Recebido" caber inteiro mesmo com a letra maior
-  stepLabel: { fontSize: Math.min(font.xs, 13), lineHeight: fs(15), textAlign: "center", marginHorizontal: -8, letterSpacing: -0.2 },
+  stepLabel: { fontSize: Math.min(font.xs, 12), lineHeight: fs(15), textAlign: "center", marginHorizontal: -12, letterSpacing: -0.3 },
   stepLabelNow: { color: theme.accentText, fontFamily: fonts.bold },
   stepLineOn: { backgroundColor: theme.accent },
   step: { width: 30, height: 30, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },

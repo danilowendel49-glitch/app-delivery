@@ -27,13 +27,14 @@ create temp view avisos as
   select message from campaign_sends where profile_id = 'a0000000-0000-0000-0000-000000000006' and ref like 'pedido:%' order by created_at, message;
 grant select on avisos to authenticated;
 
--- Sem celular registrado: nada entra na fila
+-- Sem celular registrado: o aviso fica guardado para a central de avisos do app (site, notificação desligada)
 select pg_temp.login(:cli);
 select place_order(:burger, 'retirada', null, :'itens', 'dinheiro_entrega') ->> 'order_id' as o0 \gset
 select pg_temp.login(:dono);
 select store_accept_order(:'o0');
 select pg_temp.logout();
-select is((select count(*) from avisos)::int, 0, 'cliente sem app instalado não vai para a fila');
+select is((select count(*) from avisos)::int, 1, 'cliente sem celular registrado: o aviso fica guardado para a central de avisos');
+delete from campaign_sends where ref like 'pedido:' || :'o0' || ':%';
 
 -- Com celular registrado
 insert into push_tokens (token, profile_id) values ('ExponentPushToken[teste]', :cli);

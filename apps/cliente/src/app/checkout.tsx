@@ -477,7 +477,7 @@ function CheckoutScreen() {
               {type === "entrega"
                 ? `Produtos ${formatBRL(quote.subtotal_cents)} + entrega ${quote.free_by_store ? "grátis" : formatBRL(quote.delivery_fee_cents)}`
                 : `Produtos ${formatBRL(quote.subtotal_cents)} · retirada na loja`}
-              {quote.discount_cents + quote.cashback_used_cents > 0 ? ` − ${formatBRL(quote.discount_cents + quote.cashback_used_cents)} de desconto` : ""}
+              {quote.discount_cents + quote.cashback_used_cents > 0 ? ` − ${formatBRL(quote.discount_cents + quote.cashback_used_cents)} ${quote.discount_cents > 0 ? "de desconto" : "do seu saldo"}` : ""}
             </T>
             <T v="title">Total {formatBRL(total)}</T>
           </View>
