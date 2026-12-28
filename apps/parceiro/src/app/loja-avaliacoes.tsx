@@ -98,7 +98,7 @@ export default function StoreReviews() {
   return (
     <SafeAreaView style={s.screen}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <BackHeader title="Avaliações" subtitle={avg != null ? `Média ${avg.toFixed(1).replace(".", ",")} ★ de ${rows.length} avaliações` : "O que os clientes falaram"} fallback="/loja/hoje" />
+        <BackHeader title="Avaliações" subtitle={avg != null ? `Média ${avg.toFixed(1).replace(".", ",")} de ${rows.length} avaliações` : "O que os clientes falaram"} fallback="/loja/hoje" />
         {!allowed ? <Card><T v="title">Só leitura</T><T v="muted">O dono não liberou as Avaliações para você responder.</T></Card> : null}
         <View style={s.row}>
           {([["todas", "Todas"], ["baixas", "Nota baixa"], ["sem_resposta", "Sem resposta"]] as const).map(([k, label]) => (

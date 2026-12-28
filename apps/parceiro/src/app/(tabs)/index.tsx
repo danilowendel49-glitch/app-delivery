@@ -64,7 +64,8 @@ export default function Home() {
     void refresh();
     void supabase.rpc("partner_peak").then(({ data }) => setPeak((data as Peak | null) ?? null));
     void supabase.rpc("partner_goals_progress").then(({ data }) => {
-      const goals = ((data as { goals?: Goal[] } | null)?.goals ?? []);
+      // O anel do Início conta entregas do dia: metas por valor e de pico ficam só na aba Metas
+      const goals = ((data as { goals?: (Goal & { kind?: string })[] } | null)?.goals ?? []).filter((g) => (g.kind ?? "entregas") === "entregas");
       setMine((data as { personal?: PersonalGoal | null } | null)?.personal ?? null);
       setGoal(goals.find((g) => g.period === "dia") ?? goals[0] ?? null);
     });
@@ -114,7 +115,7 @@ export default function Home() {
             <View style={[s.avatar, { borderColor: LEVELS[Math.max(0, lvl)]!.color }]}><T v="h2">{firstName(name).slice(0, 1) || "?"}</T></View>
             <View style={{ flex: 1 }}>
               <T v="h2" lines={1}>{greeting()}, {firstName(name) || "parceiro"}</T>
-              <T v="small">{home.city}{home.rating ? ` · ★ ${home.rating.toLocaleString("pt-BR")}` : ""}</T>
+              <T v="small">{home.city}{home.rating ? <>{" · "}<Icon name="star" size={12} color={theme.medalGold} />{` ${home.rating.toLocaleString("pt-BR")}`}</> : null}</T>
             </View>
             <View style={[s.pill, on && { backgroundColor: theme.greenBg }]}>
               <View style={[s.dot, { backgroundColor: on ? theme.greenText : theme.muted }]} />

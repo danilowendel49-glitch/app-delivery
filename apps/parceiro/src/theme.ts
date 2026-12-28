@@ -1,6 +1,6 @@
 import { BRAND_NAME } from "@app/shared";
 import { colors } from "@app/ui";
-import { isDarkNow } from "./lib/appearance";
+import { isDarkNow, textScaleNow } from "./lib/appearance";
 
 type Palette = {
   statusBar: "light" | "dark";
@@ -122,27 +122,32 @@ export const theme = { title: `${BRAND_NAME} Empresarial`, dark: isDarkNow(), ..
 /**
  * Peças do app: o mesmo conjunto de medidas do app do cliente (antes eram 27 cantos e 17 tamanhos de letra
  * escritos à mão). Tela nova usa só font, fonts e radius daqui, nada de número solto.
+ * Na opção "Letra maior" do Perfil, todos os tamanhos crescem juntos.
  */
+const scale = textScaleNow();
+/** Tamanho de letra que cresce junto com a opção "Letra maior" do Perfil. */
+export const fs = (n: number) => Math.round(n * scale);
+
 export const font = {
   /** Selo, contador, legenda curta */
-  xs: 12,
+  xs: fs(12),
   /** Texto de apoio */
-  sm: 13,
+  sm: fs(13),
   /** Texto corrido */
-  md: 14,
+  md: fs(14),
   /** Título de linha, botão, campo */
-  base: 15,
+  base: fs(15),
   /** Título de seção */
-  lg: 18,
+  lg: fs(18),
   /** Título de cartão grande */
-  xl: 20,
+  xl: fs(20),
   /** Título da tela */
-  x2: 24,
+  x2: fs(24),
   /** Número em destaque (código, valor) */
-  x3: 30,
-  x4: 36,
+  x3: fs(30),
+  x4: fs(36),
   /** Número de tela cheia */
-  display: 50,
+  display: fs(50),
 } as const;
 
 /** Os três pesos da Plus Jakarta Sans usados no app. */
