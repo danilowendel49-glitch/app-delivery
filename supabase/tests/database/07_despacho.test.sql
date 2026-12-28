@@ -4,10 +4,11 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(68);
+select plan(70);
 -- Estes testes olham o despacho mais perto; chamam o entregador logo no aceite (regra "aceite" da cidade).
 -- A hora de chamar (pronto, antes, aceite) é testada no 101.
-update public.cities set rules = rules || '{"dispatch_when": "aceite"}' where id = 'c0000000-0000-0000-0000-00000000000a';
+-- A espera de quem recusou (5 min) fica desligada aqui para as rodadas correrem em seguida; ela é testada no 134.
+update public.cities set rules = rules || '{"dispatch_when": "aceite", "decline_cooldown_min": 0}' where id = 'c0000000-0000-0000-0000-00000000000a';
 
 -- O código de entrega só o cliente enxerga; o teste lê como dono do banco
 create or replace function pg_temp.code(o uuid) returns text language sql security definer as $$
@@ -162,7 +163,14 @@ select is(pg_temp.decline_until(:'pa', 4), 7, 'três rodadas recusadas');
 select is((select dispatch_round from orders where id = :'pa'), 4, 'quarta rodada');
 select is((select dispatch_bonus_cents from orders where id = :'pa'), 200, 'bônus de R$ 2,00');
 select ok((select dispatch_alert from orders where id = :'pa'), 'cidade é alertada ("precisa de você")');
-select is((pg_temp.offer(:'pa')).amount_cents, 700, 'oferta nova já com o bônus');
+select is((pg_temp.offer(:'pa')).amount_cents, 500, 'quem já recusou este pedido recebe a oferta sem o bônus');
+-- O bônus é para quem ainda não recusou: o Gabriel entra aqui como entregador novo neste pedido
+select app.as_server();
+update dispatch_offers set responded_at = now(), response = 'cancelado' where order_id = :'pa' and responded_at is null;
+delete from dispatch_offers where order_id = :'pa' and partner_id = :gabriel;
+select app.dispatch_order(:'pa');
+select is((pg_temp.offer(:'pa')).partner_id, :gabriel::uuid, 'o pedido vai para quem ainda não recusou');
+select is((pg_temp.offer(:'pa')).amount_cents, 700, 'e para ele a oferta já vem com o bônus');
 select is((select count(*)::int from dispatch_offers where partner_id in (:marcos, :leo)), 0, 'fora do raio e de outra cidade nunca recebem');
 
 -- Gabriel aceita
