@@ -15,6 +15,7 @@ import { setActiveGroup, useActiveGroup } from "../../lib/group";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
+import { getChosenAddress } from "../../lib/address";
 import { CartPanel } from "../../components/cart-panel";
 import { useWide } from "../../lib/wide";
 import { theme } from "../../theme";
@@ -52,6 +53,7 @@ export default function Loja() {
   const serverOpen = useOpenStates(id ? [id] : []);
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [fee, setFee] = useState<number | null>(null);
+  const [myFee, setMyFee] = useState<{ cents: number; hood: string } | null>(null);
   const [hoods, setHoods] = useState<{ name: string; delivery_fee_cents: number }[]>([]);
   const [tab, setTab] = useState<Tab>("produtos");
   const [reviews, setReviews] = useState<Review[] | null>(null);
@@ -98,6 +100,17 @@ export default function Loja() {
       setHoods(data ?? []);
       setFee(data?.length ? Math.min(...data.map((n) => n.delivery_fee_cents)) : null);
     });
+    // Quem já tem endereço vê a taxa do bairro dele (a mesma que o pagamento cobra), e não a do bairro mais barato.
+    if (session && city?.id) {
+      const cityId = city.id;
+      void getChosenAddress(cityId).then(async (chosen) => {
+        let q = supabase.from("addresses").select("neighborhoods(name, delivery_fee_cents)").eq("city_id", cityId);
+        q = chosen ? q.eq("id", chosen) : q.order("created_at", { ascending: false });
+        const [{ data: rows }, { data: extra }] = await Promise.all([q.limit(1), supabase.rpc("delivery_surcharge_now", { city: cityId })]);
+        const hood = (rows?.[0] as { neighborhoods: { name: string; delivery_fee_cents: number } | null } | undefined)?.neighborhoods;
+        setMyFee(hood ? { cents: hood.delivery_fee_cents + (typeof extra === "number" ? extra : 0), hood: hood.name } : null);
+      });
+    }
   }, [id, session, cityStatus, city?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -192,10 +205,9 @@ export default function Loja() {
                 { scale: scrollY.interpolate({ inputRange: [-200, 0], outputRange: [1.6, 1], extrapolate: "clamp" }) }] }}>
                 {store.cover_url ? <Image source={store.cover_url} style={[s.cover, wide && s.coverWide]} contentFit="cover" transition={200} /> : <View style={[s.cover, wide && s.coverWide, { backgroundColor: theme.tintStrong }]} />}
               </Animated.View>
-              <View style={s.coverShade} pointerEvents="none" />
               <SafeAreaView edges={["top"]} style={s.back}>
                 <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.round} accessibilityLabel="Voltar">
-                  <Icon name="chevron-back" />
+                  <Icon name="arrow-back" size={22} />
                 </Pressable>
               </SafeAreaView>
               <SafeAreaView edges={["top"]} style={s.fav}>
@@ -217,7 +229,8 @@ export default function Loja() {
                 <Pill icon="ellipse" iconColor={open ? "#16A34A" : "#A1A1AA"} text={open ? "Aberta agora" : nextOpeningText(store.store_hours) ?? "Fechada"} strong />
                 {store.rating ? <Pill icon="star" iconColor="#F5A524" text={store.rating.toFixed(1).replace(".", ",")} strong /> : null}
                 <Pill icon="time-outline" text={storeEtaText(store.prep_minutes, busy)} />
-                {fee != null && <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : `Entrega ${formatBRL(fee)}`} />}
+                {myFee ? <Pill icon="bicycle-outline" text={`${myFee.cents === 0 ? "Entrega grátis" : `Entrega ${formatBRL(myFee.cents)}`} · ${myFee.hood}`} />
+                  : fee != null ? <Pill icon="bicycle-outline" text={fee === 0 ? "Entrega grátis" : hoods.some((h) => h.delivery_fee_cents !== fee) ? `Entrega a partir de ${formatBRL(fee)}` : `Entrega ${formatBRL(fee)}`} /> : null}
               </View>
               {store.min_order_cents > 0 && <T v="small">Pedido mínimo {formatBRL(store.min_order_cents)}</T>}
               <Pressable onPress={startGroup} disabled={groupBusy} accessibilityRole="button" style={s.group}
@@ -265,7 +278,7 @@ export default function Loja() {
         transform: [{ translateY: scrollY.interpolate({ inputRange: [130, 190], outputRange: [-12, 0], extrapolate: "clamp" }) }] }]}>
         <SafeAreaView edges={["top"]} style={s.barInner}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={s.barBtn} accessibilityLabel="Voltar">
-            <Icon name="chevron-back" />
+            <Icon name="arrow-back" size={22} />
           </Pressable>
           <StoreLogo uri={store.logo_url} name={store.name} size={32} />
           <T v="title" lines={1} style={{ flex: 1, fontSize: 16 }}>{store.name.replace(/\s*\(teste\)$/, "")}</T>
@@ -391,7 +404,6 @@ const s = StyleSheet.create({
   bar: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: theme.line },
   barInner: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 8 },
   barBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  coverShade: { position: "absolute", left: 0, right: 0, top: 0, height: 90, backgroundColor: "rgba(0,0,0,0.18)" },
   back: { position: "absolute", left: 12, top: 4 },
   fav: { position: "absolute", right: 12, top: 4 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },

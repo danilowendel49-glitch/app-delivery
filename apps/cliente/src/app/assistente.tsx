@@ -101,7 +101,7 @@ function AssistantScreen() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="chevron-back" size={22} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="arrow-back" size={22} /></Pressable>
           <View style={s.avatar}><Icon name="sparkles" size={20} color="#fff" /></View>
           <View style={{ flex: 1 }}>
             <T v="title">Assistente virtual</T>
