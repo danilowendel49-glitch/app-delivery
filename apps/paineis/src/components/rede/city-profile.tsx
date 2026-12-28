@@ -236,7 +236,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                 <label>Dias de tolerância depois do vencimento<input className="input" inputMode="numeric" value={form.grace_days} onChange={(e) => set({ grace_days: e.target.value })} /></label>
                 <label>Mensalidade de suporte (R$)<input className="input" inputMode="decimal" value={form.support} onChange={(e) => set({ support: e.target.value })} placeholder="200,00" /></label>
               </div>
-              <p className="muted small-up">Royalties: {pctText(p.royalty_bp)} do vendido, mais a mensalidade de suporte enquanto a cidade estiver aberta, no mesmo boleto. Vencem todo dia {p.royalty_due_day} do mês seguinte (muda em Cidade › Taxas e regras). Com 0 dias de tolerância, trava no dia seguinte ao vencimento.</p>
+              <p className="muted small-up">Royalties: {pctText(p.royalty_bp)} do vendido, mais a mensalidade de suporte enquanto a cidade estiver aberta, no mesmo boleto. Vencem todo dia {p.royalty_due_day} do mês seguinte (muda em Cidade › Taxas e regras); se a cobrança sair depois disso, vence 5 dias depois de gerada. Com 0 dias de tolerância, trava no dia seguinte ao vencimento.</p>
               <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar ficha e limites"}</button>
             </section>
 

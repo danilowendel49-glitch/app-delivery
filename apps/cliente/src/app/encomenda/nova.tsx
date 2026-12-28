@@ -16,7 +16,7 @@ import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
-type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; stops_cents?: number; stop_count?: number; stop_cents?: number; round_trip_cents?: number; round_trip_bp?: number; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
+type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; stops_cents?: number; stop_count?: number; stop_cents?: number; pix_direto_ok?: boolean; round_trip_cents?: number; round_trip_bp?: number; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
 
 function NovaEncomenda() {
   const { city } = useCity();
@@ -104,6 +104,9 @@ function NovaEncomenda() {
   }, [from, to, size, key, stops, roundTrip, svcState, quoteTick, off]);
   const quote = quoted?.key === key ? quoted.quote : null;
   const quoteError = quoted?.key === key ? quoted.error : null;
+  // Pix direto só aparece com entregador online que tenha chave (agendado: decide na hora da corrida)
+  const pixOk = !!when || quote?.pix_direto_ok !== false;
+  const pay: RidePayment = pixOk ? payment : "dinheiro";
 
   const pickup = mode === "enviar" ? "Retirar em" : "Buscar em";
   const dropoff = mode === "enviar" ? "Entregar em" : "Trazer para";
@@ -122,7 +125,7 @@ function NovaEncomenda() {
     const phone = contactPhone.trim() ? normalizeContactPhone(contactPhone) : null;
     if (contactPhone.trim() && !phone) return setError("Telefone do contato com DDD, só números");
     if (declaredCents === null) return setError("Valor do item em reais, por exemplo 80,00");
-    if (payment === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
+    if (pay === "dinheiro" && change.trim() && changeCents === null) return setError("Troco em reais, por exemplo 50,00");
     if (!rulesOk) return setError("Confirme que o item não é proibido e cabe na bag");
     setBusy(true);
     if (when && !extras) {
@@ -131,8 +134,8 @@ function NovaEncomenda() {
         args: {
           mode, from_address: from, to_address: to,
           package: { description: description.trim(), size, category, declared_cents: declaredCents, rules_ok: rulesOk },
-          contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: payment,
-          change_for_cents: payment === "dinheiro" && changeCents ? changeCents : null, notes: notes.trim() || null,
+          contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: pay,
+          change_for_cents: pay === "dinheiro" && changeCents ? changeCents : null, notes: notes.trim() || null,
         },
       });
       setBusy(false);
@@ -142,8 +145,8 @@ function NovaEncomenda() {
     const { data, error: err } = await supabase.rpc("ride_request", {
       kind: "encomenda", mode, from_address: from, to_address: to,
       package: { description: description.trim(), size, category, declared_cents: declaredCents, rules_ok: rulesOk },
-      contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: payment,
-      expected_price_cents: quote.price_cents, change_for_cents: payment === "dinheiro" && changeCents ? changeCents : undefined,
+      contact_name: contactName.trim(), contact_phone: phone ?? "", payment_method: pay,
+      expected_price_cents: quote.price_cents, change_for_cents: pay === "dinheiro" && changeCents ? changeCents : undefined,
       notes: notes.trim() || undefined,
       stops: stops.length ? stops : undefined, round_trip: roundTrip,
     });
@@ -220,14 +223,15 @@ function NovaEncomenda() {
 
         <View style={s.card}>
           <T v="title">Pagamento direto ao entregador, na {rideCollectAt(mode)}</T>
-          {([["dinheiro", "Dinheiro", "cash-outline"], ["pix_direto", "Pix na chave do entregador", "qr-code-outline"]] as const).map(([k, label, icon]) => (
-            <Pressable key={k} style={[s.option, payment === k && s.optionOn]} onPress={() => setPayment(k)} accessibilityRole="radio" accessibilityState={{ checked: payment === k }}>
-              <View style={[s.radio, payment === k && s.radioOn]} />
+          {([["dinheiro", "Dinheiro", "cash-outline"], ["pix_direto", "Pix na chave do entregador", "qr-code-outline"]] as const).filter(([k]) => k !== "pix_direto" || pixOk).map(([k, label, icon]) => (
+            <Pressable key={k} style={[s.option, pay === k && s.optionOn]} onPress={() => setPayment(k)} accessibilityRole="radio" accessibilityState={{ checked: pay === k }}>
+              <View style={[s.radio, pay === k && s.radioOn]} />
               <Icon name={icon} size={18} />
               <T v="title" style={{ fontSize: font.md, flex: 1 }}>{label}</T>
             </Pressable>
           ))}
-          {payment === "dinheiro" ? <Field label="Troco para (opcional)" value={change} onChange={setChange} placeholder="0,00" keyboard="numeric" /> : null}
+          {!pixOk ? <T v="small">Pix direto volta quando houver entregador online com chave Pix.</T> : null}
+          {pay === "dinheiro" ? <Field label="Troco para (opcional)" value={change} onChange={setChange} placeholder="0,00" keyboard="numeric" /> : null}
         </View>
 
         <Pressable style={s.rules} onPress={() => setRulesOk((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: rulesOk }}>
