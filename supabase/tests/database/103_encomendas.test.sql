@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(70);
+select plan(72);
 
 -- Seguro de acidentes do mototáxi (decisão 8 de 26/12) marcado pela rede: teste próprio no 121
 insert into city_insurance (city_id, kind, policy_number, valid_until) select id, 'acidentes_pessoais', 'AP-TESTE', '2030-12-31' from cities;
@@ -182,6 +182,20 @@ select pg_temp.login(:gabriel);
 select partner_decline_offer((pg_temp.offer(:'r1')).id);
 select pg_temp.logout();
 select is((select (pg_temp.offer(:'r1')).partner_id), :reuber::uuid, 'recusou: vai para o próximo mais perto');
+-- Quem recusou fica 5 minutos sem receber a mesma encomenda (regra decline_cooldown_min da cidade)
+update cities set rules = rules || '{"dispatch_start_radius_km": 5}' where id = :orizona;
+select app.as_server();
+update dispatch_offers set responded_at = now(), response = 'expirou' where ride_id = :'r1' and responded_at is null;
+select app.dispatch_ride(:'r1');
+select is((select (pg_temp.offer(:'r1')).partner_id), :reuber::uuid, 'rodada nova: não volta na hora para o Gabriel, que recusou');
+update dispatch_offers set responded_at = responded_at - interval '6 minutes' where ride_id = :'r1' and response = 'recusou';
+update dispatch_offers set responded_at = now(), response = 'expirou' where ride_id = :'r1' and responded_at is null;
+select app.dispatch_ride(:'r1');
+select is((select (pg_temp.offer(:'r1')).partner_id), :gabriel::uuid, 'passados os 5 minutos, a encomenda volta a ser oferecida a ele');
+select pg_temp.login(:gabriel);
+select partner_decline_offer((pg_temp.offer(:'r1')).id);
+select pg_temp.logout();
+update cities set rules = rules - 'dispatch_start_radius_km' where id = :orizona;
 select pg_temp.offer(:'r1') as off \gset
 select pg_temp.login(:reuber);
 select throws_ok(format($$select partner_accept_offer(%L)$$, (:'off'::dispatch_offers).id), 'Esta oferta é de encomenda. Atualize o app.',
