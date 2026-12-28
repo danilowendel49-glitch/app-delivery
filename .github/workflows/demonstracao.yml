@@ -24,7 +24,7 @@ concurrency:
 jobs:
   montar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     if: github.event.inputs.confirmar == 'APAGAR'
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
@@ -67,6 +67,30 @@ jobs:
         run: pnpm exec supabase db query --remote -f supabase/demo-limpar.sql --yes
       - name: Recarrega o banco com os dados de demonstração
         run: pnpm exec supabase db reset --remote --sql-paths './seed/*.sql' --sql-paths './demo/*.sql' --yes
+      # O reset recria a extensão pg_cron, mas o agendador do banco continua preso na versão antiga e
+      # nenhuma tarefa automática roda (despacho, pagamentos pendentes, limpezas). Reiniciar o projeto
+      # solta o agendador. Visto em 28/12: launcher de 22/12 parado e cron.job_run_details vazio.
+      - name: Reinicia o banco para o agendador voltar a rodar
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/restart"
+          for i in $(seq 1 40); do
+            sleep 15
+            st=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID" | jq -r .status || echo "?")
+            echo "Situação do projeto: $st"
+            [ "$st" = "ACTIVE_HEALTHY" ] && break
+          done
+          [ "$st" = "ACTIVE_HEALTHY" ] || { echo "O projeto não voltou depois de 10 minutos." >&2; exit 1; }
+      - name: Confere se as tarefas automáticas voltaram
+        run: |
+          for i in $(seq 1 12); do
+            n=$(pnpm exec supabase db query --remote --read-only -o json "select count(*)::int n from cron.job_run_details where start_time > now() - interval '5 minutes'" | jq -r '.. | .n? // empty' | head -1)
+            echo "Tarefas que rodaram nos últimos 5 minutos: ${n:-0}"
+            [ "${n:-0}" -gt 0 ] && exit 0
+            sleep 15
+          done
+          echo "::warning::As tarefas automáticas ainda não rodaram depois de reiniciar."
       - name: Publica as funções em modo simulado (sem cobrar e sem mandar mensagem de verdade)
         run: |
           pnpm exec supabase secrets set --yes \
