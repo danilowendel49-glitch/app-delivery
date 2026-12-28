@@ -10,18 +10,20 @@ import { supabase } from "./supabase";
  * A ordem é feita na tela com sortStoresForApp (modo da cidade + "Ordenar por" do cliente).
  * Com o bairro do endereço escolhido, a taxa mostrada é a desse bairro (a mesma da tela da loja e do pagamento);
  * sem endereço, é a do bairro mais barato.
+ * Com a cidade, soma o acréscimo de horário que vale agora (o mesmo que a loja e o pagamento mostram).
  */
-export async function fetchStores(point?: LatLng | null, hoodId?: string | null): Promise<StoreSummary[]> {
-  const [{ data: stores }, { data: hoods }, { data: dists }] = await Promise.all([
+export async function fetchStores(point?: LatLng | null, hoodId?: string | null, cityId?: string | null): Promise<StoreSummary[]> {
+  const [{ data: stores }, { data: hoods }, { data: dists }, { data: extra }] = await Promise.all([
     supabase.from("stores")
       .select("id, name, cover_url, logo_url, rating, prep_minutes, is_open, app_position, app_featured, cashback_bp, free_delivery_above_cents, segment_id, extra_segment_ids, segments(name), store_hours(weekday, opens_at, closes_at)")
       .eq("status", "ativa"),
     supabase.from("neighborhoods").select("id, delivery_fee_cents"),
     point ? supabase.rpc("store_distances", { lat: point.lat, lng: point.lng }) : Promise.resolve({ data: [] as { store_id: string; meters: number }[] }),
+    hoodId && cityId ? supabase.rpc("delivery_surcharge_now", { city: cityId }) : Promise.resolve({ data: 0 }),
   ]);
   const server = await fetchOpenStates((stores ?? []).map((s) => s.id)).catch(() => new Map<string, boolean>());
   const mine = hoodId ? hoods?.find((h) => h.id === hoodId) : undefined;
-  const minFee = mine ? mine.delivery_fee_cents : hoods?.length ? Math.min(...hoods.map((h) => h.delivery_fee_cents)) : null;
+  const minFee = mine ? mine.delivery_fee_cents + (typeof extra === "number" ? extra : 0) : hoods?.length ? Math.min(...hoods.map((h) => h.delivery_fee_cents)) : null;
   const meters = new Map((dists ?? []).map((d) => [d.store_id, d.meters]));
   return (stores ?? []).map((st) => {
     const open = server.get(st.id) ?? isStoreOpenNow(st.store_hours, st.is_open);

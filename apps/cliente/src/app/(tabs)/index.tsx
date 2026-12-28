@@ -76,7 +76,7 @@ export default function Inicio() {
       })
       : Promise.resolve(null);
     Promise.all([
-      point.then((p) => fetchStores(p?.point, p?.hood)),
+      point.then((p) => fetchStores(p?.point, p?.hood, city?.id)),
       supabase.from("segments").select("id, name, icon").eq("active", true).order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
       supabase.from("products").select("id, name, price_cents, original_price_cents, photo_url, store_id, stores!inner(name, status)")

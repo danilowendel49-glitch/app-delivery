@@ -4,7 +4,7 @@ import { formatBRL } from "@app/shared";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { theme, font, fonts, radius } from "../theme";
 import { HScroll } from "./hscroll";
 import { Icon, T } from "./ui";
@@ -87,12 +87,19 @@ export function AgainPager({ orders, busyId, onRepeat }: { orders: AgainOrder[];
 /** Ofertas em cartões pequenos, de puxar para o lado. O último leva para a lista inteira. */
 export function DealStrip({ deals, max = 8 }: { deals: Deal[]; max?: number }) {
   const shown = deals.slice(0, max);
+  // No celular cabem dois cartões inteiros por vez (nenhum cortado na borda) e a faixa encaixa de dois em dois
+  const { width: screen } = useWindowDimensions();
+  const phone = screen < 700;
+  // O espaço entre os cartões é igual à margem da tela: assim o terceiro começa exatamente fora da borda
+  const gap = phone ? 16 : 10;
+  const card = phone ? (screen - 32 - gap) / 2 : 150;
   return (
-    <HScroll style={{ marginHorizontal: -16 }} contentContainerStyle={{ flexDirection: "row", gap: 10, paddingHorizontal: 16 }}>
+    <HScroll style={{ marginHorizontal: -16 }} contentContainerStyle={{ flexDirection: "row", gap, paddingHorizontal: 16 }}
+      {...(phone ? { snapToInterval: (card + gap) * 2, decelerationRate: "fast" as const, pageWidth: (card + gap) * 2 } : {})}>
       {shown.map((d) => {
         const off = Math.round((1 - d.price_cents / d.original_price_cents) * 100);
         return (
-          <Tap key={d.id} role="link" label={`${d.name}, ${off}% de desconto, por ${formatBRL(d.price_cents)}`} style={s.deal}
+          <Tap key={d.id} role="link" label={`${d.name}, ${off}% de desconto, por ${formatBRL(d.price_cents)}`} style={[s.deal, { width: card }]}
             onPress={() => router.push({ pathname: "/produto/[id]", params: { id: d.id } })}>
             <View>
               {d.photo_url ? <Image source={d.photo_url} style={s.dealImg} contentFit="cover" transition={150} /> : <View style={[s.dealImg, { backgroundColor: theme.soft }]} />}
@@ -111,7 +118,7 @@ export function DealStrip({ deals, max = 8 }: { deals: Deal[]; max?: number }) {
         );
       })}
       {deals.length > shown.length ? (
-        <Tap role="link" label="Ver todas as ofertas" style={[s.deal, s.dealMore]} onPress={() => router.push("/promocoes")}>
+        <Tap role="link" label="Ver todas as ofertas" style={[s.deal, s.dealMore, phone && { width: card }]} onPress={() => router.push("/promocoes")}>
           <View style={s.moreIcon}><Icon name="arrow-forward" size={20} color={theme.accentText} /></View>
           <T v="title" style={{ fontSize: font.md, textAlign: "center" }}>Ver todas as ofertas</T>
         </Tap>
