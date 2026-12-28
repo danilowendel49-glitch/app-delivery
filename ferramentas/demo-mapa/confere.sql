@@ -1,4 +1,3 @@
-select j.jobname, j.schedule, j.active, (select max(start_time) from cron.job_run_details d where d.jobid = j.jobid) ultima,
-  (select status || ' ' || left(coalesce(return_message,''), 120) from cron.job_run_details d where d.jobid = j.jobid order by start_time desc limit 1) resultado,
-  (select p.position_updated_at from public.partners p where p.id = 'a0000000-0000-0000-0000-000000000008') posicao_em, now()
-from cron.job j where j.jobname = 'demo-moto-andando'
+select j.jobname, j.schedule, j.active, j.database, j.username, (select max(start_time) from cron.job_run_details d where d.jobid = j.jobid) ultima,
+  (select status || ' ' || left(coalesce(return_message,''), 80) from cron.job_run_details d where d.jobid = j.jobid order by start_time desc limit 1) resultado, now()
+from cron.job j order by ultima desc nulls last limit 12
