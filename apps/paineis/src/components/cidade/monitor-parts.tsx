@@ -51,8 +51,9 @@ export function MonitorLog({ actions, m, now, busy, onUndo, empty }: {
   if (actions.length === 0) return <p className="mn-none">{empty}</p>;
   const stale = staleAdjusts(actions, now);
   const isMode = (a: MonitorAction) => a.cause_key.startsWith("modo:");
-  // De cada ferramenta fica só o último ajuste (3 cliques no "+" não viram 3 linhas); os modos ficam todos
-  const shown = actions.filter((a) => isMode(a) || !stale.has(a.id));
+  // De cada ferramenta fica só o último ajuste (3 cliques no "+" não viram 3 linhas); os modos e o que o
+  // automático fez ficam todos
+  const shown = actions.filter((a) => isMode(a) || a.source === "automatico" || !stale.has(a.id));
   return (
     <div className="mn-log">
       {shown.slice(0, 8).map((a) => {
@@ -61,7 +62,9 @@ export function MonitorLog({ actions, m, now, busy, onUndo, empty }: {
         // num ajuste de uma ferramenta só, a frase do passo já diz tudo ("2 para 3, até 20:11"): ela vira o título
         const plain = a.cause === "ajuste" && !isMode(a) && ok.length > 0;
         const title = plain ? noDot(ok[0]) : a.title;
-        const done = [...(plain ? ok.slice(1) : ok).filter((d) => d?.toLowerCase() !== a.title.toLowerCase()), ...(a.by ? [`por ${a.by}`] : [])];
+        // o automático não tem nome de pessoa: no lugar vai o motivo ("porque havia 6 prontos esperando…")
+        const tail = a.source === "automatico" ? [a.title.charAt(0).toLowerCase() + a.title.slice(1)] : a.by ? [`por ${a.by}`] : [];
+        const done = [...(plain ? ok.slice(1) : ok).filter((d) => d?.toLowerCase() !== a.title.toLowerCase()), ...tail];
         const missed = a.steps.filter((s) => !s.ok && s.detail);
         return (
           <div key={a.id} className="mn-ev">

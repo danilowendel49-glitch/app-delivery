@@ -367,6 +367,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"city_autopilot": {
+                  Row: {
+                    "city_id": string,"enabled": boolean,"max_limit": number,"min_waiting": number,"tools": (string)[],"updated_at": string,"updated_by": string | null,"wait_minutes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"enabled"?: boolean,"max_limit"?: number,"min_waiting"?: number,"tools"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wait_minutes"?: number
+                  }
+                  Update: {
+                    "city_id"?: string,"enabled"?: boolean,"max_limit"?: number,"min_waiting"?: number,"tools"?: (string)[],"updated_at"?: string,"updated_by"?: string | null,"wait_minutes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_autopilot_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: true
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_autopilot_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"city_bills": {
                   Row: {
                     "amount_cents": number,"canceled_at": string | null,"category": string,"city_id": string,"created_at": string,"created_by": string | null,"description": string,"due_date": string,"id": string,"note": string | null,"paid_at": string | null,"paid_by": string | null,"repeat_monthly": boolean,"series_id": string | null,"source": string
@@ -3762,6 +3788,9 @@ isOneToOne: false
                            },
 "city_assign_ride":
 { Args: { "partner": string,"ride": string }; Returns: undefined
+                           },
+"city_autopilot_save":
+{ Args: { "changes": Json,"city": string }; Returns: Json
                            },
 "city_bills_alert":
 { Args: { "city": string }; Returns: Json

@@ -13,7 +13,19 @@ export type PeakToolsData = {
   short_radius: { auto: boolean; km: number; active: boolean; off_until: string | null };
   pilot_call: { at: string; called: number; next_at: string } | null;
   can: { admin: boolean; network: boolean; rain: boolean; peak: boolean };
+  /** O automático do pico: o que o franqueado escolheu e o que o sistema faria agora. */
+  autopilot?: PeakAutopilot;
 };
+
+/** Ferramentas que o sistema pode usar sozinho (bônus e chuva custam dinheiro: ficam sempre com uma pessoa). */
+export type AutopilotToolKey = "limite" | "chamar" | "encomendas" | "pilotos";
+export type AutopilotStep = { key: AutopilotToolKey; due: boolean; reason: string | null; subject?: Record<string, unknown> };
+export type PeakAutopilot = {
+  enabled: boolean; tools: AutopilotToolKey[]; min_waiting: number; wait_minutes: number; max_limit: number; today: number;
+  plan: { tight: boolean; late: number; free: number; online: number; steps: AutopilotStep[] };
+};
+/** Faixas que o banco aceita (city_autopilot_save confere de novo). */
+export const AUTOPILOT_RANGE = { min_waiting: [2, 30], wait_minutes: [1, 20], max_limit: [2, 5] } as const;
 
 export const PEAK_MODE_LABEL: Record<PeakModeKey, string> = { normal: "Normal", pico: "Pico", pico_forte: "Pico forte", chuva: "Chuva" };
 export const PEAK_MODES: PeakModeKey[] = ["normal", "pico", "pico_forte", "chuva"];
@@ -60,7 +72,16 @@ export type PeakTool = {
   effect: string;
   /** por que não dá para usar (sem permissão, espera do chamado). Vazio = dá. */
   blocked?: string;
+  /** quem decide: a pessoa, ou o sistema sozinho (coluna "Quem decide") */
+  who: PeakToolWho;
 };
+/**
+ * choice: o franqueado escolhe entre "Você" e "Sozinho". fixed: não tem escolha (o prazo já é do sistema;
+ * o que custa dinheiro ou tira um serviço do ar é sempre de uma pessoa).
+ */
+export type PeakToolWho =
+  | { kind: "choice"; key: AutopilotToolKey; auto: boolean; note: string | null; tone: "due" | "wait" | "idle" }
+  | { kind: "fixed"; label: "Você" | "Sozinho"; note: string };
 export type PeakToolGroup = { service: PeakTool["service"]; label: string; headline: string; note: string | null; tools: PeakTool[] };
 
 const active = (iso: string | null | undefined, now: number) => (iso != null && new Date(iso).getTime() > now ? iso : null);
@@ -91,7 +112,7 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
     return { now: "Ligado", tone: "on" };
   };
 
-  const delivery: PeakTool[] = [
+  const delivery: Omit<PeakTool, "who">[] = [
     {
       key: "limite", service: "comida", title: "Entregas por entregador",
       about: `Quantos pedidos cada um leva de uma vez. O normal da cidade é ${m.limit.normal}.`,
@@ -140,7 +161,7 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
     },
   ];
 
-  const parcelTool: PeakTool = {
+  const parcelTool: Omit<PeakTool, "who"> = {
     key: "encomendas", service: "encomenda", title: "Receber encomendas",
     about: "Pausar segura só os pedidos novos, com hora para voltar. Desligar tira o serviço do app.",
     ...svNow("encomenda"),
@@ -149,7 +170,7 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
         : parcels.length ? `Pausando, ${plural(parcels.length, "que já existe continua", "que já existem continuam")} e os entregadores ficam só com comida.`
           : "Pausando, os entregadores ficam só com comida.",
   };
-  const motoTool: PeakTool = {
+  const motoTool: Omit<PeakTool, "who"> = {
     key: "mototaxi", service: "moto", title: "Receber corridas",
     about: "Pausar segura só os pedidos novos de corrida, com hora para voltar.",
     ...svNow("moto"),
@@ -160,7 +181,7 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
       }Agora há ${plural(pilots.filter((p) => p.free).length, "piloto livre", "pilotos livres")} de ${pilots.length}${ridesWaiting.length ? ` e ${plural(ridesWaiting.length, "corrida esperando", "corridas esperando")}` : ""}.`,
   };
   const pilotCall = t.pilot_call && new Date(t.pilot_call.next_at).getTime() > now ? t.pilot_call : null;
-  const pilotTool: PeakTool = {
+  const pilotTool: Omit<PeakTool, "who"> = {
     key: "pilotos", service: "moto", title: "Chamar pilotos desligados",
     about: "Manda um aviso no celular dos mototaxistas desligados. Sem obrigação. Uma vez a cada 30 min.",
     now: pilotCall ? `Chamados às ${hhmm(pilotCall.at)}` : "Não chamados",
@@ -170,24 +191,73 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
     blocked: !sv("moto").enabled ? "Mototáxi desligado" : pilotCall ? `De novo às ${hhmm(pilotCall.next_at)}` : m.offline.pilots === 0 ? "Ninguém desligado" : undefined,
   };
 
+  const withWho = (list: Omit<PeakTool, "who">[]): PeakTool[] => list.map((x) => ({ ...x, who: peakToolWho(x.key, t) }));
   return [
     {
       service: "comida", label: "Delivery",
       headline: waiting > 0 ? `${waiting} esperando entregador` : "ninguém esperando entregador",
       note: `${plural(free, "livre", "livres")} de ${online} na rua`,
-      tools: delivery,
+      tools: withWho(delivery),
     },
     {
       service: "encomenda", label: "Encomendas",
       headline: parcelsWaiting > 0 ? `${parcelsWaiting} esperando entregador` : "nenhuma esperando",
       note: `${parcels.length} andando · usam os mesmos entregadores do delivery`,
-      tools: [parcelTool],
+      tools: withWho([parcelTool]),
     },
     {
       service: "moto", label: "Mototáxi",
       headline: ridesWaiting.length > 0 ? `${ridesWaiting.length} esperando piloto` : "nenhuma corrida esperando",
       note: `${rides.length} andando · pilotos próprios, não dividem com o delivery`,
-      tools: [motoTool, pilotTool],
+      tools: withWho([motoTool, pilotTool]),
     },
   ];
+}
+
+const AUTO_TOOL: Partial<Record<PeakToolKey, AutopilotToolKey>> = { limite: "limite", chamar: "chamar", encomendas: "encomendas", pilotos: "pilotos" };
+
+/** Quem decide cada ferramenta, e o recado do sistema sobre ela agora ("o sistema faria agora: …"). */
+export function peakToolWho(key: PeakToolKey, t: PeakToolsData): PeakToolWho {
+  if (key === "prazo") return { kind: "fixed", label: "Sozinho", note: "já sobe sozinho quando o movimento aperta" };
+  if (key === "bonus" || key === "chuva") return { kind: "fixed", label: "Você", note: "custa dinheiro: sempre uma pessoa decide" };
+  if (key === "mototaxi") return { kind: "fixed", label: "Você", note: "pausar corrida de passageiro é sempre de uma pessoa" };
+  const tool = AUTO_TOOL[key] as AutopilotToolKey;
+  const ap = t.autopilot;
+  const auto = ap?.tools.includes(tool) ?? false;
+  const step = ap?.plan.steps.find((s) => s.key === tool);
+  if (!ap) return { kind: "choice", key: tool, auto, note: null, tone: "idle" };
+  if (step?.due) {
+    return auto && ap.enabled
+      ? { kind: "choice", key: tool, auto, tone: "due", note: `age no próximo minuto: ${step.reason}` }
+      : { kind: "choice", key: tool, auto, tone: "due", note: `o sistema faria agora: ${step.reason}` };
+  }
+  if (auto && !ap.enabled) return { kind: "choice", key: tool, auto, tone: "idle", note: "vale quando o automático estiver ligado" };
+  if (auto && step?.reason) return { kind: "choice", key: tool, auto, tone: "wait", note: `agora não: ${step.reason}` };
+  if (auto && tool === "limite") return { kind: "choice", key: tool, auto, tone: "idle", note: `sobe 1 por vez, até ${ap.max_limit}` };
+  return { kind: "choice", key: tool, auto, note: null, tone: "idle" };
+}
+
+/** A regra do automático numa frase, com os números da cidade. */
+export function autopilotRule(ap: PeakAutopilot): string {
+  return `Quando ${ap.min_waiting} pedidos prontos esperam entregador há ${ap.wait_minutes} min ou mais, o sistema usa sozinho as ferramentas marcadas como "Sozinho". As entregas por entregador sobem 1 por vez, até ${ap.max_limit}.`;
+}
+
+/** A linha de estado do automático: ligado ou não, se há aperto agora e quantas vezes agiu hoje. */
+export function autopilotStatus(ap: PeakAutopilot): { tone: "on" | "off" | "tight"; text: string } {
+  const acted = ap.today === 0 ? "Ainda não precisou agir hoje." : `Agiu ${plural(ap.today, "vez", "vezes")} hoje.`;
+  const tight = `Aperto agora: ${plural(ap.plan.late, "pedido pronto esperando", "pedidos prontos esperando")} há ${ap.wait_minutes} min ou mais`;
+  if (!ap.enabled) {
+    return ap.plan.tight
+      ? { tone: "tight", text: `Desligado: quem age é você. ${tight}.` }
+      : { tone: "off", text: "Desligado: o sistema só mostra o que faria, e quem age é você." };
+  }
+  return ap.plan.tight ? { tone: "tight", text: `Ligado. ${tight}. ${acted}` } : { tone: "on", text: `Ligado, sem aperto agora. ${acted}` };
+}
+
+/** O que salvar quando o franqueado troca uma ferramenta entre "Você" e "Sozinho". */
+export function autopilotToggle(ap: PeakAutopilot, tool: AutopilotToolKey, auto: boolean): AutopilotToolKey[] {
+  const order: AutopilotToolKey[] = ["limite", "chamar", "encomendas", "pilotos"];
+  const set = new Set(ap.tools);
+  if (auto) set.add(tool); else set.delete(tool);
+  return order.filter((k) => set.has(k));
 }

@@ -4,19 +4,28 @@
 // que cada um faria se fosse usado agora. Página irmã do Monitoramento (abas no topo).
 // As contas e as frases ficam em @app/shared (peak-tools.ts). O banco aplica: city_set_mode troca o modo,
 // city_monitor_apply faz os ajustes soltos (e tudo cai no mesmo registro, com Desfazer).
+// Automático: o franqueado liga e escolhe o que o sistema usa sozinho (city_autopilot_save); quem age é o
+// relógio do banco, a cada minuto. A página mostra a escolha e o que o sistema faria agora.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  PEAK_MODES, PEAK_MODE_LABEL, buildMonitor, buildPeakTools, listenLive, liveTopic, peakModeStatus, peakModeSummary,
-  type LiveStatus, type MonitorAction, type MonitorActionStep, type MonitorData, type PeakModeKey, type PeakTool, type PeakToolsData,
+  AUTOPILOT_RANGE, PEAK_MODES, PEAK_MODE_LABEL, autopilotRule, autopilotStatus, autopilotToggle, buildMonitor, buildPeakTools, listenLive, liveTopic,
+  peakModeStatus, peakModeSummary,
+  type AutopilotToolKey, type LiveStatus, type MonitorAction, type MonitorActionStep, type MonitorData, type PeakModeKey, type PeakTool, type PeakToolsData,
 } from "@app/shared";
 import { Loading } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 import { MonitorLog, MonitorNotice, MonitorTabs, hhmm, type MonitorApplied } from "./monitor-parts";
 
-type Json = import("@app/shared").Database["public"]["Functions"]["city_monitor_apply"]["Args"]["subject"];
+type Json = NonNullable<import("@app/shared").Database["public"]["Functions"]["city_monitor_apply"]["Args"]["subject"]>;
 type Snapshot = { city: string; monitor: MonitorData; tools: PeakToolsData };
 type Adjust = { key: string; title: string; steps: string[]; subject?: Record<string, unknown> };
+type AutoNumber = keyof typeof AUTOPILOT_RANGE;
+const AUTO_NUMBERS: { key: AutoNumber; label: string }[] = [
+  { key: "min_waiting", label: "Pedidos esperando" },
+  { key: "wait_minutes", label: "Minutos de espera" },
+  { key: "max_limit", label: "Teto por entregador" },
+];
 const PAUSE_OPTIONS = [15, 30, 60] as const;
 const noDot = (t: string | null | undefined) => (t ?? "").replace(/\.+$/, "");
 
@@ -127,6 +136,23 @@ export function PeakToolsPage() {
     if (err) { setError(err.message); return; }
     setApplied({ title: kind === "moto" ? `Mototáxi ${enabled ? "ligado" : "desligado"} na cidade` : `Encomendas ${enabled ? "ligadas" : "desligadas"} na cidade`, steps: [] });
     reload();
+  };
+
+  // O que o sistema faz sozinho: só o franqueado (ou a rede) muda
+  const saveAuto = async (changes: Record<string, unknown>, title: string) => {
+    if (busy) return;
+    start("auto");
+    const { error: err } = await getSupabase().rpc("city_autopilot_save", { city: city.id, changes: changes as Json });
+    setBusy(null);
+    if (err) { setError(err.message); return; }
+    setApplied({ title, steps: [] });
+    reload();
+  };
+  const ap = tl.autopilot;
+  const apStatus = ap ? autopilotStatus(ap) : null;
+  const setWho = (tool: AutopilotToolKey, label: string, auto: boolean) => {
+    if (!ap || ap.tools.includes(tool) === auto) return;
+    void saveAuto({ tools: autopilotToggle(ap, tool, auto) }, auto ? `${label}: o sistema decide sozinho` : `${label}: quem decide é você`);
   };
 
   const status = peakModeStatus(tl, now);
@@ -245,6 +271,23 @@ export function PeakToolsPage() {
     }
   };
 
+  /** A coluna "Quem decide": escolha do franqueado nas 4 ferramentas que o sistema pode usar; texto nas outras. */
+  const whoCell = (t: PeakTool) => {
+    const w = t.who;
+    if (w.kind === "fixed") return <><span className="mt-fixed">{w.label}</span><span className="mt-sub">{w.note}</span></>;
+    return (
+      <>
+        {tl.can.admin && ap ? (
+          <span className="mt-seg" role="group" aria-label={`Quem decide: ${t.title}`}>
+            <button type="button" className={w.auto ? "" : "on"} aria-pressed={!w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, false)}>Você</button>
+            <button type="button" className={w.auto ? "on" : ""} aria-pressed={w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, true)}>Sozinho</button>
+          </span>
+        ) : <span className="mt-fixed">{w.auto ? "Sozinho" : "Você"}</span>}
+        {w.note ? <span className={`mt-sub ${w.tone}`}>{w.note}</span> : null}
+      </>
+    );
+  };
+
   return (
     <div className="mn mt">
       <div className="mn-top">
@@ -276,9 +319,45 @@ export function PeakToolsPage() {
         </p>
       </section>
 
-      <div className="mn-body">
+      {ap && apStatus ? (
+        <section className="mn-panel mt-auto" aria-label="Automático">
+          <div className="mt-auto-top">
+            <div className="mn-cap" role="heading" aria-level={2}>Automático</div>
+            {tl.can.admin ? (
+              <span className="mt-seg" role="group" aria-label="Automático ligado ou desligado">
+                <button type="button" className={ap.enabled ? "" : "on"} aria-pressed={!ap.enabled} disabled={busy !== null || !ap.enabled}
+                  onClick={() => saveAuto({ enabled: false }, "Automático desligado")}>Desligado</button>
+                <button type="button" className={ap.enabled ? "on" : ""} aria-pressed={ap.enabled} disabled={busy !== null || ap.enabled}
+                  onClick={() => saveAuto({ enabled: true }, "Automático ligado")}>Ligado</button>
+              </span>
+            ) : <span className={`mt-state ${ap.enabled ? "on" : "off"}`}><i />{ap.enabled ? "Ligado" : "Desligado"}</span>}
+            <span className={`mt-auto-st ${apStatus.tone}`}>{apStatus.text}</span>
+          </div>
+          <p className="mt-auto-rule">{autopilotRule(ap)} Tudo o que ele faz tem hora para acabar, fica no registro e pode ser desfeito.</p>
+          {tl.can.admin ? (
+            <div className="mt-auto-nums">
+              {AUTO_NUMBERS.map((f) => {
+                const [min, max] = AUTOPILOT_RANGE[f.key];
+                const v = ap[f.key];
+                return (
+                  <label key={f.key} className="mt-num">
+                    <span>{f.label}</span>
+                    <span className="mn-stepper">
+                      <button type="button" aria-label={`Menos: ${f.label}`} disabled={busy !== null || v <= min} onClick={() => saveAuto({ [f.key]: v - 1 }, `${f.label}: ${v - 1}`)}>−</button>
+                      <b>{v}</b>
+                      <button type="button" aria-label={`Mais: ${f.label}`} disabled={busy !== null || v >= max} onClick={() => saveAuto({ [f.key]: v + 1 }, `${f.label}: ${v + 1}`)}>+</button>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          ) : <p className="mt-sub">Só o franqueado liga o automático e muda os limites.</p>}
+        </section>
+      ) : null}
+
+      <div className="mt-stack">
         <section className="mn-panel mt-table" aria-label="Ferramentas">
-          <div className="mt-row mt-head" aria-hidden><span>Ferramenta</span><span>Agora</span><span>Se usar agora</span></div>
+          <div className="mt-row mt-head" aria-hidden><span>Ferramenta</span><span>Agora</span><span>Se usar agora</span><span>Quem decide</span></div>
           {groups.map((g) => (
             <div key={g.service} className="mt-group">
               <div className="mt-gh">
@@ -291,6 +370,7 @@ export function PeakToolsPage() {
                   <div className="mt-what"><b>{t.title}</b><span>{t.about}</span></div>
                   <div className="mt-now">{control(t)}</div>
                   <p className="mt-effect"><span className="mt-lbl">Se usar agora: </span>{t.effect}</p>
+                  <div className="mt-who"><span className="mt-lbl">Quem decide: </span>{whoCell(t)}</div>
                 </div>
               ))}
             </div>
@@ -300,8 +380,8 @@ export function PeakToolsPage() {
           </p>
         </section>
 
-        <section className="mn-panel" aria-label="O que foi feito hoje">
-          <div className="mn-ph"><h2>O que foi feito hoje</h2><span>por quem, e se funcionou</span></div>
+        <section className="mn-panel mt-logwide" aria-label="O que foi feito hoje">
+          <div className="mn-ph"><h2>O que foi feito hoje</h2><span>por você, pela equipe e pelo automático</span></div>
           <MonitorLog actions={mon.actions} m={m} now={now} busy={busy} onUndo={undo} empty="Nada aplicado nas últimas 6 horas." />
         </section>
       </div>

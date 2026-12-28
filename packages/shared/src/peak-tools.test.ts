@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { MonitorData, MonitorPartner, MonitorRide } from "./city-monitor";
-import { buildPeakTools, peakModeStatus, peakModeSummary, type PeakToolsData } from "./peak-tools";
+import {
+  autopilotRule, autopilotStatus, autopilotToggle, buildPeakTools, peakModeStatus, peakModeSummary,
+  type AutopilotStep, type PeakAutopilot, type PeakToolsData,
+} from "./peak-tools";
 
 const NOW = new Date("2026-12-28T16:24:00-03:00").getTime();
 const ago = (m: number) => new Date(NOW - m * 60000).toISOString();
@@ -105,5 +108,63 @@ describe("o que acontece se usar agora", () => {
     expect(g.map((x) => x.label)).toEqual(["Delivery", "Encomendas", "Mototáxi"]);
     expect(g[0]).toMatchObject({ headline: "21 esperando entregador", note: "2 livres de 14 na rua" });
     expect(g[0]!.tools.map((x) => x.key)).toEqual(["limite", "chamar", "bonus", "prazo", "chuva"]);
+  });
+});
+
+describe("automático: quem decide cada ferramenta", () => {
+  const why = "6 prontos esperando entregador há 4 min e nenhum com vaga";
+  const step = (key: AutopilotStep["key"], due: boolean, reason: string | null = null): AutopilotStep => ({ key, due, reason });
+  const ap = (p: Partial<PeakAutopilot>, steps: AutopilotStep[] = []): PeakAutopilot => ({
+    enabled: true, tools: ["limite", "chamar"], min_waiting: 5, wait_minutes: 3, max_limit: 4, today: 0,
+    plan: { tight: steps.some((x) => x.due), late: 6, free: 0, online: 4, steps }, ...p,
+  });
+  const who = (key: string, a?: PeakAutopilot) => tool(monitor({}), tools({ autopilot: a }), key).who;
+
+  it("prazo já é do sistema; o que custa dinheiro ou segura passageiro é sempre de uma pessoa", () => {
+    expect(who("prazo", ap({}))).toEqual({ kind: "fixed", label: "Sozinho", note: "já sobe sozinho quando o movimento aperta" });
+    expect(who("bonus", ap({}))).toMatchObject({ kind: "fixed", label: "Você" });
+    expect(who("chuva", ap({}))).toMatchObject({ kind: "fixed", label: "Você" });
+    expect(who("mototaxi", ap({}))).toMatchObject({ kind: "fixed", label: "Você" });
+  });
+  it("as quatro ferramentas com escolha mostram o que o franqueado marcou", () => {
+    const a = ap({ tools: ["limite", "pilotos"] });
+    expect(who("limite", a)).toMatchObject({ kind: "choice", key: "limite", auto: true });
+    expect(who("chamar", a)).toMatchObject({ kind: "choice", key: "chamar", auto: false, note: null });
+    expect(who("encomendas", a)).toMatchObject({ kind: "choice", key: "encomendas", auto: false });
+    expect(who("pilotos", a)).toMatchObject({ kind: "choice", key: "pilotos", auto: true });
+    // página antiga, sem o bloco do automático: tudo com a pessoa, sem recado
+    expect(who("limite")).toEqual({ kind: "choice", key: "limite", auto: false, note: null, tone: "idle" });
+  });
+  it("na hora do aperto diz se o sistema vai agir ou só o que ele faria", () => {
+    const due = [step("limite", true, why), step("chamar", true, why)];
+    expect(who("limite", ap({}, due))).toMatchObject({ tone: "due", note: `age no próximo minuto: ${why}` });
+    // a ferramenta ficou com a pessoa: vira sugestão
+    expect(who("chamar", ap({ tools: ["limite"] }, due))).toMatchObject({ auto: false, tone: "due", note: `o sistema faria agora: ${why}` });
+    // automático desligado: mesmo marcada como Sozinho, é só sugestão
+    expect(who("limite", ap({ enabled: false }, due))).toMatchObject({ auto: true, tone: "due", note: `o sistema faria agora: ${why}` });
+  });
+  it("fora da hora explica por que não age, ou lembra o teto", () => {
+    expect(who("limite", ap({}, [step("limite", false, "já está no teto de 4")]))).toMatchObject({ tone: "wait", note: "agora não: já está no teto de 4" });
+    expect(who("limite", ap({}, [step("limite", false)]))).toMatchObject({ tone: "idle", note: "sobe 1 por vez, até 4" });
+    expect(who("chamar", ap({ enabled: false }))).toMatchObject({ tone: "idle", note: "vale quando o automático estiver ligado" });
+    // com a pessoa e sem aperto: sem recado
+    expect(who("encomendas", ap({}, [step("encomendas", false, "as encomendas já estão em pausa")]))).toMatchObject({ auto: false, note: null });
+  });
+  it("a regra e o estado em uma frase, com os números da cidade", () => {
+    expect(autopilotRule(ap({ min_waiting: 3, wait_minutes: 5, max_limit: 3 })))
+      .toBe('Quando 3 pedidos prontos esperam entregador há 5 min ou mais, o sistema usa sozinho as ferramentas marcadas como "Sozinho". As entregas por entregador sobem 1 por vez, até 3.');
+    expect(autopilotStatus(ap({ enabled: false }))).toEqual({ tone: "off", text: "Desligado: o sistema só mostra o que faria, e quem age é você." });
+    expect(autopilotStatus(ap({ enabled: false }, [step("limite", true, why)])))
+      .toEqual({ tone: "tight", text: "Desligado: quem age é você. Aperto agora: 6 pedidos prontos esperando há 3 min ou mais." });
+    expect(autopilotStatus(ap({}))).toEqual({ tone: "on", text: "Ligado, sem aperto agora. Ainda não precisou agir hoje." });
+    expect(autopilotStatus(ap({ today: 1 }, [step("limite", true, why)])))
+      .toEqual({ tone: "tight", text: "Ligado. Aperto agora: 6 pedidos prontos esperando há 3 min ou mais. Agiu 1 vez hoje." });
+    expect(autopilotStatus(ap({ today: 3 })).text).toBe("Ligado, sem aperto agora. Agiu 3 vezes hoje.");
+  });
+  it("trocar uma ferramenta devolve a lista inteira, sempre na mesma ordem", () => {
+    expect(autopilotToggle(ap({ tools: ["chamar"] }), "limite", true)).toEqual(["limite", "chamar"]);
+    expect(autopilotToggle(ap({ tools: ["limite", "chamar"] }), "pilotos", true)).toEqual(["limite", "chamar", "pilotos"]);
+    expect(autopilotToggle(ap({ tools: ["limite", "chamar"] }), "limite", false)).toEqual(["chamar"]);
+    expect(autopilotToggle(ap({ tools: ["limite"] }), "limite", true)).toEqual(["limite"]);
   });
 });
