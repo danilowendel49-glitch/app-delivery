@@ -12,10 +12,13 @@ import { theme, font, fonts, radius } from "../../theme";
 
 type Goals = {
   level: string; rating: number | null; accept_rate: number | null; rain_bonus_cents: number; rain_until: string | null; city: string;
-  goals: { id: string; title: string; period: string; target: number; bonus_cents: number; until_time: string | null; done: number; paid: boolean }[];
+  goals: { id: string; title: string; kind?: "entregas" | "ganhos" | "pico"; from_time?: string | null; period: string; target: number; bonus_cents: number; until_time: string | null; done: number; paid: boolean }[];
   personal: PersonalGoal | null;
-  ranking: { pos: number; me: boolean; name: string; rating: number | null; deliveries: number }[];
+  ranking: { pos: number; me: boolean; deliveries: number }[];
+  ranking_total?: number;
 };
+
+const hour = (t: string) => t.replace(":00", "h");
 
 export default function Metas() {
   const [g, setG] = useState<Goals | null>(null);
@@ -24,12 +27,13 @@ export default function Metas() {
   }, []);
   useFocusEffect(load);
   if (!g) return <Loading />;
+  const me = g.ranking.find((r) => r.me);
   const rainUntil = g.rain_until ? new Date(g.rain_until).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : null;
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <Header title="Metas e incentivos" subtitle={`Sua meta, bônus e ranking de ${g.city}`} />
+        <Header title="Metas e incentivos" subtitle={`Sua meta, bônus e sua posição em ${g.city}`} />
 
         <PersonalGoalCard goal={g.personal ?? null} onChanged={load} />
 
@@ -43,19 +47,29 @@ export default function Metas() {
             const pct = goal.target ? Math.min(goal.done, goal.target) / goal.target : 0;
             return (
               <FadeIn key={goal.id} delay={i * 80} style={s.goalCell}>
-                <Card style={{ alignItems: "center", gap: 8, paddingVertical: 18 }}>
+                <Card style={{ alignItems: "center", gap: 8, paddingVertical: 18, flex: 1 }}>
                   <Ring size={110} stroke={10} progress={pct} color={goal.paid ? theme.greenText : theme.accent}>
                     {goal.paid ? <Icon name="checkmark" size={36} color={theme.greenText} /> : (
                       <>
-                        <T v="h2" style={{ fontSize: font.xl }}>{Math.min(goal.done, goal.target)}<T v="small">/{goal.target}</T></T>
-                        <T v="small">entregas</T>
+                        {goal.kind === "ganhos" ? (
+                          <>
+                            <T v="h2" style={{ fontSize: font.lg }} lines={1}>{formatBRL(Math.min(goal.done, goal.target))}</T>
+                            <T v="small">de {formatBRL(goal.target)}</T>
+                          </>
+                        ) : (
+                          <>
+                            <T v="h2" style={{ fontSize: font.xl }}>{Math.min(goal.done, goal.target)}<T v="small">/{goal.target}</T></T>
+                            <T v="small">entregas</T>
+                          </>
+                        )}
                       </>
                     )}
                   </Ring>
                   <T v="title" style={{ textAlign: "center" }} lines={2}>{goal.title}</T>
                   <View style={s.badge}><T v="small" style={{ color: theme.gold, fontFamily: fonts.bold }}>+ {formatBRL(goal.bonus_cents)}</T></View>
                   <T v="small" style={{ textAlign: "center" }}>
-                    {goal.paid ? "Bônus na carteira" : goal.until_time ? `Termina às ${goal.until_time.replace(":00", "h")}` : goal.period === "semana" ? "Até domingo" : "Hoje"}
+                    {goal.paid ? "Bônus na carteira" : goal.kind === "pico" && goal.from_time && goal.until_time ? `Só entregas das ${hour(goal.from_time)} às ${hour(goal.until_time)}`
+                      : goal.kind === "ganhos" ? `Só o valor das entregas, ${goal.period === "semana" ? "até domingo" : "hoje"}` : goal.until_time ? `Termina às ${goal.until_time.replace(":00", "h")}` : goal.period === "semana" ? "Até domingo" : "Hoje"}
                   </T>
                 </Card>
               </FadeIn>
@@ -73,35 +87,18 @@ export default function Metas() {
           </Card>
         ) : null}
 
-        <Card style={{ gap: 12 }}>
-          <View style={s.between}><T v="title">Ranking de {g.city}</T><T v="small">entregas na semana</T></View>
-          {/* Pódio dos 3 primeiros */}
-          <View style={s.podium}>
-            {[1, 0, 2].map((idx) => {
-              const r = g.ranking[idx];
-              if (!r) return <View key={idx} style={{ flex: 1 }} />;
-              const h = [96, 72, 56][idx]!;
-              const color = [theme.medalGold, theme.medalSilver, theme.medalBronze][idx]!;
-              return (
-                <FadeIn key={idx} delay={idx * 120} style={{ flex: 1, alignItems: "center", gap: 6 }}>
-                  <View style={[s.podAvatar, { borderColor: color }, r.me && { backgroundColor: theme.accent }]}><T v="title">{r.name.slice(0, 1)}</T></View>
-                  <T v="small" lines={1} style={{ color: theme.text, fontFamily: fonts.bold }}>{r.me ? "Você" : r.name}</T>
-                  <View style={[s.podBar, { height: h, backgroundColor: `${color}33`, borderColor: color }]}>
-                    <T v="h2" style={{ color }}>{r.pos}º</T>
-                    <T v="small">{r.deliveries}</T>
-                  </View>
-                </FadeIn>
-              );
-            })}
-          </View>
-          {g.ranking.slice(3).map((r) => (
-            <View key={r.pos} style={[s.rank, r.me && { backgroundColor: theme.surface2 }]}>
-              <T v="title" style={{ width: 30 }}>{r.pos}º</T>
-              <T v="body" style={{ flex: 1 }}>{r.me ? `Você (${r.name})` : r.name}</T>
-              <T v="small">{r.rating ? `★ ${r.rating.toLocaleString("pt-BR")} · ` : ""}{r.deliveries}</T>
+        {/* Só a posição do próprio entregador (decisão do Danilo, 28/12): sem nome nem número dos colegas */}
+        {me ? (
+          <Card style={s.place}>
+            <View style={s.placeBadge}><T v="h1" style={{ color: theme.medalGold }}>{me.pos}º</T></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="title">Sua posição em {g.city}</T>
+              <T v="small">
+                {me.deliveries} {me.deliveries === 1 ? "entrega" : "entregas"} nesta semana{g.ranking_total ? ` · ${g.ranking_total} entregadores na cidade` : ""}
+              </T>
             </View>
-          ))}
-        </Card>
+          </Card>
+        ) : null}
 
         <Card>
           <T v="title">Seu nível: {g.level}</T>
@@ -117,12 +114,9 @@ export default function Metas() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16 },
-  between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   badge: { backgroundColor: theme.goldTint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  place: { flexDirection: "row", alignItems: "center", gap: 14 },
+  placeBadge: { minWidth: 64, height: 64, paddingHorizontal: 8, borderRadius: radius.lg, backgroundColor: theme.goldTint, alignItems: "center", justifyContent: "center" },
   goals: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   goalCell: { flexBasis: "47%", flexGrow: 1 },
-  podium: { flexDirection: "row", alignItems: "flex-end", gap: 10, paddingTop: 6 },
-  podAvatar: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 2, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  podBar: { width: "100%", borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, borderWidth: 1.5, borderBottomWidth: 0, alignItems: "center", justifyContent: "center", gap: 2 },
-  rank: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 8, borderRadius: radius.sm },
 });

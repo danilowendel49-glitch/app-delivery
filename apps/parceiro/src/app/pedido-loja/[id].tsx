@@ -4,7 +4,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, Chip, ErrorText, Loading, T } from "../../components/ui";
+import { Icon, Button, Card, Chip, ErrorText, Loading, T } from "../../components/ui";
 import { BackHeader } from "../../components/form";
 import { useChatUnread } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
@@ -191,7 +191,7 @@ export default function StoreOrderDetail() {
           {order.discount_cents > 0 ? <View style={s.item}><T v="muted" style={{ flex: 1 }}>Desconto</T><T v="body">− {formatBRL(order.discount_cents)}</T></View> : null}
           {order.cashback_used_cents > 0 ? <View style={s.item}><T v="muted" style={{ flex: 1 }}>Saldo do cliente no app</T><T v="body">− {formatBRL(order.cashback_used_cents)}</T></View> : null}
           <View style={s.item}><T v="title" style={{ flex: 1 }}>Total</T><T v="title">{formatBRL(order.total_cents)}</T></View>
-          <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long}</T>
+          <T v="small" style={{ color: pay.paid ? theme.greenSoft : theme.gold }}><Icon name={pay.paid ? "checkmark-circle" : "cash-outline"} size={13} color={pay.paid ? theme.greenSoft : theme.gold} />{" "}{pay.long.replace(/^[✓$]\s*/, "")}</T>
         </Card>
 
         {order.order_issues?.map((i) => <Card key={i.id}><T v="title">Item que faltou</T><T v="muted">{issueTextForStore(i)}</T></Card>)}
@@ -208,7 +208,7 @@ export default function StoreOrderDetail() {
                   <Pressable key={i.id} onPress={() => setPicked((p) => (on ? p.filter((x) => x !== i.id) : [...p, i.id]))}
                     accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`}
                     style={[s.reason, on && s.reasonOn]}>
-                    <T v="body">{on ? "✓ " : ""}{i.quantity}× {i.product_snapshot?.name ?? "Item"} · {formatBRL(i.total_cents)}</T>
+                    <T v="body">{on ? <><Icon name="checkmark" size={16} color={theme.accentSoft} />{" "}</> : null}{i.quantity}× {i.product_snapshot?.name ?? "Item"} · {formatBRL(i.total_cents)}</T>
                   </Pressable>
                 );
               })}

@@ -35,7 +35,7 @@ export default function Carteira() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
-        <Header title="Carteira" subtitle="Seus ganhos e o Pix de segunda" />
+        <Header title="Carteira" subtitle={w.balance_cents >= 0 ? "Seus ganhos e o Pix de segunda" : "Seus ganhos e o acerto de segunda"} />
         <View style={s.hero}>
           <T v="small" style={{ color: theme.onColor, opacity: 0.9 }}>
             {w.balance_cents >= 0 ? `A receber na segunda, ${dayMonth(w.payout_date)}` : `Você repassa na segunda, ${dayMonth(w.payout_date)}`}

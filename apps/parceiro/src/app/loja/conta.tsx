@@ -5,7 +5,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AppearancePicker } from "../../components/appearance-picker";
+import { AppearancePicker, TextSizePicker } from "../../components/appearance-picker";
 import { ChangePhone } from "../../components/change-phone";
 import { FirstStepsCard } from "../../components/first-steps";
 import { MenuRow } from "../../components/form";
@@ -107,6 +107,7 @@ export default function StoreAccount() {
         <T v="small" style={{ textAlign: "center" }}>Equipe, relatórios, assistente de pizzas e combos ficam no painel da loja, no computador.</T>
         {session ? <ChangePhone currentPhone={session.user.phone} /> : null}
         <AppearancePicker />
+        <TextSizePicker />
         <Pressable onPress={() => { void forgetPushToken().then(() => supabase.auth.signOut()); }} accessibilityRole="button" style={s.exit}>
           <Icon name="log-out-outline" size={18} color={theme.muted} />
           <T v="muted">Sair da conta</T>
