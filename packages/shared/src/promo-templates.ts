@@ -2,6 +2,7 @@
 // As regras usam só o que o cupom já entende no banco (app.apply_coupon): mínimo, primeiro pedido,
 // teto do percentual, usos por cliente, validade e "mostrar em Meus cupons".
 import { endOfTodayISO } from "./menu";
+import { cleanCouponExtraRules, couponExtraRulesText, type CouponExtraRules } from "./sale-rules";
 
 export type PromoTemplate = {
   key: string;
@@ -59,3 +60,73 @@ export function promoValueText(t: Pick<PromoTemplate, "type" | "value">, formatB
 }
 
 export const isValidCouponCode = (code: string) => /^[A-Z0-9]{3,20}$/.test(code);
+
+// ---------------------------------------------------------------------------
+// Cupom da loja em edição: o mesmo rascunho no celular e no computador (criar do zero, a partir de um
+// modelo pronto ou editar um que já existe). Só usa o que app.apply_coupon já entende.
+// ---------------------------------------------------------------------------
+export type StoreCouponDraft = {
+  id?: string;
+  code: string;
+  title: string | null;
+  type: PromoTemplate["type"];
+  /** Centavos (valor) ou centésimos de % (percentual); 0 no frete grátis */
+  value: number;
+  rules: Record<string, unknown>;
+  valid_to: string | null;
+  usage_limit: number | null;
+  active: boolean;
+};
+
+/** Cupom novo, em branco (10%, mostrar em "Meus cupons"). */
+export const blankStoreCoupon = (): StoreCouponDraft => ({ code: "", title: null, type: "percentual", value: 1000, rules: { show_in_app: true }, valid_to: null, usage_limit: null, active: true });
+
+/** Modelo pronto já preenchido: a loja confere, muda o que quiser e publica. */
+export function couponDraftFromTemplate(t: PromoTemplate, storeName: string, now = new Date()): StoreCouponDraft {
+  return { code: promoCode(storeName, t.codeSuffix), title: t.title, type: t.type, value: t.value, rules: { ...t.rules }, valid_to: promoValidTo(t.validity, now), usage_limit: null, active: true };
+}
+
+/** Valor padrão ao trocar o tipo do cupom. */
+export const couponDefaultValue = (type: PromoTemplate["type"]) => (type === "percentual" ? 1000 : type === "valor" ? 500 : 0);
+
+/** Confere o rascunho antes de gravar. Devolve a frase do erro, ou null quando está tudo certo. */
+export function storeCouponError(d: Pick<StoreCouponDraft, "code" | "type" | "value" | "rules">): string | null {
+  if (!isValidCouponCode(d.code.trim().toUpperCase())) return "O código precisa ter de 3 a 20 letras ou números, sem espaço.";
+  if (d.type !== "frete_gratis" && !(Number.isInteger(d.value) && d.value > 0)) return "Informe o valor do desconto.";
+  if (d.type === "percentual" && d.value > 10000) return "O desconto não pode passar de 100%.";
+  const extra = d.rules as CouponExtraRules;
+  if (Boolean(extra.from_time) !== Boolean(extra.to_time)) return "Informe o início e o fim do horário do cupom, ou deixe os dois em branco.";
+  return null;
+}
+
+/** Regras como vão para o banco: tira o que está vazio e o que o cupom da loja não pode ter (segmento). */
+export function storeCouponRules(rules: Record<string, unknown>, type: PromoTemplate["type"]): Record<string, unknown> {
+  const { payment_methods: _p, order_types: _o, segment_ids: _s, weekdays: _w, from_time: _f, to_time: _t, ...base } = rules;
+  void [_p, _o, _s, _w, _f, _t];
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(base)) if (v != null && v !== false && v !== "" && v !== 0) out[k] = v;
+  if (type !== "percentual") delete out.max_discount_cents;
+  return { ...out, ...cleanCouponExtraRules({ ...(rules as CouponExtraRules), segment_ids: [] }) };
+}
+
+/** Linha que vai para a tabela coupons (sem city_id e store_id, que cada tela põe). */
+export function storeCouponRow(d: StoreCouponDraft) {
+  return {
+    code: d.code.trim().toUpperCase(), title: d.title?.trim() || null, type: d.type, value: d.type === "frete_gratis" ? 0 : d.value,
+    rules: storeCouponRules(d.rules, d.type), valid_to: d.valid_to || null, usage_limit: d.usage_limit && d.usage_limit > 0 ? d.usage_limit : null, active: d.active,
+  };
+}
+
+/** Frases das regras do cupom, iguais na lista do celular e do computador. */
+export function storeCouponRulesText(c: { rules: Record<string, unknown>; usage_limit: number | null }, formatBRL: (c: number) => string): string[] {
+  const r = c.rules;
+  return [
+    r.min_order_cents ? `mínimo ${formatBRL(Number(r.min_order_cents))}` : null,
+    r.max_discount_cents ? `até ${formatBRL(Number(r.max_discount_cents))} de desconto` : null,
+    r.first_order_only ? "só primeiro pedido" : null,
+    r.per_customer_limit && Number(r.per_customer_limit) > 1 ? `${r.per_customer_limit}x por cliente` : null,
+    c.usage_limit ? `${c.usage_limit} usos no total` : null,
+    ...couponExtraRulesText(r as CouponExtraRules),
+    r.show_in_app ? null : "não aparece em Meus cupons",
+  ].filter((x): x is string => Boolean(x));
+}

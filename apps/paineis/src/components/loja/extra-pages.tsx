@@ -2,7 +2,7 @@
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
 import { Empty, Loading, ShowMore } from "@/components/ui";
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, cleanCouponExtraRules, couponExtraRulesText, formatPhoneBR, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour, dashTrend, storeHealthLines, type StoreHealth } from "@app/shared";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, formatPhoneBR, PROMO_TEMPLATES, blankStoreCoupon, couponDefaultValue, couponDiscountCents, couponDraftFromTemplate, promoValueText, storeCouponError, storeCouponRow, storeCouponRulesText, type StoreCouponDraft, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour, dashTrend, storeHealthLines, type StoreHealth } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
 import { MoneyInput } from "@/components/loja/money-input";
@@ -265,24 +265,22 @@ function StoreReport({ r }: { r: Report | null }) {
 // ---------------------------------------------------------------------------
 // Cupons da loja (o desconto sai da parte da loja)
 // ---------------------------------------------------------------------------
-type Coupon = {
-  id: string; code: string; title: string | null; type: "valor" | "percentual" | "frete_gratis"; value: number;
-  rules: Record<string, unknown>; valid_from: string | null; valid_to: string | null; usage_limit: number | null; active: boolean;
-};
-const couponValue = (c: Pick<Coupon, "type" | "value">) =>
-  c.type === "frete_gratis" ? "Frete grátis" : c.type === "percentual" ? `${(c.value / 100).toLocaleString("pt-BR")}%` : formatBRL(c.value);
-const blankCoupon = (): Partial<Coupon> => ({ code: "", type: "percentual", value: 1000, rules: {}, active: true });
+type Coupon = StoreCouponDraft & { id: string };
+const TEMPLATE_VALIDITY = { hoje: "Só hoje", fim_de_semana: "Até domingo", "7_dias": "Por 7 dias", "30_dias": "Por 30 dias", sem_prazo: "Sem prazo" } as const;
+const EXAMPLE_SUBTOTAL = 6000;
+const EXAMPLE_FEE = 600;
 
 export function StoreCouponsPage() {
   const { store } = useStore();
   const [rows, setRows] = useState<Coupon[] | null>(null);
-  const [editing, setEditing] = useState<Partial<Coupon> | null>(null);
+  const [editing, setEditing] = useState<StoreCouponDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("coupons").select("id, code, title, type, value, rules, valid_from, valid_to, usage_limit, active")
+    getSupabase().from("coupons").select("id, code, title, type, value, rules, valid_to, usage_limit, active")
       .eq("store_id", store.id).is("profile_id", null).order("created_at", { ascending: false })
       .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as unknown as Coupon[]); } });
     return () => { active = false; };
@@ -298,110 +296,117 @@ export function StoreCouponsPage() {
     <>
       <div className="row">
         <div><p className="muted">O desconto destes cupons sai da parte da loja</p><h1 className="h1">Cupons da loja</h1></div>
-        <button className="btn primary" onClick={() => setEditing(blankCoupon())}>Novo cupom</button>
+        <button className="btn primary" onClick={() => setEditing(blankStoreCoupon())}>Novo cupom</button>
       </div>
       {error ? <p className="error">{error}</p> : null}
       {!rows ? <Loading kind="table" /> : (
         <table className="table">
           <thead><tr><th>Código</th><th>Desconto</th><th>Regras</th><th>Validade</th><th>Situação</th><th /></tr></thead>
           <tbody>
-            {rows.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhum cupom ainda. Crie o primeiro para atrair clientes.</td></tr> : null}
-            {rows.map((c) => (
-              <tr key={c.id}>
-                <td><strong>{c.code}</strong>{c.title ? <div className="muted">{c.title}</div> : null}</td>
-                <td>{couponValue(c)}</td>
-                <td className="muted">
-                  {[c.rules.min_order_cents ? `mínimo ${formatBRL(Number(c.rules.min_order_cents))}` : null,
-                    c.rules.first_order_only ? "só primeiro pedido" : null,
-                    c.rules.per_customer_limit ? `${c.rules.per_customer_limit}x por cliente` : null,
-                    c.usage_limit ? `${c.usage_limit} usos no total` : null,
-                    ...couponExtraRulesText(c.rules as CouponExtraRules)].filter(Boolean).join(" · ") || "sem regras"}
-                </td>
-                <td>{c.valid_to ? `até ${dateBR(c.valid_to)}` : "sem prazo"}</td>
-                <td><span className={`sla ${c.active ? "ok" : "late"}`}>{c.active ? "ativo" : "desligado"}</span></td>
-                <td className="num">
-                  <button className="btn sm" onClick={() => setEditing(c)}>Editar</button>{" "}
-                  <button className="btn sm" onClick={() => toggle(c)}>{c.active ? "Desligar" : "Ligar"}</button>
-                </td>
-              </tr>
-            ))}
+            {rows.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhum cupom ainda. Use um modelo pronto abaixo ou clique em Novo cupom.</td></tr> : null}
+            {rows.map((c) => {
+              const expired = c.valid_to != null && new Date(c.valid_to).getTime() <= now;
+              return (
+                <tr key={c.id}>
+                  <td><strong>{c.code}</strong>{c.title ? <div className="muted">{c.title}</div> : null}</td>
+                  <td>{promoValueText(c, formatBRL)}</td>
+                  <td className="muted">{storeCouponRulesText(c, formatBRL).join(" · ") || "sem regras"}</td>
+                  <td>{c.valid_to ? `${expired ? "venceu" : "até"} ${dateBR(c.valid_to)}` : "sem prazo"}</td>
+                  <td><span className={`sla ${c.active && !expired ? "ok" : "late"}`}>{expired ? "vencido" : c.active ? "ativo" : "desligado"}</span></td>
+                  <td className="num">
+                    <button className="btn sm" onClick={() => setEditing({ ...c, rules: { ...c.rules } })}>{expired ? "Editar e renovar" : "Editar"}</button>{" "}
+                    {expired ? null : <button className="btn sm" onClick={() => toggle(c)}>{c.active ? "Desligar" : "Ligar"}</button>}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
+      <section className="stack promo-tpl-section" aria-labelledby="promo-tpl-title">
+        <div><h2 className="h2" id="promo-tpl-title">Modelos prontos</h2><p className="muted">Os mesmos do app da loja no celular. Clique, confira e mude o que quiser antes de salvar.</p></div>
+        <div className="promo-tpls">
+          {PROMO_TEMPLATES.map((t) => (
+            <button key={t.key} type="button" className="card promo-tpl" onClick={() => setEditing(couponDraftFromTemplate(t, store.name))}>
+              <strong>{t.title}</strong>
+              <span className="muted">{t.description}</span>
+              <span className="promo-tpl-foot"><span className="promo-tpl-value">{promoValueText(t, formatBRL)}</span><span className="muted">{TEMPLATE_VALIDITY[t.validity]}</span></span>
+            </button>
+          ))}
+        </div>
+      </section>
       <LostCustomers onCreated={() => setVersion((v) => v + 1)} />
       {editing ? <Drawer onClose={() => setEditing(null)}><CouponForm item={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); setVersion((v) => v + 1); }} /></Drawer> : null}
     </>
   );
 }
 
-function CouponForm({ item, onDone, onClose }: { item: Partial<Coupon>; onDone: () => void; onClose: () => void }) {
+function CouponForm({ item, onDone, onClose }: { item: StoreCouponDraft; onDone: () => void; onClose: () => void }) {
   const { store } = useStore();
   const [c, setC] = useState(item);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const rules = (c.rules ?? {}) as Record<string, unknown>;
+  const rules = c.rules;
   const setRule = (k: string, v: unknown) => setC((x) => {
-    const next = { ...(x.rules ?? {}) } as Record<string, unknown>;
+    const next = { ...x.rules };
     if (v == null || v === false || v === "") delete next[k]; else next[k] = v;
     return { ...x, rules: next };
   });
 
   const save = async () => {
-    const code = (c.code ?? "").trim().toUpperCase();
-    if (!/^[A-Z0-9]{3,20}$/.test(code)) return setError("O código precisa ter de 3 a 20 letras ou números, sem espaço.");
-    if (c.type !== "frete_gratis" && !(c.value && c.value > 0)) return setError("Informe o valor do desconto.");
-    if (c.type === "percentual" && (c.value ?? 0) > 10000) return setError("O desconto não pode passar de 100%.");
-    const extra = rules as CouponExtraRules;
-    if (Boolean(extra.from_time) !== Boolean(extra.to_time)) return setError("Informe o início e o fim do horário do cupom, ou deixe os dois em branco.");
-    // as regras extras são gravadas só quando restringem alguma coisa
-    const { payment_methods: _p, order_types: _o, segment_ids: _s, weekdays: _w, from_time: _f, to_time: _t, ...base } = rules;
-    void [_p, _o, _s, _w, _f, _t];
-    const withExtra = { ...base, ...cleanCouponExtraRules({ ...extra, segment_ids: [] }) };
+    const problem = storeCouponError(c);
+    if (problem) return setError(problem);
     setBusy(true);
     setError(null);
-    const row = {
-      city_id: store.city_id, store_id: store.id, code, title: c.title?.trim() || null, type: c.type!, value: c.type === "frete_gratis" ? 0 : c.value!,
-      rules: withExtra as never, valid_to: c.valid_to || null, usage_limit: c.usage_limit || null, active: c.active ?? true,
-    };
+    const row = storeCouponRow(c);
     const db = getSupabase();
-    const { error: err } = c.id ? await db.from("coupons").update(row).eq("id", c.id) : await db.from("coupons").insert(row);
+    const { error: err } = c.id ? await db.from("coupons").update(row as never).eq("id", c.id) : await db.from("coupons").insert({ ...row, city_id: store.city_id, store_id: store.id } as never);
     setBusy(false);
     if (err) return setError(err.code === "23505" ? "Já existe um cupom com esse código na cidade. Escolha outro." : err.message);
     onDone();
   };
 
+  const min = Number(rules.min_order_cents ?? 0);
+  const perCustomer = Number(rules.per_customer_limit ?? 0);
+  const example = couponDiscountCents({ type: c.type, value: c.value, maxDiscountCents: (rules.max_discount_cents as number | undefined) ?? null }, EXAMPLE_SUBTOTAL, EXAMPLE_FEE);
+
   return (
     <>
       <div className="row"><h2 className="h1">{c.id ? "Editar cupom" : "Novo cupom"}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
-      <label className="field">Código<input value={c.code ?? ""} placeholder="Ex.: BEMVINDO10" onChange={(e) => setC({ ...c, code: e.target.value.toUpperCase() })} /></label>
+      <label className="field">Código<input value={c.code} placeholder="Ex.: BEMVINDO10" maxLength={20} onChange={(e) => setC({ ...c, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })} /></label>
       <label className="field">Nome para o cliente (opcional)<input value={c.title ?? ""} placeholder="Ex.: 10% no primeiro pedido" onChange={(e) => setC({ ...c, title: e.target.value })} /></label>
       <div className="fields-2">
         <label className="field">Tipo
-          <select value={c.type} onChange={(e) => setC({ ...c, type: e.target.value as Coupon["type"], value: e.target.value === "percentual" ? 1000 : e.target.value === "valor" ? 500 : 0 })}>
+          <select value={c.type} onChange={(e) => { const type = e.target.value as Coupon["type"]; setC({ ...c, type, value: couponDefaultValue(type) }); }}>
             <option value="percentual">Porcentagem</option><option value="valor">Valor em R$</option><option value="frete_gratis">Frete grátis</option>
           </select>
         </label>
         {c.type === "percentual" ? (
-          <label className="field">Desconto (%)<input inputMode="decimal" value={String((c.value ?? 0) / 100)} onChange={(e) => setC({ ...c, value: Math.round(Number(e.target.value.replace(",", ".")) * 100) || 0 })} /></label>
+          <label className="field">Desconto (%)<input inputMode="decimal" value={String(c.value / 100)} onChange={(e) => setC({ ...c, value: Math.round(Number(e.target.value.replace(",", ".")) * 100) || 0 })} /></label>
         ) : c.type === "valor" ? (
-          <div className="field">Desconto (R$)<MoneyInput value={c.value ?? null} onChange={(v) => setC({ ...c, value: v ?? 0 })} label="Desconto em reais" /></div>
-        ) : <div />}
+          <div className="field">Desconto (R$)<MoneyInput value={c.value || null} onChange={(v) => setC({ ...c, value: v ?? 0 })} label="Desconto em reais" /></div>
+        ) : <p className="muted">O cliente não paga a entrega. A loja paga o valor da entrega do bairro.</p>}
       </div>
       <div className="fields-2">
-        <div className="field">Pedido mínimo (R$)<MoneyInput value={(rules.min_order_cents as number) ?? null} onChange={(v) => setRule("min_order_cents", v)} label="Pedido mínimo" /></div>
+        <div className="field">Pedido mínimo (R$)<MoneyInput value={min || null} onChange={(v) => setRule("min_order_cents", v)} label="Pedido mínimo" /></div>
         {c.type === "percentual" ? <div className="field">Desconto máximo (R$)<MoneyInput value={(rules.max_discount_cents as number) ?? null} onChange={(v) => setRule("max_discount_cents", v)} label="Desconto máximo" /></div> : <div />}
       </div>
       <div className="fields-3">
         <label className="field">Usos no total<input inputMode="numeric" value={c.usage_limit ?? ""} placeholder="sem limite" onChange={(e) => setC({ ...c, usage_limit: Number(e.target.value) || null })} /></label>
-        <label className="field">Usos por cliente<input inputMode="numeric" value={(rules.per_customer_limit as number) ?? ""} placeholder="sem limite" onChange={(e) => setRule("per_customer_limit", Number(e.target.value) || null)} /></label>
-        <label className="field">Vale até<input type="date" value={c.valid_to ? c.valid_to.slice(0, 10) : ""} onChange={(e) => setC({ ...c, valid_to: e.target.value ? `${e.target.value}T23:59:59-03:00` : null })} /></label>
+        <label className="field">Usos por cliente<input inputMode="numeric" value={perCustomer || ""} placeholder="1 vez" onChange={(e) => setRule("per_customer_limit", Number(e.target.value) || null)} /></label>
+        <label className="field">Vale até<input type="date" value={c.valid_to ? new Date(new Date(c.valid_to).getTime() - 3 * 3_600_000).toISOString().slice(0, 10) : ""} onChange={(e) => setC({ ...c, valid_to: e.target.value ? `${e.target.value}T23:59:59-03:00` : null })} /></label>
       </div>
-      <CouponExtraFields value={rules as CouponExtraRules} onChange={(next) => setC((x) => ({ ...x, rules: { ...(x.rules ?? {}), ...next } as never }))} />
+      <CouponExtraFields value={rules as CouponExtraRules} onChange={(next) => setC((x) => ({ ...x, rules: { ...x.rules, ...next } }))} />
       <label className="check"><input type="checkbox" checked={Boolean(rules.first_order_only)} onChange={(e) => setRule("first_order_only", e.target.checked)} />Só no primeiro pedido do cliente</label>
       <label className="check"><input type="checkbox" checked={Boolean(rules.show_in_app)} onChange={(e) => setRule("show_in_app", e.target.checked)} />Mostrar em “Meus cupons” no app</label>
-      <label className="check"><input type="checkbox" checked={c.active ?? true} onChange={(e) => setC({ ...c, active: e.target.checked })} />Cupom ativo</label>
+      <label className="check"><input type="checkbox" checked={c.active} onChange={(e) => setC({ ...c, active: e.target.checked })} />Cupom ativo</label>
+      <div className="tip promo-example">
+        <span>Exemplo: pedido de {formatBRL(EXAMPLE_SUBTOTAL)} com entrega de {formatBRL(EXAMPLE_FEE)}</span>
+        <strong>{min && EXAMPLE_SUBTOTAL < min ? "Não vale (abaixo do mínimo)" : `Cliente ganha ${formatBRL(example)}, que sai da parte da loja`}</strong>
+        <span className="muted">{perCustomer > 1 ? `Cada cliente usa até ${perCustomer} vezes.` : "Cada cliente usa uma vez."}</span>
+      </div>
       {error ? <p className="error">{error}</p> : null}
-      <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar cupom"}</button>
+      <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : c.id ? "Salvar cupom" : "Publicar cupom"}</button>
     </>
   );
 }
