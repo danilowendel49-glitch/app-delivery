@@ -63,6 +63,17 @@ function readReminders(cityId: string): Record<string, number> {
     return Object.fromEntries(Object.entries(saved).filter(([, t]) => typeof t === "number" && t > Date.now() - 2 * 3600_000));
   } catch { return {}; }
 }
+/** A partir de quantos pedidos andando a Central vira o quadro do pico sozinha. */
+const PEAK_AT = 25;
+function readLayout(): "auto" | "quadro" | "fila" {
+  if (typeof window === "undefined") return "auto";
+  const v = localStorage.getItem("central-layout");
+  return v === "quadro" || v === "fila" ? v : "auto";
+}
+const shortName = (n: string) => {
+  const parts = n.replace(/\s*\(teste\)/i, "").trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0] || "Entregador";
+};
 function readIgnored(cityId: string): string[] {
   if (typeof window === "undefined") return [];
   try { return JSON.parse(localStorage.getItem(`alertas-ignorados-${cityId}`) ?? "[]"); } catch { return []; }
@@ -83,6 +94,8 @@ export function CentralPage() {
   // Encomenda e mototáxi abrem aqui mesmo, sem trocar de tela
   const [rideSel, setRideSel] = useState<string | null>(null);
   // "Me lembra em 5 min": fica só neste computador (é um lembrete de quem está na tela, não muda o pedido)
+  // Quadro do pico (28/12): sozinho a partir de 25 pedidos andando; o operador pode fixar Quadro ou Fila
+  const [layoutPick, setLayoutPick] = useState<Record<string, "auto" | "quadro" | "fila">>({});
   const [savedReminders, setSavedReminders] = useState<Record<string, Record<string, number>>>({});
   const [clock, setClock] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
@@ -183,6 +196,7 @@ export function CentralPage() {
   const hidden = ignored[city.id] ?? readIgnored(city.id);
   const reminders = savedReminders[city.id] ?? readReminders(city.id);
   const hasReminders = Object.keys(reminders).length > 0;
+  const layout = layoutPick[city.id] ?? readLayout();
 
   const partnerName = useMemo(() => new Map(partners.map((p) => [p.id, p.name.replace(/\s*\(teste\)/i, "").split(" ")[0]])), [partners]);
   const list = orders ?? [];
@@ -304,6 +318,14 @@ export function CentralPage() {
   const noPartner = active.filter(orderWithoutPartner).length + rides.filter(rideWithoutPartner).length;
   const freeNow = capacity ? capacity.free_partners : dash?.partners_free ?? 0;
   const onlineNow = capacity ? capacity.online_partners : dash?.partners_online ?? 0;
+  const busyNow = active.length + rides.length >= PEAK_AT;
+  const board = layout === "quadro" || (layout === "auto" && busyNow);
+  const pickLayout = (v: "quadro" | "fila") => {
+    const next = (v === "quadro") === busyNow ? "auto" : v;
+    setLayoutPick((cur) => ({ ...cur, [city.id]: next }));
+    localStorage.setItem("central-layout", next);
+  };
+  const freeList = partners.filter((p) => p.status === "aprovado" && p.online && !p.busy);
   const tiles: StripTile[] = [
     { key: "late", label: "Atrasados", value: lateCount + ridesLate, sub: unclaimedLate ? `${unclaimedLate} ninguém assumiu` : lateCount + ridesLate ? "todos assumidos" : "nenhum agora", tone: lateCount + ridesLate ? "bad" : "ok" },
     { key: "risk", label: "Quase atrasando", value: riskCount + ridesRisk, sub: "perto do prazo", tone: riskCount + ridesRisk ? "warn" : "neutral" },
@@ -327,7 +349,8 @@ export function CentralPage() {
         <div className="cx-title">
           <h1 className="h1">Central de pedidos</h1>
           <p className="muted">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(new Date())} · {city.name}
-            {dash ? <> · vendido hoje <strong>{brl(dash.today_sold_cents)}</strong></> : null}</p>
+            {dash ? <> · vendido hoje <strong>{brl(dash.today_sold_cents)}</strong></> : null}
+            {board ? <span className="cx-peak-pill">Quadro do pico · {plural(active.length + rides.length, "pedido andando", "pedidos andando")}</span> : null}</p>
         </div>
         <div className="cx-head-acts">
           {!alarm.enabled ? (
@@ -343,19 +366,24 @@ export function CentralPage() {
         </div>
       </div>
       {launched ? <p className="ok-text" role="status">{launched}</p> : null}
-      <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
+      <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} compact={board} />
 
       <StatusStrip tiles={tiles} focus={focus} onFocus={setFocus} />
 
-      <div className="cx-desk">
+      <div className={`cx-desk${board ? " board" : ""}`}>
         <OpsQueue orders={queue} rides={storeFilter === "todas" ? rides : []} watched={watchById} alerts={attentionAlerts}
           service={service} onService={setService} focus={focus} onClearFocus={() => setFocus("tudo")}
           partnerText={partnerText} now={now} busy={busy} isAdmin={isAdmin}
           onOpen={setSelected} onOpenRide={setRideSel} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore}
           reminders={reminders} clock={clock} onRemind={remind}
+          board={board} latePending={latePending} onNotifyLate={() => void notifyLate()}
           toolbar={<>
+            <div className="seg cx-layout" role="group" aria-label="Jeito de ver a fila">
+              <button type="button" className={board ? "on" : ""} aria-pressed={board} onClick={() => pickLayout("quadro")}>Quadro do pico</button>
+              <button type="button" className={!board ? "on" : ""} aria-pressed={!board} onClick={() => pickLayout("fila")}>Fila</button>
+            </div>
             {storePicker}
-            {latePending > 0 ? (
+            {!board && latePending > 0 ? (
               <button className="btn sm primary" disabled={busy === "late"} onClick={() => void notifyLate()}
                 title="Cada cliente recebe no celular a nova previsão do pedido. Um aviso por pedido.">
                 Avisar atrasados ({latePending})
@@ -370,7 +398,17 @@ export function CentralPage() {
             active: active.length + rides.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
             storesOpen: dash?.stores_open ?? 0, avgMin: dash?.today_avg_delivery_min ?? null, soldCents: dash?.today_sold_cents ?? 0, commissionCents: dash?.today_commission_cents ?? 0,
           }} />
-          <SlowStores slowStores={slowStores} storesToday={watch?.stores_today ?? []} watched={watched} busy={busy} onAct={(k, fn) => void act(k, fn)} />
+          {board ? (
+            <section className="cx-card" aria-label="Entregadores livres agora">
+              <h3 className="cx-card-head"><span>Livres agora</span><Count n={freeList.length} /></h3>
+              {freeList.length ? (
+                <ul className="cx-free">{freeList.slice(0, 6).map((p) => <li key={p.id}><i aria-hidden="true" />{shortName(p.name)}</li>)}
+                  {freeList.length > 6 ? <li className="muted">+ {freeList.length - 6}</li> : null}</ul>
+              ) : <p className="muted small-up">Ninguém livre agora. Use o bônus ou chame os desligados aqui embaixo.</p>}
+              <p className="muted small-up">{plural(partners.filter((p) => p.online && p.busy).length, "entregando", "entregando")}</p>
+            </section>
+          ) : null}
+          {!board ? <SlowStores slowStores={slowStores} storesToday={watch?.stores_today ?? []} watched={watched} busy={busy} onAct={(k, fn) => void act(k, fn)} /> : null}
           <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
         </aside>
       </div>
