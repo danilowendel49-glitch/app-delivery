@@ -12,22 +12,13 @@ import { Button, Icon, Loading, LoginPrompt, T } from "../components/ui";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius, fs, decor } from "../theme";
 
 const native = Platform.OS !== "web";
 const SLIDE_MS = 6000;
 
 // Cada tela tem o seu par de cores; todas escuras o bastante para letra branca
-const LOOK: Record<YearSlide["key"], { from: string; to: string; glow: string }> = {
-  abertura: { from: "#E8461A", to: "#7A1F06", glow: "#FFB020" },
-  pedidos: { from: "#7C3AED", to: "#2E1065", glow: "#EC4899" },
-  loja: { from: "#1B1B1F", to: "#1B1B1F", glow: "#E8461A" },
-  prato: { from: "#C2410C", to: "#431407", glow: "#FDE047" },
-  horario: { from: "#1D4ED8", to: "#172554", glow: "#38BDF8" },
-  economia: { from: "#15803D", to: "#052E16", glow: "#FDE047" },
-  posicao: { from: "#BE185D", to: "#500724", glow: "#FFB020" },
-  resumo: { from: "#E8461A", to: "#5B1604", glow: "#FFB020" },
-};
+const LOOK: Record<YearSlide["key"], { from: string; to: string; glow: string }> = decor.stories;
 
 export default function Retrospectiva() {
   const { session } = useSession();
@@ -85,12 +76,12 @@ export default function Retrospectiva() {
   if (!slide) {
     return (
       <View style={s.screen}>
-        <Gradient from="#E8461A" to="#5B1604" />
+        <Gradient from={decor.stories.resumo.from} to={decor.stories.resumo.to} />
         <SafeAreaView style={[s.center, { flex: 1 }]}>
-          <Icon name="sparkles" size={44} color="#fff" />
+          <Icon name="sparkles" size={44} color={theme.onColor} />
           <T v="h1" style={s.emptyTitle}>Seu {review.year} começa agora</T>
           <T v="body" style={s.emptyText}>Você ainda não tem pedido entregue este ano. Faça o primeiro e sua retrospectiva começa a ser escrita.</T>
-          <Button label="Ver as lojas" onPress={() => router.replace("/")} style={{ backgroundColor: "#fff", alignSelf: "stretch" }} labelColor={theme.accent} />
+          <Button label="Ver as lojas" onPress={() => router.replace("/")} style={{ backgroundColor: theme.onColor, alignSelf: "stretch" }} labelColor={theme.accent} />
         </SafeAreaView>
       </View>
     );
@@ -145,9 +136,9 @@ export default function Retrospectiva() {
           ))}
         </View>
         <View style={s.top} pointerEvents="box-none">
-          <T v="title" style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>{BRAND_NAME} · {review.year}</T>
+          <T v="title" style={{ color: "rgba(255,255,255,0.85)", fontSize: font.sm }}>{BRAND_NAME} · {review.year}</T>
           <Pressable onPress={() => router.back()} style={s.close} accessibilityRole="button" accessibilityLabel="Fechar retrospectiva" hitSlop={8}>
-            <Icon name="close" size={20} color="#fff" />
+            <Icon name="close" size={20} color={theme.onColor} />
           </Pressable>
         </View>
 
@@ -170,9 +161,9 @@ export default function Retrospectiva() {
         <View style={s.foot} pointerEvents="box-none">
           {index === last ? (
             <>
-              {shared ? <T v="small" style={{ color: "#fff", textAlign: "center" }}>{shared}</T> : null}
-              <Button label="Compartilhar" onPress={() => void share()} style={{ backgroundColor: "#fff" }} labelColor={theme.accent} />
-              <Pressable onPress={() => setIndex(0)} style={s.again} accessibilityRole="button"><T v="title" style={{ color: "#fff" }}>Ver de novo</T></Pressable>
+              {shared ? <T v="small" style={{ color: theme.onColor, textAlign: "center" }}>{shared}</T> : null}
+              <Button label="Compartilhar" onPress={() => void share()} style={{ backgroundColor: theme.onColor }} labelColor={theme.accent} />
+              <Pressable onPress={() => setIndex(0)} style={s.again} accessibilityRole="button"><T v="title" style={{ color: theme.onColor }}>Ver de novo</T></Pressable>
             </>
           ) : (
             <T v="small" style={s.hint}>Toque para continuar</T>
@@ -201,15 +192,15 @@ function Summary({ review, cityName }: { review: YearReview; cityName?: string |
   if (review.top_percent != null && review.top_percent <= 50) rows.push({ icon: "trophy", label: cityName ? `Em ${cityName}` : "Na cidade", value: `Top ${review.top_percent}%` });
   return (
     <PopIn style={s.card}>
-      <T v="title" style={{ color: theme.accentText, fontSize: 13, letterSpacing: 1 }}>{BRAND_NAME.toUpperCase()}</T>
-      <T v="h1" style={{ fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 34, color: "#1B1B1F" }}>Meu {review.year}</T>
+      <T v="title" style={{ color: theme.accentText, fontSize: font.sm, letterSpacing: 1 }}>{BRAND_NAME.toUpperCase()}</T>
+      <T v="h1" style={{ fontFamily: fonts.heavy, fontSize: font.x4, color: theme.ink }}>Meu {review.year}</T>
       <View style={{ gap: 12, marginTop: 6 }}>
         {rows.map((r) => (
           <View key={r.label} style={s.row}>
             <View style={s.rowIcon}><Icon name={r.icon} size={17} color={theme.accent} /></View>
             <View style={{ flex: 1 }}>
-              <T v="small" style={{ color: "#6B6B76" }}>{r.label}</T>
-              <T v="title" style={{ color: "#1B1B1F", fontSize: 16 }} lines={1}>{r.value}</T>
+              <T v="small" style={{ color: theme.inkMuted }}>{r.label}</T>
+              <T v="title" style={{ color: theme.ink, fontSize: font.base }} lines={1}>{r.value}</T>
             </View>
           </View>
         ))}
@@ -247,25 +238,25 @@ function CountUp({ to, style }: { to: number; style: React.ComponentProps<typeof
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#1B1B1F", overflow: "hidden" },
+  screen: { flex: 1, backgroundColor: theme.ink, overflow: "hidden" },
   center: { alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
   taps: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row" },
   bars: { flexDirection: "row", gap: 4, paddingHorizontal: 12, paddingTop: 10 },
-  bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
-  barFill: { height: 3, backgroundColor: "#fff", borderRadius: 2 },
+  bar: { flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
+  barFill: { height: 3, backgroundColor: theme.onColor, borderRadius: radius.pill },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 12 },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.28)", alignItems: "center", justifyContent: "center" },
+  close: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.28)", alignItems: "center", justifyContent: "center" },
   body: { flex: 1, justifyContent: "center", paddingHorizontal: 28, gap: 14 },
-  eyebrow: { color: "rgba(255,255,255,0.85)", fontSize: 17 },
-  big: { color: "#fff", fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 50, lineHeight: 56, letterSpacing: -1 },
-  huge: { fontSize: 112, lineHeight: 118, letterSpacing: -4 },
-  text: { color: "#fff", fontSize: 19, lineHeight: 27 },
+  eyebrow: { color: "rgba(255,255,255,0.85)", fontSize: font.lg },
+  big: { color: theme.onColor, fontFamily: fonts.heavy, fontSize: font.display, lineHeight: fs(56), letterSpacing: -1 },
+  huge: { fontSize: fs(112), lineHeight: fs(118), letterSpacing: -4 },
+  text: { color: theme.onColor, fontSize: font.lg, lineHeight: fs(27) },
   foot: { paddingHorizontal: 24, paddingBottom: 20, gap: 10, minHeight: 76, justifyContent: "flex-end" },
   hint: { color: "rgba(255,255,255,0.7)", textAlign: "center" },
   again: { alignItems: "center", justifyContent: "center", minHeight: 44 },
-  card: { backgroundColor: "#fff", borderRadius: 28, padding: 24, gap: 6, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 30, shadowOffset: { width: 0, height: 14 }, elevation: 12 },
+  card: { backgroundColor: theme.onColor, borderRadius: radius.xl, padding: 24, gap: 6, shadowColor: theme.shadow, shadowOpacity: 0.3, shadowRadius: 30, shadowOffset: { width: 0, height: 14 }, elevation: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rowIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  emptyTitle: { color: "#fff", textAlign: "center", fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 30 },
-  emptyText: { color: "#fff", textAlign: "center", fontSize: 16, lineHeight: 23, marginBottom: 8 },
+  rowIcon: { width: 38, height: 38, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  emptyTitle: { color: theme.onColor, textAlign: "center", fontFamily: fonts.heavy, fontSize: font.x3 },
+  emptyText: { color: theme.onColor, textAlign: "center", fontSize: font.base, lineHeight: fs(23), marginBottom: 8 },
 });

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 export const REMIND_OPTIONS: { days: number; label: string }[] = [
@@ -28,7 +28,7 @@ export function RemindPicker({ value, onChange, disabled }: { value: number; onC
         return (
           <Pressable key={o.days} onPress={() => onChange(o.days)} disabled={disabled} accessibilityRole="radio" accessibilityState={{ selected: on }}
             style={[s.chip, on && s.chipOn]}>
-            <T v="title" style={{ fontSize: 13, color: on ? "#fff" : theme.text }}>{o.label}</T>
+            <T v="title" style={{ fontSize: font.sm, color: on ? theme.onColor : theme.text }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -97,9 +97,9 @@ export function SaveHomeList({ orderId, storeName }: { orderId: string; storeNam
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: theme.line },
-  input: { backgroundColor: theme.soft, borderRadius: 14, paddingHorizontal: 12, minHeight: 48, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, color: theme.text, marginTop: 6, marginBottom: 6 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: theme.line },
+  input: { backgroundColor: theme.soft, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 48, fontFamily: fonts.regular, fontSize: font.base, color: theme.text, marginTop: 6, marginBottom: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 6 },
-  chip: { paddingHorizontal: 12, minHeight: 40, borderRadius: 20, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  chip: { paddingHorizontal: 12, minHeight: 40, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   chipOn: { backgroundColor: theme.accent },
 });

@@ -6,13 +6,13 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, Icon, T, ScreenHeader } from "../components/ui";
 import { PinMap, mapsConfigured } from "../components/pin-map";
-import { ADDRESS_SELECT, addressLine, addressPoint, clearChosenAddress, getChosenAddress, setChosenAddress, type Address } from "../lib/address";
+import { ADDRESS_SELECT, addressLine, addressTitle, addressPoint, clearChosenAddress, getChosenAddress, setChosenAddress, type Address } from "../lib/address";
 import { distanceText, LOOSE_GPS_M, metersBetween, type LatLng } from "../lib/geo";
 import { guessAddress, type Guess } from "../lib/geocode";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 type Neighborhood = { id: string; name: string; delivery_fee_cents: number };
 const LABELS = ["Casa", "Trabalho", "Outro"];
@@ -61,10 +61,10 @@ export default function Enderecos() {
             onDeleted={() => { setEditing(null); setVersion((v) => v + 1); }} />
         ) : (
           <View key={a.id} style={s.card}>
-            <Pressable style={s.cardMain} onPress={() => choose(a.id)} accessibilityRole="button" accessibilityLabel={`Entregar em ${a.label ?? "Endereço"}`}>
+            <Pressable style={s.cardMain} onPress={() => choose(a.id)} accessibilityRole="button" accessibilityLabel={`Entregar em ${addressTitle(a)}`}>
               <Icon name={a.label === "Trabalho" ? "briefcase-outline" : a.label === "Casa" ? "home-outline" : "location-outline"} color={theme.accent} />
               <View style={{ flex: 1 }}>
-                <T v="title">{a.label ?? "Endereço"}</T>
+                <T v="title">{addressTitle(a)}</T>
                 <T v="muted">{addressLine(a)}</T>
                 {a.complement || a.reference ? <T v="small">{[a.complement, a.reference].filter(Boolean).join(" · ")}</T> : null}
                 {!a.reference ? <T v="small" style={{ color: theme.accentText }}>Sem ponto de referência. Toque no lápis para completar.</T> : null}
@@ -72,7 +72,7 @@ export default function Enderecos() {
                   : <T v="small" style={{ color: theme.accentText }}>Sem ponto no mapa. Toque no lápis para marcar.</T>}
               </View>
             </Pressable>
-            <Pressable onPress={() => { setAdding(false); setEditing(a); }} accessibilityRole="button" accessibilityLabel={`Editar ${a.label ?? "endereço"}`} hitSlop={10} style={s.edit}>
+            <Pressable onPress={() => { setAdding(false); setEditing(a); }} accessibilityRole="button" accessibilityLabel={`Editar ${addressTitle(a)}`} hitSlop={10} style={s.edit}>
               <Icon name="create-outline" size={20} color={theme.muted} />
             </Pressable>
           </View>
@@ -245,7 +245,7 @@ function AddressForm({ hoods, initial, onSaved, onCancel, onDeleted }: {
         {hoods.map((h) => (
           <Pressable key={h.id} onPress={() => { setHood(h.id); setHoodHint(null); }} style={[s.chip, hood === h.id && s.chipOn]} accessibilityRole="radio"
             accessibilityState={{ selected: hood === h.id }}>
-            <T v="body" style={hood === h.id ? { color: "#fff" } : undefined}>{h.name}</T>
+            <T v="body" style={hood === h.id ? { color: theme.onColor } : undefined}>{h.name}</T>
           </Pressable>
         ))}
       </View>
@@ -261,7 +261,7 @@ function AddressForm({ hoods, initial, onSaved, onCancel, onDeleted }: {
       <View style={s.chips}>
         {LABELS.map((l) => (
           <Pressable key={l} onPress={() => setLabel(l)} style={[s.chip, label === l && s.chipOn]}>
-            <T v="body" style={label === l ? { color: "#fff" } : undefined}>{l}</T>
+            <T v="body" style={label === l ? { color: theme.onColor } : undefined}>{l}</T>
           </Pressable>
         ))}
       </View>
@@ -270,14 +270,14 @@ function AddressForm({ hoods, initial, onSaved, onCancel, onDeleted }: {
       <Button label={initial ? "Salvar mudanças" : "Salvar endereço"} onPress={save} busy={busy} />
       {onCancel ? <Button secondary label="Cancelar" onPress={onCancel} /> : null}
       {initial && !confirmDelete ? (
-        <Pressable onPress={() => setConfirmDelete(true)} accessibilityRole="button" style={s.remove}><T v="body" style={{ color: "#D92D20" }}>Apagar este endereço</T></Pressable>
+        <Pressable onPress={() => setConfirmDelete(true)} accessibilityRole="button" style={s.remove}><T v="body" style={{ color: theme.danger }}>Apagar este endereço</T></Pressable>
       ) : null}
       {initial && confirmDelete ? (
         <View style={{ gap: 8 }}>
           <T v="small">Apagar este endereço? Os pedidos já feitos continuam com o endereço que você usou na hora.</T>
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Button secondary label="Não" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} />
-            <Button label="Apagar" onPress={() => void remove()} busy={busy} style={{ flex: 1, backgroundColor: "#D92D20" }} />
+            <Button label="Apagar" onPress={() => void remove()} busy={busy} style={{ flex: 1, backgroundColor: theme.dangerStrong }} />
           </View>
         </View>
       ) : null}
@@ -386,7 +386,7 @@ function PinPicker({ start, onConfirm, onSkip, onUnavailable, onCancel }: {
       </Pressable>
       {msg ? <T v="small">{msg}</T> : null}
       {outside ? (
-        <View style={s.warn}><Icon name="alert-circle" size={18} color="#B42318" /><T v="small" style={{ flex: 1, color: "#B42318" }}>Este ponto fica fora de {city?.name}. Arraste o mapa até o lugar da entrega ou troque a cidade.</T></View>
+        <View style={s.warn}><Icon name="alert-circle" size={18} color={theme.danger} /><T v="small" style={{ flex: 1, color: theme.danger }}>Este ponto fica fora de {city?.name}. Arraste o mapa até o lugar da entrega ou troque a cidade.</T></View>
       ) : here ? (
         <View style={s.pinRow}>
           <Icon name="location-outline" size={18} color={theme.muted} />
@@ -409,18 +409,18 @@ function PinPicker({ start, onConfirm, onSkip, onUnavailable, onCancel }: {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { flexDirection: "row", alignItems: "center", backgroundColor: theme.surface, borderRadius: 16 },
+  card: { flexDirection: "row", alignItems: "center", backgroundColor: theme.surface, borderRadius: radius.lg },
   cardMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   edit: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   remove: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  form: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  form: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   gps: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6 },
-  locate: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: 12, backgroundColor: theme.tint },
+  locate: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: radius.md, backgroundColor: theme.tint },
   pinRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  markCta: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: theme.accent, backgroundColor: theme.tint },
-  warn: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: theme.dangerSoft },
-  mapLoading: { height: 300, borderRadius: 16, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  markCta: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: theme.accent, backgroundColor: theme.tint },
+  warn: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: radius.md, backgroundColor: theme.dangerSoft },
+  mapLoading: { height: 300, borderRadius: radius.lg, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.surface },
+  chip: { borderWidth: 1, borderColor: theme.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: theme.surface },
   chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
 });

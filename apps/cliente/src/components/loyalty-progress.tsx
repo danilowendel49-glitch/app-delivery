@@ -5,12 +5,12 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius, decor } from "../theme";
 import { PopIn, Pulse } from "./game-fx";
 import { Icon, T } from "./ui";
 
 // Um laranja só para todos os desafios (antes cada bloco tinha a sua cor: roxo, azul, laranja tracejado)
-const FILL = "#C83C14";
+const FILL = theme.accentDeep;
 
 type Kind = "valor" | "percentual" | "frete_gratis";
 type Loyalty = {
@@ -78,18 +78,18 @@ export function LoyaltyProgress() {
           return (
             <View key={m.id} style={[s.tile, done && s.tileDone]}>
               <View style={s.row}>
-                <View style={[s.iconTile, { backgroundColor: done ? "#16A34A" : FILL }]}>
-                  <Icon name={done ? "checkmark-done" : "flag"} size={20} color="#FFFFFF" />
+                <View style={[s.iconTile, { backgroundColor: done ? theme.successStrong : FILL }]}>
+                  <Icon name={done ? "checkmark-done" : "flag"} size={20} color={theme.onColor} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.kicker}>{done ? "MISSÃO CUMPRIDA" : `MISSÃO DA SEMANA · ATÉ ${(d.week_ends ? weekday(d.week_ends) : "domingo").toUpperCase()}`}</Text>
                   <Text style={s.tileTitle}>{m.title}</Text>
                 </View>
-                <View style={[s.count, done && { backgroundColor: "#16A34A" }]}><Text style={s.countText}>{Math.min(m.done, m.target)}/{m.target}</Text></View>
+                <View style={[s.count, done && { backgroundColor: theme.successStrong }]}><Text style={s.countText}>{Math.min(m.done, m.target)}/{m.target}</Text></View>
               </View>
               <Steps value={m.done} max={m.target} done={done} />
               <View style={s.reward}>
-                <Icon name="gift" size={14} color="#E8461A" />
+                <Icon name="gift" size={14} color={theme.accent} />
                 <Text style={s.rewardText}>
                   {done ? "Prêmio nos seus cupons: " : "Prêmio: "}{prizeLower(m.reward_kind, m.reward_value)}
                   {!done && m.min_order_cents ? ` · pedidos a partir de ${formatBRL(m.min_order_cents)}` : ""}
@@ -102,7 +102,7 @@ export function LoyaltyProgress() {
         {d.stamps ? (
           <View style={s.tile}>
             <View style={s.row}>
-              <View style={[s.iconTile, { backgroundColor: FILL }]}><Icon name="ribbon" size={20} color="#FFFFFF" /></View>
+              <View style={[s.iconTile, { backgroundColor: FILL }]}><Icon name="ribbon" size={20} color={theme.onColor} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={s.kicker}>CARTELA DE SELOS</Text>
                 <Text style={s.tileTitle}>
@@ -118,13 +118,13 @@ export function LoyaltyProgress() {
                   return (
                     <PopIn key={i} delay={i * 90}>
                       <View style={[s.stamp, s.stampOn, { transform: [{ rotate: `${((i * 37) % 21) - 10}deg` }] }]}>
-                        <Icon name="star" size={16} color="#FFFFFF" />
+                        <Icon name="star" size={16} color={theme.onColor} />
                       </View>
                     </PopIn>
                   );
                 }
                 return last ? (
-                  <Pulse key={i}><View style={[s.stamp, s.stampGift]}><Icon name="gift" size={16} color="#B45309" /></View></Pulse>
+                  <Pulse key={i}><View style={[s.stamp, s.stampGift]}><Icon name="gift" size={16} color={theme.warn} /></View></Pulse>
                 ) : <View key={i} style={s.stamp}><Text style={s.stampNum}>{i + 1}</Text></View>;
               })}
             </View>
@@ -141,7 +141,7 @@ export function LoyaltyProgress() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {d.rewards.slice(0, 4).map((r, i) => (
                 <View key={`${r.at}-${i}`} style={s.chip}>
-                  <Icon name="trophy" size={13} color="#B45309" />
+                  <Icon name="trophy" size={13} color={theme.warn} />
                   <Text style={s.chipText}>{r.coupon_title ?? r.title}</Text>
                 </View>
               ))}
@@ -153,17 +153,17 @@ export function LoyaltyProgress() {
   );
 }
 
-const MEDALS = ["#CD7F32", "#9CA3AF", "#F5B301", "#38BDF8"];
-const medalColor = (i: number) => (i < 0 ? "#C4C4CC" : MEDALS[Math.min(i, MEDALS.length - 1)]!);
+const MEDALS = [decor.bronze, theme.muted, theme.star, decor.sky];
+const medalColor = (i: number) => (i < 0 ? theme.control : MEDALS[Math.min(i, MEDALS.length - 1)]!);
 
 function Medal({ index, small, dim }: { index: number; small?: boolean; dim?: boolean }) {
   const size = small ? 30 : 52;
   const c = medalColor(index);
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c, opacity: dim ? 0.45 : 1,
-      alignItems: "center", justifyContent: "center", borderWidth: small ? 2 : 3, borderColor: "#FFFFFF",
+      alignItems: "center", justifyContent: "center", borderWidth: small ? 2 : 3, borderColor: theme.onColor,
       shadowColor: c, shadowOpacity: dim ? 0 : 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: dim ? 0 : 4 }}>
-      <Icon name={index >= 2 ? "trophy" : "medal"} size={small ? 15 : 26} color="#FFFFFF" />
+      <Icon name={index >= 2 ? "trophy" : "medal"} size={small ? 15 : 26} color={theme.onColor} />
     </View>
   );
 }
@@ -194,40 +194,40 @@ function Bar({ value, max, color = FILL }: { value: number; max: number; color?:
 
 /** Passos da missão: um quadradinho por pedido (até 10); acima disso, barra. */
 function Steps({ value, max, done }: { value: number; max: number; done: boolean }) {
-  if (max > 10) return <Bar value={value} max={max} color={done ? "#16A34A" : FILL} />;
+  if (max > 10) return <Bar value={value} max={max} color={done ? theme.successStrong : FILL} />;
   return (
     <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max, now: Math.min(value, max) }}>
       {Array.from({ length: max }, (_, i) => (
-        <View key={i} style={[s.step, i < value && { backgroundColor: done ? "#16A34A" : FILL }]} />
+        <View key={i} style={[s.step, i < value && { backgroundColor: done ? theme.successStrong : FILL }]} />
       ))}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   head: { paddingHorizontal: 16, paddingTop: 16, gap: 2 },
   body: { padding: 14, gap: 12 },
-  tile: { backgroundColor: theme.soft, borderRadius: 16, padding: 12, gap: 10 },
+  tile: { backgroundColor: theme.soft, borderRadius: radius.lg, padding: 12, gap: 10 },
   tileDone: { backgroundColor: theme.successSoft },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  kicker: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 11, color: theme.muted, letterSpacing: 0.6 },
-  tileTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 17, color: theme.text },
-  strong: { fontFamily: "PlusJakartaSans_700Bold", color: theme.text },
-  iconTile: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  count: { backgroundColor: FILL, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  countText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 13, color: "#FFFFFF" },
-  step: { flex: 1, height: 12, borderRadius: 6, backgroundColor: theme.dark ? theme.control : "#DCE3F0" },
-  reward: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: theme.surface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  rewardText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12, color: theme.text },
-  bar: { height: 14, borderRadius: 7, backgroundColor: theme.dark ? theme.control : "#E4E4EA", overflow: "hidden" },
-  fill: { height: 14, borderRadius: 7, overflow: "hidden" },
-  fillShine: { position: "absolute", left: 0, right: 0, top: 2, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.35)" },
+  kicker: { fontFamily: fonts.heavy, fontSize: font.xs, color: theme.muted, letterSpacing: 0.6 },
+  tileTitle: { fontFamily: fonts.heavy, fontSize: font.lg, color: theme.text },
+  strong: { fontFamily: fonts.bold, color: theme.text },
+  iconTile: { width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  count: { backgroundColor: FILL, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  countText: { fontFamily: fonts.heavy, fontSize: font.sm, color: theme.onColor },
+  step: { flex: 1, height: 12, borderRadius: radius.pill, backgroundColor: theme.dark ? theme.control : decor.track },
+  reward: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  rewardText: { fontFamily: fonts.bold, fontSize: font.xs, color: theme.text },
+  bar: { height: 14, borderRadius: radius.pill, backgroundColor: theme.dark ? theme.control : theme.border, overflow: "hidden" },
+  fill: { height: 14, borderRadius: radius.pill, overflow: "hidden" },
+  fillShine: { position: "absolute", left: 0, right: 0, top: 2, height: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.35)" },
   stamps: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  stamp: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderStyle: "dashed", borderColor: "#FDBA74", backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
-  stampOn: { backgroundColor: "#E8461A", borderColor: "#C2310B", borderStyle: "solid" },
-  stampGift: { backgroundColor: "#FFE58A", borderColor: "#F5A623", borderStyle: "solid" },
-  stampNum: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12, color: "#FDBA74" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.warnSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  chipText: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 12, color: theme.dark ? "#FDE68A" : "#5B4A2A" },
+  stamp: { width: 34, height: 34, borderRadius: radius.pill, borderWidth: 2, borderStyle: "dashed", borderColor: theme.tintIcon, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
+  stampOn: { backgroundColor: theme.accent, borderColor: theme.accentDeep, borderStyle: "solid" },
+  stampGift: { backgroundColor: decor.goldPale, borderColor: theme.gold, borderStyle: "solid" },
+  stampNum: { fontFamily: fonts.bold, fontSize: font.xs, color: theme.accentText },
+  chip: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.warnSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  chipText: { fontFamily: fonts.bold, fontSize: font.xs, color: theme.dark ? decor.goldPale : decor.goldInk },
 });

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { addressLine, addressPoint, type Address } from "../lib/address";
 import { distanceText, FAR_FROM_ADDRESS_M, metersBetween, type LatLng } from "../lib/geo";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { PinMap } from "./pin-map";
 import { Button, Icon, T } from "./ui";
 
@@ -63,8 +63,8 @@ export function AddressMapPreview({ address, me, scheduled }: { address: Address
       )}
       {far ? (
         <View style={s.far}>
-          <Icon name="alert-circle" size={18} color="#B54708" />
-          <T v="small" style={{ flex: 1, color: "#7A2E0E" }}>Você está a {distanceText(far)} deste endereço. Se a entrega for onde você está, troque o endereço.</T>
+          <Icon name="alert-circle" size={18} color={theme.warn} />
+          <T v="small" style={{ flex: 1, color: theme.warn }}>Você está a {distanceText(far)} deste endereço. Se a entrega for onde você está, troque o endereço.</T>
         </View>
       ) : null}
     </View>
@@ -89,14 +89,14 @@ export function ConfirmPlace({ address, visible, scheduled, me, onAskMe, onConfi
           </View>
           {!p ? (
             <View style={s.far}>
-              <Icon name="alert-circle" size={18} color="#B54708" />
-              <T v="small" style={{ flex: 1, color: "#7A2E0E" }}>Sem ponto no mapa: o entregador vai procurar pela rua e pela referência.</T>
+              <Icon name="alert-circle" size={18} color={theme.warn} />
+              <T v="small" style={{ flex: 1, color: theme.warn }}>Sem ponto no mapa: o entregador vai procurar pela rua e pela referência.</T>
             </View>
           ) : null}
           {far ? (
             <View style={s.far}>
-              <Icon name="alert-circle" size={18} color="#B54708" />
-              <T v="small" style={{ flex: 1, color: "#7A2E0E" }}>Você está a {distanceText(far)} daqui. Confira se o pedido é para este endereço.</T>
+              <Icon name="alert-circle" size={18} color={theme.warn} />
+              <T v="small" style={{ flex: 1, color: theme.warn }}>Você está a {distanceText(far)} daqui. Confira se o pedido é para este endereço.</T>
             </View>
           ) : null}
           {p && !me && !scheduled ? (
@@ -113,9 +113,9 @@ export function ConfirmPlace({ address, visible, scheduled, me, onAskMe, onConfi
 }
 
 const s = StyleSheet.create({
-  noPin: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: theme.accent, backgroundColor: theme.tint },
-  far: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: theme.warnSoft },
+  noPin: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: theme.accent, backgroundColor: theme.tint },
+  far: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: radius.md, backgroundColor: theme.warnSoft },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: theme.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 12, width: "100%", maxWidth: 560, alignSelf: "center" },
+  sheet: { backgroundColor: theme.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 18, gap: 12, width: "100%", maxWidth: 560, alignSelf: "center" },
   link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
 });

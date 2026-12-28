@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, T } from "../components/ui";
 import { useCity, type City } from "../lib/city";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 const GPS_MSG = {
   denied: "Sem permissão de localização. Escolha a cidade abaixo.",
@@ -57,5 +57,5 @@ export default function Cidade() {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 14, padding: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: radius.md, padding: 16 },
 });

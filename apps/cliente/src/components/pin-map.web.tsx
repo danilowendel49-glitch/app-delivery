@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { LatLng } from "../lib/geo";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { CenterPin, MapFallback, type PinMapProps } from "./pin-map-parts";
 
 export type { PinMapProps };
@@ -89,7 +89,7 @@ export function PinMap({ center, onMove, pin, extra, height, onUnavailable, labe
     if (!extra) { extraMarker.current?.setMap(null); extraMarker.current = null; return; }
     extraMarker.current ??= new g.Marker({
       map: map.current, position: extra, title: "Você está aqui",
-      icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: "#1A73E8", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 3 },
+      icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: theme.info, fillOpacity: 1, strokeColor: theme.onColor, strokeWeight: 3 },
     });
     extraMarker.current.setPosition(extra);
   }, [g, extra]);
@@ -104,5 +104,5 @@ export function PinMap({ center, onMove, pin, extra, height, onUnavailable, labe
 }
 
 const s = StyleSheet.create({
-  wrap: { borderRadius: 16, overflow: "hidden", backgroundColor: theme.soft },
+  wrap: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.soft },
 });

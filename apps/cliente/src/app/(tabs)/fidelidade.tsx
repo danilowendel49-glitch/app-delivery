@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, LoginPrompt, T } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, radius } from "../../theme";
 import Carteira from "../carteira";
 
 export default function Fidelidade() {
@@ -55,6 +55,6 @@ function Visitor() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 32 },
 });

@@ -10,7 +10,7 @@ import { PopIn, Pulse, useReduceMotion } from "../components/game-fx";
 import { Button, Icon, Loading, T } from "../components/ui";
 import { fetchStores } from "../lib/stores";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 
 type Dish = { id: string; name: string; description: string | null; price_cents: number; photo_url: string | null; store_id: string; storeName: string; prep: number | null };
 
@@ -90,11 +90,11 @@ export default function Sugestao() {
 
       <View style={s.body}>
         <View style={{ gap: 8 }}>
-          <T v="muted" style={{ fontSize: 14 }}>Quanto você quer gastar?</T>
+          <T v="muted" style={{ fontSize: font.md }}>Quanto você quer gastar?</T>
           <View style={s.chips} accessibilityRole="radiogroup">
             {SURPRISE_BUDGETS.map((b) => (
               <Pressable key={b.key} onPress={() => choose(b.key)} style={[s.chip, budget === b.key && s.chipOn]} accessibilityRole="radio" accessibilityState={{ selected: budget === b.key }}>
-                <T v="title" lines={1} style={{ fontSize: 13, color: budget === b.key ? "#fff" : theme.text }}>{b.label}</T>
+                <T v="title" lines={1} style={{ fontSize: font.sm, color: budget === b.key ? theme.onColor : theme.text }}>{b.label}</T>
               </Pressable>
             ))}
           </View>
@@ -109,9 +109,9 @@ export default function Sugestao() {
             spinning ? <DishCard dish={shown} blurred /> : <PopIn key={shown.id} style={{ flex: 1 }}><DishCard dish={shown} /></PopIn>
           ) : (
             <View style={s.start}>
-              <Pulse scale={1.08}><View style={s.dice}><Icon name="dice" size={54} color="#fff" /></View></Pulse>
+              <Pulse scale={1.08}><View style={s.dice}><Icon name="dice" size={54} color={theme.onColor} /></View></Pulse>
               <T v="h2" style={{ textAlign: "center" }}>Deixa que a gente escolhe</T>
-              <T v="muted" style={{ textAlign: "center", fontSize: 14 }}>Sorteamos um prato de uma loja que está aberta agora. Não gostou, é só pedir outro.</T>
+              <T v="muted" style={{ textAlign: "center", fontSize: font.md }}>Sorteamos um prato de uma loja que está aberta agora. Não gostou, é só pedir outro.</T>
             </View>
           )}
         </View>
@@ -140,9 +140,9 @@ function DishCard({ dish, blurred }: { dish: Dish; blurred?: boolean }) {
       {blurred ? null : (
         <View style={s.info}>
           <T v="small" lines={1}>{dish.storeName}{dish.prep ? ` · pronto em uns ${dish.prep} min` : ""}</T>
-          <T v="h2" lines={2} style={{ fontSize: 21 }}>{dish.name}</T>
+          <T v="h2" lines={2} style={{ fontSize: font.xl }}>{dish.name}</T>
           {dish.description ? <T v="muted" lines={2}>{dish.description}</T> : null}
-          <T v="price" style={{ fontSize: 20, color: theme.accentText, marginTop: 2 }}>{formatBRL(dish.price_cents)}</T>
+          <T v="price" style={{ fontSize: font.xl, color: theme.accentText, marginTop: 2 }}>{formatBRL(dish.price_cents)}</T>
         </View>
       )}
     </View>
@@ -154,7 +154,7 @@ function Empty({ icon, title, text }: { icon: React.ComponentProps<typeof Icon>[
     <View style={s.start}>
       <Icon name={icon} size={44} color={theme.muted} />
       <T v="h2" style={{ textAlign: "center" }}>{title}</T>
-      <T v="muted" style={{ textAlign: "center", fontSize: 14 }}>{text}</T>
+      <T v="muted" style={{ textAlign: "center", fontSize: font.md }}>{text}</T>
     </View>
   );
 }
@@ -162,15 +162,15 @@ function Empty({ icon, title, text }: { icon: React.ComponentProps<typeof Icon>[
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  close: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   body: { flex: 1, paddingHorizontal: 16, gap: 16 },
   chips: { flexDirection: "row", gap: 6 },
-  chip: { flex: 1, paddingHorizontal: 4, minHeight: 44, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
+  chip: { flex: 1, paddingHorizontal: 4, minHeight: 44, borderRadius: radius.lg, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
   chipOn: { backgroundColor: theme.accent, borderColor: theme.accent },
   stage: { flex: 1 },
   start: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
-  dice: { width: 112, height: 112, borderRadius: 32, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-8deg" }] },
-  card: { flex: 1, backgroundColor: theme.surface, borderRadius: 24, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
+  dice: { width: 112, height: 112, borderRadius: radius.xl, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-8deg" }] },
+  card: { flex: 1, backgroundColor: theme.surface, borderRadius: radius.xl, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   photo: { flex: 1, width: "100%", minHeight: 180, backgroundColor: theme.soft },
   info: { padding: 16, gap: 4 },
   foot: { padding: 16, gap: 10 },

@@ -10,7 +10,7 @@ import { CityProvider } from "../lib/city";
 import { LiveOrderSync } from "../lib/live-order";
 import { PushRegistrar } from "../lib/push";
 import { SessionProvider } from "../lib/session";
-import { APP_MAX_WIDTH, theme } from "../theme";
+import { APP_MAX_WIDTH, theme, radius } from "../theme";
 import { withMonitoring } from "../lib/monitor";
 import { WebTopBar } from "../components/web-top-bar";
 import { NARROW_PAGE, useWide, WIDE_PAGE } from "../lib/wide";
@@ -84,10 +84,10 @@ function WideScreen({ name, children }: { name: string; children: ReactNode }) {
 const w = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(12,12,16,0.5)" },
   dialogWrap: { alignItems: "center", justifyContent: "center", padding: 24 },
-  dialog: { width: "100%", maxWidth: 600, height: "92%", maxHeight: 860, borderRadius: 20, overflow: "hidden", backgroundColor: theme.background,
-    shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 30, shadowOffset: { width: 0, height: 12 } },
+  dialog: { width: "100%", maxWidth: 600, height: "92%", maxHeight: 860, borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.background,
+    shadowColor: theme.shadow, shadowOpacity: 0.25, shadowRadius: 30, shadowOffset: { width: 0, height: 12 } },
   sideWrap: { alignItems: "flex-end" },
-  side: { width: 440, height: "100%", backgroundColor: theme.background, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 24 },
+  side: { width: 440, height: "100%", backgroundColor: theme.background, shadowColor: theme.shadow, shadowOpacity: 0.2, shadowRadius: 24 },
 });
 
 export default withMonitoring(RootLayout);

@@ -1,7 +1,7 @@
 // A roda da roleta, com cara de jogo: aro dourado com luzes que piscam, ponteiro que "bate" nas fatias,
 // botão GIRAR no meio e confete quando sai prêmio. Quem escolhe o prêmio é o servidor; a roda só gira
 // e para na fatia que o servidor sorteou. Usada na tela Roleta e sorteios e na janela do início.
-import { formatBRL, wheelColors, wheelLabelPlacement, wheelPrizeText, wheelShortText, wheelSlicePath, wheelStopRotation, type WheelPrizeKind } from "@app/shared";
+import { formatBRL, WHEEL_COLORS, wheelColors, wheelLabelPlacement, wheelPrizeText, wheelShortText, wheelSlicePath, wheelStopRotation, type WheelPrizeKind } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -9,6 +9,7 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop, Text 
 import { supabase } from "../lib/supabase";
 import { Glow, PopIn, Pulse, useReduceMotion } from "./game-fx";
 import { Button, Icon, T } from "./ui";
+import { font, fonts, radius, theme, decor } from "../theme";
 
 export type WheelSlice = { id: string; label: string; kind: WheelPrizeKind; value: number };
 export type SpinResult = {
@@ -17,7 +18,7 @@ export type SpinResult = {
 };
 
 const native = Platform.OS !== "web";
-const GOLD = "#FFC93C";
+const GOLD = theme.gold;
 const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 
 /** Gira a roda: pede o resultado ao servidor e anima até a fatia sorteada. `win` conta os prêmios (para soltar confete). */
@@ -104,7 +105,7 @@ export function PrizeWheel({ slices, rotation, size = 280, spinning = false, can
     <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
       {Array.from({ length: bulbs }, (_, i) => i).filter((i) => (i % 2 === 0) === even).map((i) => {
         const p = bulb(i);
-        return <Circle key={i} cx={p.cx} cy={p.cy} r={bulbR} fill={on ? "#FFF7C2" : "#B7791F"} stroke={on ? "#FFFFFF" : "none"} strokeWidth={on ? 1 : 0} />;
+        return <Circle key={i} cx={p.cx} cy={p.cy} r={bulbR} fill={on ? decor.goldLight : decor.amberDeep} stroke={on ? theme.onColor : "none"} strokeWidth={on ? 1 : 0} />;
       })}
     </Svg>
   );
@@ -112,19 +113,19 @@ export function PrizeWheel({ slices, rotation, size = 280, spinning = false, can
   return (
     <View style={{ width: size, height: size + 22, alignItems: "center" }}
       accessible={!canSpin} accessibilityRole="image" accessibilityLabel={`Roleta com os prêmios: ${slices.map((x) => x.label).join(", ")}`}>
-      <Glow size={size * 1.35} color="#FF8A3D" style={{ top: 22 + size / 2 - (size * 1.35) / 2, left: size / 2 - (size * 1.35) / 2 }} />
+      <Glow size={size * 1.35} color={decor.orangeGlow} style={{ top: 22 + size / 2 - (size * 1.35) / 2, left: size / 2 - (size * 1.35) / 2 }} />
       <View style={{ marginTop: 22, width: size, height: size }}>
         {/* aro dourado */}
         <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id={`rim${uid}`} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#FFE58A" />
-              <Stop offset="0.5" stopColor="#F5A623" />
-              <Stop offset="1" stopColor="#B45309" />
+              <Stop offset="0" stopColor={decor.goldPale} />
+              <Stop offset="0.5" stopColor={theme.gold} />
+              <Stop offset="1" stopColor={decor.amberDeep} />
             </LinearGradient>
           </Defs>
           <Circle cx={R} cy={R} r={R - 1} fill={`url(#rim${uid})`} />
-          <Circle cx={R} cy={R} r={r + 1} fill="#1B1B1F" />
+          <Circle cx={R} cy={R} r={r + 1} fill={theme.ink} />
         </Svg>
         {/* luzes: dois grupos que se revezam */}
         <View style={StyleSheet.absoluteFill}>{lights(true, false)}{lights(false, false)}</View>
@@ -136,26 +137,26 @@ export function PrizeWheel({ slices, rotation, size = 280, spinning = false, can
           <Svg width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`}>
             <Defs>
               <RadialGradient id={`shine${uid}`} cx="50%" cy="50%" r="50%">
-                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-                <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity={0.06} />
-                <Stop offset="1" stopColor="#000000" stopOpacity={0.18} />
+                <Stop offset="0" stopColor={theme.onColor} stopOpacity={0.35} />
+                <Stop offset="0.55" stopColor={theme.onColor} stopOpacity={0.06} />
+                <Stop offset="1" stopColor={theme.shadow} stopOpacity={0.18} />
               </RadialGradient>
             </Defs>
             {slices.map((x, i) => {
               const p = wheelLabelPlacement(i, slices.length, r);
-              const dark = x.kind === "nada" || colors[i] === "#FFB020";
+              const dark = x.kind === "nada" || colors[i] === WHEEL_COLORS[1];
               const [l1, l2] = splitLabel(wheelShortText(x.kind, x.value));
               return (
                 <G key={x.id}>
-                  <Path d={wheelSlicePath(i, slices.length, r)} fill={colors[i]} stroke="#FFFFFF" strokeOpacity={0.9} strokeWidth={2} />
+                  <Path d={wheelSlicePath(i, slices.length, r)} fill={colors[i]} stroke={theme.onColor} strokeOpacity={0.9} strokeWidth={2} />
                   <G transform={`rotate(${p.angle} ${p.x} ${p.y})`}>
                     <SvgText x={p.x} y={l2 ? p.y - (small ? 6 : 8) : p.y} textAnchor="middle" alignmentBaseline="central"
-                      fontSize={small ? 11 : 15} fontFamily="PlusJakartaSans_800ExtraBold" fontWeight="800" fill={dark ? "#1B1B1F" : "#FFFFFF"}>
+                      fontSize={small ? 11 : 15} fontFamily={fonts.heavy} fontWeight="800" fill={dark ? theme.ink : theme.onColor}>
                       {l1}
                     </SvgText>
                     {l2 ? (
                       <SvgText x={p.x} y={p.y + (small ? 7 : 9)} textAnchor="middle" alignmentBaseline="central"
-                        fontSize={small ? 9 : 11} fontFamily="PlusJakartaSans_700Bold" fontWeight="700" fill={dark ? "#1B1B1F" : "#FFFFFF"}>
+                        fontSize={small ? 9 : 11} fontFamily={fonts.bold} fontWeight="700" fill={dark ? theme.ink : theme.onColor}>
                         {l2}
                       </SvgText>
                     ) : null}
@@ -177,8 +178,8 @@ export function PrizeWheel({ slices, rotation, size = 280, spinning = false, can
               <Svg width={hub} height={hub} style={StyleSheet.absoluteFill}>
                 <Defs>
                   <LinearGradient id={`hub${uid}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={canSpin ? "#FF7A45" : "#FFFFFF"} />
-                    <Stop offset="1" stopColor={canSpin ? "#C2310B" : "#E9E9EE"} />
+                    <Stop offset="0" stopColor={canSpin ? decor.orangeLight : theme.onColor} />
+                    <Stop offset="1" stopColor={canSpin ? theme.accentDeep : decor.disabled} />
                   </LinearGradient>
                 </Defs>
                 <Circle cx={hub / 2} cy={hub / 2} r={hub / 2 - 1} fill={GOLD} />
@@ -186,7 +187,7 @@ export function PrizeWheel({ slices, rotation, size = 280, spinning = false, can
               </Svg>
               {canSpin ? (
                 <Text style={[s.hubText, { fontSize: Math.round(hub * 0.2) }]}>{spinning ? "..." : "GIRAR"}</Text>
-              ) : <Icon name="gift" size={Math.round(hub * 0.38)} color="#E8461A" />}
+              ) : <Icon name="gift" size={Math.round(hub * 0.38)} color={theme.accent} />}
             </Pressable>
           </Pulse>
         </View>
@@ -197,12 +198,12 @@ export function PrizeWheel({ slices, rotation, size = 280, spinning = false, can
         <Svg width={36} height={46} viewBox="0 0 36 46">
           <Defs>
             <LinearGradient id={`pin${uid}`} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#FFF1B0" />
-              <Stop offset="1" stopColor="#D97706" />
+              <Stop offset="0" stopColor={decor.goldGlass} />
+              <Stop offset="1" stopColor={decor.amber} />
             </LinearGradient>
           </Defs>
-          <Path d="M18 45 L3 16 A15 15 0 1 1 33 16 Z" fill={`url(#pin${uid})`} stroke="#8A4B08" strokeWidth={1.5} />
-          <Circle cx={18} cy={15} r={6} fill="#E8461A" stroke="#FFFFFF" strokeWidth={2} />
+          <Path d="M18 45 L3 16 A15 15 0 1 1 33 16 Z" fill={`url(#pin${uid})`} stroke={decor.goldEdge} strokeWidth={1.5} />
+          <Circle cx={18} cy={15} r={6} fill={theme.accent} stroke={theme.onColor} strokeWidth={2} />
         </Svg>
       </Animated.View>
     </View>
@@ -237,7 +238,7 @@ export function SpinResultCard({ result, onUse }: { result: SpinResult; onUse?: 
         <Text style={s.winPrize}>{wheelPrizeText(result.kind, result.value)}</Text>
         {result.coupon_code ? (
           <View style={s.ticket} accessibilityLabel={`Cupom ${result.coupon_code}`}>
-            <Icon name="ticket" size={18} color="#E8461A" />
+            <Icon name="ticket" size={18} color={theme.accent} />
             <Text style={s.ticketCode}>{result.coupon_code}</Text>
           </View>
         ) : null}
@@ -253,17 +254,17 @@ export function SpinResultCard({ result, onUse }: { result: SpinResult; onUse?: 
 
 const s = StyleSheet.create({
   pointer: { position: "absolute", top: 0, zIndex: 3, width: 36, height: 46 },
-  hubText: { fontFamily: "PlusJakartaSans_800ExtraBold", color: "#FFFFFF", letterSpacing: 0.5 },
-  result: { borderRadius: 18, padding: 16, gap: 12, alignSelf: "stretch" },
-  lose: { backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#EDE9FE" },
-  loseTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 22, color: "#7C3AED" },
-  win: { backgroundColor: "#FFF4D6", borderWidth: 2, borderColor: GOLD },
-  winKicker: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 13, color: "#CC3B12", letterSpacing: 1.5 },
-  winPrize: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 28, color: "#1B1B1F", textAlign: "center", letterSpacing: -0.5 },
+  hubText: { fontFamily: fonts.heavy, color: theme.onColor, letterSpacing: 0.5 },
+  result: { borderRadius: radius.lg, padding: 16, gap: 12, alignSelf: "stretch" },
+  lose: { backgroundColor: theme.onColor, borderWidth: 2, borderColor: decor.purpleSoft },
+  loseTitle: { fontFamily: fonts.heavy, fontSize: font.x2, color: decor.purple },
+  win: { backgroundColor: decor.goldCream, borderWidth: 2, borderColor: GOLD },
+  winKicker: { fontFamily: fonts.heavy, fontSize: font.sm, color: theme.accentDeep, letterSpacing: 1.5 },
+  winPrize: { fontFamily: fonts.heavy, fontSize: font.x3, color: theme.ink, textAlign: "center", letterSpacing: -0.5 },
   ticket: {
-    flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#FFFFFF", borderRadius: 10,
-    borderWidth: 2, borderStyle: "dashed", borderColor: "#F5A623", paddingHorizontal: 14, paddingVertical: 6,
+    flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.onColor, borderRadius: radius.sm,
+    borderWidth: 2, borderStyle: "dashed", borderColor: theme.gold, paddingHorizontal: 14, paddingVertical: 6,
   },
-  ticketCode: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 16, color: "#1B1B1F", letterSpacing: 1 },
-  winText: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: "#5B4A2A", textAlign: "center" },
+  ticketCode: { fontFamily: fonts.heavy, fontSize: font.base, color: theme.ink, letterSpacing: 1 },
+  winText: { fontFamily: fonts.regular, fontSize: font.sm, color: decor.goldInk, textAlign: "center" },
 });

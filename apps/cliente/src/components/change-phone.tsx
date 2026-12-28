@@ -4,7 +4,7 @@ import { formatPhoneBR, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, 
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Button, T } from "./ui";
 
 type Step = "fechado" | "codigo-atual" | "numero-novo" | "codigo-novo" | "pronto";
@@ -125,7 +125,7 @@ export function ChangePhone({ currentPhone }: { currentPhone: string | null | un
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 8 },
-  input: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, minHeight: 48, fontSize: 16, color: theme.text },
-  code: { letterSpacing: 8, textAlign: "center", fontFamily: "PlusJakartaSans_700Bold", fontSize: 20 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 8 },
+  input: { borderWidth: 1, borderColor: theme.border, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48, fontSize: font.base, color: theme.text },
+  code: { letterSpacing: 8, textAlign: "center", fontFamily: fonts.bold, fontSize: font.xl },
 });

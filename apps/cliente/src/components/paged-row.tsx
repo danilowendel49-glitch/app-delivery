@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, View, type ScrollView } from "react-native";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { HScroll } from "./hscroll";
 
 const GAP = 12;
@@ -61,6 +61,6 @@ export function PagedRow<T>({ items, render, keyOf, perView = 2, label }: {
 
 const s = StyleSheet.create({
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.control },
+  dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: theme.control },
   dotOn: { width: 18, backgroundColor: theme.accent },
 });

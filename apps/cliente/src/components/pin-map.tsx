@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { CenterPin, MapFallback, type PinMapProps } from "./pin-map-parts";
 
 export type { PinMapProps };
@@ -37,7 +37,7 @@ export function PinMap({ center, onMove, pin, extra, height, onUnavailable, labe
         onRegionChangeComplete={onMove ? (r) => onMove({ lat: r.latitude, lng: r.longitude }) : undefined}
       >
         {!onMove && pin ? <Marker coordinate={{ latitude: pin.lat, longitude: pin.lng }} pinColor={theme.accent} title={label} /> : null}
-        {extra ? <Marker coordinate={{ latitude: extra.lat, longitude: extra.lng }} pinColor="#1A73E8" title="Você está aqui" /> : null}
+        {extra ? <Marker coordinate={{ latitude: extra.lat, longitude: extra.lng }} pinColor={theme.info} title="Você está aqui" /> : null}
       </MapView>
       {onMove ? <CenterPin /> : null}
     </View>
@@ -45,5 +45,5 @@ export function PinMap({ center, onMove, pin, extra, height, onUnavailable, labe
 }
 
 const s = StyleSheet.create({
-  wrap: { borderRadius: 16, overflow: "hidden", backgroundColor: theme.soft },
+  wrap: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: theme.soft },
 });

@@ -16,7 +16,7 @@ import { fetchQuote, newClientKey, placeOrder, type Quote } from "../lib/orders"
 import { track } from "../lib/analytics";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { HScroll } from "../components/hscroll";
 import { CardOnDeliveryAlert } from "../components/card-on-delivery";
 import { AddressMapPreview, ConfirmPlace, useMyPosition } from "../components/address-confirm";
@@ -33,7 +33,7 @@ function Section({ icon, title }: { icon: "location-outline" | "time-outline" | 
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <View style={s.secIcon}><Icon name={icon} size={16} color={theme.accent} /></View>
-      <T v="title" style={{ fontSize: 16 }}>{title}</T>
+      <T v="title" style={{ fontSize: font.base }}>{title}</T>
     </View>
   );
 }
@@ -236,7 +236,7 @@ function CheckoutScreen() {
           {types.map((t) => (
             <Pressable key={t} onPress={() => setType(t)} style={[s.segBtn, type === t && s.segOn]} accessibilityRole="radio"
               accessibilityState={{ selected: type === t }}>
-              <T v="title" style={type === t ? { color: "#fff" } : undefined}>{t === "entrega" ? "Entrega" : "Retirar na loja"}</T>
+              <T v="title" style={type === t ? { color: theme.onColor } : undefined}>{t === "entrega" ? "Entrega" : "Retirar na loja"}</T>
             </Pressable>
           ))}
         </View>
@@ -273,7 +273,7 @@ function CheckoutScreen() {
             {([false, true] as const).map((v) => (
               <Pressable key={String(v)} onPress={() => setScheduling(v)} style={[s.segBtn, scheduling === v && s.segOn]} accessibilityRole="radio"
                 accessibilityState={{ selected: scheduling === v }}>
-                <T v="title" style={scheduling === v ? { color: "#fff" } : undefined}>{v ? "Agendar" : "Agora"}</T>
+                <T v="title" style={scheduling === v ? { color: theme.onColor } : undefined}>{v ? "Agendar" : "Agora"}</T>
               </Pressable>
             ))}
           </View> : null}
@@ -285,7 +285,7 @@ function CheckoutScreen() {
                 {days.map((d) => (
                   <Pressable key={d.key} onPress={() => { setDayKey(d.key); setScheduledFor(null); }} style={[s.chip, day?.key === d.key && s.chipOn]}
                     accessibilityRole="radio" accessibilityState={{ selected: day?.key === d.key }}>
-                    <T v="body" style={day?.key === d.key ? { color: "#fff" } : undefined}>{d.label}</T>
+                    <T v="body" style={day?.key === d.key ? { color: theme.onColor } : undefined}>{d.label}</T>
                   </Pressable>
                 ))}
               </HScroll>
@@ -299,7 +299,7 @@ function CheckoutScreen() {
                       return (
                         <Pressable key={x.iso} onPress={() => setScheduledFor(x.iso)} style={[s.chip, s.slot, when === x.iso && s.chipOn]}
                           accessibilityRole="radio" accessibilityState={{ selected: when === x.iso }} accessibilityLabel={`${day!.label} às ${x.label}`}>
-                          <T v="body" style={when === x.iso ? { color: "#fff" } : undefined}>{x.label}</T>
+                          <T v="body" style={when === x.iso ? { color: theme.onColor } : undefined}>{x.label}</T>
                         </Pressable>
                       );
                     })}
@@ -318,7 +318,7 @@ function CheckoutScreen() {
           {payOptions.map((o) => (
             <Pressable key={o.id} onPress={() => setPay(o.id)} style={[s.payOpt, pay === o.id && s.payOn]} accessibilityRole="radio"
               accessibilityState={{ selected: pay === o.id }} accessibilityLabel={o.name}>
-              <View style={[s.payIcon, pay === o.id && { backgroundColor: theme.accent }]}><Icon name={o.icon} size={20} color={pay === o.id ? "#fff" : theme.text} /></View>
+              <View style={[s.payIcon, pay === o.id && { backgroundColor: theme.accent }]}><Icon name={o.icon} size={20} color={pay === o.id ? theme.onColor : theme.text} /></View>
               <View style={{ flex: 1 }}>
                 <T v="title">{o.id === "na_entrega" && type === "retirada" ? "Pagar na retirada" : o.name}</T>
                 <T v="small">{o.id === "na_entrega" && type === "retirada" ? "Dinheiro ou maquininha no balcão da loja" : o.info}</T>
@@ -331,7 +331,7 @@ function CheckoutScreen() {
               <View style={s.segment}>
                 {deliveryMethods.map((m) => (
                   <Pressable key={m} onPress={() => setOnDelivery(m)} style={[s.segBtn, onDelivery === m && s.segOn]}>
-                    <T v="body" style={onDelivery === m ? { color: "#fff" } : undefined}>{m === "dinheiro_entrega" ? "Dinheiro" : "Maquininha"}</T>
+                    <T v="body" style={onDelivery === m ? { color: theme.onColor } : undefined}>{m === "dinheiro_entrega" ? "Dinheiro" : "Maquininha"}</T>
                   </Pressable>
                 ))}
               </View>
@@ -346,7 +346,7 @@ function CheckoutScreen() {
                     {CARD_KINDS.filter(([k]) => cardKinds.includes(k)).map(([k, label]) => (
                       <Pressable key={k} onPress={() => setCardKind(k)} style={[s.segBtn, cardKind === k && s.segOn]} accessibilityRole="radio"
                         accessibilityState={{ selected: cardKind === k }} accessibilityLabel={label}>
-                        <T v="body" style={cardKind === k ? { color: "#fff" } : undefined}>{k === "pix" ? "Pix" : label}</T>
+                        <T v="body" style={cardKind === k ? { color: theme.onColor } : undefined}>{k === "pix" ? "Pix" : label}</T>
                       </Pressable>
                     ))}
                   </View>
@@ -399,7 +399,7 @@ function CheckoutScreen() {
                       accessibilityRole="button" accessibilityLabel={`Usar o cupom ${c.title}`}>
                       <Icon name="gift-outline" color={theme.accent} size={20} />
                       <View style={{ flex: 1 }}>
-                        <T v="title" style={{ fontSize: 14 }}>{c.title}</T>
+                        <T v="title" style={{ fontSize: font.md }}>{c.title}</T>
                         <T v="small">
                           {c.min_order_cents ? `Pedido a partir de ${formatBRL(c.min_order_cents)}` : "Qualquer pedido"}
                           {c.valid_to ? ` · até ${new Date(c.valid_to).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}` : ""}
@@ -458,7 +458,7 @@ function CheckoutScreen() {
           ) : null}
           {quote && quote.discount_cents > 0 && <Line label="Cupom" value={`− ${formatBRL(quote.discount_cents)}`} green />}
           {quote && quote.cashback_used_cents > 0 && <Line label="Saldo da carteira" value={`− ${formatBRL(quote.cashback_used_cents)}`} green />}
-          <View style={[s.lineRow, s.totalRow]}><T v="h2">Total</T><T v="h2" style={{ fontSize: 22 }}>{formatBRL(total)}</T></View>
+          <View style={[s.lineRow, s.totalRow]}><T v="h2">Total</T><T v="h2" style={{ fontSize: font.x2 }}>{formatBRL(total)}</T></View>
         </View>
       </ScrollView>
 
@@ -509,32 +509,32 @@ function Header({ storeName }: { storeName?: string }) {
 }
 
 const s = StyleSheet.create({
-  myCoupon: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1, borderColor: "#FBD3C2", backgroundColor: theme.tint, padding: 10, minHeight: 52 },
+  myCoupon: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: radius.md, borderWidth: 1, borderColor: theme.tintLine, backgroundColor: theme.tint, padding: 10, minHeight: 52 },
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: theme.line },
-  secIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  payOpt: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 12, borderWidth: 1, borderColor: theme.line },
+  secIcon: { width: 30, height: 30, borderRadius: radius.sm, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  payOpt: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.lg, borderWidth: 1.5, borderColor: theme.line },
   payOn: { borderColor: theme.accent, backgroundColor: theme.tint },
-  payIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  payIcon: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   totalRow: { paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
+  radio: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderWidth: 7, borderColor: theme.accent },
-  segment: { flexDirection: "row", backgroundColor: theme.soft, borderRadius: 999, padding: 4, gap: 4 },
-  segBtn: { flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 999 },
+  segment: { flexDirection: "row", backgroundColor: theme.soft, borderRadius: radius.pill, padding: 4, gap: 4 },
+  segBtn: { flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: radius.pill },
   segOn: { backgroundColor: theme.accent },
-  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 999, backgroundColor: theme.soft },
+  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: theme.soft },
   chipOn: { backgroundColor: theme.accent },
   slots: { gap: 8 },
   slotRow: { flexDirection: "row", gap: 8 },
   slot: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
-  notes: { backgroundColor: theme.soft, borderRadius: 14, padding: 12, minHeight: 64, fontFamily: "PlusJakartaSans_400Regular", fontSize: 14, color: theme.text, textAlignVertical: "top" },
-  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control },
-  swOn: { backgroundColor: "#16A34A" },
-  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
+  notes: { backgroundColor: theme.soft, borderRadius: radius.md, padding: 12, minHeight: 64, fontFamily: fonts.regular, fontSize: font.md, color: theme.text, textAlignVertical: "top" },
+  sw: { width: 44, height: 26, borderRadius: radius.pill, backgroundColor: theme.control },
+  swOn: { backgroundColor: theme.successStrong },
+  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    shadowColor: "#1B1B1F", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    shadowColor: theme.shadow, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
 });
 
 export default function Checkout() {

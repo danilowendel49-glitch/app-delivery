@@ -9,12 +9,12 @@ import { AddressPick } from "../../components/address-pick";
 import { RequireLogin } from "../../components/require-login";
 import { SchedulePicker } from "../../components/schedule-picker";
 import { StopsPicker } from "../../components/stops-picker";
-import { useRideServices } from "../../components/ride-services";
+import { ServiceOff, useRideServices } from "../../components/ride-services";
 import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
 import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
 import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Quote = { price_cents: number; km: number; minutes: number; surcharge_bp: number; prior_fee_cents?: number; flat?: boolean; stops_cents?: number; stop_count?: number; stop_cents?: number; round_trip_cents?: number; round_trip_bp?: number; size_cents: number; max_declared_cents: number; loss_paid_by: "operacao" | "entregador" };
 
@@ -159,15 +159,15 @@ function NovaEncomenda() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScreenHeader title="Encomenda" subtitle="Um entregador leva ou busca para você" />
+      {off ? <ServiceOff title="Encomendas desligadas na cidade" text="Se você já pediu uma, ela continua normalmente em Pedidos." /> : (
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        {off ? <View style={s.warn}><Icon name="close-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>As encomendas estão desligadas agora na sua cidade. Se você já pediu uma, ela continua normalmente em Pedidos.</T></View> : null}
         {!off && paused ? <View style={s.warn}><Icon name="pause-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>{services.encomenda?.pause_note ?? "Encomendas pausadas agora. Tente daqui a pouco."}</T></View> : null}
 
         <View style={s.segment}>
           {([["enviar", "Levar uma coisa", "arrow-up-circle-outline"], ["buscar", "Buscar para mim", "arrow-down-circle-outline"]] as const).map(([k, label, icon]) => (
             <Pressable key={k} style={[s.segBtn, mode === k && s.segOn]} onPress={() => setMode(k)} accessibilityRole="button" accessibilityState={{ selected: mode === k }}>
-              <Icon name={icon} size={18} color={mode === k ? "#fff" : theme.text} />
-              <T v="title" style={{ color: mode === k ? "#fff" : theme.text, fontSize: 14 }}>{label}</T>
+              <Icon name={icon} size={18} color={mode === k ? theme.onColor : theme.text} />
+              <T v="title" style={{ color: mode === k ? theme.onColor : theme.text, fontSize: font.md }}>{label}</T>
             </Pressable>
           ))}
         </View>
@@ -192,7 +192,7 @@ function NovaEncomenda() {
               return (
                 <Pressable key={c.key} style={[s.cat, on && s.optionOn]} onPress={() => setCategory(c.key)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={c.title}>
                   <Icon name={c.icon as never} size={22} color={on ? theme.accentText : theme.text} />
-                  <T v="small" style={{ color: theme.text, fontFamily: "PlusJakartaSans_700Bold" }} lines={1}>{c.title}</T>
+                  <T v="small" style={{ color: theme.text, fontFamily: fonts.bold }} lines={1}>{c.title}</T>
                 </Pressable>
               );
             })}
@@ -202,7 +202,7 @@ function NovaEncomenda() {
             {PACKAGE_SIZES.map((x) => (
               <Pressable key={x.key} style={[s.option, size === x.key && s.optionOn]} onPress={() => setSize(x.key)} accessibilityRole="radio" accessibilityState={{ checked: size === x.key }}>
                 <View style={[s.radio, size === x.key && s.radioOn]} />
-                <View style={{ flex: 1 }}><T v="title" style={{ fontSize: 14 }}>{x.title}</T><T v="small">{x.hint}</T></View>
+                <View style={{ flex: 1 }}><T v="title" style={{ fontSize: font.md }}>{x.title}</T><T v="small">{x.hint}</T></View>
               </Pressable>
             ))}
           </View>
@@ -224,14 +224,14 @@ function NovaEncomenda() {
             <Pressable key={k} style={[s.option, payment === k && s.optionOn]} onPress={() => setPayment(k)} accessibilityRole="radio" accessibilityState={{ checked: payment === k }}>
               <View style={[s.radio, payment === k && s.radioOn]} />
               <Icon name={icon} size={18} />
-              <T v="title" style={{ fontSize: 14, flex: 1 }}>{label}</T>
+              <T v="title" style={{ fontSize: font.md, flex: 1 }}>{label}</T>
             </Pressable>
           ))}
           {payment === "dinheiro" ? <Field label="Troco para (opcional)" value={change} onChange={setChange} placeholder="0,00" keyboard="numeric" /> : null}
         </View>
 
         <Pressable style={s.rules} onPress={() => setRulesOk((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: rulesOk }}>
-          <View style={[s.check, rulesOk && s.checkOn]}>{rulesOk ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
+          <View style={[s.check, rulesOk && s.checkOn]}>{rulesOk ? <Icon name="checkmark" size={14} color={theme.onColor} /> : null}</View>
           <T v="small" style={{ flex: 1, color: theme.text }}>Confirmo que o item não é proibido, pesa até 10 kg e cabe na bag.</T>
         </Pressable>
         <Pressable onPress={() => setShowRules((v) => !v)} accessibilityRole="button" style={s.link}>
@@ -239,10 +239,11 @@ function NovaEncomenda() {
         </Pressable>
         {showRules ? <View style={{ gap: 4 }}>{PROHIBITED_ITEMS.map((x) => <T key={x} v="small">• {x}</T>)}</View> : null}
       </ScrollView>
+      )}
 
-      <View style={s.bottom}>
-        {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: "#B91C1C" }}>{quoteError}</T> : null}
-        {!off && error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+      {off ? null : <View style={s.bottom}>
+        {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: theme.danger }}>{quoteError}</T> : null}
+        {!off && error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
         {quote && !off ? (
           <View style={s.total}>
             <View style={{ flex: 1 }}>
@@ -256,7 +257,7 @@ function NovaEncomenda() {
         ) : null}
         <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when && !extras ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
-      </View>
+      </View>}
     </SafeAreaView>
   );
 }
@@ -268,20 +269,20 @@ export default function Tela() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 24 },
-  warn: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
+  warn: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.warnSoft, borderRadius: radius.md, padding: 12 },
   segment: { flexDirection: "row", gap: 8 },
-  segBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, borderRadius: 14, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  segBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   segOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
   optionOn: { backgroundColor: theme.tint, borderWidth: 1.5, borderColor: theme.accent },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
+  radio: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderColor: theme.accent, borderWidth: 6 },
   link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
   cats: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  cat: { width: "23%", flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 4, minHeight: 64, borderRadius: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  cat: { width: "23%", flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 4, minHeight: 64, borderRadius: radius.md, paddingVertical: 8, backgroundColor: theme.soft },
   rules: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
-  check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
+  check: { width: 24, height: 24, borderRadius: radius.xs, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: theme.accent, borderColor: theme.accent },
   bottom: { padding: 16, gap: 8, backgroundColor: theme.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border },
   total: { flexDirection: "row", alignItems: "center" },

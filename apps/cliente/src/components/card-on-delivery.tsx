@@ -1,6 +1,6 @@
 import { formatBRL } from "@app/shared";
 import { StyleSheet, View } from "react-native";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 /** Aviso contra o golpe da maquininha: o cliente sabe o valor exato antes de o entregador chegar. */
@@ -17,5 +17,5 @@ export function CardOnDeliveryAlert({ totalCents, ownDelivery }: { totalCents: n
 }
 
 const s = StyleSheet.create({
-  box: { flexDirection: "row", gap: 10, alignItems: "flex-start", backgroundColor: theme.warnSoft, borderRadius: 14, padding: 12 },
+  box: { flexDirection: "row", gap: 10, alignItems: "flex-start", backgroundColor: theme.warnSoft, borderRadius: radius.md, padding: 12 },
 });

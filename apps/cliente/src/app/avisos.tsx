@@ -10,7 +10,7 @@ import { RequireLogin } from "../components/require-login";
 import { Icon, Loading, T, ScreenHeader } from "../components/ui";
 import { openNotice } from "../lib/push";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 
 type Notice = { id: string; title: string; message: string; image_url: string | null; url: string | null; created_at: string; read: boolean; kind: "pedido" | "promo" };
 
@@ -89,9 +89,9 @@ function Lista() {
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: theme.line },
+  card: { flexDirection: "row", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: theme.line },
   unread: { borderColor: theme.tintIcon, backgroundColor: theme.tint },
-  dot: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  photo: { width: "100%", aspectRatio: 2, borderRadius: 12, marginTop: 4, backgroundColor: theme.soft },
+  dot: { width: 38, height: 38, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  photo: { width: "100%", aspectRatio: 2, borderRadius: radius.md, marginTop: 4, backgroundColor: theme.soft },
   empty: { alignItems: "center", gap: 8, paddingVertical: 48, paddingHorizontal: 24 },
 });

@@ -1,6 +1,6 @@
 import { CUSTOMER_SORTS, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -16,7 +16,7 @@ import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
 import { HScroll } from "../../components/hscroll";
 import { PagedRow } from "../../components/paged-row";
-import { CategoryRail, DealCard, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, StoreLogo, StoreRow, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
+import { CategoryRail, DealCard, Pulse, SectionTitle, StoreBigCard, StickyRail, StoreListSkeleton, StoreLogo, StoreRow, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { ADDRESS_SELECT, addressPoint, getChosenAddress, type Address } from "../../lib/address";
 import { useCart } from "../../lib/cart";
@@ -26,7 +26,7 @@ import { useSession } from "../../lib/session";
 import { fetchStores } from "../../lib/stores";
 import { supabase } from "../../lib/supabase";
 import { useWide } from "../../lib/wide";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius, fs } from "../../theme";
 
 type Segment = { id: string; name: string; icon: string | null };
 type Recent = { id: string; number: number; stores: { name: string; cover_url: string | null; logo_url: string | null } | null; order_items: { quantity: number; product_snapshot: { name?: string } }[] };
@@ -57,6 +57,9 @@ export default function Inicio() {
   // Busca flutuante: aparece no alto quando o cliente rola a tela, para buscar sem voltar ao topo
   const [scrollY] = useState(() => new Animated.Value(0));
   const [refreshing, setRefreshing] = useState(false);
+  // Onde a faixa de segmentos começa na lista: dali para baixo ela fica presa no alto da tela
+  const [segY, setSegY] = useState<number | null>(null);
+  const listRef = useRef<FlatList>(null);
   // No computador: lojas em 3 colunas, menu em cima (sem a fileira do topo) e sacola no menu
   const wide = useWide();
   const cols = wide ? 3 : 1;
@@ -157,6 +160,7 @@ export default function Inicio() {
   // Celular com banner: a foto vai até o topo da tela, por trás do relógio e da câmera, e a página sobe por cima dela em folha
   // (como na tela da loja). O texto do banner e os botões começam abaixo da área da câmera, medida pelo aparelho.
   const insets = useSafeAreaInsets();
+  const sticky = !wide && usedSegments.length > 0;
   const inset = insets.top;
   const heroOn = !wide && banners.length > 0;
   const heroH = inset + 56 + 190;
@@ -171,12 +175,12 @@ export default function Inicio() {
   const topRow = (light: boolean) => (
     <View style={s.topRow}>
       <Pressable onPress={() => router.push("/cidade")} style={s.where} accessibilityRole="button" accessibilityLabel={`Cidade: ${city?.name ?? ""}. Trocar`}>
-        <Icon name="location" size={20} color={light ? "#fff" : theme.accentText} />
+        <Icon name="location" size={20} color={light ? theme.onColor : theme.accentText} />
         <View style={{ flexShrink: 1 }}>
-          <T v="small" style={[{ fontSize: 12 }, light && { color: "rgba(255,255,255,0.85)" }]}>Você está em</T>
-          <T v="title" style={[{ fontSize: 15 }, light && { color: "#fff" }]} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
+          <T v="small" style={[{ fontSize: font.xs }, light && { color: "rgba(255,255,255,0.85)" }]}>Você está em</T>
+          <T v="title" style={[{ fontSize: font.base }, light && { color: theme.onColor }]} lines={1}>{city ? `${city.name}, ${city.state}` : "…"}</T>
         </View>
-        <Icon name="chevron-down" size={16} color={light ? "#fff" : theme.text} />
+        <Icon name="chevron-down" size={16} color={light ? theme.onColor : theme.text} />
       </Pressable>
       <View style={{ flex: 1 }} />
       <PrizesButton style={s.iconBtn} />
@@ -189,7 +193,7 @@ export default function Inicio() {
   const searchBar = (
     <Pressable onPress={() => router.push("/buscar")} style={s.search} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
       <Icon name="search" size={20} color={theme.muted} />
-      <T v="muted" style={{ fontSize: 15, flex: 1 }} lines={1}>Buscar loja ou produto</T>
+      <T v="muted" style={{ fontSize: font.base, flex: 1 }} lines={1}>Buscar loja ou produto</T>
     </Pressable>
   );
 
@@ -197,6 +201,7 @@ export default function Inicio() {
     <SafeAreaView style={s.screen} edges={heroOn ? [] : ["top"]}>
       {heroOn && focused ? <StatusBar style={overHero ? "light" : theme.statusBar} /> : null}
       <AnimatedList
+        ref={listRef as never}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
         key={`cols-${cols}`}
@@ -231,13 +236,13 @@ export default function Inicio() {
                     <View key={o.id} style={[s.again, i > 0 && s.rowLine]}>
                       <StoreLogo uri={o.stores?.logo_url ?? o.stores?.cover_url ?? null} name={o.stores?.name ?? ""} size={44} />
                       <View style={{ flex: 1, gap: 1 }}>
-                        <T v="title" style={{ fontSize: 15 }} lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
+                        <T v="title" style={{ fontSize: font.base }} lines={1}>{o.stores?.name?.replace(/\s*\(teste\)$/, "")}</T>
                         <T v="small" lines={1}>{o.order_items.map((it) => `${it.quantity}× ${it.product_snapshot?.name ?? ""}`).join(", ")}</T>
                       </View>
                       <Pressable onPress={() => void again(o.id)} disabled={againBusy === o.id} style={({ pressed }) => [s.repeat, pressed && { opacity: 0.8 }]}
                         accessibilityRole="button" accessibilityLabel={`Repetir o pedido em ${o.stores?.name}`}>
                         <Icon name="refresh" size={16} color={theme.accentText} />
-                        <T v="title" style={{ fontSize: 13, color: theme.accentText, fontFamily: "PlusJakartaSans_800ExtraBold" }}>{againBusy === o.id ? "Montando…" : "Repetir"}</T>
+                        <T v="title" style={{ fontSize: font.sm, color: theme.accentText, fontFamily: fonts.heavy }}>{againBusy === o.id ? "Montando…" : "Repetir"}</T>
                       </Pressable>
                     </View>
                   ))}
@@ -255,11 +260,11 @@ export default function Inicio() {
             {deals.length > 0 && (
               <View style={{ gap: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <T v="h2" style={{ fontSize: 19, letterSpacing: -0.2 }}>Ofertas relâmpago</T>
+                  <T v="h2" style={{ fontSize: font.lg, letterSpacing: -0.2 }}>Ofertas relâmpago</T>
                   <Pulse>
                     <View style={s.timer} accessibilityLabel={`Termina em ${countdown}`}>
-                      <Icon name="flash" size={13} color="#FF6A3D" />
-                      <T v="title" style={{ color: "#fff", fontSize: 12, fontVariant: ["tabular-nums"] }}>Acaba em {countdown}</T>
+                      <Icon name="flash" size={13} color={theme.accentBright} />
+                      <T v="title" style={{ color: theme.onColor, fontSize: font.xs, fontVariant: ["tabular-nums"] }}>Acaba em {countdown}</T>
                     </View>
                   </Pulse>
                 </View>
@@ -271,7 +276,7 @@ export default function Inicio() {
             {wide ? <YearReviewCallout /> : null}
             {wide ? <WhatsappGroupCallout info={cityInfo} /> : null}
             {usedSegments.length > 0 ? (
-              <View style={{ gap: 12 }}>
+              <View style={{ gap: 12 }} onLayout={(e) => setSegY(Math.round(e.nativeEvent.layout.y + 16))}>
                 {wide ? <SectionTitle title="O que você quer hoje?" /> : <HeadRow title="O que você quer hoje?" right={<SurpriseButton />} />}
                 <CategoryRail items={usedSegments} selected={segment} onSelect={setSegment} />
               </View>
@@ -280,7 +285,7 @@ export default function Inicio() {
               {wide ? <SectionTitle title={listTitle} hint={stores ? `${shown.length} ${shown.length === 1 ? "loja" : "lojas"}` : undefined} /> : (
                 <View style={s.listHead}>
                   {phoneTitle === "Abertas agora" ? <View style={s.liveDot} /> : null}
-                  <T v="h2" style={{ fontSize: 19, letterSpacing: -0.2, flexShrink: 1 }} lines={1}>{phoneTitle}</T>
+                  <T v="h2" style={{ fontSize: font.lg, letterSpacing: -0.2, flexShrink: 1 }} lines={1}>{phoneTitle}</T>
                   {phoneHint ? <T v="small">{phoneHint}</T> : null}
                   <View style={{ flex: 1 }} />
                   {stores && stores.length > 1 ? (
@@ -288,8 +293,8 @@ export default function Inicio() {
                       accessibilityRole="button" accessibilityState={{ expanded: showFilters }}
                       accessibilityLabel={activeFilters > 0 ? `Filtrar e ordenar as lojas. ${activeFilters} em uso` : "Filtrar e ordenar as lojas"}>
                       <Icon name="options-outline" size={16} color={theme.text} />
-                      <T v="title" style={{ fontSize: 13 }}>Filtrar</T>
-                      {activeFilters > 0 ? <View style={s.filterCount}><T v="title" style={{ color: "#fff", fontSize: 11, lineHeight: 14 }}>{activeFilters}</T></View> : null}
+                      <T v="title" style={{ fontSize: font.sm }}>Filtrar</T>
+                      {activeFilters > 0 ? <View style={s.filterCount}><T v="title" style={{ color: theme.onColor, fontSize: font.xs, lineHeight: fs(14) }}>{activeFilters}</T></View> : null}
                     </Pressable>
                   ) : null}
                 </View>
@@ -308,7 +313,7 @@ export default function Inicio() {
                   {CUSTOMER_SORTS.filter((o) => o.key !== "perto" || hasDistance).map((o) => (
                     <Pressable key={o.key} onPress={() => setSort(o.key)} style={[s.sortOpt, sort === o.key && s.sortOn]}
                       accessibilityRole="radio" accessibilityState={{ selected: sort === o.key }}>
-                      <T v="small" lines={1} style={{ fontSize: 12, fontFamily: sort === o.key ? "PlusJakartaSans_800ExtraBold" : "PlusJakartaSans_700Bold", color: sort === o.key ? theme.text : theme.muted }}>{o.label}</T>
+                      <T v="small" lines={1} style={{ fontSize: font.xs, fontFamily: sort === o.key ? fonts.heavy : fonts.bold, color: sort === o.key ? theme.text : theme.muted }}>{o.label}</T>
                     </Pressable>
                   ))}
                 </View>
@@ -339,7 +344,13 @@ export default function Inicio() {
         ) : <StoreListSkeleton />}
       />
       {heroOn ? <Animated.View pointerEvents="none" style={[s.topCover, { height: inset, opacity: scrollY.interpolate({ inputRange: [heroH - inset - 60, heroH - inset - 20], outputRange: [0, 1], extrapolate: "clamp" }) }]} /> : null}
-      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} top={(heroOn ? inset : 0) + 8} />}
+      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} hideAt={sticky ? segY : null} top={(heroOn ? inset : 0) + 8} />}
+      {sticky && segY != null ? (
+        <StickyBar scrollY={scrollY} at={segY} top={heroOn ? inset : 0}>
+          <StickyRail items={usedSegments} selected={segment} onSearch={() => router.push("/buscar")}
+            onSelect={(id) => { setSegment(id); listRef.current?.scrollToOffset({ offset: segY, animated: false }); }} />
+        </StickyBar>
+      ) : null}
       <ActiveOrderBar />
       {wide ? null : <CartBar />}
     </SafeAreaView>
@@ -349,25 +360,41 @@ export default function Inicio() {
 function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon: ComponentProps<typeof Icon>["name"] }) {
   return (
     <Pressable onPress={onPress} style={[s.chip, on && s.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-      <Icon name={icon} size={15} color={on ? "#fff" : theme.text} />
-      <T v="title" style={{ fontSize: 13, color: on ? "#fff" : theme.text }}>{label}</T>
-      {on ? <Icon name="close" size={14} color="#fff" /> : null}
+      <Icon name={icon} size={15} color={on ? theme.onColor : theme.text} />
+      <T v="title" style={{ fontSize: font.sm, color: on ? theme.onColor : theme.text }}>{label}</T>
+      {on ? <Icon name="close" size={14} color={theme.onColor} /> : null}
     </Pressable>
   );
 }
 
 const AnimatedList = Animated.createAnimatedComponent(FlatList<StoreSummary & { favorite?: boolean }>);
 
-/** Busca que desce do alto, com sombra, depois que o topo some da tela. */
-function FloatingSearch({ scrollY, showAt, top }: { scrollY: Animated.Value; showAt: number; top: number }) {
-  const y = scrollY.interpolate({ inputRange: [showAt, showAt + 60], outputRange: [-80, 0], extrapolate: "clamp" });
-  const opacity = scrollY.interpolate({ inputRange: [showAt, showAt + 40], outputRange: [0, 1], extrapolate: "clamp" });
+/** Faixa que desce e fica presa no alto quando a lista chega em `at` (a faixa de segmentos). */
+function StickyBar({ scrollY, at, top, children }: { scrollY: Animated.Value; at: number; top: number; children: React.ReactNode }) {
+  const y = scrollY.interpolate({ inputRange: [at - 1, at], outputRange: [-120, 0], extrapolate: "clamp" });
+  const opacity = scrollY.interpolate({ inputRange: [at - 1, at + 30], outputRange: [0, 1], extrapolate: "clamp" });
+  return <Animated.View style={[s.stickyWrap, { top, opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">{children}</Animated.View>;
+}
+
+/** Busca que desce do alto, com sombra, depois que o topo some da tela. Some de novo quando a faixa de segmentos
+ *  fica presa no alto (ela já tem a lupa). */
+function FloatingSearch({ scrollY, showAt, hideAt, top }: { scrollY: Animated.Value; showAt: number; hideAt: number | null; top: number }) {
+  // Com a faixa de segmentos perto do topo, a busca solta não chega a aparecer (a faixa já tem a lupa)
+  const never = hideAt != null && hideAt < showAt + 140;
+  const hide = hideAt;
+  const y = hide == null
+    ? scrollY.interpolate({ inputRange: [showAt, showAt + 60], outputRange: [-80, 0], extrapolate: "clamp" })
+    : scrollY.interpolate({ inputRange: [showAt, showAt + 60, Math.max(showAt + 61, hide - 20), Math.max(showAt + 62, hide)], outputRange: [-80, 0, 0, -80], extrapolate: "clamp" });
+  const opacity = hide == null
+    ? scrollY.interpolate({ inputRange: [showAt, showAt + 40], outputRange: [0, 1], extrapolate: "clamp" })
+    : scrollY.interpolate({ inputRange: [showAt, showAt + 40, Math.max(showAt + 41, hide - 30), Math.max(showAt + 42, hide)], outputRange: [0, 1, 1, 0], extrapolate: "clamp" });
+  if (never) return null;
   return (
     <Animated.View style={[s.floatWrap, { top, opacity, transform: [{ translateY: y }] }]} pointerEvents="box-none">
       <Pressable onPress={() => router.push("/buscar")} style={s.floatSearch} accessibilityRole="search" accessibilityLabel="Buscar lojas e produtos">
         <Icon name="search" size={18} color={theme.accent} />
-        <T v="muted" style={{ fontSize: 14, flex: 1 }} lines={1}>Buscar pizza, lanche, açaí…</T>
-        <View style={s.floatGo}><Icon name="arrow-forward" size={16} color="#fff" /></View>
+        <T v="muted" style={{ fontSize: font.md, flex: 1 }} lines={1}>Buscar pizza, lanche, açaí…</T>
+        <View style={s.floatGo}><Icon name="arrow-forward" size={16} color={theme.onColor} /></View>
       </Pressable>
     </Animated.View>
   );
@@ -379,37 +406,38 @@ const s = StyleSheet.create({
   listWide: { padding: 24, paddingBottom: 60 },
   cols: { gap: 16 },
   col: { flex: 1, maxWidth: "33.33%" },
-  heroWide: { borderRadius: 28, overflow: "hidden" },
+  heroWide: { borderRadius: radius.xl, overflow: "hidden" },
   topCover: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: theme.background },
   bnWrap: { marginHorizontal: -16, marginTop: -16 },
   bnRow: { position: "absolute", left: 16, right: 16 },
-  bnSheet: { marginTop: -28, backgroundColor: theme.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 16 },
+  bnSheet: { marginTop: -28, backgroundColor: theme.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 16, paddingTop: 16 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   where: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, flexShrink: 1 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
-  search: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16, borderRadius: 16, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
-  card: { backgroundColor: theme.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
+  search: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16, borderRadius: radius.lg, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: theme.line, overflow: "hidden" },
   rowLine: { borderTopWidth: 1, borderTopColor: theme.line },
   again: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  repeat: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.tint },
-  timer: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#16171B", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  repeat: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: theme.tint },
+  timer: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.ink, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 40, borderRadius: radius.pill, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
-  sortRow: { flexDirection: "row", gap: 4, padding: 4, borderRadius: 12, backgroundColor: theme.soft },
-  sortOpt: { flex: 1, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: 9, paddingHorizontal: 4 },
+  sortRow: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: theme.soft },
+  sortOpt: { flex: 1, minHeight: 36, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, paddingHorizontal: 4 },
   sortOn: { backgroundColor: theme.surface },
   listHead: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40 },
-  liveDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: "#16A34A", borderWidth: 3, borderColor: theme.dark ? "#14532D" : "#BBF7D0" },
-  filterBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  liveDot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: theme.successStrong, borderWidth: 3, borderColor: theme.successLine },
+  filterBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   filterBtnOn: { borderColor: theme.text },
-  filterCount: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: "#C83C14", alignItems: "center", justifyContent: "center" },
-  closedLabel: { paddingTop: 12, fontFamily: "PlusJakartaSans_700Bold" },
+  filterCount: { minWidth: 18, height: 18, borderRadius: radius.pill, paddingHorizontal: 4, backgroundColor: theme.accentDeep, alignItems: "center", justifyContent: "center" },
+  closedLabel: { paddingTop: 12, fontFamily: fonts.bold },
   storeLine: { backgroundColor: theme.surface, paddingHorizontal: 14, borderLeftWidth: 1, borderRightWidth: 1, borderColor: theme.line },
-  storeFirst: { borderTopWidth: 1, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  storeLast: { borderBottomWidth: 1, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
+  storeFirst: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  storeLast: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  stickyWrap: { position: "absolute", left: 0, right: 0 },
   floatWrap: { position: "absolute", top: 8, left: 16, right: 16 },
-  floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: 999, paddingLeft: 16, paddingRight: 6, minHeight: 50,
-    borderWidth: 1, borderColor: theme.line, shadowColor: "#1B1B1F", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
-  floatGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  floatSearch: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: radius.pill, paddingLeft: 16, paddingRight: 6, minHeight: 50,
+    borderWidth: 1, borderColor: theme.line, shadowColor: theme.shadow, shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  floatGo: { width: 38, height: 38, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },
 });

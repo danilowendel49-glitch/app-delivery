@@ -9,7 +9,7 @@ import { HScroll } from "../../components/hscroll";
 import { RequireLogin } from "../../components/require-login";
 import { Icon, Loading, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 type Msg = { id: number; sender_role: "cliente" | "entregador"; body: string; created_at: string };
 type Ride = { number: number; kind: RideKind; status: string; partner_id: string | null };
@@ -76,7 +76,7 @@ function RideChatScreen() {
             const mine = m.sender_role === "cliente";
             return (
               <View key={m.id} style={[s.bubble, mine ? s.mine : s.theirs]}>
-                <T v="body" style={mine ? { color: "#fff" } : undefined}>{m.body}</T>
+                <T v="body" style={mine ? { color: theme.onColor } : undefined}>{m.body}</T>
                 <T v="small" style={[{ alignSelf: "flex-end" }, mine && { color: theme.tint }]}>{hm.format(new Date(m.created_at))}</T>
               </View>
             );
@@ -91,13 +91,13 @@ function RideChatScreen() {
                 </Pressable>
               ))}
             </HScroll>
-            {error ? <T v="small" style={{ color: "#B42318" }}>{error}</T> : null}
+            {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
             <View style={s.row}>
               <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Escrever mensagem…" placeholderTextColor={theme.muted}
                 multiline maxLength={500} accessibilityLabel="Mensagem" />
               <Pressable accessibilityRole="button" accessibilityLabel="Enviar" disabled={busy || !text.trim()} onPress={() => void send(text)}
                 style={[s.sendBtn, (busy || !text.trim()) && { opacity: 0.5 }]}>
-                <Icon name="send" size={20} color="#fff" />
+                <Icon name="send" size={20} color={theme.onColor} />
               </Pressable>
             </View>
           </View>
@@ -110,16 +110,16 @@ function RideChatScreen() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   top: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, paddingBottom: 8 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border },
   list: { padding: 16, gap: 8, flexGrow: 1 },
-  bubble: { maxWidth: "82%", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: 4 },
-  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: theme.border },
+  bubble: { maxWidth: "82%", borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: radius.xs },
+  theirs: { alignSelf: "flex-start", backgroundColor: theme.surface, borderBottomLeftRadius: radius.xs, borderWidth: 1, borderColor: theme.border },
   composer: { borderTopWidth: 1, borderTopColor: theme.border, padding: 12, gap: 8, backgroundColor: theme.surface },
-  quick: { backgroundColor: theme.background, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: theme.border },
+  quick: { backgroundColor: theme.background, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: theme.border },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: "PlusJakartaSans_400Regular", fontSize: 15, borderWidth: 1, borderColor: theme.border },
-  sendBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: fonts.regular, fontSize: font.base, borderWidth: 1, borderColor: theme.border },
+  sendBtn: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
 });
 
 export default function RideChat() {

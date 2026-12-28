@@ -1,7 +1,7 @@
 // Peças comuns do mapa do endereço (web e celular): o pino fixo no meio e o quadro de "mapa indisponível".
 import { StyleSheet, View } from "react-native";
 import type { LatLng } from "../lib/geo";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 export type PinMapProps = {
@@ -42,6 +42,6 @@ const s = StyleSheet.create({
   center: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   // o ícone tem 40 px; sobe metade para a ponta cair no centro
   pinBody: { marginTop: -40 },
-  shadow: { width: 10, height: 4, borderRadius: 5, backgroundColor: "rgba(0,0,0,0.25)", marginTop: -2 },
-  fallback: { borderRadius: 16, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", gap: 6, padding: 14 },
+  shadow: { width: 10, height: 4, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.25)", marginTop: -2 },
+  fallback: { borderRadius: radius.lg, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", gap: 6, padding: 14 },
 });

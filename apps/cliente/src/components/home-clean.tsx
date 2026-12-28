@@ -5,14 +5,14 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
-import { theme } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { HScroll } from "./hscroll";
 import { Icon, T } from "./ui";
 import { StoreLogo, Tap, type Deal } from "./vitrine";
 
 const native = Platform.OS !== "web";
 // Laranja mais escuro para fundo com letra branca (contraste)
-const FILL = "#C83C14";
+const FILL = theme.accentDeep;
 const clean = (name: string | null | undefined) => (name ?? "").replace(/\s*\(teste\)\s*$/, "");
 
 /** Quem pediu ao aparelho para reduzir os movimentos não vê as animações de enfeite. */
@@ -66,12 +66,12 @@ export function AgainPager({ orders, busyId, onRepeat }: { orders: AgainOrder[];
                   <StoreLogo uri={o.logo} name={o.storeName ?? ""} size={52} />
                   <View style={{ flex: 1, gap: 1 }}>
                     <T v="small" style={s.eyebrow} lines={1}>{i === 0 ? "SEU ÚLTIMO PEDIDO" : "VOCÊ JÁ PEDIU"}</T>
-                    <T v="title" style={{ fontSize: 15, fontFamily: "PlusJakartaSans_800ExtraBold" }} lines={1}>{clean(o.storeName)}</T>
+                    <T v="title" style={{ fontSize: font.base, fontFamily: fonts.heavy }} lines={1}>{clean(o.storeName)}</T>
                     <T v="small" lines={1}>{o.items}</T>
                   </View>
                   <Pressable onPress={() => onRepeat(o.id)} disabled={busyId === o.id} style={({ pressed }) => [s.repeat, pressed && { opacity: 0.85 }]}
                     accessibilityRole="button" accessibilityLabel={`Repetir o pedido em ${clean(o.storeName)}`}>
-                    <Animated.View style={i === 0 ? { transform: [{ rotate }] } : undefined}><Icon name="refresh" size={16} color="#fff" /></Animated.View>
+                    <Animated.View style={i === 0 ? { transform: [{ rotate }] } : undefined}><Icon name="refresh" size={16} color={theme.onColor} /></Animated.View>
                     <T v="title" style={s.repeatText}>{busyId === o.id ? "Montando…" : "Repetir"}</T>
                   </Pressable>
                 </View>
@@ -96,14 +96,15 @@ export function DealStrip({ deals, max = 8 }: { deals: Deal[]; max?: number }) {
             onPress={() => router.push({ pathname: "/produto/[id]", params: { id: d.id } })}>
             <View>
               {d.photo_url ? <Image source={d.photo_url} style={s.dealImg} contentFit="cover" transition={150} /> : <View style={[s.dealImg, { backgroundColor: theme.soft }]} />}
-              <View style={s.dealOff}><T v="title" style={{ color: "#fff", fontSize: 12 }}>-{off}%</T></View>
+              <View style={s.dealOff}><T v="title" style={{ color: theme.onColor, fontSize: font.xs }}>-{off}%</T></View>
             </View>
             <View style={{ padding: 10, gap: 2 }}>
-              <T v="title" style={{ fontSize: 14 }} lines={1}>{d.name}</T>
+              <T v="title" style={{ fontSize: font.md }} lines={1}>{d.name}</T>
               <T v="small" lines={1}>{clean(d.storeName)}</T>
+              {/* Preço numa linha só (com a letra maior, o preço antigo é que se encolhe, nunca o "R$" sozinho) */}
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 }}>
-                <T v="price" style={{ color: theme.success, fontSize: 15 }}>{formatBRL(d.price_cents)}</T>
-                <T v="small" style={{ fontSize: 12, textDecorationLine: "line-through" }}>{formatBRL(d.original_price_cents)}</T>
+                <T v="price" lines={1} style={{ color: theme.success, fontSize: font.base, flexShrink: 0 }}>{formatBRL(d.price_cents)}</T>
+                <T v="small" lines={1} style={{ fontSize: font.xs, textDecorationLine: "line-through", flexShrink: 1 }}>{formatBRL(d.original_price_cents)}</T>
               </View>
             </View>
           </Tap>
@@ -112,7 +113,7 @@ export function DealStrip({ deals, max = 8 }: { deals: Deal[]; max?: number }) {
       {deals.length > shown.length ? (
         <Tap role="link" label="Ver todas as ofertas" style={[s.deal, s.dealMore]} onPress={() => router.push("/promocoes")}>
           <View style={s.moreIcon}><Icon name="arrow-forward" size={20} color={theme.accentText} /></View>
-          <T v="title" style={{ fontSize: 14, textAlign: "center" }}>Ver todas as ofertas</T>
+          <T v="title" style={{ fontSize: font.md, textAlign: "center" }}>Ver todas as ofertas</T>
         </Tap>
       ) : null}
     </HScroll>
@@ -141,8 +142,8 @@ export function SurpriseButton() {
       <Animated.View pointerEvents="none" style={[s.halo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
       <Pressable onPress={() => router.push("/sugestao")} style={({ pressed }) => [s.surprise, pressed && { opacity: 0.88 }]}
         accessibilityRole="button" accessibilityLabel="Me surpreenda. Sortear uma sugestão para você">
-        <Animated.View style={{ transform: [{ rotate }] }}><Icon name="dice" size={18} color="#fff" /></Animated.View>
-        <T v="title" style={{ color: "#fff", fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold" }} lines={1}>Me surpreenda</T>
+        <Animated.View style={{ transform: [{ rotate }] }}><Icon name="dice" size={18} color={theme.onColor} /></Animated.View>
+        <T v="title" style={{ color: theme.onColor, fontSize: font.sm, fontFamily: fonts.heavy }} lines={1}>Me surpreenda</T>
       </Pressable>
     </View>
   );
@@ -160,20 +161,20 @@ export function HeadRow({ title, right }: { title: string; right?: ReactNode }) 
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 28 },
-  h2: { fontSize: 19, letterSpacing: -0.2 },
+  h2: { fontSize: font.lg, letterSpacing: -0.2 },
   dots: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.border },
+  dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: theme.border },
   dotOn: { width: 16, backgroundColor: theme.accent },
-  again: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, backgroundColor: theme.surface, borderWidth: 1.5, borderColor: theme.tintStrong },
-  eyebrow: { fontSize: 11, letterSpacing: 0.4, color: theme.accentText, fontFamily: "PlusJakartaSans_800ExtraBold" },
-  repeat: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 46, paddingHorizontal: 16, borderRadius: 23, backgroundColor: FILL },
-  repeatText: { fontSize: 14, color: "#fff", fontFamily: "PlusJakartaSans_800ExtraBold" },
-  deal: { width: 150, backgroundColor: theme.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
+  again: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.lg, backgroundColor: theme.surface, borderWidth: 1.5, borderColor: theme.tintStrong },
+  eyebrow: { fontSize: font.xs, letterSpacing: 0.4, color: theme.accentText, fontFamily: fonts.heavy },
+  repeat: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 46, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: FILL },
+  repeatText: { fontSize: font.md, color: theme.onColor, fontFamily: fonts.heavy },
+  deal: { width: 150, backgroundColor: theme.surface, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   dealImg: { width: "100%", height: 92 },
-  dealOff: { position: "absolute", top: 6, left: 6, backgroundColor: "#C83C14", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  dealOff: { position: "absolute", top: 6, left: 6, backgroundColor: theme.accentDeep, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 1 },
   dealMore: { alignItems: "center", justifyContent: "center", gap: 8, padding: 12, width: 120 },
-  moreIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  surprise: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: FILL,
-    shadowColor: "#C83C14", shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
-  halo: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 22, backgroundColor: FILL },
+  moreIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  surprise: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: FILL,
+    shadowColor: theme.shadow, shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  halo: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.xl, backgroundColor: FILL },
 });

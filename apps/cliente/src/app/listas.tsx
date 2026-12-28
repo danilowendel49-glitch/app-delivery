@@ -10,7 +10,7 @@ import { useCity } from "../lib/city";
 import { reorderToCart } from "../lib/reorder";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, radius } from "../theme";
 
 type HomeList = {
   id: string; name: string; order_id: string; store_id: string; store_name: string; store_ok: boolean;
@@ -77,7 +77,7 @@ export default function Listas() {
               <View style={s.row}>
                 <View style={s.badge}><Icon name="bookmark" size={18} color={theme.accent} /></View>
                 <View style={{ flex: 1 }}>
-                  <T v="title" style={{ fontSize: 16 }} lines={1}>{l.name}</T>
+                  <T v="title" style={{ fontSize: font.base }} lines={1}>{l.name}</T>
                   <T v="small" lines={1}>{l.store_name}</T>
                 </View>
                 <Pressable onPress={() => void remove(l)} disabled={busy === l.id} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Apagar a lista ${l.name}`}>
@@ -109,10 +109,10 @@ export default function Listas() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: theme.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  badge: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  remind: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.soft, borderRadius: 12, paddingHorizontal: 12, minHeight: 44 },
+  badge: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  remind: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.soft, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44 },
   empty: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 12 },
-  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
+  emptyIcon: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
 });

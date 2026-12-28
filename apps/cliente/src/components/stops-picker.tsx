@@ -3,8 +3,8 @@
 import { formatBRL } from "@app/shared";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { addressLine, type Address } from "../lib/address";
-import { theme } from "../theme";
+import { addressLine, addressTitle, type Address } from "../lib/address";
+import { theme, font, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 export const MAX_STOPS = 3;
@@ -32,9 +32,9 @@ export function StopsPicker({ list, from, to, stops, onChange, stopCents, roundT
         const a = byId.get(id);
         return (
           <View key={`${id}-${i}`} style={s.option}>
-            <View style={s.num}><T v="title" style={{ fontSize: 13, color: "#fff" }}>{i + 1}</T></View>
+            <View style={s.num}><T v="title" style={{ fontSize: font.sm, color: theme.onColor }}>{i + 1}</T></View>
             <View style={{ flex: 1 }}>
-              <T v="title" style={{ fontSize: 14 }}>{a?.label ?? "Endereço"}</T>
+              <T v="title" style={{ fontSize: font.md }}>{a ? addressTitle(a) : "Endereço"}</T>
               {a ? <T v="small" lines={1}>{addressLine(a)}</T> : null}
             </View>
             <Pressable onPress={() => onChange(stops.filter((_, j) => j !== i))} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Tirar a parada ${i + 1}`} style={s.remove}>
@@ -49,7 +49,7 @@ export function StopsPicker({ list, from, to, stops, onChange, stopCents, roundT
             <Pressable key={a.id} style={s.option} onPress={() => add(a.id)} accessibilityRole="button" accessibilityLabel={`Parar em ${a.label ?? addressLine(a)}`}>
               <Icon name="add-circle-outline" size={20} color={theme.accentText} />
               <View style={{ flex: 1 }}>
-                <T v="title" style={{ fontSize: 14 }}>{a.label ?? "Endereço"}</T>
+                <T v="title" style={{ fontSize: font.md }}>{addressTitle(a)}</T>
                 <T v="small" lines={1}>{addressLine(a)}</T>
               </View>
             </Pressable>
@@ -64,7 +64,7 @@ export function StopsPicker({ list, from, to, stops, onChange, stopCents, roundT
       ) : null}
       {onRoundTrip ? (
         <Pressable style={s.check} onPress={() => onRoundTrip(!roundTrip)} accessibilityRole="checkbox" accessibilityState={{ checked: !!roundTrip }}>
-          <View style={[s.box, roundTrip && s.boxOn]}>{roundTrip ? <Icon name="checkmark" size={14} color="#fff" /> : null}</View>
+          <View style={[s.box, roundTrip && s.boxOn]}>{roundTrip ? <Icon name="checkmark" size={14} color={theme.onColor} /> : null}</View>
           <T v="small" style={{ flex: 1, color: theme.text }}>
             Ida e volta: o entregador volta para a coleta (documento assinado, troco, maquininha). A volta custa {(roundTripBp ?? 5000) / 100}% da ida.
           </T>
@@ -75,13 +75,13 @@ export function StopsPicker({ list, from, to, stops, onChange, stopCents, roundT
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
-  num: { width: 22, height: 22, borderRadius: 11, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  num: { width: 22, height: 22, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },
   remove: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
   check: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
+  box: { width: 24, height: 24, borderRadius: radius.xs, borderWidth: 2, borderColor: theme.control, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: theme.accent, borderColor: theme.accent },
 });

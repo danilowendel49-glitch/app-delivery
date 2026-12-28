@@ -3,7 +3,7 @@ import { CUSTOMER_HELP_KINDS, HELP_TICKET_SELECT, helpStatusText, helpSubjectSho
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Button, T } from "./ui";
 
 export function OrderHelp({ orderId }: { orderId: string }) {
@@ -67,9 +67,9 @@ export function OrderHelp({ orderId }: { orderId: string }) {
 }
 
 const s = StyleSheet.create({
-  box: { backgroundColor: theme.surface, borderRadius: 16, padding: 16, gap: 10 },
-  ticket: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, padding: 12, gap: 4 },
-  option: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
+  box: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 16, gap: 10 },
+  ticket: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, padding: 12, gap: 4 },
+  option: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 14, minHeight: 48, justifyContent: "center" },
   optionOn: { borderColor: theme.accent, borderWidth: 2 },
-  input: { borderRadius: 12, borderWidth: 1, borderColor: theme.border, padding: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
+  input: { borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, padding: 12, minHeight: 72, color: theme.text, textAlignVertical: "top" },
 });

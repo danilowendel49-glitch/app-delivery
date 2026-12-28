@@ -13,7 +13,7 @@ import { Icon, T } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { useOpenStates } from "../../lib/open-states";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, fonts, radius, fs } from "../../theme";
 import { HScroll } from "../../components/hscroll";
 
 type Offer = { id: string; name: string; photo_url: string | null; price_cents: number; original_price_cents: number };
@@ -79,7 +79,7 @@ export default function Promocoes() {
                   <T v="title">{c.title ?? couponText(c)}</T>
                   <T v="small">{[c.min_order_cents ? `pedido a partir de ${formatBRL(c.min_order_cents)}` : null, c.store_name ? `só na ${c.store_name}` : null].filter(Boolean).join(" · ") || "Vale em todas as lojas"}</T>
                 </View>
-                <View style={s.codeTag}><T v="title" style={{ fontSize: 13 }}>{c.code}</T></View>
+                <View style={s.codeTag}><T v="title" style={{ fontSize: font.sm }}>{c.code}</T></View>
               </View>
             ))}
             <T v="small">Use o código na hora de pagar.</T>
@@ -99,7 +99,7 @@ export default function Promocoes() {
             <Pressable style={s.row} onPress={() => router.push({ pathname: "/loja/[id]", params: { id: st.id } })} accessibilityRole="link">
               <View style={{ flex: 1 }}>
                 <T v="h2" lines={1}>{st.name}</T>
-                <T v="small" style={{ color: st.open ? "#1FA971" : "#D92D20" }}>{st.open ? "Aberta" : "Fechada agora"}</T>
+                <T v="small" style={{ color: st.open ? theme.success : theme.danger }}>{st.open ? "Aberta" : "Fechada agora"}</T>
               </View>
               <Icon name="chevron-forward" size={18} />
             </Pressable>
@@ -113,9 +113,9 @@ export default function Promocoes() {
                   <Pressable key={p.id} style={s.offer} onPress={() => router.push({ pathname: "/produto/[id]", params: { id: p.id } })}
                     accessibilityRole="link" accessibilityLabel={`${p.name}, de ${formatBRL(p.original_price_cents)} por ${formatBRL(p.price_cents)}`}>
                     {p.photo_url ? <Image source={p.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={32} color={theme.tintIcon} /></View>}
-                    <T v="title" lines={2} style={{ minHeight: 40, lineHeight: 20 }}>{p.name}</T>
+                    <T v="title" lines={2} style={{ minHeight: 40, lineHeight: fs(20) }}>{p.name}</T>
                     <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
-                    <T v="price" style={{ color: theme.success, fontSize: 16 }}>{formatBRL(p.price_cents)}</T>
+                    <T v="price" style={{ color: theme.success, fontSize: font.base }}>{formatBRL(p.price_cents)}</T>
                   </Pressable>
                 ))}
               </HScroll>
@@ -132,24 +132,24 @@ export default function Promocoes() {
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[s.chip, on && s.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-      <T v="title" style={{ fontSize: 14, color: on ? "#fff" : theme.text }}>{label}</T>
+      <T v="title" style={{ fontSize: font.md, color: on ? theme.onColor : theme.text }}>{label}</T>
     </Pressable>
   );
 }
 
 function Badge({ text }: { text: string }) {
-  return <View style={s.badge}><T v="small" style={{ color: theme.dark ? "#FCD34D" : "#8A5A00", fontFamily: "PlusJakartaSans_700Bold" }}>{text}</T></View>;
+  return <View style={s.badge}><T v="small" style={{ color: theme.warn, fontFamily: fonts.bold }}>{text}</T></View>;
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  badge: { backgroundColor: theme.warnSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  badge: { backgroundColor: theme.warnSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   offer: { width: 140, gap: 2 },
-  photo: { width: 140, height: 140, borderRadius: 14 },
-  chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: 22, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  photo: { width: 140, height: 140, borderRadius: radius.md },
+  chip: { paddingHorizontal: 16, minHeight: 44, borderRadius: radius.pill, backgroundColor: theme.surface, justifyContent: "center", borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
-  codeTag: { borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  codeTag: { borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 },
 });

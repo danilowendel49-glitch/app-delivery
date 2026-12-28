@@ -7,11 +7,13 @@ import { Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } fro
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../../components/require-login";
 import { Tip } from "../../components/order-review";
-import { ADDRESS_SELECT, addressLine, type Address } from "../../lib/address";
+import { ADDRESS_SELECT, addressLine, addressTitle, type Address } from "../../lib/address";
 import { RidePhoto } from "../../components/ride-photo";
+import { useRideServices } from "../../components/ride-services";
+import { useCity } from "../../lib/city";
 import { Button, Field, Icon, Loading, ScreenHeader, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
-import { theme } from "../../theme";
+import { theme, font, radius } from "../../theme";
 
 type Place = { address_id?: string; label?: string | null; street?: string; number?: string | null; neighborhood?: string | null };
 type Ride = {
@@ -48,6 +50,9 @@ function Acompanhar() {
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [tip, setTip] = useState<TipInfo | null>(null);
+  // "Pedir de novo" só aparece quando o serviço está ligado na cidade
+  const { city } = useCity();
+  const services = useRideServices(city?.id);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc("ride_detail", { ride: id });
@@ -161,7 +166,7 @@ function Acompanhar() {
       <ScrollView contentContainerStyle={s.content}>
         <View style={[s.hero, cancelled && { backgroundColor: theme.dangerSoft }, done && { backgroundColor: theme.successSoft }]}>
           <Icon name={cancelled ? "close-circle" : done ? "checkmark-circle" : ride.status === "procurando" ? "search" : "bicycle"} size={28}
-            color={cancelled ? "#B91C1C" : done ? theme.success : theme.accent} />
+            color={cancelled ? theme.danger : done ? theme.success : theme.accent} />
           <View style={{ flex: 1 }}>
             <T v="h2">{rideStatusLabel(ride.status, ride.kind)}</T>
             {ride.status === "procurando" ? <T v="small">{moto ? "Chamando o piloto mais perto de você." : "Chamando o entregador mais perto da coleta."}  Se ninguém aceitar{ride.search_until ? ` até ${time(ride.search_until)}` : ""}, cancelamos sem custo.</T> : null}
@@ -187,7 +192,7 @@ function Acompanhar() {
             <View style={s.chips}>
               {ride.share.contacts.map((c) => (
                 <Pressable key={c.phone} style={s.chip} onPress={() => void tellContact(c.phone)} accessibilityRole="button" accessibilityLabel={`Avisar ${c.name}`}>
-                  <Icon name="logo-whatsapp" size={18} color={theme.success} /><T v="title" style={{ fontSize: 14 }}>{c.name}</T>
+                  <Icon name="logo-whatsapp" size={18} color={theme.success} /><T v="title" style={{ fontSize: font.md }}>{c.name}</T>
                 </Pressable>
               ))}
             </View>
@@ -276,7 +281,7 @@ function Acompanhar() {
           </View>
           <T v="small">{ridePaymentLabel(ride.payment_method, ride.kind)}, {moto ? "ao fim da corrida" : `na ${rideCollectAt(ride.mode)}`}{ride.change_for_cents ? ` · troco para ${formatBRL(ride.change_for_cents)}` : ""}</T>
           {ride.payment_method === "pix_direto" && (ride.partner?.pix_key || ride.moto_pix_key) ? (
-            <View style={s.pix}><T v="small">Chave Pix do {moto ? "piloto" : "entregador"}</T><T v="title" style={{ fontSize: 15 }}>{ride.moto_pix_key ?? ride.partner?.pix_key}</T></View>
+            <View style={s.pix}><T v="small">Chave Pix do {moto ? "piloto" : "entregador"}</T><T v="title" style={{ fontSize: font.base }}>{ride.moto_pix_key ?? ride.partner?.pix_key}</T></View>
           ) : null}
         </View>
 
@@ -306,7 +311,7 @@ function Acompanhar() {
             <View style={{ flexDirection: "row", gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} onPress={() => setStars(n)} accessibilityRole="button" accessibilityLabel={`${n} estrelas`} hitSlop={6}>
-                  <Icon name={n <= stars ? "star" : "star-outline"} size={32} color="#F59E0B" />
+                  <Icon name={n <= stars ? "star" : "star-outline"} size={32} color={theme.star} />
                 </Pressable>
               ))}
             </View>
@@ -322,7 +327,7 @@ function Acompanhar() {
         ) : null}
         {done && ride.customer_rating != null ? <T v="small" style={{ textAlign: "center" }}>Obrigado pela avaliação ({ride.customer_rating} ★)</T> : null}
 
-        {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+        {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
         {ride.can_change_destination ? <ChangeDestination rideId={ride.id} current={ride.dropoff} onDone={() => void load()} /> : null}
         {moto && (ride.status === "a_caminho" || ride.status === "em_viagem") ? (
           <View style={s.card}>
@@ -331,17 +336,17 @@ function Acompanhar() {
             <View style={s.chips}>
               {(ride.share?.contacts ?? []).map((c) => (
                 <Pressable key={c.phone} style={s.chip} onPress={() => void tellContact(c.phone)} accessibilityRole="button" accessibilityLabel={`Avisar ${c.name}`}>
-                  <Icon name="logo-whatsapp" size={18} color={theme.success} /><T v="title" style={{ fontSize: 14 }}>{c.name}</T>
+                  <Icon name="logo-whatsapp" size={18} color={theme.success} /><T v="title" style={{ fontSize: font.md }}>{c.name}</T>
                 </Pressable>
               ))}
               <Pressable style={s.chip} onPress={() => void shareTrip()} accessibilityRole="button">
-                <Icon name="share-social-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Compartilhar a corrida</T>
+                <Icon name="share-social-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Compartilhar a corrida</T>
               </Pressable>
               <Pressable style={s.chip} onPress={() => router.push("/seguranca")} accessibilityRole="button">
-                <Icon name="people-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>{ride.share?.contacts.length ? "Contatos de confiança" : "Cadastrar contatos"}</T>
+                <Icon name="people-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>{ride.share?.contacts.length ? "Contatos de confiança" : "Cadastrar contatos"}</T>
               </Pressable>
               <Pressable style={s.chip} onPress={() => void Linking.openURL("tel:190")} accessibilityRole="button" accessibilityLabel="Ligar 190">
-                <Icon name="call-outline" size={18} /><T v="title" style={{ fontSize: 14 }}>Ligar 190</T>
+                <Icon name="call-outline" size={18} /><T v="title" style={{ fontSize: font.md }}>Ligar 190</T>
               </Pressable>
             </View>
             {!ride.sos_at ? <Button label="Emergência: avisar a central" onPress={() => void sos()} disabled={busy} /> : null}
@@ -387,7 +392,7 @@ function Acompanhar() {
             <T v="small" style={{ color: theme.text }}>O piloto chegou sem capacete para mim: cancelar sem custo</T>
           </Pressable>
         ) : null}
-        {!active ? (
+        {!active && (moto ? services.moto?.enabled : services.encomenda?.enabled) ? (
           <Button secondary label={moto ? "Pedir de novo esta corrida" : "Pedir de novo esta encomenda"}
             onPress={() => router.replace({ pathname: moto ? "/moto/nova" : "/encomenda/nova", params: { repetir: ride.id } })} />
         ) : null}
@@ -440,7 +445,7 @@ function ChangeDestination({ rideId, current, onDone }: { rideId: string; curren
         <Pressable key={a.id} style={[s.option, pick === a.id && s.optionOn]} onPress={() => void choose(a.id)} accessibilityRole="radio" accessibilityState={{ checked: pick === a.id }}>
           <View style={[s.radio, pick === a.id && s.radioOn]} />
           <View style={{ flex: 1 }}>
-            <T v="title" style={{ fontSize: 14 }}>{a.label ?? "Endereço"}</T>
+            <T v="title" style={{ fontSize: font.md }}>{addressTitle(a)}</T>
             <T v="small" lines={1}>{addressLine(a)}</T>
           </View>
         </Pressable>
@@ -448,7 +453,7 @@ function ChangeDestination({ rideId, current, onDone }: { rideId: string; curren
       {quote ? (
         <T v="small">Novo preço {formatBRL(quote.price_cents)} (era {formatBRL(quote.old_price_cents)}). O piloto recebe o aviso com a nova rota.</T>
       ) : null}
-      {error ? <T v="small" style={{ color: "#B91C1C" }}>{error}</T> : null}
+      {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
       <Button label={quote ? `Confirmar novo destino · ${formatBRL(quote.price_cents)}` : "Escolha o novo destino"} onPress={() => void confirm()} disabled={!quote} busy={busy} />
       <Button secondary label="Voltar" onPress={() => { setOpen(false); setPick(null); setQuote(null); }} />
     </View>
@@ -462,19 +467,19 @@ export default function Tela() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 14, paddingBottom: 32 },
-  hero: { flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: theme.tint, borderRadius: 18, padding: 16 },
-  card: { backgroundColor: theme.surface, borderRadius: 18, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
+  hero: { flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: theme.tint, borderRadius: radius.lg, padding: 16 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   codeRow: { flexDirection: "row", gap: 10, justifyContent: "center" },
-  codeBox: { width: 58, height: 66, borderRadius: 14, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
+  codeBox: { width: 58, height: 66, borderRadius: radius.md, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.border },
-  pix: { backgroundColor: theme.soft, borderRadius: 12, padding: 12, gap: 2 },
+  pix: { backgroundColor: theme.soft, borderRadius: radius.md, padding: 12, gap: 2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, borderRadius: 12, paddingHorizontal: 12, backgroundColor: theme.soft },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, borderRadius: radius.md, paddingHorizontal: 12, backgroundColor: theme.soft },
   textLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },
   optionOn: { backgroundColor: theme.tint, borderWidth: 1.5, borderColor: theme.accent },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.control },
+  radio: { width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.control },
   radioOn: { borderColor: theme.accent, borderWidth: 6 },
 });

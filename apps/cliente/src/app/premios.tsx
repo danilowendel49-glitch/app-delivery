@@ -11,7 +11,7 @@ import { PrizeWheel, SpinResultCard, useWheelSpin, type WheelSlice } from "../co
 import { Button, Loading, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, font, fonts, radius, decor } from "../theme";
 
 type Last = { label: string; kind: WheelPrizeKind; at: string; coupon_code: string | null; valid_to: string | null };
 type Raffle = { id: string; title: string; prize: string; starts_at: string; ends_at: string; draw_at: string; min_order_cents: number; running: boolean; my_numbers: number[] };
@@ -101,7 +101,7 @@ export default function Premios() {
 
         {wheel.open ? (
           <View style={s.stage}>
-            <Gradient from="#2A1060" to="#B8320E" radius={22} />
+            <Gradient from={decor.raffleFrom} to={decor.raffleTo} radius={22} />
             <View style={s.pill}><Text style={s.pillText}>{wheel.spins > 0 ? (wheel.spins === 1 ? "VOCÊ TEM 1 GIRO" : `VOCÊ TEM ${wheel.spins} GIROS`) : "ROLETA DE PRÊMIOS"}</Text></View>
             <Text style={s.stageTitle}>Gire e ganhe desconto</Text>
             <Text style={s.stageText}>
@@ -138,7 +138,7 @@ export default function Premios() {
               <View style={s.numbers} accessibilityLabel={`Seus números: ${r.my_numbers.join(", ")}`}>
                 <T v="small">Seus números</T>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {r.my_numbers.map((n) => <View key={n} style={s.number}><T v="title" style={{ fontSize: 13 }}>{n}</T></View>)}
+                  {r.my_numbers.map((n) => <View key={n} style={s.number}><T v="title" style={{ fontSize: font.sm }}>{n}</T></View>)}
                 </View>
               </View>
             ) : <T v="small">Você ainda não tem número neste sorteio.</T>}
@@ -171,14 +171,14 @@ function Header() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { backgroundColor: theme.surface, borderRadius: 16, padding: 14, gap: 10 },
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   win: { borderWidth: 2, borderColor: theme.accent },
-  stage: { borderRadius: 22, padding: 16, gap: 10, alignItems: "center", overflow: "hidden", borderWidth: 2, borderColor: "#FFC93C" },
-  pill: { backgroundColor: "#FFC93C", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  pillText: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 12, color: "#3B1408", letterSpacing: 0.8 },
-  stageTitle: { fontFamily: "PlusJakartaSans_800ExtraBold", fontSize: 24, color: "#FFFFFF", textAlign: "center", letterSpacing: -0.4 },
-  stageText: { fontFamily: "PlusJakartaSans_400Regular", fontSize: 13, color: "#FDE7DF", textAlign: "center" },
+  stage: { borderRadius: radius.xl, padding: 16, gap: 10, alignItems: "center", overflow: "hidden", borderWidth: 2, borderColor: theme.gold },
+  pill: { backgroundColor: theme.gold, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  pillText: { fontFamily: fonts.heavy, fontSize: font.xs, color: decor.raffleInk, letterSpacing: 0.8 },
+  stageTitle: { fontFamily: fonts.heavy, fontSize: font.x2, color: theme.onColor, textAlign: "center", letterSpacing: -0.4 },
+  stageText: { fontFamily: fonts.regular, fontSize: font.sm, color: theme.tintStrong, textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   numbers: { gap: 6 },
-  number: { minWidth: 36, alignItems: "center", borderRadius: 8, borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", paddingHorizontal: 8, paddingVertical: 4 },
+  number: { minWidth: 36, alignItems: "center", borderRadius: radius.sm, borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", paddingHorizontal: 8, paddingVertical: 4 },
 });

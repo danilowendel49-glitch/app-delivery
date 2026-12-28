@@ -3,7 +3,7 @@ import { isValidEmail } from "@app/shared";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { supabase } from "../lib/supabase";
-import { theme } from "../theme";
+import { theme, radius } from "../theme";
 import { Button, Field, T } from "./ui";
 
 export function EmailConsent({ profileId }: { profileId: string }) {
@@ -65,7 +65,7 @@ export function EmailConsent({ profileId }: { profileId: string }) {
 
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
-  sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: theme.control },
+  sw: { width: 44, height: 26, borderRadius: radius.pill, backgroundColor: theme.control },
   swOn: { backgroundColor: theme.success },
-  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
+  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
 });
