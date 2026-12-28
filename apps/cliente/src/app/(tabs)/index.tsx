@@ -199,6 +199,9 @@ export default function Inicio() {
       <AnimatedList
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: Platform.OS !== "web" })}
         scrollEventThrottle={16}
+        // No navegador a lista não recebe a rolagem da página e parava nas 10 primeiras lojas (o resto ficava em branco).
+        // Uma cidade tem dezenas de lojas, não milhares: no navegador desenha todas de uma vez.
+        initialNumToRender={Platform.OS === "web" ? Math.max(10, shown.length) : 10}
         key={`cols-${cols}`}
         numColumns={cols}
         columnWrapperStyle={wide ? s.cols : undefined}
