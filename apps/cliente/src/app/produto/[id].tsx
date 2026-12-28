@@ -37,6 +37,7 @@ export default function Produto() {
   const serverOpen = useOpenStates(data?.stores.id ? [data.stores.id] : []);
   const [selection, setSelection] = useState<Selection>({});
   const [qty, setQty] = useState(1);
+  const [scrolled, setScrolled] = useState(false);
   const [notes, setNotes] = useState("");
   const [tried, setTried] = useState(false);
   const [askReplace, setAskReplace] = useState(false);
@@ -135,7 +136,8 @@ export default function Produto() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} scrollEventThrottle={32}
+        onScroll={(e) => { const y = e.nativeEvent.contentOffset.y > 250; if (y !== scrolled) setScrolled(y); }}>
         <View>
           {data.photo_url ? <Image source={data.photo_url} style={s.photo} contentFit="cover" /> : <View style={[s.photo, { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" }]}><Icon name="fast-food-outline" size={56} color={theme.tintIcon} /></View>}
         </View>
@@ -190,7 +192,7 @@ export default function Produto() {
                 </View>
                 {min > 0 && (
                   <View style={[s.tag, { backgroundColor: ok ? theme.success : theme.text }]}>
-                    <T v="small" style={{ color: theme.onColor, fontFamily: fonts.bold }}>{ok ? "Pronto" : "Obrigatório"}</T>
+                    <T v="small" style={{ color: ok ? theme.onColor : theme.background, fontFamily: fonts.bold }}>{ok ? "Pronto" : "Obrigatório"}</T>
                   </View>
                 )}
               </View>
@@ -227,8 +229,14 @@ export default function Produto() {
         </View>
       </ScrollView>
       {/* Fechar fica parado no canto: ao rolar até as bordas e a observação, o cliente não precisa voltar ao topo para sair */}
+      {/* Depois da foto, o X ganha uma faixa com o nome do produto: as opções passam por baixo dela, e não por baixo do X */}
+      {scrolled ? (
+        <SafeAreaView edges={["top"]} style={s.topBar} pointerEvents="none">
+          <T v="title" lines={1} style={{ flex: 1, fontSize: font.md }}>{data.name}</T>
+        </SafeAreaView>
+      ) : null}
       <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4, zIndex: 5 }} pointerEvents="box-none">
-        <Pressable onPress={() => router.back()} style={[s.round, s.roundShadow]} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
+        <Pressable onPress={() => router.back()} style={[s.round, !scrolled && s.roundShadow]} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
       </SafeAreaView>
 
       <SafeAreaView edges={["bottom"]} style={s.footer}>
@@ -300,6 +308,8 @@ const s = StyleSheet.create({
   sheet: { marginTop: -28, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: 20 },
   storeChip: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: theme.tint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   off: { backgroundColor: theme.dangerStrong, borderRadius: radius.sm, paddingHorizontal: 7, paddingVertical: 2 },
+  topBar: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 4, minHeight: 60, paddingLeft: 16, paddingRight: 64, paddingBottom: 8, flexDirection: "row", alignItems: "flex-end",
+    backgroundColor: theme.background, borderBottomWidth: 1, borderBottomColor: theme.line },
   roundShadow: { shadowColor: theme.shadow, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   round: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.dark ? "rgba(28,29,34,0.9)" : "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", marginTop: 8 },
   block: { backgroundColor: theme.surface, padding: 16, gap: 8, marginBottom: 10 },

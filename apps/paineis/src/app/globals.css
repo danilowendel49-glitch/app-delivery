@@ -1226,7 +1226,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .stat-head { gap: 8px; }
 .stat-value, .tone-accent .stat-value { font-size: 28px; font-weight: 700; color: var(--text); margin-top: 4px; }
 .field { align-content: start; }
-:where(.content) input[type=time] { min-width: 116px; padding: 0 10px; }
+/* 136px: em computador com relógio de 12 horas o campo mostra "12:00 PM" e cortava */
+:where(.content) input[type=time] { min-width: 136px; padding: 0 10px; }
 :where(.content) input[type=date] { min-width: 150px; padding: 0 10px; }
 /* Foto com "Trocar" e "Remover": foto à esquerda, os dois botões empilhados ao lado */
 .field > .row-left:has(> img, > .store-logo) { display: grid; grid-template-columns: auto max-content; gap: 8px 12px; justify-content: start; align-items: center; }

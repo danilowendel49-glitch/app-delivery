@@ -325,13 +325,15 @@ export default function StoreOrders() {
           </View>
         )}
       </ScrollView>
-      {/* Com a lista vazia o botão fica dentro do aviso, para não cobrir o texto */}
+      {/* O botão fica numa faixa própria embaixo, sem flutuar por cima dos pedidos. Com a lista vazia ele fica dentro do aviso */}
       {store.canOrders && !(tab === "agora" && live.length === 0) ? (
-        <Pressable onPress={() => router.push("/loja-lancar")} accessibilityRole="button" accessibilityLabel="Lançar pedido"
-          style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.96 }] }]}>
-          <Icon name="add" size={22} color={theme.onColor} />
-          <T v="title" style={{ color: theme.onColor }}>Lançar pedido</T>
-        </Pressable>
+        <View style={s.dock}>
+          <Pressable onPress={() => router.push("/loja-lancar")} accessibilityRole="button" accessibilityLabel="Lançar pedido"
+            style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.98 }] }]}>
+            <Icon name="add" size={22} color={theme.onColor} />
+            <T v="title" style={{ color: theme.onColor }}>Lançar pedido</T>
+          </Pressable>
+        </View>
       ) : null}
       {alertOrder ? (
         <NewOrderAlert order={alertOrder} more={waiting.filter((o) => o.id !== alertOrder.id).length} busy={busyId === alertOrder.id}
@@ -352,7 +354,7 @@ const TONE: Record<StoreColumnKey, "accent" | "gold" | "green" | "neutral"> = { 
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  content: { paddingHorizontal: 16, paddingBottom: 110, gap: 14 },
+  content: { paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
   head: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12 },
   state: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40 },
   dot: { width: 9, height: 9, borderRadius: radius.xs },
@@ -376,6 +378,6 @@ const s = StyleSheet.create({
   stepBar: { flex: 1, height: 4, borderRadius: radius.pill },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
   emptyIcon: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  fab: { position: "absolute", right: 16, bottom: 16, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 20, minHeight: 54,
-    shadowColor: theme.shadow, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  dock: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, backgroundColor: theme.background, borderTopWidth: 1, borderTopColor: theme.line },
+  fab: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 20, minHeight: 50 },
 });

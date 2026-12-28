@@ -235,7 +235,8 @@ function PedidoScreen() {
           </View>
         ))}
 
-        {noCourier && ["aceito", "em_preparo", "pronto"].includes(order.status) ? (
+        {/* Só com o pedido pronto: durante o preparo ainda dá tempo de um entregador ficar disponível, e o aviso assustava cedo */}
+        {noCourier && order.status === "pronto" ? (
           <View style={[s.hero, { gap: 4 }]}>
             <T v="title">Procurando entregador</T>
             <T v="muted">No momento não há entregador disponível na cidade. A entrega pode demorar um pouco mais. Avisamos você assim que alguém aceitar.</T>
