@@ -184,7 +184,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
             <View style={s.stops}>
               <View style={s.stop}>
                 <View style={s.rail}>
-                  <View style={[s.pin, { backgroundColor: theme.onColor }]}><Icon name="cube" size={14} color={theme.accent} /></View>
+                  <View style={[s.pin, { backgroundColor: theme.onColor, borderWidth: 1.5, borderColor: theme.accent }]}><Icon name={d.kind === "moto" ? "person" : "cube"} size={14} color={theme.accent} /></View>
                   <View style={s.line} />
                 </View>
                 <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>

@@ -42,6 +42,10 @@ export type Home = {
   city_center: { lat: number; lng: number } | null;
   /** Pedidos da cidade esperando entregador agora */
   waiting_orders: number;
+  /** Modo de trabalho agora e o que foi feito hoje fora dos pedidos de loja */
+  work_mode?: "entregas" | "moto"; rides_today?: number; parcels_today?: number;
+  /** Passageiros da cidade esperando mototaxista agora */
+  waiting_rides?: number;
 };
 
 /** Longe demais das lojas: o despacho não vai mandar pedido (mostra o aviso na tela). */

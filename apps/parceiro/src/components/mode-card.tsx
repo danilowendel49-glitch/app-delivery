@@ -50,7 +50,12 @@ export function ModeCard({ modes, online, onChanged }: { modes: Modes | null; on
         <T v="title">{MOTO_TEXT[modes.moto_status] ?? modes.moto_status}</T>
         {modes.moto_note ? <T v="muted">Motivo: {modes.moto_note}</T> : null}
         {modes.moto_status === "recusado" ? <Button label="Corrigir e reenviar" onPress={() => router.push("/cadastro-moto")} /> : null}
-        {modes.moto_status === "em_analise" ? <T v="muted">A central confere a CNH, o curso e os documentos da moto.</T> : null}
+        {modes.moto_status === "em_analise" ? (
+          <>
+            <T v="muted">A central confere a CNH, o curso e os documentos da moto. Você não precisa fazer nada agora.</T>
+            <T v="small">Quando aprovar, o botão de ficar online aparece aqui e você recebe um aviso. Enquanto isso, confira seus dados no Perfil.</T>
+          </>
+        ) : null}
       </Card>
     );
   }
@@ -75,7 +80,7 @@ export function ModeCard({ modes, online, onChanged }: { modes: Modes | null; on
   return (
     <Card style={{ gap: 10 }}>
       <T v="title">Como você vai trabalhar agora?</T>
-      <View style={s.row}>
+      <View style={[s.row, { alignItems: "stretch" }]}>
         <Option label="Entregas e encomendas" hint="com bag" icon="cube-outline" on={modes.work_mode === "entregas"} disabled={busy || online} onPress={() => set("entregas")} />
         <Option label="Passageiros" hint="sem bag, mototáxi" icon="person-outline" on={modes.work_mode === "moto"} disabled={busy || online || !modes.moto_city_on} onPress={() => set("moto")} />
       </View>

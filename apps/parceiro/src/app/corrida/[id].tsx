@@ -39,7 +39,10 @@ export default function CorridaDoPiloto() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState(false);
+  // Emergência pede uma confirmação: o botão fica perto do polegar e um toque sem querer chamava a central
+  const [sos, setSos] = useState(false);
   const pinRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc("ride_detail", { ride: id });
@@ -116,7 +119,7 @@ export default function CorridaDoPiloto() {
       <View style={{ paddingTop: 8 }}>
         <BackHeader title={`Corrida #${ride.number}`} subtitle={`Etapa ${step + 1} de 3 · você ganha ${formatBRL(ride.partner_cents)}`} onBack={() => router.replace("/")} />
       </View>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ gap: 12, paddingBottom: 16 }} onContentSizeChange={() => { if (sos || problem) scrollRef.current?.scrollToEnd({ animated: true }); }}>
         {ride.status === "cancelada" ? (
           <Card><T v="title" style={{ color: theme.danger }}>Corrida cancelada</T><T v="muted">{ride.cancel_reason ?? "Não precisa mais ir."}</T></Card>
         ) : (
@@ -188,6 +191,16 @@ export default function CorridaDoPiloto() {
             <Button label="Ligar 190" kind="secondary" onPress={() => void Linking.openURL("tel:190")} /></Card>
         ) : null}
 
+        {sos && !ride.sos_at ? (
+          <Card style={{ gap: 8, borderWidth: 1.5, borderColor: theme.danger }}>
+            <T v="title" style={{ color: theme.danger }}>Avisar a central de uma emergência?</T>
+            <T v="muted">A central da cidade vê a sua corrida na hora e liga para você. Em perigo, ligue 190 primeiro.</T>
+            <Button label="Sim, avisar a central" busy={busy} onPress={() => void run(() => supabase.rpc("ride_sos", { ride: ride.id })).then(() => setSos(false))} />
+            <Button label="Ligar 190" kind="secondary" onPress={() => void Linking.openURL("tel:190")} />
+            <Pressable style={s.link} onPress={() => setSos(false)} accessibilityRole="button"><T v="small">Foi sem querer</T></Pressable>
+          </Card>
+        ) : null}
+
         {problem && step < 2 ? (
           <Card style={{ gap: 8 }}>
             <T v="title">O que aconteceu?</T>
@@ -210,7 +223,7 @@ export default function CorridaDoPiloto() {
             {step < 2 ? <Pressable style={s.link} onPress={() => setProblem((v) => !v)} accessibilityRole="button"><T v="small">Tive um imprevisto</T></Pressable> : null}
             {!ride.sos_at ? (
               <Pressable style={[s.link, { marginLeft: "auto" }]} accessibilityRole="button" accessibilityLabel="Emergência"
-                onPress={() => void run(() => supabase.rpc("ride_sos", { ride: ride.id }))}>
+                onPress={() => setSos(true)}>
                 <Icon name="alert-circle" size={18} color={theme.danger} /><T v="title" style={{ color: theme.danger, fontSize: font.md }}>Emergência</T>
               </Pressable>
             ) : null}

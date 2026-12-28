@@ -7,6 +7,12 @@ describe("extrato do entregador", () => {
     expect(statementLineTitle({ kind: "vale", order_number: null, store_name: null, installment: "2 de 3" })).toBe("Vale · parcela 2 de 3");
     expect(statementLineTitle({ kind: "novo_tipo", order_number: null, store_name: null, installment: null })).toBe("Ajuste");
   });
+  it("chama corrida de corrida e encomenda de encomenda", () => {
+    const base = { order_number: null, store_name: null, installment: null };
+    expect(statementLineTitle({ ...base, kind: "entrega", ride_kind: "moto", ride_number: 5003 })).toBe("Corrida de passageiro · #5003");
+    expect(statementLineTitle({ ...base, kind: "entrega", ride_kind: "encomenda", ride_number: 5001 })).toBe("Encomenda · #5001");
+    expect(statementLineTitle({ ...base, kind: "dinheiro_recebido", ride_kind: "moto", ride_number: 5003 })).toMatch(/corrida de passageiro #5003$/);
+  });
   it("soma por grupo em centavos", () => {
     const g = statementGroups([
       { kind: "entrega", amount_cents: 700 }, { kind: "entrega", amount_cents: 900 }, { kind: "bonus", amount_cents: 100 },

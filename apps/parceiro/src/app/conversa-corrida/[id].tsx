@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BackHeader } from "../../components/form";
-import { HScroll } from "../../components/hscroll";
 import { ErrorText, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { supabase } from "../../lib/supabase";
@@ -81,13 +80,13 @@ export default function RideChat() {
         </ScrollView>
         {open ? (
           <View style={s.composer}>
-            <HScroll contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            <View style={s.quicks}>
               {rideQuickReplies("entregador", ride.kind).map((q) => (
                 <Pressable key={q} accessibilityRole="button" accessibilityLabel={`Enviar: ${q}`} disabled={busy} onPress={() => void send(q)} style={s.quick}>
                   <T v="small" style={{ color: theme.text }}>{q}</T>
                 </Pressable>
               ))}
-            </HScroll>
+            </View>
             <ErrorText>{error}</ErrorText>
             <View style={s.row}>
               <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Escrever mensagem…" placeholderTextColor={theme.muted}
@@ -113,6 +112,7 @@ const s = StyleSheet.create({
   mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: radius.xs },
   theirs: { alignSelf: "flex-start", backgroundColor: theme.surface2, borderBottomLeftRadius: radius.xs },
   composer: { borderTopWidth: 1, borderTopColor: theme.line, padding: 12, gap: 8 },
+  quicks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   quick: { backgroundColor: theme.surface2, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: { flex: 1, backgroundColor: theme.surface2, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: fonts.regular, fontSize: font.base },

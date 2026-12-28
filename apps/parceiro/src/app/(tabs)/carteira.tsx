@@ -11,8 +11,8 @@ import { theme, font, radius } from "../../theme";
 
 type Wallet = {
   payout_date: string; balance_cents: number; cash_cents: number; earned_cents: number; bonus_cents: number;
-  deliveries: number; km: number; week_days: number[];
-  recent: { id: string; number: number; at: string; store_name: string; neighborhood: string | null; km: number | null; amount_cents: number | null; bonus_cents: number }[];
+  deliveries: number; rides?: number; parcels?: number; km: number; week_days: number[];
+  recent: { id: string; number: number; at: string; kind?: "pedido" | "moto" | "encomenda"; store_name: string; neighborhood: string | null; km: number | null; amount_cents: number | null; bonus_cents: number }[];
 };
 const PERIODS = [["hoje", "Hoje"], ["semana", "Semana"], ["mes", "Mês"]] as const;
 
@@ -32,6 +32,9 @@ export default function Carteira() {
 
   if (!w) return <Loading />;
 
+  // Corridas de passageiro e encomendas entram na conta junto com as entregas de pedidos
+  const trips = (w.rides ?? 0) + (w.parcels ?? 0);
+  const onlyRides = w.deliveries === 0 && (w.parcels ?? 0) === 0 && (w.rides ?? 0) > 0;
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
@@ -60,7 +63,7 @@ export default function Carteira() {
 
         <View style={s.grid}>
           <Card style={s.cell}><T v="small">Ganhos</T><T v="h2">{formatBRL(w.earned_cents)}</T></Card>
-          <Card style={s.cell}><T v="small">Entregas</T><T v="h2">{w.deliveries}</T></Card>
+          <Card style={s.cell}><T v="small">{trips > 0 ? (w.deliveries > 0 ? "Entregas e corridas" : onlyRides ? "Corridas" : "Entregas e encomendas") : "Entregas"}</T><T v="h2">{w.deliveries + trips}</T></Card>
           <Card style={s.cell}><T v="small">Bônus e metas</T><T v="h2">{formatBRL(w.bonus_cents)}</T></Card>
           <Card style={s.cell}><T v="small">Km rodados</T><T v="h2">{formatKm(w.km).replace(",0 ", " ")}</T></Card>
         </View>
@@ -74,12 +77,12 @@ export default function Carteira() {
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <T v="title" style={{ marginBottom: 6 }}>Últimas entregas</T>
-          {w.recent.length === 0 ? <T v="muted">Nenhuma entrega neste período.</T> : null}
+          <T v="title" style={{ marginBottom: 6 }}>{onlyRides ? "Últimas corridas" : trips > 0 ? "Últimas entregas e corridas" : "Últimas entregas"}</T>
+          {w.recent.length === 0 ? <T v="muted">Nada neste período ainda.</T> : null}
           {w.recent.map((r) => (
             <View key={r.id} style={s.item}>
               <View style={{ flex: 1 }}>
-                <T v="body" lines={1}>{r.store_name} → {r.neighborhood ?? "cliente"}</T>
+                <T v="body" lines={1}>{r.store_name} → {r.neighborhood ?? (r.kind === "moto" ? "destino" : "cliente")}</T>
                 <T v="small">{hm(r.at)} · {formatKm(r.km)} · #{r.number}</T>
               </View>
               <View style={{ alignItems: "flex-end" }}>

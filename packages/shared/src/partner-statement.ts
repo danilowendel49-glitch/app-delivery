@@ -7,6 +7,8 @@ import { tipKeyLabel } from "./tip";
 export type StatementLine = {
   id: string; kind: string; amount_cents: number; at: string;
   order_number: number | null; store_name: string | null; note: string | null; installment: string | null;
+  /** Lançamento de corrida de passageiro ('moto') ou de encomenda, com o número dela */
+  ride_kind?: "moto" | "encomenda" | null; ride_number?: number | null;
 };
 export type StatementWeek = { week: string; total_cents: number; status: string };
 export type PartnerStatement = {
@@ -28,10 +30,13 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 /** Nome do lançamento para o entregador, com pedido, loja, parcela e motivo quando houver. */
-export function statementLineTitle(l: Pick<StatementLine, "kind" | "order_number" | "store_name" | "installment">): string {
-  const base = KIND_LABEL[l.kind] ?? "Ajuste";
+export function statementLineTitle(l: Pick<StatementLine, "kind" | "order_number" | "store_name" | "installment" | "ride_kind" | "ride_number">): string {
+  // A carteira guarda corrida e encomenda com o mesmo tipo da entrega: o nome certo vem da corrida
+  const trip = l.ride_kind === "moto" ? "Corrida de passageiro" : l.ride_kind === "encomenda" ? "Encomenda" : null;
+  const base = trip && l.kind === "entrega" ? trip : KIND_LABEL[l.kind] ?? "Ajuste";
   const parts = [base];
   if (l.order_number != null) parts.push(`#${l.order_number}${l.store_name ? ` · ${l.store_name.replace(/\s*\(teste\)/i, "")}` : ""}`);
+  if (l.ride_number != null) parts.push(trip && l.kind !== "entrega" ? `${trip.toLowerCase()} #${l.ride_number}` : `#${l.ride_number}`);
   if (l.installment) parts.push(`parcela ${l.installment}`);
   return parts.join(" · ");
 }

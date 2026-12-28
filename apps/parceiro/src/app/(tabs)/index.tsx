@@ -96,9 +96,14 @@ export default function Home() {
 
   const on = home.online;
   const approved = home.status === "aprovado";
-  const far = approved && on && isFarFromStores(home);
+  // Modo passageiros (mototáxi): a tela fala de corridas, e meta de entregas e distância das lojas não se aplicam
+  const moto = home.work_mode === "moto";
+  const far = approved && on && !moto && isFarFromStores(home);
+  const trips = moto ? (home.rides_today ?? 0) : home.deliveries_today + (home.parcels_today ?? 0);
+  const tripWord = moto ? (trips === 1 ? "corrida" : "corridas") : (trips === 1 ? "entrega" : "entregas");
+  const waiting = moto ? (home.waiting_rides ?? 0) : home.waiting_orders;
   const next = peak ? nextPeak(peak) : null;
-  const target = goal?.target ?? 0;
+  const target = moto ? 0 : goal?.target ?? 0;
   const done = Math.min(goal?.done ?? home.deliveries_today, target || Infinity);
   const left = goal ? Math.max(0, goal.target - goal.done) : 0;
   const lvl = LEVELS.findIndex((l) => l.name === home.level);
@@ -164,7 +169,7 @@ export default function Home() {
 
           <CaseBanner />
 
-          {approved || modes?.moto_only ? <ModeCard modes={modes} online={on} onChanged={reloadModes} /> : null}
+          {approved || modes?.moto_only ? <ModeCard modes={modes} online={on} onChanged={() => { reloadModes(); void refresh(); }} /> : null}
 
           {!approved && !(modes?.moto_only && modes.moto_status !== "aprovado") ? (
             <Card style={{ gap: 8 }}>
@@ -188,9 +193,9 @@ export default function Home() {
                   <View style={s.radarBox}>
                     <Ripple color={theme.greenText} size={200}>
                       <Ring size={190} stroke={10} progress={target ? done / target : 0} color={theme.greenText} track={theme.track}>
-                        <T v="small" style={{ color: theme.greenSoft, fontFamily: fonts.bold }}>PROCURANDO PEDIDOS</T>
+                        <T v="small" style={{ color: theme.greenSoft, fontFamily: fonts.bold }}>{moto ? "BUSCANDO CORRIDAS" : "PROCURANDO PEDIDOS"}</T>
                         <CountUp value={home.earned_today_cents} format={formatBRL} style={{ fontSize: font.x3, lineHeight: 38 }} />
-                        <T v="small">{target ? `${done} de ${target} da meta` : `${home.deliveries_today} ${home.deliveries_today === 1 ? "entrega" : "entregas"} hoje`}</T>
+                        <T v="small">{target ? `${done} de ${target} da meta` : `${trips} ${tripWord} hoje`}</T>
                       </Ring>
                     </Ripple>
                   </View>
@@ -199,11 +204,11 @@ export default function Home() {
                     <Ring size={190} stroke={12} progress={target ? done / target : 0} color={goal?.paid ? theme.greenText : theme.accent}>
                       <T v="small" style={{ fontFamily: fonts.bold }}>GANHOS DE HOJE</T>
                       <CountUp value={home.earned_today_cents} format={formatBRL} style={{ fontSize: font.x3, lineHeight: 38 }} />
-                      <T v="small">{target ? `${done} de ${target} entregas` : `${home.deliveries_today} ${home.deliveries_today === 1 ? "entrega" : "entregas"}`}</T>
+                      <T v="small">{target ? `${done} de ${target} entregas` : `${trips} ${tripWord}`}</T>
                     </Ring>
                   </View>
                 )}
-                {goal ? (
+                {goal && !moto ? (
                   <Pressable onPress={() => router.push("/metas")} style={s.goalLine} accessibilityRole="button">
                     <Icon name="trophy" size={16} color={theme.gold} />
                     <T v="small" style={{ flex: 1, color: theme.text }}>
@@ -217,12 +222,12 @@ export default function Home() {
                 {mine ? (
                   <Pressable onPress={() => router.push("/metas")} style={[s.goalLine, s.mineLine]} accessibilityRole="button" accessibilityLabel="Minha meta">
                     <Icon name="flag" size={16} color={mine.done >= mine.target ? theme.greenText : theme.accentSoft} />
-                    <T v="small" style={{ flex: 1, color: theme.text }}>Minha meta: {goalText(mine)} · {goalLeft(mine)}</T>
+                    <T v="small" style={{ flex: 1, color: theme.text }}>Minha meta: {goalText(mine, moto ? "corridas" : "entregas")} · {goalLeft(mine, moto ? "corridas" : "entregas")}</T>
                     <Icon name="chevron-forward" size={16} color={theme.muted} />
                   </Pressable>
                 ) : null}
                 <View style={s.stats}>
-                  <Stat icon="cube-outline" value={String(home.deliveries_today)} label={home.deliveries_today === 1 ? "entrega" : "entregas"} />
+                  <Stat icon={moto ? "person-outline" : "cube-outline"} value={String(trips)} label={tripWord} />
                   <View style={s.sep} />
                   <View style={s.stat}>
                     <Icon name="time-outline" size={16} color={theme.muted} />
@@ -270,14 +275,15 @@ export default function Home() {
                 <Card style={s.half}>
                   <View style={[s.badge, { backgroundColor: theme.dangerBg }]}><Icon name="flame" size={18} color={theme.accentSoft} /></View>
                   <T v="small">Movimento agora</T>
-                  <T v="title" lines={2}>{home.busy_neighborhood ? `Mais pedidos no ${home.busy_neighborhood}` : home.waiting_orders > 0 ? `${home.waiting_orders} esperando entregador` : "Calmo no momento"}</T>
-                  <Heat level={home.waiting_orders > 2 ? 3 : home.waiting_orders > 0 || home.busy_neighborhood ? 2 : 1} />
+                  <T v="title" lines={2}>{moto ? (waiting > 0 ? `${waiting} ${waiting === 1 ? "passageiro esperando" : "passageiros esperando"}` : "Calmo no momento")
+                    : home.busy_neighborhood ? `Mais pedidos no ${home.busy_neighborhood}` : waiting > 0 ? `${waiting} esperando entregador` : "Calmo no momento"}</T>
+                  <Heat level={waiting > 2 ? 3 : waiting > 0 || (!moto && home.busy_neighborhood) ? 2 : 1} />
                 </Card>
                 <Card style={s.half}>
                   <View style={[s.badge, { backgroundColor: theme.goldBg }]}><Icon name="flash" size={18} color={theme.gold} /></View>
                   <T v="small">{peak?.active ? "Horário de pico agora" : "Próximo pico"}</T>
                   <T v="title" lines={2}>{peak?.active ? `Até ${hm(peak.until ?? "")}` : next ?? "Sem pico marcado"}</T>
-                  {peak && peak.bonus_cents > 0 && (peak.active || next) ? <T v="small" style={{ color: theme.greenSoft }}>+ {formatBRL(peak.bonus_cents)} por entrega</T> : null}
+                  {!moto && peak && peak.bonus_cents > 0 && (peak.active || next) ? <T v="small" style={{ color: theme.greenSoft }}>+ {formatBRL(peak.bonus_cents)} por entrega</T> : null}
                 </Card>
               </View>
             </FadeIn>
@@ -336,9 +342,9 @@ export default function Home() {
               <View style={[s.dot, { backgroundColor: theme.greenText, width: 12, height: 12, borderRadius: radius.pill }]} />
               <View style={{ flex: 1 }}>
                 <T v="title">Você está online</T>
-                {low ? null : <T v="small">{far ? "Longe das lojas: chegue mais perto" : `Recebendo pedidos em ${home.city}`}</T>}
+                {low ? null : <T v="small">{far ? "Longe das lojas: chegue mais perto" : `Recebendo ${moto ? "corridas" : "pedidos"} em ${home.city}`}</T>}
               </View>
-              <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel="Pausar pedidos" style={({ pressed }) => [s.pause, pressed && { opacity: 0.8 }]}>
+              <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel={moto ? "Pausar corridas" : "Pausar pedidos"} style={({ pressed }) => [s.pause, pressed && { opacity: 0.8 }]}>
                 <Icon name="pause" size={18} color={theme.text} />
                 <T v="title" style={{ fontSize: font.md }}>Pausar</T>
               </Pressable>
@@ -348,7 +354,7 @@ export default function Home() {
               <View style={[s.dot, { backgroundColor: theme.muted, width: 12, height: 12, borderRadius: radius.pill }]} />
               <View style={{ flex: 1 }}>
                 <T v="title">Você está offline</T>
-                {low ? null : <T v="small">Fique online para receber pedidos</T>}
+                {low ? null : <T v="small">Fique online para receber {moto ? "corridas" : "pedidos"}</T>}
               </View>
               <Breathe scale={1.04}>
                 <Pressable onPress={toggle} disabled={busy} accessibilityRole="button" accessibilityLabel="Ficar online"
