@@ -177,7 +177,7 @@ const s = StyleSheet.create({
   pill: { backgroundColor: theme.gold, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
   pillText: { fontFamily: fonts.heavy, fontSize: font.xs, color: decor.raffleInk, letterSpacing: 0.8 },
   stageTitle: { fontFamily: fonts.heavy, fontSize: font.x2, color: theme.onColor, textAlign: "center", letterSpacing: -0.4 },
-  stageText: { fontFamily: fonts.regular, fontSize: font.sm, color: theme.tintStrong, textAlign: "center" },
+  stageText: { fontFamily: fonts.regular, fontSize: font.sm, color: theme.onColor, opacity: 0.86, textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   numbers: { gap: 6 },
   number: { minWidth: 36, alignItems: "center", borderRadius: radius.sm, borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", paddingHorizontal: 8, paddingVertical: 4 },

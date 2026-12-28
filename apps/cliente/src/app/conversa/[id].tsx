@@ -122,7 +122,7 @@ function CustomerChatScreen() {
               </Pressable>
             </View>
           </View>
-        ) : <View style={s.composer}><T v="muted">O pedido terminou. A conversa fica só para leitura.</T></View>}
+        ) : <View style={s.composer}><T v="muted">{order.status === "criado" ? "A conversa abre quando o pagamento for confirmado e o pedido chegar à loja." : "O pedido terminou. A conversa fica só para leitura."}</T></View>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

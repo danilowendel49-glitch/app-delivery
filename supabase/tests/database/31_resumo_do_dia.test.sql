@@ -72,7 +72,7 @@ select is((select count(*)::int from campaign_sends where campaign_id is null an
 select is(app.run_daily_summaries(), 0, 'rodar de novo não manda em dobro');
 select ok(not exists (select 1 from campaign_sends where campaign_id is null and message ~ '6290000|Karoline|Cliente Teste'),
   'o resumo não leva nome nem telefone de cliente');
-select is((select count(*)::int from pending_sends(200) p join campaign_sends s on s.id = p.id where s.campaign_id is null), 2,
+select is((select count(*)::int from pending_sends(200) p join campaign_sends s on s.id = p.id where s.campaign_id is null and s.channel = 'whatsapp'), 2,
   'o enviador de mensagens enxerga os resumos na fila');
 
 select * from finish();

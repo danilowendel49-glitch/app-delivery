@@ -42,7 +42,7 @@ export default function Buscar() {
       setUnderstood(phrase.understood);
       setHits([
         ...(st.data ?? []).map((x) => ({ kind: "loja" as const, id: x.id, title: x.name, subtitle: x.address ?? "Loja", storeId: x.id, photo: x.logo_url })),
-        ...(pr.data ?? []).map((x) => ({ kind: "produto" as const, id: x.id, title: x.name, subtitle: `${x.store_name} · ${formatBRL(x.price_cents)}`, storeId: x.store_id, photo: x.photo_url })),
+        ...(pr.data ?? []).map((x) => ({ kind: "produto" as const, id: x.id, title: x.name, subtitle: x.price_cents > 0 ? `${x.store_name} · ${formatBRL(x.price_cents)}` : `${x.store_name} · monte do seu jeito`, storeId: x.store_id, photo: x.photo_url })),
       ]);
     }, 300);
     return () => {
