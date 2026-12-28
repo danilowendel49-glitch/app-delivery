@@ -3,12 +3,12 @@
 import { Loading } from "@/components/ui";
 import { Ico } from "@/components/viz";
 import {
-  BOARD_LANES, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
+  BOARD_LANES, ORDER_STATUS_LABEL, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
   peakSuggestion, scheduleText, sortLane, storeCourierLine, storePrimaryAction, visibleColumns, type BoardLaneKey, type Urgency,
 autoCancelCountdown, } from "@app/shared";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FirstStepsCard } from "@/components/loja/growth";
 import { OrderDetail, runAction } from "@/components/loja/order-detail";
 import { columnOf, paymentText, styleOf, useNewOrderAlarm, useStoreOrders, type StoreOrder } from "@/components/loja/orders-data";
@@ -16,7 +16,7 @@ import { outsideHoursText, useStore } from "@/components/loja/store-context";
 import { OrderBadges } from "@/components/pedidos/badges";
 import { LaunchOrderForm } from "@/components/pedidos/launch-order";
 import { getSupabase } from "@/lib/supabase";
-import { notify } from "@/lib/ask";
+import { askConfirm, notify } from "@/lib/ask";
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 // Data curta ("Hoje, 24/12"): a frase inteira cabe numa linha ao lado dos botões do topo
@@ -91,6 +91,20 @@ export function OrdersPage() {
   const late = open.filter((o) => orderUrgency(o, target, now)?.level === "late").length;
   const busyExtra = store.busy_extra_minutes ?? 0;
   const peak = peakSuggestion({ novos: novos.length, prep: byLane.get("prep")?.length ?? 0, late, busyExtra });
+  // Movimento grande: cartão compacto e cada coluna rola sozinha, com o topo da tela parado
+  const dense = open.length >= DENSE_TOTAL || lanes.some((l) => (byLane.get(l.key)?.length ?? 0) >= DENSE_LANE);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const hasOrders = orders !== null;
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el || !dense) return;
+    const place = () => el.style.setProperty("--board-top", `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(document.body);
+    window.addEventListener("resize", place);
+    return () => { ro.disconnect(); window.removeEventListener("resize", place); };
+  }, [dense, view, hasOrders]);
 
   if (!orders) return <Loading kind="cards" label="Carregando pedidos…" />;
 
@@ -115,6 +129,17 @@ export function OrdersPage() {
     const { data, error } = await getSupabase().rpc("store_rush_order", { order_id: o.id });
     setBusyId(null);
     setToast(error ? { text: error.message, error: true } : { text: `#${o.number}: ${RUSH_DONE_TEXT[String(data)] ?? "Pressa pedida."}` });
+    if (!error) reload();
+  };
+  // Fechar tira a loja do app na hora: no pico um clique sem querer custa vendas, então pergunta antes
+  const toggleOpen = async () => {
+    if (store.is_open) {
+      const waiting = open.length;
+      const ok = await askConfirm(`Os clientes deixam de ver a loja no app.${waiting ? ` Os ${waiting} pedidos em andamento continuam no quadro.` : ""} Para uma parada curta, use "Pausar 30 min".`,
+        { title: "Fechar a loja agora?", ok: "Fechar a loja", cancel: "Continuar aberta", danger: true });
+      if (!ok) return;
+    }
+    await setOpen(!store.is_open);
   };
   const setOpen = async (isOpen: boolean, pause?: number) => {
     const { error } = await getSupabase().rpc("set_store_open", { store: store.id, open: isOpen, pause_minutes: pause ?? 0 });
@@ -133,15 +158,15 @@ export function OrdersPage() {
       <header className="board-head">
         <div className="board-title">
           <h1 className="h1">Pedidos</h1>
-          <span className="muted small-up">Hoje, {today.format(new Date(now))} · {valid.length} {valid.length === 1 ? "pedido" : "pedidos"} · {formatBRL(sales)} em produtos</span>
+          <span className="muted small-up board-sub" title="Pedidos de hoje e o valor dos produtos (sem entrega)">Hoje · {valid.length} {valid.length === 1 ? "pedido" : "pedidos"} · {formatBRL(sales).replace(" ", "\u00a0")}</span>
         </div>
         <div className="board-tools">
-          <button className="toggle" onClick={() => setOpen(!store.is_open)} aria-pressed={store.is_open}>
-            Loja {store.is_open && !paused ? "aberta" : paused ? "pausada" : "fechada"}
-            <span className={`track${store.is_open && !paused ? " on" : ""}`}><span className="knob" /></span>
+          <button className="toggle" onClick={() => void toggleOpen()} aria-pressed={store.is_open}>
+            Loja {store.is_open ? "aberta" : "fechada"}
+            <span className={`track${store.is_open ? " on" : ""}`}><span className="knob" /></span>
           </button>
           {paused
-            ? <button className="btn sm" onClick={() => setOpen(true, 0)}>▶ Voltar a receber</button>
+            ? <button className="btn sm pause-on" onClick={() => setOpen(true, 0)}><Ico name="pausa" size={14} className="ii" />Pausada até {hhmm.format(new Date(store.paused_until!))} · Voltar a receber</button>
             : <button className="btn sm" onClick={() => setOpen(store.is_open, 30)} disabled={!store.is_open}><Ico name="pausa" size={14} className="ii" />Pausar 30 min</button>}
           <div className="busy-pick">
             <button className={`btn sm${busyExtra ? " busy-on" : ""}`} onClick={() => setBusyMenu((v) => !v)} aria-expanded={busyMenu}>
@@ -166,7 +191,7 @@ export function OrdersPage() {
         </div>
       </header>
 
-      <FirstStepsCard compact />
+      {open.length === 0 ? <FirstStepsCard compact /> : null}
 
       {outside ? (
         <div className="peak-bar" role="status">
@@ -224,7 +249,7 @@ export function OrdersPage() {
             ))}
           </div>
           <LayoutGroup>
-            <div className="board" style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}>
+            <div ref={boardRef} className={`board${dense ? " dense" : ""}`} style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}>
               {lanes.map((l) => {
                 const items = (byLane.get(l.key) ?? []).filter(match);
                 return (
@@ -239,7 +264,7 @@ export function OrdersPage() {
                     <div className="lane-body">
                       <AnimatePresence initial={false} mode="popLayout">
                         {items.map((o) => (
-                          <BoardCard key={o.id} o={o} lane={l.key} now={now} u={orderUrgency(o, target, now)} busy={busyId === o.id}
+                          <BoardCard key={o.id} o={o} lane={l.key} now={now} dense={dense} u={orderUrgency(o, target, now)} busy={busyId === o.id}
                             countdown={l.key === "novos" && !o.scheduled_for ? autoCancelCountdown(sentAt(o), pace?.auto_cancel_minutes ?? 6, now) : null}
                             onOpen={(mode = "none") => setOpened({ id: o.id, mode })} onAct={() => void act(o)} onRush={() => void rush(o)} />
                         ))}
@@ -269,8 +294,9 @@ export function OrdersPage() {
       {current ? (
         <div className="drawer-bg" onClick={() => setOpened(null)}>
           <aside className="drawer order-drawer" onClick={(e) => e.stopPropagation()} aria-label={`Pedido ${current.number}`}>
-            <div className="row"><span className="muted small-up">Pedido #{current.number}</span><button className="btn sm" onClick={() => setOpened(null)}>Fechar</button></div>
-            <OrderDetail order={current} startMode={opened?.mode ?? "none"} onChanged={() => { reload(); if (opened?.mode !== "none") setOpened(null); }} />
+            <div className="row drawer-close"><span /><button className="btn sm" onClick={() => setOpened(null)}>Fechar</button></div>
+            <OrderDetail order={current} now={now} startMode={opened?.mode ?? "none"}
+              countdown={current.status === "enviado_loja" && !current.scheduled_for ? autoCancelCountdown(sentAt(current), pace?.auto_cancel_minutes ?? 6, now) : null} onChanged={() => { reload(); if (opened?.mode !== "none") setOpened(null); }} />
           </aside>
         </div>
       ) : null}
@@ -314,6 +340,11 @@ const EMPTY: Record<BoardLaneKey, string> = {
   rota: "Nenhum pedido a caminho.",
 };
 
+/** Pronto para entrega do app, mas nenhum entregador aceitou ainda: não há a quem entregar. */
+export const waitingCourier = (o: StoreOrder) => o.status === "pronto" && o.type === "entrega" && !o.own_delivery && !o.courier;
+/** Pressa pedida há menos de 5 minutos (o servidor não aceita outra antes disso). */
+const recentRush = (o: StoreOrder, now: number) => (o.rush_at && now - Date.parse(o.rush_at) < 5 * 60_000 ? new Date(o.rush_at) : null);
+
 /** Pedido que terminou sem entrega (cancelado pela loja, pela central, pelo cliente ou recusado). */
 const isCancelled = (o: StoreOrder) => o.status !== "entregue";
 
@@ -329,6 +360,10 @@ function CARD_LABEL(o: StoreOrder, lane: BoardLaneKey): string | null {
 /** O que a loja precisa cobrar na entrega. Pedido já pago não mostra nada (menos coisa para ler no pico). */
 // nome curto da etapa nas abas do celular (as quatro cabem lado a lado)
 const TAB_SHORT: Partial<Record<string, string>> = { prep: "Preparo" };
+/** A partir daqui o quadro fica compacto: pedidos abertos no total, ou numa coluna só. */
+const DENSE_TOTAL = 10;
+const DENSE_LANE = 4;
+const LIST_GROUP: Partial<Record<string, string>> = { novos: "Aceitar", prep: "Cozinha", pronto: "Prontos", rota: "Saíram" };
 
 // valor em reais nunca quebra entre o "R$" e o número
 const chargeText = (o: StoreOrder): string | null => chargeLine(o)?.replace(/R\$ /g, "R$\u00a0").replace(/p\/ /g, "p/\u00a0") ?? null;
@@ -355,16 +390,19 @@ type StorePace = { accept_minutes: number; auto_cancel_minutes: number; kitchen_
 /** Quando o pedido chegou à loja (o último "enviado_loja"; Pix pago depois chega mais tarde que a criação). */
 const sentAt = (o: StoreOrder) => [...o.order_events].reverse().find((e) => e.status === "enviado_loja")?.at ?? o.created_at;
 
-function BoardCard({ o, lane, now, u, busy, countdown, onOpen, onAct, onRush }: {
-  o: StoreOrder; lane: BoardLaneKey; now: number; u: Urgency | null; busy: boolean; countdown?: ReturnType<typeof autoCancelCountdown>;
+function BoardCard({ o, lane, now, dense, u, busy, countdown, onOpen, onAct, onRush }: {
+  o: StoreOrder; lane: BoardLaneKey; now: number; dense: boolean; u: Urgency | null; busy: boolean; countdown?: ReturnType<typeof autoCancelCountdown>;
   onOpen: (mode?: "none" | "code" | "reject") => void; onAct: () => void; onRush: () => void;
 }) {
   const a = storePrimaryAction(o, "Aceitar e imprimir");
   // Na raia "Saíram" quem conclui é o entregador do app; a loja só conclui quando o motoboy é dela
-  const showAction = a && !(lane === "rota" && !o.own_delivery);
+  const showAction = a && !(lane === "rota" && !o.own_delivery) && !waitingCourier(o);
+  const rushedAt = recentRush(o, now);
   const charge = chargeText(o);
   const courier = storeCourierLine(o, now);
-  const badges = o.has_drink || o.own_delivery || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink);
+  // No compacto, as etiquetas (bebida, lançado, motoboy da loja) ficam no detalhe; o entregador só aparece se está esperando
+  const badges = !dense && (o.has_drink || o.own_delivery || o.source !== "app" || o.order_items.some((i) => i.products?.is_drink));
+  const showCourier = courier && (!dense || courier.tone === "wait");
   return (
     <motion.article layout layoutId={o.id} className={`bcard ${u?.level ?? "ok"}`}
       initial={{ opacity: 0, y: -18, scale: 0.97, boxShadow: "0 0 0 4px rgba(232, 70, 26, 0.5)" }}
@@ -375,12 +413,13 @@ function BoardCard({ o, lane, now, u, busy, countdown, onOpen, onAct, onRush }: 
         <div className="bcard-top">
           <strong className="bcard-num">#{o.number}</strong>
           <span className="grow" />
-          {u ? <span className={`sla ${u.level}`}><Ico name="relogio" size={14} className="ii" />{u.text}</span> : null}
+          {dense && countdown ? <span className={`sla ${countdown.level === "late" ? "late" : countdown.level === "risk" ? "warn" : "ok"}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.secondsLeft > 0 ? `Cancela em ${Math.floor(countdown.secondsLeft / 60)}:${String(Math.floor(countdown.secondsLeft % 60)).padStart(2, "0")}` : "Cancelando"}</span>
+            : u ? <span className={`sla ${u.level}`}><Ico name="relogio" size={14} className="ii" />{u.text}</span> : null}
         </div>
         {lane === "prep" && u?.ratio !== undefined ? (
           <div className="bcard-bar" aria-hidden><i style={{ width: `${Math.round(u.ratio * 100)}%` }} /></div>
         ) : null}
-        {countdown ? <div className={`bcard-countdown ${countdown.level}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.text}</div> : null}
+        {countdown && !dense ? <div className={`bcard-countdown ${countdown.level}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.text}</div> : null}
         <div className="bcard-items">{shortItems(o)}</div>
         <div className="bcard-meta">
           <span>{where(o)}</span>
@@ -388,7 +427,7 @@ function BoardCard({ o, lane, now, u, busy, countdown, onOpen, onAct, onRush }: 
           <span className="grow" />
           <span className="bcard-total">{formatBRL(o.total_cents)}</span>
         </div>
-        {courier ? <div className={`bcard-courier ${courier.tone}`}><Ico name="moto" size={14} className="ii" />{courier.text}</div> : null}
+        {showCourier && courier ? <div className={`bcard-courier ${courier.tone}`}><Ico name="moto" size={14} className="ii" />{courier.text}</div> : null}
         {charge || badges ? (
           <div className="bcard-flags">
             {charge ? <span className={`pay ${charge.startsWith("Recebido") ? "paid" : "due"}`}>{charge}</span> : null}
@@ -399,7 +438,9 @@ function BoardCard({ o, lane, now, u, busy, countdown, onOpen, onAct, onRush }: 
       {showAction || lane === "novos" || (lane === "pronto" && canRushOrder(o) && u?.level !== "ok") ? (
         <div className="bcard-actions">
           {lane === "novos" ? <button className="btn sm" onClick={() => onOpen("reject")}>Recusar</button> : null}
-          {lane === "pronto" && canRushOrder(o) && u?.level !== "ok" ? <button className="btn sm" disabled={busy} onClick={onRush}>Pedir pressa</button> : null}
+          {lane === "pronto" && canRushOrder(o) && u?.level !== "ok"
+            ? rushedAt ? <span className="rush-done small-up">Pressa pedida às {hhmm.format(rushedAt)}</span>
+            : <button className="btn sm" disabled={busy} onClick={onRush}>Pedir pressa</button> : null}
           {showAction ? (
             <button className="btn sm primary grow" disabled={busy} onClick={onAct}>
               {busy ? "Aguarde…" : <>{lane === "novos" || lane === "prep" ? <Ico name="pronto" size={15} /> : null}{CARD_LABEL(o, lane) ?? a!.label}</>}
@@ -417,19 +458,25 @@ function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
   onOpen: (o: StoreOrder) => void; onAct: (o: StoreOrder) => void;
 }) {
   if (orders.length === 0) return <p className="muted lane-empty">{closed ? "Nenhum pedido encerrado hoje ainda." : "Nenhum pedido em andamento."}</p>;
+  // Em andamento: um título por etapa (Aceitar 20 · Cozinha 31 · Prontos 6), na ordem do quadro
+  const groups = closed ? [{ key: "all", title: "", rows: orders }]
+    : BOARD_LANES.map((l) => ({ key: l.key, title: LIST_GROUP[l.key] ?? l.label, rows: orders.filter((o) => boardLaneOf(o.status) === l.key) })).filter((g) => g.rows.length);
   return (
     <div className="orows">
-      {orders.map((o) => {
+      {groups.map((g) => (
+        <div key={g.key} className="orows-group" role="group" aria-label={g.title || undefined}>
+          {g.title ? <div className="orows-title"><strong>{g.title}</strong><span className="count">{g.rows.length}</span></div> : null}
+      {g.rows.map((o) => {
         const st = styleOf(o.status);
         const u = orderUrgency(o, target, now);
         const a = closed ? null : storePrimaryAction(o, "Aceitar e imprimir");
-        const showAction = a && !(boardLaneOf(o.status) === "rota" && !o.own_delivery);
+        const showAction = a && !(boardLaneOf(o.status) === "rota" && !o.own_delivery) && !waitingCourier(o);
         const charge = chargeText(o);
         return (
           <div key={o.id} className={`orow ${u?.level ?? ""}`}>
             <button className="orow-main" onClick={() => onOpen(o)}>
               <strong className="orow-num">#{o.number}</strong>
-              <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{columnOf(o.status) ? st.label : "Cancelado"}</span>
+              <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{columnOf(o.status) ? st.label : ORDER_STATUS_LABEL[o.status]}</span>
               {u ? <span className={`sla ${u.level}`}>{u.text}</span> : <span className="muted small-up">{hhmm.format(new Date(o.created_at))}</span>}
               <span className="orow-items">{shortItems(o)}</span>
               <span className="muted small-up orow-where">{where(o)}</span>
@@ -440,6 +487,8 @@ function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
           </div>
         );
       })}
+        </div>
+      ))}
     </div>
   );
 }

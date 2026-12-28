@@ -48,3 +48,25 @@ export function MoneyInput({ value, onChange, placeholder, id, live, label }: {
     />
   );
 }
+
+/**
+ * Campo de dinheiro que monta os centavos ao digitar, como na maquininha:
+ * "4" = 0,04, "4000" = 40,00. Evita "4000" virar R$ 4.000,00 sem querer.
+ */
+export function CentsInput({ value, onChange, placeholder, label }: {
+  value: number | null; onChange: (cents: number | null) => void; placeholder?: string; label?: string;
+}) {
+  const shown = value == null ? "" : fmt(value).replace(/\B(?=(\d{3})+(?!\d))(?=.*,)/g, ".");
+  return (
+    <input
+      inputMode="numeric"
+      placeholder={placeholder ?? "0,00"}
+      value={shown}
+      aria-label={label}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9);
+        onChange(digits === "" ? null : Number(digits));
+      }}
+    />
+  );
+}

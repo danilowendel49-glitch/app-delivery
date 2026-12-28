@@ -3,10 +3,14 @@
 // Lançar pedido (cliente ligou ou chamou no WhatsApp), como o "Lançar Pedido" do painel antigo:
 // loja, telefone e nome do cliente, entrega ou retirada, bairro (a taxa vem sozinha), endereço,
 // valor, forma de pagamento, troco, se tem bebida e o que o cliente pediu.
-import { formatBRL, normalizePhoneBR } from "@app/shared";
+import { formatBRL, normalizePhoneBR, typePhoneBR } from "@app/shared";
 import { useEffect, useState } from "react";
-import { MoneyInput } from "@/components/loja/money-input";
+import { CentsInput } from "@/components/loja/money-input";
+import { askConfirm } from "@/lib/ask";
 import { getSupabase } from "@/lib/supabase";
+
+/** Acima disso, pergunta antes de lançar (evita "4000" virar R$ 4.000,00 sem querer). */
+const HIGH_VALUE_CENTS = 50_000;
 
 type Hood = { id: string; name: string; delivery_fee_cents: number };
 const PAYS = [
@@ -30,6 +34,7 @@ export function LaunchOrderForm({ cityId, stores, fixedStoreId, onDone, onCancel
   const [hood, setHood] = useState("");
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
+  const [noNumber, setNoNumber] = useState(false);
   const [complement, setComplement] = useState("");
   const [reference, setReference] = useState("");
   const [value, setValue] = useState<number | null>(null);
@@ -50,15 +55,21 @@ export function LaunchOrderForm({ cityId, stores, fixedStoreId, onDone, onCancel
   const deliveryFee = type === "entrega" ? (fee ?? chosen?.delivery_fee_cents ?? 0) : 0;
   const total = (value ?? 0) + deliveryFee;
   const phoneOk = normalizePhoneBR(phone) !== null;
-  const ready = !!storeId && phoneOk && (value ?? 0) > 0 && (type === "retirada" || (!!hood && street.trim().length > 0)) && notes.trim().length > 0;
+  const ready = !!storeId && phoneOk && (value ?? 0) > 0 && (type === "retirada" || (!!hood && street.trim().length > 0 && (noNumber || number.trim().length > 0))) && notes.trim().length > 0;
 
   const submit = async () => {
+    if ((value ?? 0) >= HIGH_VALUE_CENTS) {
+      const ok = await askConfirm(`O valor dos produtos ficou em ${formatBRL(value ?? 0)}. Está certo?`, {
+        title: "Conferir o valor", ok: "Sim, lançar", cancel: "Corrigir",
+      });
+      if (!ok) return;
+    }
     setBusy(true);
     setError(null);
     const { data, error: e } = await getSupabase().rpc("launch_order", {
       store: storeId, phone, full_name: name, type,
       neighborhood: type === "entrega" ? hood : undefined,
-      street: type === "entrega" ? street : undefined, number: number || undefined,
+      street: type === "entrega" ? street : undefined, number: noNumber ? "S/N" : number || undefined,
       complement: complement || undefined, reference: reference || undefined,
       subtotal_cents: value ?? 0, delivery_fee_cents: type === "entrega" ? deliveryFee : undefined,
       payment_method: pay, change_for_cents: pay === "dinheiro_entrega" ? change ?? undefined : undefined,
@@ -81,8 +92,8 @@ export function LaunchOrderForm({ cityId, stores, fixedStoreId, onDone, onCancel
       ) : null}
       <div className="fields-2">
         <label className="field">Telefone do cliente
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(62) 99999-0000" inputMode="tel" aria-label="Telefone do cliente" />
-          {phone && !phoneOk ? <span className="error-text small-up">Use DDD + número</span> : null}
+          <input value={phone} onChange={(e) => setPhone(typePhoneBR(e.target.value))} placeholder="(DDD) 99999-0000" inputMode="tel" aria-label="Telefone do cliente" />
+          {phone.replace(/\D/g, "").length >= 10 && !phoneOk ? <span className="error-text small-up">Confira o número: DDD + 8 ou 9 dígitos</span> : null}
         </label>
         <label className="field">Nome do cliente
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Como ele se chama" aria-label="Nome do cliente" />
@@ -106,7 +117,10 @@ export function LaunchOrderForm({ cityId, stores, fixedStoreId, onDone, onCancel
             </label>
           </div>
           <div className="fields-3">
-            <label className="field">Número<input value={number} onChange={(e) => setNumber(e.target.value)} aria-label="Número" /></label>
+            <label className="field">Número
+              <input value={noNumber ? "" : number} disabled={noNumber} onChange={(e) => setNumber(e.target.value)} placeholder={noNumber ? "Sem número" : ""} inputMode="numeric" aria-label="Número" />
+              <span className="check small-up"><input type="checkbox" checked={noNumber} onChange={(e) => setNoNumber(e.target.checked)} aria-label="Sem número" /> Sem número</span>
+            </label>
             <label className="field">Complemento<input value={complement} onChange={(e) => setComplement(e.target.value)} aria-label="Complemento" /></label>
             <label className="field">Referência<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Ex.: portão azul" aria-label="Referência" /></label>
           </div>
@@ -116,9 +130,11 @@ export function LaunchOrderForm({ cityId, stores, fixedStoreId, onDone, onCancel
         <textarea className="input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ex.: 2 X-Tudo, 1 Coca 2 L, sem cebola" aria-label="O que o cliente pediu" />
       </label>
       <div className="fields-3">
-        <label className="field">Valor do pedido (sem entrega)<MoneyInput value={value} onChange={setValue} placeholder="0,00" live label="Valor do pedido" /></label>
+        <label className="field">Valor dos produtos<CentsInput value={value} onChange={setValue} label="Valor dos produtos" />
+          <span className="muted small-up">Sem a taxa de entrega. Digite só números: 4590 = 45,90</span>
+        </label>
         {type === "entrega" ? (
-          <label className="field">Taxa de entrega<MoneyInput value={fee ?? chosen?.delivery_fee_cents ?? null} onChange={setFee} placeholder="0,00" live label="Taxa de entrega" /></label>
+          <label className="field">Taxa de entrega<CentsInput value={fee ?? chosen?.delivery_fee_cents ?? null} onChange={setFee} label="Taxa de entrega" /></label>
         ) : <div />}
         <div className="field"><span>Total</span><strong className="launch-total">{formatBRL(total)}</strong></div>
       </div>
@@ -129,10 +145,10 @@ export function LaunchOrderForm({ cityId, stores, fixedStoreId, onDone, onCancel
           </select>
         </label>
         {pay === "dinheiro_entrega" ? (
-          <label className="field">Troco para (opcional)<MoneyInput value={change} onChange={setChange} placeholder="Sem troco" live label="Troco para" /></label>
+          <label className="field">Troco para (opcional)<CentsInput value={change} onChange={setChange} placeholder="Sem troco" label="Troco para" /></label>
         ) : <div />}
       </div>
-      <label className="check"><input type="checkbox" checked={drink} onChange={(e) => setDrink(e.target.checked)} /> Pedido tem bebida</label>
+      <label className="check"><input type="checkbox" checked={drink} onChange={(e) => setDrink(e.target.checked)} /> Tem bebida (o entregador leva separado)</label>
       {!fixedStoreId ? (
         <label className="check"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> Já combinei com a loja (entra direto em preparo e imprime)</label>
       ) : <p className="muted small-up">O pedido entra direto em preparo e vai para a impressora.</p>}

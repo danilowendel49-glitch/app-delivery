@@ -1382,7 +1382,93 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 /* Conversa do pedido no painel da loja */
 .store-chat { display: grid; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--line); }
 .store-chat .chat-lines { max-height: 260px; }
+.store-chat .chat-head { display: grid; gap: 2px; }
+.store-chat .chat-empty { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgb(0 0 0 / 4%)); }
 .chat-line.mine { align-self: flex-end; background: rgb(232 70 26 / 12%); }
 .store-chat-send { display: flex; gap: 8px; }
 .store-chat-send .input { flex: 1; min-width: 0; }
 @media screen { [data-theme="dark"] .chat-line { background: rgb(255 255 255 / 6%); } [data-theme="dark"] .chat-line.mine { background: rgb(232 70 26 / 22%); } }
+
+/* Auditoria da loja (28/12) */
+.board-sub { white-space: nowrap; }
+.bcard-meta { flex-wrap: nowrap; align-items: center; }
+.bcard-meta > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcard-meta .bcard-note, .bcard-meta .bcard-total { flex: none; white-space: nowrap; }
+.orow-main { flex-wrap: nowrap; }
+.orow-main > * { flex: none; white-space: nowrap; }
+.orow-main > .orow-items { flex: 1 1 0; min-width: 0; }
+.orow-main > .orow-where { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.orow > .btn { flex: none; min-width: 72px; }
+.rush-done { display: inline-flex; align-items: center; height: 40px; padding: 0 10px; border-radius: var(--r-md); color: var(--muted); font-weight: 700; background: var(--surface-2, #f1f0ee); }
+.detail .wait-courier { flex-basis: 100%; margin: 0; }
+.btn.pause-on { color: #92400e; background: #fef3c7; border-color: #f5c46b; }
+[data-theme="dark"] .btn.pause-on { color: #fcd34d; background: rgb(245 158 11 / 14%); border-color: rgb(245 158 11 / 40%); }
+.drawer-close { justify-content: flex-end; }
+/* Caixa de texto de várias linhas não fica presa na altura de 40 px do campo */
+textarea.input, .field textarea { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+.row-left > select.input, .row-left > input.input { height: 40px; min-height: 40px; }
+/* Caixinhas do mesmo tamanho mesmo com texto longo ao lado */
+.check { align-items: flex-start; }
+.check > input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 1px 0 0; padding: 0; }
+.field .check { margin-top: 6px; font-weight: 600; }
+.print-help { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.product-row .toggle, .toggle { min-width: 136px; flex: none; }
+/* Cozinha (auditoria 28/12): só o que está em preparo, do mais antigo para o mais novo, sem buracos entre os cartões */
+.kitchen-grid { display: block; column-width: 300px; column-gap: 16px; }
+.kitchen-grid > .kitchen-card { break-inside: avoid; margin: 0 0 16px; }
+.kitchen-card header { flex-wrap: nowrap; align-items: center; }
+.kitchen-time { margin-left: 0; white-space: nowrap; }
+.kitchen-time.warn { color: #fcd34d; }
+.kitchen-card header .kitchen-type { margin-left: auto; flex: none; }
+.kitchen-wait { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--r-md); background: rgb(232 70 26 / 16%); color: #ffd2c2; font-size: 16px; font-weight: 700; }
+
+/* Quadro do pico (lote 2, 28/12). Classe dobrada para vencer as regras do torre.css.: com muito pedido o cartão fica compacto e cada coluna rola sozinha,
+   então a página não cresce e o topo (pausar, prazo, lançar) continua à vista. Loja calma: igual a antes. */
+@media (min-width: 901px) {
+  .shell .board.dense.dense { height: max(420px, calc(100dvh - var(--board-top, 280px) - 16px)); align-items: stretch; }
+  .shell .board.dense.dense .lane { min-height: 0; overflow: hidden; }
+  .shell .board.dense.dense .lane-hint { display: none; }
+  .shell .board.dense.dense .lane-body { flex: 1; min-height: 0; max-height: none; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
+}
+.shell .board.dense.dense .lane { gap: 6px; }
+.shell .board.dense.dense .lane.ringing { box-shadow: none; }
+.shell .board.dense.dense .lane-body { gap: 6px; }
+.shell .board.dense.dense .bcard { border-width: 0 0 0 4px; border-radius: var(--r-md); }
+.shell .board.dense.dense .bcard.ok { border-left-color: transparent; }
+.shell .board.dense.dense .bcard.late { box-shadow: 0 1px 2px rgb(0 0 0 / 5%); animation: none; }
+.shell .board.dense.dense .bcard-main { gap: 3px; padding: 8px 10px 6px; }
+.shell .board.dense.dense .bcard-num { font-size: 17px; }
+.shell .board.dense.dense .bcard-items { -webkit-line-clamp: 1; font-size: 13px; }
+.shell .board.dense.dense .bcard-bar { height: 4px; }
+.shell .board.dense.dense .bcard-countdown, .shell .board.dense.dense .bcard-courier { margin: 0; padding: 1px 6px; }
+.shell .board.dense.dense .bcard-flags { gap: 4px; }
+.shell .board.dense.dense .bcard-flags .pay { font-size: 11px; }
+.shell .board.dense.dense .bcard-actions { padding: 0 10px 8px; gap: 4px; }
+.shell .board.dense.dense .bcard-actions .btn { height: 32px; font-size: 13px; }
+/* Lista agrupada por etapa */
+.orows-group { display: grid; gap: 6px; }
+.orows-group + .orows-group { margin-top: 12px; }
+.orows-title { display: flex; align-items: center; gap: 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 4px; }
+.orows-title .count { background: var(--soft, #ececf0); color: var(--text); border-radius: 999px; padding: 0 8px; font-size: 12px; }
+.kpi-foot { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* Cabeçalho do quadro: com o botão de pausa mais longo, os botões quebram em duas linhas em vez de cobrir o título */
+@media (min-width: 1200px) {
+  .board-head .board-title { flex: none; }
+  .board-head .board-tools { flex: 0 1 auto; min-width: 0; justify-content: flex-end; }
+}
+.shell .board.dense.dense .bcard-top { flex-wrap: nowrap; }
+.shell .board.dense.dense .bcard-top .sla { white-space: nowrap; max-width: none; }
+/* Lista: o que não cabe encolhe com reticências em vez de passar da borda */
+.orow-main > .pay, .orow-main > .orow-where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.orow-main { min-width: 0; overflow: hidden; }
+.shell .board.dense.dense .bcard-actions { flex-wrap: nowrap; }
+.shell .board.dense.dense .bcard-actions .btn.grow { flex: 1 1 0; min-width: 0; }
+.shell .board.dense.dense .bcard-top .sla { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.shell .board.dense.dense .bcard-meta { font-size: 11px; }
+.orows-group { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.shell .board.dense.dense .bcard-top .sla .ii { display: none; }
+.shell .board.dense.dense .bcard-top { gap: 6px; }
+.bcard-meta .bcard-note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kitchen-grid > .kitchen-card { width: 100%; box-sizing: border-box; grid-template-columns: minmax(0, 1fr); }
+.kitchen-card header { flex-wrap: wrap; row-gap: 6px; }
+.kitchen-card li > div { min-width: 0; }

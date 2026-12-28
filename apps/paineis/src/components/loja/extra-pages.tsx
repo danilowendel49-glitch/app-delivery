@@ -2,8 +2,8 @@
 
 // Telas da loja trazidas do inventário: números, cupons, avaliações, repasses, dados/horários e equipe.
 import { Empty, Loading, ShowMore } from "@/components/ui";
-import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, formatPhoneBR, PROMO_TEMPLATES, blankStoreCoupon, couponDefaultValue, couponDiscountCents, couponDraftFromTemplate, promoValueText, storeCouponError, storeCouponRow, storeCouponRulesText, type StoreCouponDraft, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour, dashTrend, storeHealthLines, type StoreHealth } from "@app/shared";
-import { useCallback, useEffect, useState } from "react";
+import { PAYMENT_METHOD_LABEL, PAYOUT_STATUS_LABEL, RECEIVED_BY_LABEL, REFUND_STATUS_LABEL, STATEMENT_CHARGE_LINES, STATEMENT_PAID_LINES, STORE_SCREENS, formatBRL, runningStatementPeriod, payoutEquation, typePhoneBR, type PaymentMethod, type StorePayout, type StoreStatementData, isLowRating, storeScreensText, suggestedReplies, plural, APP_PAYMENT_METHODS, type AppPaymentMethod, type CouponExtraRules, formatPhoneBR, PROMO_TEMPLATES, blankStoreCoupon, couponDefaultValue, couponDiscountCents, couponDraftFromTemplate, promoValueText, storeCouponError, storeCouponRow, storeCouponRulesText, type StoreCouponDraft, reportFileName, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour, dashTrend, storeHealthLines, type StoreHealth } from "@app/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CustomerOrigin, LostCustomers, StoreHealthCard } from "@/components/loja/growth";
 import { MoneyInput } from "@/components/loja/money-input";
 import { uploadMenuPhoto } from "@/components/loja/photo";
@@ -11,7 +11,7 @@ import { Drawer } from "@/components/loja/product-editor";
 import { useStore } from "@/components/loja/store-context";
 import { CouponExtraFields } from "@/components/pedidos/coupon-extra-fields";
 import { getSupabase } from "@/lib/supabase";
-import { notify } from "@/lib/ask";
+import { askConfirm, notify } from "@/lib/ask";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ActionList, DashSkeleton, LiveStrip, Trend, type ActionItem } from "@/components/dash-parts";
@@ -96,14 +96,14 @@ export function StoreNumbersPage() {
   if (!store.is_open) actions.push({ id: "fechada", tone: "warn", title: "A loja está fechada no app", text: "Os clientes não conseguem pedir. Abra a loja quando a cozinha estiver pronta.", href: "/loja", cta: "Abrir a loja" });
   else if (paused) actions.push({ id: "pausa", tone: "warn", title: `Pausada até ${hhmmSP.format(new Date(store.paused_until!))}`, text: "Os pedidos voltam a chegar sozinhos no fim da pausa.", href: "/loja", cta: "Ver pedidos" });
   else if (outside) actions.push({ id: "horario", tone: "warn", title: "Fora do horário cadastrado", text: outside, href: "/loja/dados#horario", cta: "Ver horários" });
-  if (rep && rep.ratings.low_unanswered > 0) actions.push({ id: "notas", tone: "warn", title: rep.ratings.low_unanswered === 1 ? "1 nota baixa sem resposta" : `${rep.ratings.low_unanswered} notas baixas sem resposta`, text: "Responder rápido mostra ao cliente que a loja se importa.", href: "/loja/avaliacoes", cta: "Responder" });
+  if (rep && rep.ratings.low_unanswered > 0) actions.push({ id: "notas", tone: "warn", title: `${rep.ratings.low_unanswered === 1 ? "1 nota baixa sem resposta" : `${rep.ratings.low_unanswered} notas baixas sem resposta`} no período`, text: "Responder rápido mostra ao cliente que a loja se importa.", href: "/loja/avaliacoes", cta: "Responder" });
   if (health) for (const l of storeHealthLines(health).filter((x) => x.tone !== "ok").slice(0, 2)) actions.push({ id: l.key, tone: l.tone === "bad" ? "bad" : "warn", title: `${l.label}: ${l.value}`, text: l.tip });
   const dir = dashTrend(d.sold_cents, d.sold_prev_cents);
   if (dir.dir === "down" && (dir.pct ?? 0) <= -10) actions.push({ id: "vendas", tone: "info", title: `Vendas ${dir.text} no período`, text: `Foram ${formatBRL(d.sold_cents)}, contra ${formatBRL(d.sold_prev_cents)} antes. Um cupom da loja pode ajudar.`, href: "/loja/cupons", cta: "Criar cupom" });
 
   const tabs: { k: Metric; label: string; value: number; prev: number; fmt: (n: number) => string }[] = [
     { k: "vendido", label: "Vendido", value: d.sold_cents, prev: d.sold_prev_cents, fmt: formatBRL },
-    { k: "pedidos", label: "Pedidos", value: d.orders, prev: d.orders_prev, fmt: (n) => n.toLocaleString("pt-BR") },
+    { k: "pedidos", label: "Pedidos entregues", value: d.orders, prev: d.orders_prev, fmt: (n) => n.toLocaleString("pt-BR") },
     { k: "ticket", label: "Ticket médio", value: ticket, prev: ticketPrev, fmt: formatBRL },
   ];
   const tab = tabs.find((t) => t.k === metric)!;
@@ -139,7 +139,7 @@ export function StoreNumbersPage() {
         { label: "Loja no app", value: !store.is_open || outside ? "Fechada" : paused ? "Pausada" : "Aberta", tone: !store.is_open || paused || outside ? "warn" : undefined,
           sub: paused ? `até ${hhmmSP.format(new Date(store.paused_until!))}` : !store.is_open ? "desligada no painel" : outside ? "fora do horário cadastrado" : "recebendo pedidos" },
         { label: "Pedidos de hoje", value: orders ? todayDone.length : "—", sub: orders ? `${formatBRL(todaySold)} em produtos` : undefined },
-        { label: "Nota da loja", value: d.rating != null ? String(d.rating).replace(".", ",") : "—", sub: plural(d.reviews, "avaliação", "avaliações") },
+        { label: "Nota da loja", value: d.rating != null ? String(d.rating).replace(".", ",") : "—", sub: `desde o início · ${plural(d.reviews, "avaliação", "avaliações")}` },
       ]} />
 
       <ActionList items={actions} />
@@ -203,6 +203,18 @@ type Report = {
 const CANCEL_WHO: Record<string, string> = {
   cancelado_cliente: "Cliente", cancelado_loja: "Loja", cancelado_sistema: "Sistema", recusado: "Loja recusou",
 };
+/** Um motivo aparece uma vez só, com o total, mesmo vindo de mais de uma origem. */
+function cancelRows(list: { status: string; reason: string; n: number }[]) {
+  const by = new Map<string, { reason: string; who: string[]; n: number }>();
+  for (const c of list) {
+    const row = by.get(c.reason) ?? { reason: c.reason, who: [], n: 0 };
+    const who = CANCEL_WHO[c.status] ?? c.status;
+    if (!row.who.includes(who)) row.who.push(who);
+    row.n += c.n;
+    by.set(c.reason, row);
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n).map((r) => ({ ...r, who: r.who.join(" e ") }));
+}
 const minutes = (n: number | null) => (n == null ? "—" : `${n} min`);
 
 function StoreReport({ r }: { r: Report | null }) {
@@ -226,8 +238,8 @@ function StoreReport({ r }: { r: Report | null }) {
           {cancelTotal === 0 ? <p>Nenhum cancelamento no período.</p> : (
             <table className="table compact">
               <thead><tr><th>Quem</th><th>Motivo</th><th className="num">Pedidos</th></tr></thead>
-              <tbody>{r.cancellations.map((c) => (
-                <tr key={`${c.status}-${c.reason}`}><td>{CANCEL_WHO[c.status] ?? c.status}</td><td>{c.reason}</td><td className="num"><strong>{c.n}</strong></td></tr>
+              <tbody>{cancelRows(r.cancellations).map((c) => (
+                <tr key={c.reason}><td>{c.who}</td><td>{c.reason}</td><td className="num"><strong>{c.n}</strong></td></tr>
               ))}</tbody>
             </table>
           )}
@@ -433,6 +445,7 @@ export function StoreReviewsPage() {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"todas" | "baixas" | "sem_resposta">("todas");
   const [period, setPeriod] = useState<number>(30);
+  const periodTouched = useRef(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [limit, setLimit] = useState(REVIEWS_PAGE);
@@ -464,7 +477,19 @@ export function StoreReviewsPage() {
     let active = true;
     getSupabase().from("reviews").select("id, store_rating, comment, store_reply, hidden, created_at, orders(number)")
       .eq("store_id", store.id).not("store_rating", "is", null).order("created_at", { ascending: false }).limit(100)
-      .then(({ data, error: err }) => { if (active) { if (err) setError(err.message); setRows((data ?? []) as unknown as Review[]); setLoadedAt(Date.now()); } });
+      .then(({ data, error: err }) => {
+        if (!active) return;
+        if (err) setError(err.message);
+        const list = (data ?? []) as unknown as Review[];
+        const at = Date.now();
+        setRows(list);
+        setLoadedAt(at);
+        // O número vermelho do menu conta todas as notas baixas sem resposta. Se alguma for mais
+        // antiga que o período escolhido, abre em "Todas" para o dono achar o que o menu está contando.
+        if (!periodTouched.current && list.some((r) => isLowRating(r.store_rating) && !r.store_reply && at - Date.parse(r.created_at) > 30 * 86_400_000)) {
+          setPeriod(0);
+        }
+      });
     return () => { active = false; };
   }, [store.id, version]);
 
@@ -497,7 +522,7 @@ export function StoreReviewsPage() {
         <div><p className="muted">O que os clientes falaram dos pedidos</p><h1 className="h1">Avaliações</h1></div>
         <div className="seg" role="tablist" aria-label="Período">
           {REVIEW_PERIODS.map(([n, label]) => (
-            <button key={n} role="tab" aria-selected={period === n} className={period === n ? "on" : ""} onClick={() => { setPeriod(n); setLimit(REVIEWS_PAGE); }}>{label}</button>
+            <button key={n} role="tab" aria-selected={period === n} className={period === n ? "on" : ""} onClick={() => { periodTouched.current = true; setPeriod(n); setLimit(REVIEWS_PAGE); }}>{label}</button>
           ))}
         </div>
       </div>
@@ -506,7 +531,7 @@ export function StoreReviewsPage() {
         <>
           <section className="card rv-sum" aria-label="Resumo das avaliações">
             <div><span>Nota média</span><strong>{avg != null ? avg.toFixed(1).replace(".", ",") : "—"}</strong><small>{plural(inPeriod.length, "avaliação", "avaliações")}</small></div>
-            <div><span>Gostaram (4 e 5)</span><strong>{inPeriod.length ? `${Math.round((loved / inPeriod.length) * 100)}%` : "—"}</strong><small>{plural(loved, "cliente", "clientes")}</small></div>
+            <div><span>Gostaram (4 e 5)</span><strong>{inPeriod.length ? `${Math.round((loved / inPeriod.length) * 100)}%` : "—"}</strong><small>{inPeriod.length ? `${loved} de ${plural(inPeriod.length, "avaliação", "avaliações")}` : "nenhuma avaliação"}</small></div>
             <div className={lowOpen.length ? "warn" : ""}><span>Notas baixas</span><strong>{low.length}</strong><small>{lowOpen.length ? `${lowOpen.length} sem resposta` : "todas respondidas"}</small></div>
             <div><span>Sem resposta</span><strong>{open.length}</strong><small>{open.length ? "responder ajuda a voltar" : "tudo respondido"}</small></div>
           </section>
@@ -595,6 +620,18 @@ export function StorePayoutsPage() {
   const open = (rows ?? []).filter((r) => r.status === "aguardando_conferencia").reduce((a, r) => a + r.amount_cents, 0);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const runningFrom = runningStatementPeriod(rows ?? []).from;
+  // Prévia do período em andamento: soma da parte da loja nos pedidos entregues até agora
+  const [running, setRunning] = useState<{ from: string; orders: number; share: number } | null>(null);
+  useEffect(() => {
+    if (!rows) return;
+    let active = true;
+    const to = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    getSupabase().rpc("store_statement", { store: store.id, p_from: runningFrom, p_to: to }).then(({ data }) => {
+      const d = data as unknown as StoreStatementData | null;
+      if (active && d) setRunning({ from: runningFrom, orders: d.orders.length, share: d.orders.reduce((a, o) => a + o.store_cents, 0) });
+    });
+    return () => { active = false; };
+  }, [rows, runningFrom, store.id]);
   return (
     <>
       <div><p className="muted">O repasse fecha no prazo escolhido em Horários e loja: toda semana, a cada quinze dias ou uma vez por mês</p><h1 className="h1">Repasses</h1></div>
@@ -604,9 +641,14 @@ export function StorePayoutsPage() {
           <div className="kpis">
             <div className="card kpi"><p>{open >= 0 ? "A receber" : "A pagar"}</p><strong>{formatBRL(Math.abs(open))}</strong><p>fechamentos ainda não conferidos</p></div>
             <div className="card kpi"><p>Fechamentos</p><strong>{rows.length}</strong><p><span className="muted">no último ano</span></p></div>
-            <button className="card kpi plain as-button" onClick={() => setStatement({ from: runningFrom, to: today })}>
-              <p>Período em andamento</p><strong style={{ color: "var(--accent-text)" }}>Ver extrato <Ico name="avancar" size={16} className="ico-inline" /></strong><p><span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje</span></p>
-            </button>
+            <div className="card kpi">
+              <p>Período em andamento</p>
+              <strong>{running && running.from === runningFrom ? formatBRL(running.share) : "—"}</strong>
+              <p className="row-left kpi-foot">
+                <span className="muted">{dateBR(`${runningFrom}T12:00:00Z`)} até hoje{running && running.from === runningFrom ? ` · ${plural(running.orders, "pedido", "pedidos")}` : ""}</span>
+                <button className="btn sm" onClick={() => setStatement({ from: runningFrom, to: today })}>Ver extrato</button>
+              </p>
+            </div>
           </div>
           {rows.filter((r) => r.amount_cents < 0 && r.status !== "recebido" && r.due_date).map((r) => {
             const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -660,6 +702,7 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
 
   const sum = (k: "subtotal_cents" | "commission_cents" | "store_cents" | "total_cents") => (d?.orders ?? []).reduce((a, o) => a + o[k], 0);
   const details = payout?.details ?? null;
+  const equation = payout && details && d ? payoutEquation(payout.amount_cents, details, sum("store_cents")) : null;
   return (
     <>
       <div className="row">
@@ -676,11 +719,26 @@ function Statement({ from, to, payout, onClose }: { from: string; to: string; pa
             {STATEMENT_PAID_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
               <div key={k}><span>{label}</span><span>{formatBRL(details[k] ?? 0)}</span></div>
             ))}
-            <div className="totals-head">Sai da parte da loja</div>
-            {STATEMENT_CHARGE_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
-              <div key={k}><span>{label}</span><span>− {formatBRL(details[k] ?? 0)}</span></div>
-            ))}
-            <p className="muted small-up">O saldo é a parte da loja nos pedidos menos o que ela já recebeu direto do cliente.</p>
+            {equation ? (
+              <>
+                <div className="totals-head">A conta do repasse</div>
+                {equation.map((l) => (
+                  <div key={l.label}><span>{l.label}</span><span>{l.cents < 0 ? `− ${formatBRL(-l.cents)}` : formatBRL(l.cents)}</span></div>
+                ))}
+                <p className="muted small-up">
+                  Parte da loja = produtos − comissão do app{(details.commission_cents ?? 0) > 0 ? ` (${formatBRL(details.commission_cents ?? 0)})` : ""}
+                  {(details.free_delivery_cents ?? 0) > 0 ? ` − frete grátis pago pela loja (${formatBRL(details.free_delivery_cents ?? 0)})` : ""}. Pedido a pedido na tabela abaixo.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="totals-head">Sai da parte da loja</div>
+                {STATEMENT_CHARGE_LINES.filter(([k]) => (details[k] ?? 0) !== 0).map(([k, label]) => (
+                  <div key={k}><span>{label}</span><span>− {formatBRL(details[k] ?? 0)}</span></div>
+                ))}
+                <p className="muted small-up">O saldo é a parte da loja nos pedidos menos o que ela já recebeu direto do cliente.</p>
+              </>
+            )}
             <div className="total"><span>{payout.amount_cents >= 0 ? "A loja recebe" : "A loja paga à cidade"}</span><span>{formatBRL(Math.abs(payout.amount_cents))}</span></div>
           </div>
         </section>
@@ -838,7 +896,7 @@ export function StoreDataPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {data.logo_url ? <img src={data.logo_url} alt="Logo atual" style={{ width: 64, height: 64, borderRadius: 12, objectFit: "cover" }} /> : <div className="store-logo" style={{ width: 64, height: 64 }}>Logo</div>}
                 <label className="btn sm">{data.logo_url ? "Trocar" : "Enviar logo"}<input type="file" accept="image/*" hidden disabled={busy} aria-label="Enviar logo da loja" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void savePhoto("logo_url", f); }} /></label>
-                {data.logo_url ? <button type="button" className="btn sm" disabled={busy} onClick={() => void savePhoto("logo_url", null)}>Remover</button> : null}
+                {data.logo_url ? <button type="button" className="btn sm" disabled={busy} onClick={async () => { if (await askConfirm("Os clientes deixam de ver a logo no app. Para voltar, é preciso enviar a imagem de novo.", { title: "Remover a logo?", ok: "Remover", danger: true })) void savePhoto("logo_url", null); }}>Remover</button> : null}
               </div>
               <span className="muted small-up">Imagem quadrada. Aparece ao lado do nome da loja no app.</span>
             </div>
@@ -847,7 +905,7 @@ export function StoreDataPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {data.cover_url ? <img src={data.cover_url} alt="Capa atual" style={{ width: 128, height: 64, borderRadius: 12, objectFit: "cover" }} /> : <div className="store-logo" style={{ width: 128, height: 64 }}>Capa</div>}
                 <label className="btn sm">{data.cover_url ? "Trocar" : "Enviar capa"}<input type="file" accept="image/*" hidden disabled={busy} aria-label="Enviar foto de capa da loja" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void savePhoto("cover_url", f); }} /></label>
-                {data.cover_url ? <button type="button" className="btn sm" disabled={busy} onClick={() => void savePhoto("cover_url", null)}>Remover</button> : null}
+                {data.cover_url ? <button type="button" className="btn sm" disabled={busy} onClick={async () => { if (await askConfirm("Os clientes deixam de ver a capa no app. Para voltar, é preciso enviar a imagem de novo.", { title: "Remover a capa?", ok: "Remover", danger: true })) void savePhoto("cover_url", null); }}>Remover</button> : null}
               </div>
               <span className="muted small-up">Foto deitada da fachada ou do prato principal. Aparece no topo da loja no app.</span>
             </div>
@@ -860,7 +918,7 @@ export function StoreDataPage() {
           </div>
           <div className="fields-2">
             <div className="field">Frete grátis a partir de (R$)<MoneyInput value={data.free_delivery_above_cents} onChange={(v) => setData({ ...data, free_delivery_above_cents: v })} placeholder="não tem" label="Frete grátis a partir de" /><span className="muted small-up">{data.free_delivery_paid_by === "operacao" ? "Quem paga a entrega nesses pedidos é a operação." : "Nesses pedidos, o valor da entrega é descontado do seu repasse."}</span></div>
-            <label className="field">Chave Pix da loja{canEditPix ? "" : " (só o dono altera)"}<input disabled={!canEditPix} value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} /></label>
+            <label className="field">Chave Pix da loja{canEditPix ? "" : " (só o dono altera)"}<input disabled={!canEditPix} value={data.pix_key ?? ""} onChange={(e) => setData({ ...data, pix_key: e.target.value || null })} placeholder="CNPJ, e-mail, celular ou chave aleatória" /></label>
           </div>
           <div className="field">Segmentos (até 4)
             <div className="quick" role="group" aria-label="Segmentos da loja">
@@ -1048,7 +1106,7 @@ export function StoreTeamPage() {
         <h2>Adicionar funcionário</h2>
         <p className="muted">A pessoa precisa ter entrado no app pelo menos uma vez com o telefone dela. O funcionário entra com Pedidos e Cardápio, e você escolhe as outras telas logo abaixo.</p>
         <div className="row-left">
-          <input className="input" inputMode="tel" placeholder="(64) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Telefone do funcionário" />
+          <input className="input" inputMode="tel" placeholder="(DDD) 99999-0000" value={phone} onChange={(e) => setPhone(typePhoneBR(e.target.value))} aria-label="Telefone do funcionário" />
           <button className="btn primary sm" disabled={busy || phone.replace(/\D/g, "").length < 10} onClick={add}>Adicionar</button>
         </div>
       </section>

@@ -78,7 +78,11 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
       });
       if (e) {
         const detail = await (e as { context?: Response }).context?.json?.().catch(() => null);
-        throw new Error(typeof detail?.error === "string" ? detail.error : "Não foi possível ler o cardápio. Confira a internet e tente de novo.");
+        const status = (e as { context?: Response }).context?.status;
+        if (typeof detail?.error === "string") throw new Error(detail.error);
+        // 404/501/503: a função ainda não foi publicada ou a chave não foi colocada.
+        if (status && [404, 501, 503].includes(status)) throw new Error("A leitura com IA ainda não foi ligada pela cidade. Cadastre pelo Cadastro fácil ou importe a planilha.");
+        throw new Error("Não foi possível ler o cardápio. Confira a internet e tente de novo.");
       }
       const menu = normalizeImportedMenu(data?.menu);
       const plan = planMenuImport(menu, products);
@@ -139,7 +143,7 @@ export function MenuImport({ storeId, categories, products, onClose, onSaved }: 
     return (
       <Drawer onClose={busy ? () => {} : onClose}>
         <div className="row">
-          <h2 className="h1 fs-lg">Cadastrar com inteligência artificial</h2>
+          <h2 className="h1 fs-lg">{products.length ? "Atualizar com IA" : "Cadastrar com IA"}</h2>
           <button className="btn sm" onClick={onClose} disabled={busy}>Fechar</button>
         </div>
         <p className="muted m-0">

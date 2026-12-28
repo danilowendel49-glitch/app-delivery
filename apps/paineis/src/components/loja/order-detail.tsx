@@ -37,7 +37,13 @@ export async function runAction(o: StoreOrder, kind: "accept" | "advance") {
 type Mode = "none" | "reject" | "cancel" | "code" | "missing";
 
 /** startMode abre o pedido já no passo certo: "code" para pedir o código, "reject" para recusar. */
-export function OrderDetail({ order, onChanged, startMode = "none" }: { order: StoreOrder; onChanged: () => void; startMode?: Mode }) {
+export function OrderDetail({ order, onChanged, startMode = "none", countdown, now = 0 }: {
+  order: StoreOrder; onChanged: () => void; startMode?: Mode;
+  /** "Cancela sozinho em…" do pedido novo, igual ao do cartão */
+  countdown?: { text: string; level: string } | null;
+  /** Hora atual do quadro (atualiza sozinha); 0 = não mostra a pressa recente. */
+  now?: number;
+}) {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [mode, setMode] = useState<Mode>(startMode);
   const [text, setText] = useState("");
@@ -95,7 +101,11 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
 
   const st = styleOf(order.status);
   const pay = paymentText(order);
-  const action = primaryAction(order);
+  // Pronto para o entregador do app, mas ninguém aceitou ainda: não há a quem entregar
+  const noCourierYet = order.status === "pronto" && order.type === "entrega" && !order.own_delivery && !order.courier;
+  const action = noCourierYet ? null : primaryAction(order);
+  const launched = order.source !== "app" && order.source !== "reenvio";
+  const rushedAt = order.rush_at && now && now - Date.parse(order.rush_at) < 5 * 60_000 ? hm.format(new Date(order.rush_at)) : null;
   const reached = new Set(order.order_events.map((e) => e.status));
   const at = (s: string) => order.order_events.find((e) => e.status === s)?.at;
   const col = columnOf(order.status);
@@ -133,7 +143,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
     <section className="detail" aria-label={`Pedido ${order.number}`}>
       <div className="detail-head">
         <div>
-          <div className="muted small-up">{order.scheduled_for ? `Pedido agendado para ${scheduleText(order.scheduled_for)}` : `Pedido · feito às ${hm.format(new Date(order.created_at))}`}</div>
+          <div className="muted small-up">{order.scheduled_for ? `Agendado para ${scheduleText(order.scheduled_for)}` : `Feito às ${hm.format(new Date(order.created_at))}`}</div>
           <div className="detail-num">#{order.number}</div>
         </div>
         <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{col ? st.label : ORDER_STATUS_LABEL[order.status]}</span>
@@ -143,6 +153,8 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
         const c = storeCourierLine(order);
         return c ? <div className={`bcard-courier ${c.tone}`} role="status"><Ico name="moto" size={14} className="ii" />{c.text}</div> : null;
       })()}
+
+      {countdown && order.status === "enviado_loja" ? <div className={`bcard-countdown ${countdown.level}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.text}</div> : null}
 
       {col && col !== "novos" && (
         <div className="steps">
@@ -167,7 +179,8 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
               ? `${addr.street}${addr.number ? `, ${addr.number}` : ""}${addr.complement ? ` (${addr.complement})` : ""} · ${addr.neighborhood ?? ""}${addr.reference ? ` · ${addr.reference}` : ""}`
               : "Retirada no balcão"}
           </div>
-          <div className="muted small-up">{isChatOpen(order.status) ? "Fale com o cliente pela Conversa, aqui embaixo, sem telefone." : "Precisa falar com o cliente? Chame a central."}</div>
+          <div className="muted small-up">{!isChatOpen(order.status) ? "Precisa falar com o cliente? Chame a central."
+            : launched ? "Pedido lançado por telefone ou WhatsApp." : "Para falar com o cliente, use a conversa aqui embaixo."}</div>
         </div>
       </div>
 
@@ -198,7 +211,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
 
       {order.order_issues?.map((i) => <div key={i.id} className="tip"><strong>Item que faltou</strong><span>{issueTextForStore(i)}</span></div>)}
       {col && order.source !== "app" ? <TrackLinkButton orderId={order.id} number={order.number} small /> : null}
-      {col ? <StoreOrderChat orderId={order.id} status={order.status} /> : null}
+      {col ? <StoreOrderChat orderId={order.id} status={order.status} type={order.type} launched={launched} /> : null}
       {error ? <p className="error">{error}</p> : null}
       {rushed ? <p><span className="ok-msg">{rushed}</span></p> : null}
 
@@ -248,11 +261,13 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
         <div className="actions">
           {canReportMissingItem(order) && <button className="btn" onClick={() => setMode("missing")}>Faltou item</button>}
           {order.status === "enviado_loja" && <button className="btn" onClick={() => setMode("reject")}>Recusar</button>}
-          {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Problema</button>}
-          {order.status === "pronto" && order.type === "entrega" && !order.own_delivery && !order.courier?.atStoreAt && (
+          {["aceito", "em_preparo", "pronto"].includes(order.status) && <button className="btn" onClick={() => setMode("cancel")}>Cancelar pedido</button>}
+          {order.status === "pronto" && order.type === "entrega" && !order.own_delivery && order.courier && !order.courier.atStoreAt && (
             <button className="btn" onClick={() => void courierLate()} disabled={busy || !!rushed}>Motoboy não chegou</button>
           )}
-          {canRushOrder(order) && <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>}
+          {canRushOrder(order) && (rushedAt && !rushed
+            ? <span className="rush-done small-up">Pressa pedida às {rushedAt}</span>
+            : <button className="btn" onClick={() => void rush()} disabled={busy || !!rushed}>Pedir pressa</button>)}
           {col && col !== "novos" && (stations.length > 1 ? (
             <RowMenu label="Imprimir de novo" text={printed ? "Enviado à impressora" : "Imprimir"} items={[
               { label: "Em todas as impressoras", onClick: () => void reprint() },
@@ -262,6 +277,7 @@ export function OrderDetail({ order, onChanged, startMode = "none" }: { order: S
             <button className="btn" disabled={printed} title="Imprimir de novo" onClick={() => void reprint()}><Ico name="impressora" size={14} className="ii" />{printed ? "Enviado" : "Imprimir"}</button>
           ))}
           {action && <button className="btn primary grow" onClick={primary} disabled={busy}>{action.label}</button>}
+          {noCourierYet ? <p className="muted small-up wait-courier">Ainda procurando entregador. Quando um aceitar, aparece aqui o botão para entregar o pedido a ele.</p> : null}
         </div>
       )}
     </section>
