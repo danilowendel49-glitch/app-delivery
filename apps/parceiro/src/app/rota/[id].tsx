@@ -235,6 +235,12 @@ export default function Rota() {
                     <Icon name={a.lat != null ? "location" : "alert-circle-outline"} size={16} color={a.lat != null ? theme.greenSoft : theme.gold} />
                     <T v="small" style={{ flex: 1 }}>{a.lat != null ? "Ponto marcado no mapa pelo cliente: o Google Maps e o Waze levam até ele." : "Sem ponto no mapa: vá pela rua e pela referência."}</T>
                   </View>
+                  {enRoute ? (
+                    <View style={s.pinTag}>
+                      <Icon name="eye-outline" size={16} color={theme.greenSoft} />
+                      <T v="small" style={{ flex: 1 }}>O cliente acompanha você no mapa até a entrega. Some quando você entrega.</T>
+                    </View>
+                  ) : null}
                   {a.complement ? <T v="small">Complemento: {a.complement}</T> : null}
                   {a.reference ? <T v="small">Referência: {a.reference}</T> : null}
                   {order.notes ? <T v="small">Obs.: {order.notes}</T> : null}

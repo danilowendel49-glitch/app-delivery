@@ -13,6 +13,8 @@ export type PinMapProps = {
   pin?: LatLng | null;
   /** Bolinha azul de "você está aqui". */
   extra?: LatLng | null;
+  /** Entregador a caminho (moto laranja). Com pin e courier juntos, o mapa enquadra os dois. */
+  courier?: LatLng | null;
   height: number;
   label: string;
   /** Chamado quando não há mapa (sem chave, sem internet ou recusado pelo Google). */
@@ -25,6 +27,15 @@ export function CenterPin() {
     <View pointerEvents="none" style={s.center}>
       <View style={s.pinBody}><Icon name="location" size={40} color={theme.accent} /></View>
       <View style={s.shadow} />
+    </View>
+  );
+}
+
+/** Moto laranja do entregador no mapa. */
+export function CourierDot() {
+  return (
+    <View style={s.courier}>
+      <Icon name="bicycle" size={18} color={theme.onColor} />
     </View>
   );
 }
@@ -43,5 +54,6 @@ const s = StyleSheet.create({
   // o ícone tem 40 px; sobe metade para a ponta cair no centro
   pinBody: { marginTop: -40 },
   shadow: { width: 10, height: 4, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.25)", marginTop: -2 },
+  courier: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: theme.accent, borderWidth: 3, borderColor: theme.onColor, alignItems: "center", justifyContent: "center" },
   fallback: { borderRadius: radius.lg, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", gap: 6, padding: 14 },
 });
