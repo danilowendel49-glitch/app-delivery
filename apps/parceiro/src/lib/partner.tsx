@@ -17,6 +17,8 @@ export type OfferDetails = {
   pickup_km: number | null; delivery_km: number | null; total_km: number; minutes: number; ready_in_minutes: number;
   /** A loja já marcou pronto (ofertas antigas não trazem: aí vale o tempo). */
   is_ready?: boolean;
+  /** Pedido no caminho: pronto, esperando, e encaixa na rota de quem já está com entrega (desvio em metros). */
+  on_route?: { detour_m: number; waiting_min: number };
   paid_online: boolean; payment_method: string; collect_cents: number; items: number;
 };
 /** Oferta de encomenda (ou corrida): coleta e entrega são endereços de pessoas, não lojas. */

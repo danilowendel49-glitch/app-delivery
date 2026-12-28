@@ -152,7 +152,8 @@ export function PeakToolsPage() {
   const apStatus = ap ? autopilotStatus(ap) : null;
   const setWho = (tool: AutopilotToolKey, label: string, auto: boolean) => {
     if (!ap || ap.tools.includes(tool) === auto) return;
-    void saveAuto({ tools: autopilotToggle(ap, tool, auto) }, auto ? `${label}: o sistema decide sozinho` : `${label}: quem decide é você`);
+    void saveAuto({ tools: autopilotToggle(ap, tool, auto) },
+      tool === "caminho" ? (auto ? `${label}: ligado` : `${label}: desligado`) : auto ? `${label}: o sistema decide sozinho` : `${label}: quem decide é você`);
   };
 
   const status = peakModeStatus(tl, now);
@@ -205,6 +206,9 @@ export function PeakToolsPage() {
             ) : <span className="mt-sub">{cap?.active ? "min a mais, ligou sozinho pelo movimento" : "min a mais · liga sozinho com movimento alto"}</span>}
           </>
         );
+      case "caminho":
+        // Sem botão: é o despacho que escolhe. O estado vem do automático e a escolha fica em "Quem decide".
+        return <span className={`mt-state ${t.tone === "on" ? "on" : "off"}`}><i />{t.now}</span>;
       case "chamar":
         return <button type="button" className="btn sm" disabled={off || Boolean(t.blocked)} onClick={() => adjust({ key: "chamar", title: "Chamar entregadores desligados", steps: ["chamar_desligados"] })}>
           {t.blocked ?? `Chamar ${mon.offline.couriers}`}</button>;
@@ -279,10 +283,10 @@ export function PeakToolsPage() {
       <>
         {tl.can.admin && ap ? (
           <span className="mt-seg" role="group" aria-label={`Quem decide: ${t.title}`}>
-            <button type="button" className={w.auto ? "" : "on"} aria-pressed={!w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, false)}>Você</button>
+            <button type="button" className={w.auto ? "" : "on"} aria-pressed={!w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, false)}>{w.manual ?? "Você"}</button>
             <button type="button" className={w.auto ? "on" : ""} aria-pressed={w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, true)}>Sozinho</button>
           </span>
-        ) : <span className="mt-fixed">{w.auto ? "Sozinho" : "Você"}</span>}
+        ) : <span className="mt-fixed">{w.auto ? "Sozinho" : w.manual ?? "Você"}</span>}
         {w.note ? <span className={`mt-sub ${w.tone}`}>{w.note}</span> : null}
       </>
     );

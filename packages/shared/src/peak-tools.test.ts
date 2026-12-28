@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MonitorData, MonitorPartner, MonitorRide } from "./city-monitor";
 import {
   autopilotRule, autopilotStatus, autopilotToggle, buildPeakTools, peakModeStatus, peakModeSummary,
-  type AutopilotStep, type PeakAutopilot, type PeakToolsData,
+  type AutopilotStep, type PeakAutopilot, type PeakOnRoute, type PeakToolsData,
 } from "./peak-tools";
 
 const NOW = new Date("2026-12-28T16:24:00-03:00").getTime();
@@ -161,7 +161,44 @@ describe("automático: quem decide cada ferramenta", () => {
       .toEqual({ tone: "tight", text: "Ligado. Aperto agora: 6 pedidos prontos esperando há 3 min ou mais. Agiu 1 vez hoje." });
     expect(autopilotStatus(ap({ today: 3 })).text).toBe("Ligado, sem aperto agora. Agiu 3 vezes hoje.");
   });
+  it("pedido no caminho: sem botão para a pessoa, o franqueado só liga e desliga", () => {
+    const route = (p: Partial<PeakOnRoute>): PeakOnRoute => ({ auto_dispatch: true, max_detour_m: 800, late: 6, fit: 2, today_offered: 0, today_accepted: 0, ...p });
+    const row = (a: PeakAutopilot | undefined, r: Partial<PeakOnRoute>, m: Partial<MonitorData> = {}) => tool(monitor(m), tools({ autopilot: a, on_route: route(r) }), "caminho");
+    // página antiga (banco sem o bloco): a linha não aparece
+    expect(tool(monitor({}), tools({ autopilot: ap({}) }), "caminho")).toBeUndefined();
+    // vem logo depois das entregas por entregador
+    expect(buildPeakTools(monitor({}), tools({ autopilot: ap({}), on_route: route({}) }), NOW)[0]!.tools.map((x) => x.key).slice(0, 3)).toEqual(["limite", "caminho", "chamar"]);
+
+    const off = row(ap({}), {});
+    expect(off.about).toBe('Pedido pronto que espera há 3 min ou mais vai para o entregador com vaga que passa perto (desvio de até 800 m). No celular dele aparece "No seu caminho".');
+    expect(off).toMatchObject({ now: "Desligado", tone: "idle", effect: "2 dos 6 pedidos que esperam têm entregador com vaga passando perto." });
+    expect(off.who).toEqual({ kind: "choice", key: "caminho", auto: false, manual: "Desligado", tone: "due", note: "o sistema encaixaria agora 2 pedidos em quem passa perto" });
+
+    const on = row(ap({ tools: ["limite", "caminho"] }), { today_offered: 5, today_accepted: 1 });
+    expect(on).toMatchObject({ now: "Ligado · hoje 5 ofertas, 1 aceita", tone: "on" });
+    expect(on.who).toMatchObject({ auto: true, tone: "due", note: "encaixa na próxima oferta: 2 pedidos com entregador passando perto" });
+    expect(row(ap({ tools: ["caminho"] }), { fit: 0 }).who).toMatchObject({ tone: "idle", note: "olha a rota de quem tem vaga a cada pedido pronto que espera" });
+    // marcado, mas com o automático desligado, não vale: a linha diz Desligado e explica
+    const waiting = row(ap({ enabled: false, tools: ["caminho"] }), {});
+    expect(waiting).toMatchObject({ now: "Desligado", tone: "idle" });
+    expect(waiting.who).toMatchObject({ auto: true, note: "vale quando o automático estiver ligado" });
+
+    // o que aconteceria agora, caso a caso
+    expect(row(ap({}), { late: 0, fit: 0 }).effect).toBe("Nenhum pedido pronto esperando entregador agora.");
+    expect(row(ap({}), { late: 1, fit: 1 }).effect).toBe("O pedido que espera tem entregador com vaga passando perto.");
+    expect(row(ap({}), { late: 3, fit: 3 }).effect).toBe("Os 3 pedidos que esperam têm entregador com vaga passando perto.");
+    expect(row(ap({}), { late: 4, fit: 1 }).effect).toBe("1 dos 4 pedidos que esperam tem entregador com vaga passando perto.");
+    expect(row(ap({}), { late: 4, fit: 0 }).effect).toBe("Nenhum entregador com vaga agora. Com mais entregas por entregador, o sistema encaixa os 4 que esperam em quem já passa perto.");
+    expect(row(ap({}), { late: 4, fit: 0 }, { capacity: { waiting: 4, waiting_ready: 4, free_partners: 2, online_partners: 5, mode: "auto", active: false, extra_minutes: 10 } }).effect)
+      .toBe("Nenhum dos 4 pedidos que esperam está no caminho de quem tem vaga.");
+    // cidade em que a central passa o pedido na mão: a ferramenta não se aplica
+    const manual = row(ap({ tools: ["caminho"] }), { auto_dispatch: false });
+    expect(manual).toMatchObject({ effect: "Nesta cidade quem passa o pedido ao entregador é a central, então não se aplica.", blocked: "Despacho na mão" });
+    expect(manual.who).toMatchObject({ note: "só vale em cidade com despacho automático" });
+    expect(row(ap({}), { max_detour_m: 1500 }).about).toContain("desvio de até 1,5 km");
+  });
   it("trocar uma ferramenta devolve a lista inteira, sempre na mesma ordem", () => {
+    expect(autopilotToggle(ap({ tools: ["chamar"] }), "caminho", true)).toEqual(["caminho", "chamar"]);
     expect(autopilotToggle(ap({ tools: ["chamar"] }), "limite", true)).toEqual(["limite", "chamar"]);
     expect(autopilotToggle(ap({ tools: ["limite", "chamar"] }), "pilotos", true)).toEqual(["limite", "chamar", "pilotos"]);
     expect(autopilotToggle(ap({ tools: ["limite", "chamar"] }), "limite", false)).toEqual(["chamar"]);
