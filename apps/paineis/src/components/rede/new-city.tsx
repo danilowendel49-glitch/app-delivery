@@ -3,6 +3,7 @@
 // Rede: cadastrar cidade com o telefone do franqueado, dar acesso a mais um franqueado e abrir/pausar a cidade.
 import { RowMenu } from "@/components/ui";
 import { useState } from "react";
+import { askConfirm } from "@/lib/ask";
 import { getSupabase } from "@/lib/supabase";
 
 type CityLite = { id: string; name: string; state: string; status: string };
@@ -41,47 +42,59 @@ export function NewCityForm({ onDone, onClose }: { onDone: (text: string) => voi
   );
 }
 
-export function CityActions({ city, onDone, onProfile }: { city: CityLite; onDone: (text: string, ok?: boolean) => void; onProfile?: () => void }) {
-  const [adding, setAdding] = useState(false);
-  const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
-  const [confirm, setConfirm] = useState(false);
+export function CityActions({ city, onDone, onProfile, onAddAdmin }: { city: CityLite; onAddAdmin: () => void; onDone: (text: string, ok?: boolean) => void; onProfile?: () => void }) {
   const db = getSupabase();
   const setStatus = async (status: "ativa" | "pausada" | "implantacao") => {
     const { error } = await db.rpc("network_set_city_status", { city: city.id, status });
     onDone(error ? error.message : status === "ativa" ? `${city.name} aberta para os clientes.` : status === "pausada" ? `${city.name} pausada.` : `${city.name} voltou para implantação.`, !error);
   };
-  const addAdmin = async () => {
-    const { data, error } = await db.rpc("network_add_city_admin", { city: city.id, phone, person_name: name.trim() || undefined });
-    if (!error) { setAdding(false); setPhone(""); setName(""); }
-    onDone(error ? error.message : data === "ligado" ? "Franqueado com acesso." : "Convite criado: o acesso aparece quando a pessoa entrar no app.", !error);
+  const pause = async () => {
+    if (await askConfirm("Ela some do app dos clientes na hora e ninguém consegue pedir. Os pedidos que já estão em andamento continuam.", { title: `Pausar ${city.name}?`, ok: "Pausar a cidade", danger: true })) void setStatus("pausada");
   };
-  if (adding) {
-    return (
-      <span className="cell-actions">
-        <input className="input sm" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do franqueado" />
-        <input className="input sm" placeholder="Celular com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Celular do franqueado" />
-        <button className="btn sm primary" disabled={phone.replace(/\D/g, "").length < 10} onClick={addAdmin}>Dar acesso</button>
-        <button className="btn sm" onClick={() => setAdding(false)}>Cancelar</button>
-      </span>
-    );
-  }
-  if (confirm) {
-    return (
-      <span className="cell-actions">
-        <button className="btn sm danger" onClick={() => { setConfirm(false); void setStatus("pausada"); }}>Pausar: some para os clientes</button>
-        <button className="btn sm" onClick={() => setConfirm(false)}>Não</button>
-      </span>
-    );
-  }
+  // Abrir mostra a cidade para todo cliente: antes, lembra o que ainda falta na ficha.
+  const openCity = async () => {
+    const { data } = await db.rpc("network_city_profile", { city: city.id });
+    const missing = ((data as unknown as { checklist?: { key: string; label: string; done: boolean }[] } | null)?.checklist ?? [])
+      .filter((c) => !c.done && !/aberta para os clientes|primeiro pedido/i.test(c.label)).map((c) => c.label.toLowerCase());
+    if (await askConfirm(missing.length ? `Ainda falta: ${missing.join("; ")}. Se abrir agora, os clientes já veem a cidade no app.` : "Tudo pronto na ficha. Os clientes passam a ver a cidade no app na hora.",
+      { title: `Abrir ${city.name} para os clientes?`, ok: missing.length ? "Abrir mesmo assim" : "Abrir a cidade" })) void setStatus("ativa");
+  };
   return (
     <span className="cell-actions">
-      {city.status !== "ativa" ? <button className="btn sm primary" onClick={() => setStatus("ativa")}>Abrir para clientes</button> : null}
+      {city.status !== "ativa" ? <button className="btn sm primary" onClick={openCity} title="Mostrar a cidade no app dos clientes">Abrir</button> : null}
       <RowMenu label={city.name} items={[
         { label: "Ficha e limites", onClick: () => onProfile?.(), hidden: !onProfile },
-        { label: "Adicionar franqueado", onClick: () => setAdding(true) },
-        { label: "Pausar a cidade", onClick: () => setConfirm(true), danger: true, hidden: city.status !== "ativa" },
+        { label: "Adicionar franqueado", onClick: onAddAdmin },
+        { label: "Pausar a cidade", onClick: pause, danger: true, hidden: city.status !== "ativa" },
       ]} />
     </span>
+  );
+}
+
+/** Dar acesso a mais um franqueado. Fica acima da tabela: dentro da linha, os campos saíam pela borda. */
+export function NewAdminForm({ city, onDone, onClose }: { city: { id: string; name: string }; onDone: (text: string) => void; onClose: () => void }) {
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    const { data, error: e } = await getSupabase().rpc("network_add_city_admin", { city: city.id, phone, person_name: name.trim() || undefined });
+    setBusy(false);
+    if (e) return setError(e.message);
+    onDone(data === "ligado" ? `Franqueado com acesso a ${city.name}.` : "Convite criado: o acesso aparece quando a pessoa entrar no app.");
+  };
+  return (
+    <div className="card new-form">
+      <div className="row"><h3>Novo franqueado de {city.name}</h3><button className="btn sm" onClick={onClose}>Fechar</button></div>
+      <div className="form-grid">
+        <label>Nome do franqueado<input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label>Celular do franqueado (com DDD)<input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(62) 99999-0000" /></label>
+      </div>
+      <p className="muted small-up">Esta pessoa vai ver e mudar tudo na cidade, dentro dos limites da ficha.</p>
+      {error ? <p className="error">{error}</p> : null}
+      <button className="btn primary" disabled={busy || phone.replace(/\D/g, "").length < 10} onClick={save}>{busy ? "Salvando…" : "Dar acesso"}</button>
+    </div>
   );
 }

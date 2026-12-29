@@ -44,7 +44,7 @@ export function AreaChart({ points, format, height = 220, label }: { points: Cha
 }
 
 /** Barras arredondadas de este ano contra o ano passado, com dica. */
-export function CompareBars({ points, format, height = 220, label, prevLabel }: { points: ChartPoint[]; format: (n: number) => string; height?: number; label: string; prevLabel?: string }) {
+export function CompareBars({ points, format, height = 220, label, prevLabel, axis }: { points: ChartPoint[]; format: (n: number) => string; /** Valores na lateral (curtos), para ler o gráfico sem passar o mouse */ axis?: (n: number) => string; height?: number; label: string; prevLabel?: string }) {
   const hasPrev = points.some((p) => p.prev != null);
   return (
     <div className="area-chart" style={{ height }} role="img" aria-label={label}>
@@ -52,7 +52,7 @@ export function CompareBars({ points, format, height = 220, label, prevLabel }: 
         <BarChart data={points} margin={{ top: 14, right: 8, left: 8, bottom: 0 }} barGap={3}>
           <CartesianGrid vertical={false} strokeDasharray="3 5" className="rgrid" />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted)" }} />
-          <YAxis hide />
+          {axis ? <YAxis width={74} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted)" }} tickFormatter={axis} /> : <YAxis hide />}
           <Tooltip content={<Tip format={format} prevLabel={prevLabel} />} cursor={{ fill: "var(--accent)", opacity: 0.06 }} />
           <Bar dataKey="value" fill="var(--accent)" radius={[6, 6, 2, 2]} maxBarSize={22} animationDuration={900} />
           {hasPrev ? <Bar dataKey="prev" fill="var(--muted)" fillOpacity={0.35} radius={[6, 6, 2, 2]} maxBarSize={22} animationDuration={900} /> : null}

@@ -8,7 +8,7 @@ import { Ico } from "@/components/viz";
 
 type City = {
   id: string; name: string; status: string; gateway: string | null; stores_active: number; stores_no_pix: number; stores_no_hours: number;
-  stores_no_products: number; test_stores: number; neighborhoods: number; partners_approved: number; staff: number; orders_30d: number;
+  stores_no_products: number; test_stores: number; neighborhoods: number; partners_approved: number; staff: number; orders_30d: number; min_stores?: number; min_partners?: number;
 };
 type Keys = {
   asaas_key: boolean; asaas_webhook: boolean; asaas_production: boolean; mercadopago_key: boolean; mercadopago_webhook: boolean;
@@ -71,6 +71,9 @@ function cityLines(c: City): Line[] {
     { ok: c.stores_no_pix === 0, text: c.stores_no_pix === 0 ? "Toda loja ativa tem chave Pix para o repasse" : `${plural(c.stores_no_pix, "loja ativa", "lojas ativas")} sem chave Pix para o repasse` },
     { ok: c.neighborhoods > 0, must: true, text: c.neighborhoods > 0 ? `${plural(c.neighborhoods, "bairro", "bairros")} com taxa de entrega` : "Nenhum bairro cadastrado" },
     { ok: c.partners_approved > 0, must: true, text: c.partners_approved > 0 ? plural(c.partners_approved, "entregador aprovado", "entregadores aprovados") : "Nenhum entregador aprovado" },
+    // O mínimo combinado na ficha da cidade (não impede de abrir, mas avisa)
+    ...((c.min_stores ?? 0) > c.stores_active && c.stores_active > 0 ? [{ ok: false, text: `Menos lojas que o mínimo da ficha (${c.stores_active} de ${c.min_stores})` }] : []),
+    ...((c.min_partners ?? 0) > c.partners_approved && c.partners_approved > 0 ? [{ ok: false, text: `Menos entregadores que o mínimo da ficha (${c.partners_approved} de ${c.min_partners})` }] : []),
     { ok: c.staff > 0, must: true, text: c.staff > 0 ? `${plural(c.staff, "pessoa", "pessoas")} na central da cidade` : "Ninguém cadastrado na central da cidade" },
   ];
 }
@@ -133,16 +136,17 @@ export function Readiness() {
           ...cityLines(c),
         ];
         const n = blocking(lines);
+        const warn = lines.filter((l) => !l.ok).length - n;
         return (
           <section key={c.id} className="card" aria-label={c.name}>
             <div className="row">
               <h2 className="m-0">{c.name}</h2>
-              <span className="tag" data-tone={n ? "bad" : "ok"}>
-                {n ? `Faltam ${plural(n, "ponto", "pontos")}` : "Cadastro pronto"}
+              <span className="tag" data-tone={n ? "bad" : warn ? "warn" : "ok"}>
+                {n ? (n === 1 ? "Falta 1 ponto" : `Faltam ${n} pontos`) : warn ? `Pode abrir, com ${plural(warn, "aviso", "avisos")}` : "Cadastro pronto"}
               </span>
             </div>
             <List lines={lines} />
-            <p className="muted small-up">{plural(c.orders_30d, "pedido", "pedidos")} nos últimos 30 dias.</p>
+            <p className="muted small-up">{plural(c.orders_30d, "pedido vendido", "pedidos vendidos")} nos últimos 30 dias.</p>
           </section>
         );
       })}

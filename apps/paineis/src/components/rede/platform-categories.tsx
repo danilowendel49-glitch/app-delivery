@@ -36,6 +36,7 @@ export function PlatformCategories() {
     const { error: e } = await db.from("platform_categories").insert({ segment, name: name.trim(), position: list.length + 1 });
     if (e) return setError(e.code === "23505" ? "Essa categoria já está na lista deste segmento." : "Não foi possível salvar. Tente de novo.");
     setName("");
+    notify("Categoria adicionada.");
     void load();
   }
   async function toggle(r: Row) {

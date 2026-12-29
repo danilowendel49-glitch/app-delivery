@@ -1,8 +1,8 @@
 "use client";
 
 import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, loginBlockedMessage, normalizePhoneBR, parseLoginGuard, wrongCodeMessage, type DemoAccount } from "@app/shared";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { currentArea, getSupabase, isPanelArea, supabaseConfigured } from "@/lib/supabase";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { currentArea, getSupabase, isPanelArea, supabaseConfigured, endCityVisit } from "@/lib/supabase";
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 
@@ -25,6 +25,9 @@ export default function Entrar() {
   const [error, setError] = useState<string | null>(null);
   // Cada painel tem o próprio login: /entrar?area=loja guarda a sessão só do painel da loja.
   const area = useSyncExternalStore(noSubscribe, currentArea, () => null);
+
+  // Quem veio entrar como cidade usa o login da cidade, mesmo que a rede tenha visitado uma cidade nesta aba
+  useEffect(() => { if (area === "cidade") endCityVisit(); }, [area]);
 
   async function sendCode(e: FormEvent) {
     e.preventDefault();

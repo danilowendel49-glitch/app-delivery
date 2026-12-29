@@ -536,7 +536,7 @@ html[data-theme="dark"] .conn-bar { box-shadow: none; }
 .shell.torre .lane-novos.ringing .lane-count, .shell.torre .lane-tab.lane-novos.has .count { background: var(--accent-fill); color: #fff; }
 .shell.torre .lane-novos.ringing .lane-count { border-color: var(--accent-fill); }
 .btn.primary, html[data-theme="dark"] .btn.primary { box-shadow: none; }
-.btn.primary:disabled, .button:disabled { background: var(--soft); color: var(--muted); }
+.btn.primary:disabled, .button:disabled, html[data-theme="dark"] .btn.primary:disabled, html[data-theme="dark"] .button:disabled { background: var(--soft); color: var(--muted); }
 /* Linha do tempo do pedido e contadores de atraso */
 .watch-tl .seg-ok { color: #fff; }
 html[data-theme="dark"] .watch-tl .seg-ok { color: #0e0f12; }

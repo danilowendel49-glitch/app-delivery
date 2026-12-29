@@ -50,7 +50,7 @@ export function TrendChart({ points, format, prevLabel, height = 260, label }: {
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} strokeDasharray="2 6" className="rgrid" />
-          <XAxis dataKey="axis" tickLine={false} axisLine={false} minTickGap={18} interval="preserveStartEnd" tick={{ fontSize: 11, fill: "var(--muted)" }} />
+          <XAxis dataKey="axis" tickLine={false} axisLine={false} minTickGap={points.length > 24 ? 8 : 18} interval={points.length > 24 ? "equidistantPreserveStart" : "preserveStartEnd"} tick={{ fontSize: 11, fill: "var(--muted)" }} />
           <YAxis width={64} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted)" }} ticks={ticks}
             tickFormatter={(v: number) => format(Math.round(v)).replace(",00", "")} domain={[0, top]} />
           <Tooltip content={<TrendTip format={format} prevLabel={prevLabel} />} cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3", opacity: 0.5 }} />

@@ -53,7 +53,7 @@ export function NetworkDashboard({ i, brl, onOpenCity, urgent }: { i: NetIndicat
 
   return (
     <div className="dz mt-4">
-      <LiveStrip label="Agora na rede" note="todas as cidades · atualiza a cada minuto" cells={[
+      <LiveStrip label="Agora na rede" note="ao vivo, somando todas as cidades" cells={[
         { label: "Vendido hoje", value: <CountUp value={i.sold_today_cents} format={brl} />,
           sub: <>{plural(i.orders_today, "pedido", "pedidos")} · ontem até agora {brl(i.sold_yesterday_same_time_cents)} <Trend cur={i.sold_today_cents} prev={i.sold_yesterday_same_time_cents} /></> },
         { label: "Em andamento", value: m ? open : "–", tone: m?.live.oldest_min != null && open && m.live.oldest_min > 40 ? "bad" : undefined,
@@ -76,7 +76,7 @@ function Body({ m, metric, setMetric, brl, onOpenCity, i, cancelRate }: {
   const ticket = t.orders ? Math.round(t.sold / t.orders) : 0, ticketPrev = t.prev_orders ? Math.round(t.prev_sold / t.prev_orders) : 0;
   const tabs: { k: Metric; label: string; value: number; prev: number; fmt: (n: number) => string }[] = [
     { k: "sold", label: "Vendido na rede", value: t.sold, prev: t.prev_sold, fmt: brl },
-    { k: "commission", label: "Receita da rede", value: t.commission, prev: t.prev_commission, fmt: brl },
+    { k: "commission", label: "Comissões das lojas", value: t.commission, prev: t.prev_commission, fmt: brl },
     { k: "orders", label: "Pedidos", value: t.orders, prev: t.prev_orders, fmt: count },
     { k: "ticket", label: "Ticket médio", value: ticket, prev: ticketPrev, fmt: brl },
   ];

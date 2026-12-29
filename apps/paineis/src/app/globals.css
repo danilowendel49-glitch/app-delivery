@@ -1070,7 +1070,7 @@ a.card:hover, .city-card:hover, button.card:hover { outline: 0; border-color: co
 /* Menu "⋯" das linhas e etiqueta de situação (components/ui.tsx) */
 .row-menu { position: relative; display: inline-flex; }
 .btn.icon-only { width: 32px; padding: 0; }
-.row-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 180px; padding: 6px; display: grid; gap: 2px;
+.row-menu-list { position: fixed; z-index: 50; min-width: 180px; padding: 6px; display: grid; gap: 2px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); animation: menuin .14s ease-out; }
 .row-menu-list button { font: inherit; font-size: 14px; font-weight: 600; text-align: left; padding: 9px 10px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); cursor: pointer; }
 .row-menu-list button:hover { background: var(--soft); }

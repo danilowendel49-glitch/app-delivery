@@ -98,6 +98,8 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
   const topGrowth = best((r) => (r.prev_sold_cents ? r.growth : null));
   const topDensity = best((r) => r.density);
   const worst = live.filter((r) => r.health.score != null).sort((a, b) => (a.health.score ?? 0) - (b.health.score ?? 0))[0];
+  const idle = rows.find((r) => r.status === "ativa" && r.orders === 0);
+  const attention = worst && worst.health.tone === "bad" ? "worst" : idle ? "idle" : worst && worst.health.tone === "warn" ? "worst" : null;
   const total = live.reduce((t, r) => t + r.sold_cents, 0);
   const totalPrev = rows.reduce((t, r) => t + r.prev_sold_cents, 0);
 
@@ -123,8 +125,10 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
         <Stat icon="estrela" tone="gold" label="Mais vendeu" text={topSold ? topSold.name : "—"} sub={topSold ? `${brl(topSold.sold_cents)} · ${Math.round((topSold.sold_cents / (total || 1)) * 100)}% da rede` : "Sem vendas no período"} />
         <Stat icon="pedidos" tone="green" label="Mais cresceu" text={topGrowth ? topGrowth.name : "—"} sub={topGrowth?.growth != null ? `vendas ${topGrowth.growth >= 0 ? "+" : ""}${topGrowth.growth}% contra o período anterior` : "Precisa de vendas nos dois períodos"} />
         <Stat icon="cidades" label="Mais pedidos por habitante" text={topDensity ? topDensity.name : "—"} sub={topDensity?.density != null ? `${String(topDensity.density).replace(".", ",")} pedidos por mil habitantes em 30 dias` : "Preencha a população na ficha da cidade"} />
-        <Stat icon="alerta" tone={worst && worst.health.tone === "bad" ? "danger" : "plain"} label="Pede mais atenção" text={worst ? worst.name : "—"}
-          sub={worst ? `saúde ${worst.health.score}/100${worst.health.reasons[0] ? ` · ${worst.health.reasons[0]}` : ""}` : `Nota aparece com ${10} pedidos ou mais no período`} />
+        {attention === "idle" && idle ? <Stat icon="alerta" label="Pede mais atenção" text={idle.name} sub="Cidade aberta e sem nenhum pedido no período" />
+          : attention && worst ? <Stat icon="alerta" tone={worst.health.tone === "bad" ? "danger" : "plain"} label="Pede mais atenção" text={worst.name}
+              sub={`saúde ${worst.health.score}/100${worst.health.reasons[0] ? ` · ${worst.health.reasons[0]}` : ""}`} />
+          : <Stat icon="alerta" label="Pede mais atenção" text="Nenhuma" sub={worst ? `A menor nota de saúde é ${worst.name}, com ${worst.health.score}` : "A nota aparece com 10 pedidos ou mais no período"} />}
       </div>
 
       <div className="table-wrap">
@@ -142,11 +146,11 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
                   <button className="linkbtn" style={{ whiteSpace: "nowrap", textAlign: "left" }} onClick={() => onOpen(r.id)}><strong>{r.name}</strong></button>
                 </div>
                 {r.blocked ? <div><span className="tag" data-tone="bad">{r.blocked_reason === "royalties" ? "Travada: royalties" : "Travada pela rede"}</span></div>
-                  : r.royalties_open_cents ? <div className="muted small-up nowrap">royalties a pagar {brl(r.royalties_open_cents)}</div> : null}
+                  : r.royalties_open_cents ? <div className="muted small-up nowrap">deve {brl(r.royalties_open_cents)}</div> : null}
               </td>
               <td><div className="rank-cell"><strong>{brl(r.sold_cents)}</strong><Delta cur={r.sold_cents} prev={r.prev_sold_cents} /></div></td>
-              <td><div className="rank-cell"><span>{r.orders} <Delta cur={r.orders} prev={r.prev_orders} /></span>{r.orders ? <span className="small-up">ticket {brl(r.ticket)}</span> : null}<span className="small-up">{r.density != null ? `${String(r.density).replace(".", ",")} por mil hab.` : "sem população na ficha"}</span></div></td>
-              <td><div className="rank-cell"><span>{r.customers}</span><span className="small-up">{r.new_customers} novos · {r.repeat}% voltam</span></div></td>
+              <td><div className="rank-cell"><span>{r.orders} <Delta cur={r.orders} prev={r.prev_orders} /></span>{r.orders ? <span className="small-up">ticket {brl(r.ticket)}</span> : null}{r.density != null ? <span className="small-up">{String(r.density).replace(".", ",")} por mil hab.</span> : null}</div></td>
+              <td><div className="rank-cell"><span>{r.customers}</span>{r.customers ? <><span className="small-up">{r.new_customers} na 1ª compra</span><span className="small-up">{r.repeat}% voltaram</span></> : null}</div></td>
               <td className="nowrap">{r.orders || r.cancelled ? `${String(r.cancel).replace(".", ",")}%` : "—"}</td>
               <td className="nowrap">{r.avg_delivery_min != null ? `${r.avg_delivery_min} min` : "—"}<div className="muted small-up">{r.rating != null ? <><StarIco size={12} /> {String(r.rating).replace(".", ",")}</> : "sem nota"}</div></td>
               <td title={r.health.reasons.join("\n")}>
@@ -172,7 +176,7 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
       </div>
       <p className="muted small-up mt-8">
         Saúde: nota de 0 a 100 com cancelamento, tempo de entrega, nota dos clientes, clientes que voltam, crescimento e meta. Passe o mouse na nota para ver o que tirou ponto.
-        Pedidos por mil habitantes deixa comparar cidade pequena com cidade grande.
+        “Deve” é a soma dos royalties e da mensalidade de suporte ainda em aberto. Pedidos por mil habitantes deixa comparar cidade pequena com cidade grande.
       </p>
     </>
   );

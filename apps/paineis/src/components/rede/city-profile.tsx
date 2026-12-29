@@ -4,9 +4,10 @@
 // o que o franqueado pode fazer sozinho, royalties de cada mês e histórico de mudanças.
 import { Loading } from "@/components/ui";
 import { bpToInput, checklistProgress, formatBRL, goalPace, parseBRL, parsePercentBp } from "@app/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { Ico } from "@/components/viz";
+import { askConfirm, notify } from "@/lib/ask";
 
 type Controls = {
   can_add_stores: boolean; max_stores: number | null; can_coupons: boolean; coupon_max_bp: number | null;
@@ -39,6 +40,10 @@ const FIELD_LABEL: Record<string, string> = {
   goal_month_cents: "meta do mês", notes: "observações", name: "nome", state: "estado", status: "situação", rules: "regras",
 };
 
+const RULE_LABEL: Record<string, string> = {
+  royalty_bp: "percentual dos royalties", royalty_due_day: "dia dos royalties", payment_gateway: "forma de receber (Asaas ou Mercado Pago)", auto_dispatch: "despacho automático",
+};
+
 /** O que mudou numa linha do histórico, em palavras. */
 function changeText(h: History): string {
   if (h.table === "city_royalties") {
@@ -48,6 +53,13 @@ function changeText(h: History): string {
     return `Royalties de ${monthBr(m)}: ${STATUS[(a.status as Charge["status"]) ?? "aberta"]?.label.toLowerCase() ?? a.status}`;
   }
   if (h.action === "insert") return "Cidade cadastrada";
+  if (JSON.stringify(h.before?.rules) !== JSON.stringify(h.after?.rules)) {
+    const a = (h.before?.rules ?? {}) as Record<string, unknown>, b = (h.after?.rules ?? {}) as Record<string, unknown>;
+    const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    const known = keys.map((k) => RULE_LABEL[k]).filter(Boolean);
+    const others = keys.length - known.length;
+    return `Mudou em Taxas e regras: ${[...known, ...(others ? [`${others} ${known.length ? (others === 1 ? "outra regra" : "outras regras") : others === 1 ? "regra" : "regras"}`] : [])].join(", ")}`;
+  }
   const changed = Object.keys(h.after ?? {}).filter((k) => !["updated_at", "updated_by", "blocked_by", "blocked_note", "blocked_reason", "hold_until"].includes(k)
     && JSON.stringify(h.before?.[k]) !== JSON.stringify(h.after?.[k]));
   if (changed.includes("blocked_at")) return h.after?.blocked_at ? `Gestão travada${h.after?.blocked_reason === "royalties" ? " por royalties vencidos" : `: ${h.after?.blocked_note ?? ""}`}` : "Gestão liberada";
@@ -74,7 +86,9 @@ const toForm = (p: Profile): Form => {
 export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; onClose: () => void; onChanged: () => void }) {
   const [p, setP] = useState<Profile | null>(null);
   const [form, setForm] = useState<Form | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  // A ficha é comprida: o aviso aparece embaixo da tela, à vista de qualquer botão
+  const setMsg = (m: { ok: boolean; text: string }) => notify(m.text, { error: !m.ok });
   const [busy, setBusy] = useState(false);
   const [blockNote, setBlockNote] = useState("");
   const [askBlock, setAskBlock] = useState(false);
@@ -83,7 +97,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
 
   const load = useCallback((fill: boolean) => {
     db.rpc("network_city_profile", { city: cityId }).then(({ data, error }) => {
-      if (error) return setMsg({ ok: false, text: error.message });
+      if (error) return setFailed(error.message);
       const prof = data as unknown as Profile;
       setP(prof);
       if (fill) setForm(toForm(prof));
@@ -91,7 +105,21 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
   }, [db, cityId]);
   useEffect(() => { load(true); }, [load]);
 
-  const done = (text: string, ok = true) => { setMsg({ ok, text }); setBusy(false); if (ok) { load(false); onChanged(); } };
+  const done = (text: string, ok = true, fill = false) => { setMsg({ ok, text }); setBusy(false); if (ok) { load(fill); onChanged(); } };
+
+  // Fechar (botão, Esc ou clique fora) não joga fora o que foi digitado sem perguntar
+  const dirty = Boolean(p && form && JSON.stringify(form) !== JSON.stringify(toForm(p)));
+  const close = async () => {
+    if (dirty && !(await askConfirm("O que você mudou na ficha ainda não foi salvo.", { title: "Fechar sem salvar?", ok: "Fechar sem salvar", danger: true }))) return;
+    onClose();
+  };
+  const closeRef = useRef(close);
+  useEffect(() => { closeRef.current = close; });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".ask-box")) void closeRef.current(); };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
 
   const save = async () => {
     if (!form) return;
@@ -119,7 +147,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
         open_min_stores: minStores, open_min_partners: minPartners, support_fee_cents: support,
       },
     });
-    done(error ? error.message : "Ficha e limites salvos. Valem na hora para o franqueado.", !error);
+    done(error ? error.message : "Ficha e limites salvos. Valem na hora para o franqueado.", !error, true);
   };
 
   const block = async (on: boolean) => {
@@ -142,6 +170,8 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
     done(error ? error.message : data ? `Cobrança do mês passado gerada para ${data} ${data === 1 ? "cidade" : "cidades"}.` : "O mês passado já estava fechado (ou ninguém vendeu).", !error);
   };
 
+  // Ao cadastrar, o banco cria a cidade e os limites juntos: no histórico é um acontecimento só
+  const history = (p?.history ?? []).filter((h) => !(h.table === "city_controls" && h.action === "insert") && changeText(h) !== "Atualização");
   const k = p?.controls;
   const goal = p && k ? goalPace(p.sold_month_cents, k.goal_month_cents, new Date()) : null;
   const set = (patch: Partial<Form>) => setForm((f) => (f ? { ...f, ...patch } : f));
@@ -153,11 +183,11 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
   ) : null;
 
   return (
-    <div className="drawer-bg" onClick={onClose}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label={p ? `Ficha de ${p.name}` : "Ficha da cidade"}>
-        <div className="row"><h2>{p ? `${p.name} · ${p.state}` : "Ficha da cidade"}</h2><button className="btn sm" onClick={onClose}>Fechar</button></div>
-        {msg ? <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p> : null}
-        {!p || !k || !form ? <Loading /> : (
+    <div className="drawer-bg" onClick={() => void close()}>
+      <aside className="drawer city-file" role="dialog" onClick={(e) => e.stopPropagation()} aria-label={p ? `Ficha de ${p.name}` : "Ficha da cidade"}>
+        <div className="row"><h2>{p ? `${p.name} · ${p.state}` : "Ficha da cidade"}</h2><button className="btn sm" onClick={() => void close()}>Fechar</button></div>
+        {failed ? <p className="error">{failed}</p> : null}
+        {failed ? null : !p || !k || !form ? <Loading /> : (
           <>
             <section className="card" style={{ borderLeft: `6px solid ${k.blocked_at ? "var(--bad)" : "var(--ok)"}` }}>
               <div className="row">
@@ -166,7 +196,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
               </div>
               <p className="muted small-up">
                 {k.blocked_at
-                  ? `${k.blocked_reason === "royalties" ? "Royalties vencidos." : k.blocked_note ?? ""} O franqueado não cadastra loja, cupom, campanha, banner nem equipe, e não muda comissão. Pedidos, lojas e entregadores seguem normais.`
+                  ? `${k.blocked_reason === "royalties" ? "Royalties vencidos." : `Motivo: ${(k.blocked_note ?? "não informado").replace(/[.\s]+$/, "")}.`} O franqueado não cadastra loja, cupom, campanha, banner nem equipe, e não muda comissão. Pedidos, lojas e entregadores seguem normais.`
                   : k.hold_until ? `Liberada na mão: a trava automática espera até ${dayBr(k.hold_until)}.` : "O franqueado usa o painel normalmente, dentro dos limites abaixo."}
               </p>
               {k.blocked_at ? <button className="btn sm primary" disabled={busy} onClick={() => block(false)}>Liberar a gestão</button>
@@ -194,7 +224,6 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                 <label>Mínimo de lojas ativas para abrir<input className="input" inputMode="numeric" value={form.min_stores} onChange={(e) => set({ min_stores: e.target.value })} /></label>
                 <label>Mínimo de entregadores para abrir<input className="input" inputMode="numeric" value={form.min_partners} onChange={(e) => set({ min_partners: e.target.value })} /></label>
               </div>
-              <p className="muted small-up">Os mínimos salvam junto com a ficha, no botão lá embaixo.</p>
               <p className="muted small-up">Cadastrada em {dayBr(p.created_at)} · primeiro pedido {p.first_order_at ? `em ${dayBr(p.first_order_at)}` : "ainda não"}</p>
             </section>
 
@@ -237,18 +266,17 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                 <label>Mensalidade de suporte (R$)<input className="input" inputMode="decimal" value={form.support} onChange={(e) => set({ support: e.target.value })} placeholder="200,00" /></label>
               </div>
               <p className="muted small-up">Royalties: {pctText(p.royalty_bp)} do vendido, mais a mensalidade de suporte enquanto a cidade estiver aberta, no mesmo boleto. Vencem todo dia {p.royalty_due_day} do mês seguinte (muda em Cidade › Taxas e regras); se a cobrança sair depois disso, vence 5 dias depois de gerada. Com 0 dias de tolerância, trava no dia seguinte ao vencimento.</p>
-              <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar ficha e limites"}</button>
             </section>
 
             <section className="card">
               <div className="row"><h3>Royalties</h3><button className="btn sm" disabled={busy} onClick={closeLastMonth}>Gerar cobrança do mês passado</button></div>
               {p.royalties.length === 0 ? <p className="muted small-up">Nenhuma cobrança ainda. Todo dia 1º o sistema fecha o mês anterior sozinho.</p> : (
                 <div className="table-wrap"><table className="table fs-sm" aria-label="Royalties da cidade">
-                  <thead><tr><th>Mês</th><th>Vendido</th><th>A pagar</th><th>Vence</th><th>Situação</th><th /></tr></thead>
+                  <thead><tr><th>Mês</th><th>A pagar</th><th>Vence</th><th>Situação</th><th /></tr></thead>
                   <tbody>
                     {p.royalties.map((r) => (
                       <tr key={r.id}>
-                        <td>{monthBr(r.month)}</td><td>{formatBRL(r.sold_cents)}</td><td><strong>{formatBRL(r.amount_cents)}</strong><div className="muted small-up">{formatBRL(r.royalty_cents)} de {pctText(r.royalty_bp)}{r.support_cents ? ` + ${formatBRL(r.support_cents)} de suporte` : ""}</div></td>
+                        <td className="nowrap">{monthBr(r.month)}<div className="muted small-up">vendeu {formatBRL(r.sold_cents)}</div></td><td className="nowrap"><strong>{formatBRL(r.amount_cents)}</strong><div className="muted small-up">{formatBRL(r.royalty_cents)} de {pctText(r.royalty_bp)}{r.support_cents ? ` + ${formatBRL(r.support_cents)} suporte` : ""}</div></td>
                         <td>{dayBr(r.due_date)}{r.overdue ? <div className="error small-up m-0">vencida</div> : null}</td>
                         <td><span className="tag" data-tone={STATUS[r.status].tone}>{STATUS[r.status].label}</span>{r.note ? <div className="muted small-up">{r.note}</div> : null}</td>
                         <td>
@@ -259,7 +287,7 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
                                 <button className="btn sm" disabled={busy || !forgive.note.trim()} onClick={() => mark(r.id, "perdoada", forgive.note)}>Perdoar</button>
                               </span>
                             ) : (
-                              <span className="row-left gap-4">
+                              <span className="d-grid gap-4" style={{ justifyItems: "center" }}>
                                 <button className="btn sm primary" disabled={busy} onClick={() => mark(r.id, "paga")}>Recebi</button>
                                 <button className="linkbtn small-up" onClick={() => setForgive({ id: r.id, note: "" })}>perdoar</button>
                               </span>
@@ -285,12 +313,17 @@ export function CityProfile({ cityId, onClose, onChanged }: { cityId: string; on
 
             <section className="card">
               <h3>Histórico</h3>
-              {p.history.length === 0 ? <p className="muted small-up">Nada mudou ainda.</p> : (
+              {history.length === 0 ? <p className="muted small-up">Nada mudou ainda.</p> : (
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
-                  {p.history.map((h, n) => <li key={n}><span className="muted small-up">{new Date(h.at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })} · {h.who}</span><br />{changeText(h)}</li>)}
+                  {history.map((h, n) => <li key={n}><span className="muted small-up">{new Date(h.at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })} · {h.who}</span><br />{changeText(h)}</li>)}
                 </ul>
               )}
             </section>
+            {dirty ? (
+              <div className="city-file-save"><span className="muted">Você mudou a ficha.</span>
+                <span className="row-left gap-8"><button className="btn" disabled={busy} onClick={() => setForm(toForm(p))}>Desfazer</button>
+                  <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar ficha e limites"}</button></span></div>
+            ) : null}
           </>
         )}
       </aside>

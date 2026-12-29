@@ -224,3 +224,22 @@
 
 /* No escuro a etiqueta de situação do pedido mantém a cor da situação */
 html[data-theme="dark"] .tag.st-tag { color: color-mix(in srgb, var(--st) 40%, #fff); background: color-mix(in srgb, var(--st) 42%, transparent) !important; border-color: transparent; }
+
+/* Auditoria do painel da rede (29/12) */
+.table .linkbtn { text-align: left; }
+.table td:first-child .linkbtn strong { text-wrap: balance; }
+@media (max-width: 600px) {
+  .rank-table.as-cards .rank-cell { justify-items: end; text-align: right; }
+  .rank-table.as-cards td > .muted { text-align: right; }
+}
+.city-file { width: min(720px, 100%); }
+.city-file .card { display: grid; gap: 12px; align-content: start; }
+.city-file .card > .btn { justify-self: start; }
+.city-file .table { font-size: 13px; }
+.city-file .table :is(th, td) { padding: 10px 8px; }
+.city-file-save { position: sticky; bottom: -20px; z-index: 2; margin: 0 -20px -20px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface); border-top: 1px solid var(--line); }
+.seg[data-fit] { width: fit-content; max-width: 100%; }
+.side-context .context-chip:has(button) { flex-direction: column; align-items: flex-start; gap: 4px; }
+.side-context .context-chip select { width: 100%; }
+.card.stat .stat-value.stat-text-long { font-size: 18px; line-height: 1.2; white-space: normal; }

@@ -10,7 +10,7 @@ import { BillsAlert } from "@/components/cidade/bills-alert";
 import { NetworkStatus } from "@/components/cidade/network-status";
 import { CityContext, type CityInfo } from "@/components/cidade/city-context";
 import { TwoFactorGate } from "@/components/two-factor";
-import { getSupabase, loginPath } from "@/lib/supabase";
+import { endCityVisit, getSupabase, inCityVisit, loginPath } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 const NAV = [
@@ -105,8 +105,13 @@ export default function CityLayout({ children }: { children: ReactNode }) {
         onSignOut={() => getSupabase().auth.signOut()}
         context={
           <div className="context-chip">
-            <strong>{city.name} · {city.state}</strong>
-            {other ? <button className="linkbtn small" onClick={() => choose(other.id)}>trocar para {other.name}</button> : null}
+            {cities.length > 2 ? null : <strong>{city.name} · {city.state}</strong>}
+            {network && inCityVisit() ? <button className="linkbtn small" onClick={() => { endCityVisit(); window.location.assign("/rede?tela=cidades"); }}>voltar para a rede</button> : null}
+            {cities.length > 2 ? (
+              <select className="input sm" value={city.id} onChange={(e) => choose(e.target.value)} aria-label="Trocar de cidade">
+                {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            ) : other ? <button className="linkbtn small" onClick={() => choose(other.id)}>trocar para {other.name}</button> : null}
           </div>
         }
       >
