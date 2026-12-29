@@ -6,7 +6,7 @@ import * as Location from "expo-location";
 import { startBackgroundPings, stopBackgroundPings } from "./background-location";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, Vibration } from "react-native";
-import { DEMO } from "./demo";
+import { DEMO, readPosition } from "./demo";
 import { friendly } from "./errors";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -74,12 +74,17 @@ type PartnerCtx = {
 
 const Ctx = createContext<PartnerCtx | null>(null);
 
-async function currentPosition(home: Home | null | undefined) {
-  if (DEMO && home?.city_center) return home.city_center;
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (!perm.granted) throw new Error("Permita a localização para receber pedidos perto de você");
+async function gps() {
   const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+}
+
+async function currentPosition(home: Home | null | undefined) {
+  return readPosition(home?.city_center, async () => {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (!perm.granted) throw new Error("Permita a localização para receber pedidos perto de você");
+    return gps();
+  });
 }
 
 /** Recria o estado a cada login (outro telefone não herda nada do anterior). */
@@ -162,13 +167,15 @@ function PartnerState({ uid, children }: { uid: string | null; children: ReactNo
     let timer: ReturnType<typeof setInterval> | undefined;
     const ping = async () => {
       try {
-        const pos = DEMO && homeRef.current?.city_center ? homeRef.current.city_center : await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
-          .then((x) => ({ lat: x.coords.latitude, lng: x.coords.longitude }));
-        if (!stop) await supabase.rpc("partner_ping", pos);
+        const { lat, lng } = await readPosition(homeRef.current?.city_center, gps);
+        if (!stop) await supabase.rpc("partner_ping", { lat, lng });
       } catch { /* sem sinal: tenta na próxima */ }
     };
     void (async () => {
-      const background = !DEMO && await startBackgroundPings();
+      // Demonstração com o celular fora da cidade: o serviço em segundo plano mandaria o GPS de verdade
+      const away = DEMO && await readPosition(homeRef.current?.city_center, gps).then((p) => p.fake, () => false);
+      if (stop) return;
+      const background = !away && await startBackgroundPings();
       if (stop) return;
       if (!background) timer = setInterval(ping, 20000);
     })();
