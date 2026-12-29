@@ -31,6 +31,8 @@ export type NavItem = {
   /** Para telas que trocam por aba, sem mudar de endereço (painel da rede) */
   active?: boolean;
   onSelect?: () => void;
+  /** Assuntos desta tela, para a busca (Ctrl K) achar "royalties" ou "feriado" */
+  words?: string;
 };
 
 export function PanelShell({ area, nav, context, userName, onSignOut, children }: {
@@ -317,7 +319,7 @@ function TopBar({ nav, isOn, onGo }: { nav: NavItem[]; isOn: (i: NavItem) => boo
   }, []);
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
   const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const found = nav.filter((i) => !q || norm(`${i.label} ${i.group ?? ""}`).includes(norm(q))).slice(0, 9);
+  const found = nav.filter((i) => !q || norm(`${i.label} ${i.group ?? ""} ${i.words ?? ""}`).includes(norm(q))).slice(0, 9);
   const go = (i: NavItem | undefined) => { if (!i) return; setOpen(false); onGo(i); };
   return (
     <header className="tbar no-print">

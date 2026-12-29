@@ -15,6 +15,7 @@ describe("dashTrend", () => {
     expect(dashTrend(150, 100)).toEqual({ pct: 50, dir: "up", text: "+50%" });
     expect(dashTrend(75, 100)).toEqual({ pct: -25, dir: "down", text: "−25%" });
     expect(dashTrend(100, 100).dir).toBe("flat");
+    expect(dashTrend(33890, 2990).text).toBe("11x");
   });
   it("sem base anterior não inventa porcentagem", () => {
     expect(dashTrend(10, 0)).toEqual({ pct: null, dir: "new", text: "novo" });

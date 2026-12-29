@@ -17,6 +17,8 @@ export type DashTrend = { pct: number | null; dir: "up" | "down" | "flat" | "new
 export function dashTrend(cur: number, prev: number): DashTrend {
   if (!prev) return cur ? { pct: null, dir: "new", text: "novo" } : { pct: null, dir: "none", text: "—" };
   const pct = Math.round(((cur - prev) / prev) * 100);
+  // Base muito pequena: "11 vezes" se entende, "+1033%" não
+  if (pct >= 400) return { pct, dir: "up", text: `${Math.round(cur / prev)}x` };
   if (pct === 0) return { pct: 0, dir: "flat", text: "igual" };
   return { pct, dir: pct > 0 ? "up" : "down", text: `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%` };
 }

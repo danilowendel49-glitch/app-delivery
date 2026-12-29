@@ -71,7 +71,7 @@ export function Stat({ icon, label, value, format, text, sub, delta, spark, tone
     <div className={`card stat tone-${tone}`}>
       <div className="stat-head"><span className="stat-ico"><Ico name={icon} /></span><span className="stat-label">{label}</span>
         {delta && delta.text !== "—" ? <span className={`pill-delta ${delta.cls}`}>{delta.text}</span> : null}</div>
-      <strong className="stat-value">{value != null ? <CountUp value={value} format={format} /> : text}</strong>
+      <strong className={`stat-value${value == null && (text?.length ?? 0) > 12 ? " stat-text-long" : ""}`}>{value != null ? <CountUp value={value} format={format} /> : text}</strong>
       {sub ? <p className="stat-sub">{sub}</p> : null}
       {spark ? <Sparkline values={spark} color={tone === "green" ? "var(--ok)" : "var(--accent)"} /> : null}
       {children}

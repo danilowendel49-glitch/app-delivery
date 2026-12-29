@@ -31,6 +31,17 @@ export function endStoreVisit() {
 
 export const inStoreVisit = () => typeof window !== "undefined" && window.sessionStorage.getItem(STORE_VISIT_KEY) !== null;
 
+const CITY_VISIT_KEY = "visita-rede";
+
+/** A rede vai abrir o painel de uma cidade nesta aba: entra com o login da rede, sem pedir de novo. */
+export function startCityVisit(cityId: string) {
+  window.localStorage.setItem("cidade-atual", cityId);
+  window.sessionStorage.setItem(CITY_VISIT_KEY, "1");
+}
+/** Acabou: nesta aba o painel da cidade volta a usar o login da própria cidade. */
+export function endCityVisit() { window.sessionStorage.removeItem(CITY_VISIT_KEY); }
+export const inCityVisit = () => typeof window !== "undefined" && window.sessionStorage.getItem(CITY_VISIT_KEY) !== null;
+
 /** De qual painel é este endereço: /loja…, /cidade…, /rede… ou /entrar?area=… */
 export function currentArea(): PanelArea | null {
   if (typeof window === "undefined") return null;
@@ -40,6 +51,7 @@ export function currentArea(): PanelArea | null {
     const from = window.sessionStorage.getItem(STORE_VISIT_KEY);
     if (isPanelArea(from) && from !== "loja") return from;
   }
+  if (first === "cidade" && inCityVisit()) return "rede";
   if (isPanelArea(first)) return first;
   const asked = new URLSearchParams(window.location.search).get("area");
   return isPanelArea(asked) ? asked : null;

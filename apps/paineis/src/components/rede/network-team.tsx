@@ -1,10 +1,10 @@
 "use client";
 
 import { Loading } from "@/components/ui";
-import { cityScreensText, formatBRL } from "@app/shared";
+import { cityScreensText, formatBRL, parseBRLOrNull } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { askConfirm } from "@/lib/ask";
+import { askConfirm, notify } from "@/lib/ask";
 
 type Admin = { role_id: string; name: string | null; phone_end: string; me: boolean };
 type Person = { role_id: string; name: string | null; role: "cidade_admin" | "cidade_operador"; phone_end: string; screens: string[] };
@@ -14,17 +14,17 @@ type Defaults = { store_share_bp: number; valid_days: number | null; min_order_c
 const digits = (v: string) => v.replace(/\D/g, "");
 
 /** Usuários da rede, quem tem acesso em cada cidade e o padrão de cupom que as cidades recebem. */
-export function NetworkTeam() {
+export function NetworkTeam({ part }: { part: "pessoas" | "cupom" }) {
   const db = getSupabase();
   const [team, setTeam] = useState<Team | null>(null);
   const [phone, setPhone] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ share: "0", days: "", min: "", limit: "" });
 
   const load = useCallback(async () => {
     const [t, d] = await Promise.all([db.rpc("network_team"), db.rpc("coupon_defaults")]);
-    if (t.error) return setMsg({ ok: false, text: t.error.message });
+    if (t.error) return setFailed(t.error.message);
     setTeam(t.data as unknown as Team);
     const c = d.data as unknown as Defaults | null;
     if (c) setForm({
@@ -37,25 +37,24 @@ export function NetworkTeam() {
     void load();
   }, [load]);
 
-  if (!team) return msg ? <p className="error">{msg.text}</p> : <Loading kind="page" />;
+  if (!team) return failed ? <p className="error">{failed}</p> : <Loading kind="page" />;
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, done: string) => {
     setBusy(true);
-    setMsg(null);
     const { error } = await fn();
     setBusy(false);
-    if (error) return setMsg({ ok: false, text: error.message });
-    setMsg({ ok: true, text: done });
+    if (error) return notify(error.message, { error: true });
+    notify(done);
     await load();
   };
 
   const share = Number(form.share.replace(",", "."));
-  const minCents = form.min.trim() ? Math.round(Number(form.min.replace(/\./g, "").replace(",", ".")) * 100) : 0;
-  const couponOk = Number.isFinite(share) && share >= 0 && share <= 100 && Number.isFinite(minCents) && minCents >= 0;
+  const minCents = form.min.trim() ? parseBRLOrNull(form.min) : 0;
+  const couponOk = Number.isFinite(share) && share >= 0 && share <= 100 && minCents != null && minCents >= 0;
 
   return (
     <>
-      {msg ? <p className={msg.ok ? "muted" : "error"} role="status">{msg.text}</p> : null}
+      {part === "pessoas" ? <>
       <section className="card stack" aria-label="Usuários da rede">
         <h2 className="mt-0">Usuários da rede</h2>
         <p className="muted">Quem entra neste painel vê e muda tudo, em todas as cidades. Coloque só pessoas de confiança.</p>
@@ -103,6 +102,7 @@ export function NetworkTeam() {
         </table>
       </section>
 
+      </> : (
       <section className="card stack" aria-label="Padrão de cupom">
         <h2 className="mt-0">Padrão de cupom</h2>
         <p className="muted">O cupom novo da cidade já abre preenchido assim. A cidade ainda pode mudar em cada cupom. Cupons que já existem não mudam.</p>
@@ -120,10 +120,11 @@ export function NetworkTeam() {
             <input className="input" inputMode="numeric" placeholder="sem limite" value={form.limit} onChange={(e) => setForm({ ...form, limit: digits(e.target.value).slice(0, 7) })} aria-label="Limite de usos padrão do cupom" />
           </label>
           <button className="btn primary sm" disabled={busy || !couponOk} onClick={() => run(() => db.rpc("network_save_coupon_defaults", {
-            store_share_bp: Math.round(share * 100), valid_days: (form.days ? Number(form.days) : null) as number, min_order_cents: minCents, usage_limit: (form.limit ? Number(form.limit) : null) as number,
+            store_share_bp: Math.round(share * 100), valid_days: (form.days ? Number(form.days) : null) as number, min_order_cents: minCents ?? 0, usage_limit: (form.limit ? Number(form.limit) : null) as number,
           }), "Padrão de cupom salvo.")}>Salvar padrão</button>
         </div>
       </section>
+      )}
     </>
   );
 }

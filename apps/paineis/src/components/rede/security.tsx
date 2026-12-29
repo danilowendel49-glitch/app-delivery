@@ -3,6 +3,7 @@
 import { Loading } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { TwoFactorCard } from "@/components/two-factor";
+import { plural } from "@app/shared";
 import { getSupabase } from "@/lib/supabase";
 import { askConfirm } from "@/lib/ask";
 
@@ -29,7 +30,7 @@ export function NetworkSecurity() {
   const setRequired = async (required: boolean) => {
     const missing = data ? data.people.filter((p) => !p.has_factor).length : 0;
     if (required && !(await askConfirm(missing
-      ? `${missing} conta(s) da equipe ainda não têm o segundo fator. Elas vão precisar cadastrar no próximo acesso para continuar usando o painel. Exigir de todos?`
+      ? `${plural(missing, "conta da equipe ainda não tem", "contas da equipe ainda não têm")} o segundo fator. O cadastro vai ser pedido no próximo acesso para continuar usando o painel.`
       : "Exigir o segundo fator de todas as contas da cidade e da rede?", { title: "Exigir o segundo fator?", ok: "Exigir de todos" }))) return;
     setBusy(true);
     const { error } = await getSupabase().rpc("network_set_two_factor", { required });
@@ -68,7 +69,7 @@ export function NetworkSecurity() {
                 {data.people.map((p) => (
                   <tr key={`${p.id}-${p.role}-${p.city}`}>
                     <td><strong>{clean(p.name)}</strong></td><td>{ROLE[p.role] ?? p.role}</td><td>{p.city ?? "Todas"}</td>
-                    <td>{p.has_factor ? <span className="ok-text">Ativo</span> : <span className="error-text">Não cadastrou</span>}</td>
+                    <td>{p.has_factor ? <span className="ok-text">Ativo</span> : <span className={data.required ? "error-text" : "muted"}>Não cadastrou</span>}</td>
                     <td>{p.has_factor && p.id !== data.me ? <button className="btn sm" onClick={() => { setReset(p); setReason(""); setMsg(null); }}>Zerar</button> : null}</td>
                   </tr>
                 ))}

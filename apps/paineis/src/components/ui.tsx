@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { createPortal } from "react-dom";
 
 /**
  * Peças pequenas que se repetem nos painéis.
@@ -10,11 +11,31 @@ import { AnimatePresence, motion } from "motion/react";
  */
 export function RowMenu({ label, items, text }: { label: string; text?: string; items: { label: string; onClick: () => void; danger?: boolean; hidden?: boolean }[] }) {
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ right: number; top?: number; bottom?: number }>({ right: 0 });
   const ref = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // O menu abre por cima da página (fora da tabela): dentro dela, a última linha cortava as opções.
+  const toggle = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (r) {
+      const right = Math.max(8, Math.min(document.documentElement.clientWidth - r.right, document.documentElement.clientWidth - 200));
+      const up = r.bottom + 16 + 40 * shown.length > window.innerHeight && r.top > window.innerHeight / 2;
+      setAt(up ? { right, bottom: window.innerHeight - r.top + 6 } : { right, top: r.bottom + 6 });
+    }
+    setOpen((o) => !o);
+  };
+  useEffect(() => {
+    if (!open) return;
+    list.current?.querySelector("button")?.focus({ preventScroll: true });
+    const gone = () => setOpen(false);
+    window.addEventListener("scroll", gone, true);
+    window.addEventListener("resize", gone);
+    return () => { window.removeEventListener("scroll", gone, true); window.removeEventListener("resize", gone); };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node) && !list.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -25,22 +46,21 @@ export function RowMenu({ label, items, text }: { label: string; text?: string; 
   return (
     <div className="row-menu" ref={ref}>
       {text ? (
-        <button type="button" className="btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="btn" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
           {text}
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
         </button>
       ) : (
-        <button type="button" className="btn sm icon-only" aria-haspopup="menu" aria-expanded={open} aria-label={`Mais ações: ${label}`} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="btn sm icon-only" aria-haspopup="menu" aria-expanded={open} aria-label={`Mais ações: ${label}`} onClick={toggle}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
         </button>
       )}
-      {open ? (
-        <div className="row-menu-list" role="menu">
+      {open ? createPortal(
+        <div className="row-menu-list" role="menu" ref={list} style={at}>
           {shown.map((i) => (
             <button key={i.label} type="button" role="menuitem" className={i.danger ? "danger" : undefined} onClick={() => { setOpen(false); i.onClick(); }}>{i.label}</button>
           ))}
-        </div>
-      ) : null}
+        </div>, document.body) : null}
     </div>
   );
 }

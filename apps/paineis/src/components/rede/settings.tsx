@@ -3,9 +3,8 @@
 import { Loading } from "@/components/ui";
 import { bpToInput, formatBRL, formatBp, parseBRL, parsePercentBp } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
-import { NetworkTeam } from "./network-team";
-import { PlatformCategories } from "./platform-categories";
 import { getSupabase } from "@/lib/supabase";
+import { askConfirm, notify } from "@/lib/ask";
 
 type Field = "commission" | "launched" | "cashback" | "unattended";
 type Settings = {
@@ -22,10 +21,12 @@ const FIELDS = Object.keys(FIELD_LABEL) as Field[];
 const dayBR = (iso: string) => iso.split("-").reverse().join("/");
 
 /** Configurações da rede: padrões para loja nova, aplicar o padrão às lojas e feriados nacionais. */
-export function NetworkSettings({ cities }: { cities: { id: string; name: string }[] }) {
+export function NetworkSettings({ cities, part }: { part: "padroes" | "feriados"; cities: { id: string; name: string }[] }) {
   const [data, setData] = useState<Settings | null>(null);
   const [form, setForm] = useState({ commission: "", launched: "", cashback: "", unattended: "" });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  // Aviso embaixo da tela: aparece perto de qualquer botão, em vez de no topo
+  const setMsg = (m: { ok: boolean; text: string }) => notify(m.text, { error: !m.ok });
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<Field[]>([]);
   const [city, setCity] = useState("");
@@ -34,7 +35,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
 
   const load = useCallback((fill: boolean) => {
     getSupabase().rpc("network_settings_get").then(({ data: d, error }) => {
-      if (error) return setMsg({ ok: false, text: error.message });
+      if (error) return setFailed(error.message);
       const s = d as unknown as Settings;
       setData(s);
       if (fill) setForm({
@@ -47,7 +48,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
   }, []);
   useEffect(() => { load(true); }, [load]);
 
-  if (!data) return msg ? <p className="error">{msg.text}</p> : <Loading kind="page" />;
+  if (!data) return failed ? <p className="error">{failed}</p> : <Loading kind="page" />;
 
   const save = async () => {
     const commission = parsePercentBp(form.commission);
@@ -90,7 +91,8 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Feriado nacional gravado em todas as cidades." });
     if (!error) { setHoliday({ day: "", name: "" }); load(false); }
   };
-  const removeHoliday = async (day: string) => {
+  const removeHoliday = async (day: string, name: string) => {
+    if (!(await askConfirm(`${name} (${dayBR(day)}) sai da lista de todas as cidades.`, { title: "Remover o feriado?", ok: "Remover", danger: true }))) return;
     const { error } = await getSupabase().rpc("network_remove_holiday", { day });
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Feriado nacional removido." });
     if (!error) load(false);
@@ -99,8 +101,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
 
   return (
     <div className="d-grid gap-12">
-      {msg ? <p className={msg.ok ? "ok-msg" : "error"} role="status">{msg.text}</p> : null}
-
+      {part === "padroes" ? <>
       <section className="card stack" aria-label="Padrões da rede">
         <h2 className="mt-0">Padrões para loja nova</h2>
         <p className="muted">Toda loja nova nasce com estes valores. A cidade ainda pode combinar outro valor com cada loja em Taxas e regras.</p>
@@ -150,6 +151,7 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
         ) : null}
       </section>
 
+      </> : (
       <section className="card stack" aria-label="Feriados nacionais">
         <h2 className="mt-0">Feriados nacionais</h2>
         <p className="muted">O feriado entra na lista de todas as cidades, e de toda cidade nova. Se a cidade já tinha um feriado no mesmo dia, o dela fica.</p>
@@ -164,14 +166,12 @@ export function NetworkSettings({ cities }: { cities: { id: string; name: string
             {data.holidays.length === 0 ? <tr><td colSpan={3} className="muted td-empty">Nenhum feriado nacional cadastrado.</td></tr> : null}
             {data.holidays.map((h) => (
               <tr key={h.day}><td>{dayBR(h.day)}</td><td>{h.name}</td>
-                <td className="num"><button className="btn sm danger" onClick={() => removeHoliday(h.day)}>Remover</button></td></tr>
+                <td className="num"><button className="btn sm danger" onClick={() => removeHoliday(h.day, h.name)}>Remover</button></td></tr>
             ))}
           </tbody>
         </table>
       </section>
-
-      <PlatformCategories />
-      <NetworkTeam />
+      )}
     </div>
   );
 }
