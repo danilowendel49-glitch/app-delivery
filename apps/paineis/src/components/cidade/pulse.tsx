@@ -56,9 +56,17 @@ export function CityPulse({ cityId, capacity, now, version }: { cityId: string; 
     setBusy(null);
     if (err) setError(err.message); else setTick((t) => t + 1);
   };
-  const pause = (kind: "encomenda" | "moto", paused: boolean) => run(kind, () => getSupabase().rpc("ride_settings_save", {
-    city: cityId, kind, changes: { paused, pause_note: paused ? "Muito movimento agora. Volte daqui a pouco." : "" } as never,
-  }));
+  // Pausar e voltar pelo mesmo caminho do Monitoramento: o operador também pode, fica em "Soluções em andamento"
+  // e a pausa acaba sozinha em 30 min (antes ia pela configuração do serviço, que só o franqueado muda).
+  const pause = (kind: "encomenda" | "moto", paused: boolean) => run(kind, () => {
+    const svc = kind === "moto" ? "mototaxi" : "encomendas";
+    const label = kind === "moto" ? "Mototáxi" : "Encomendas";
+    return getSupabase().rpc("city_monitor_apply", {
+      city: cityId, cause: "ajuste", cause_key: `ajuste:${kind}`, before_count: 0,
+      title: paused ? `${label} em pausa por 30 min` : `${label} recebendo de novo`,
+      steps: [paused ? `pausar_${svc}` : `voltar_${svc}`], subject: paused ? { minutes: 30 } : {},
+    });
+  });
   const boost = (on: boolean) => run("boost", () => getSupabase().rpc("city_peak_boost", { city: cityId, turn_on: on }));
   const callPartners = () => run("call", () => getSupabase().rpc("city_call_partners", { city: cityId }));
   const shortNormal = (normal: boolean) => run("short", () => getSupabase().rpc("city_short_radius_normal", { city: cityId, normal }));
