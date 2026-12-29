@@ -1,6 +1,7 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
 import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type StoreHour, type StoreScreen, type OrderIssue, type OrderReconfirm, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -23,38 +24,56 @@ export type StoreInfo = {
 type StoreCtx = {
   /** undefined = carregando; null = este acesso não é de loja */
   store: StoreInfo | null | undefined;
+  /** Todas as lojas deste acesso (o dono de mais de uma loja troca na aba Loja) */
+  stores: { id: string; name: string }[];
+  /** Troca a loja aberta no app; a escolha fica guardada neste celular */
+  choose: (storeId: string) => void;
   refresh: () => void;
 };
-const Ctx = createContext<StoreCtx>({ store: undefined, refresh: () => {} });
+const Ctx = createContext<StoreCtx>({ store: undefined, stores: [], choose: () => {}, refresh: () => {} });
+
+/** Loja escolhida por último neste celular (dono de mais de uma loja) */
+const CHOSEN_KEY = "loja-escolhida";
+type RoleRow = { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders" | "screens" | "isOwner"> | null };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { session, loading } = useSession();
   const uid = session?.user.id ?? null;
-  const [state, setState] = useState<{ uid: string | null; store: StoreInfo | null } | undefined>(undefined);
+  const [state, setState] = useState<{ uid: string | null; store: StoreInfo | null; stores: { id: string; name: string }[] } | undefined>(undefined);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const choose = useCallback((storeId: string) => {
+    void AsyncStorage.setItem(CHOSEN_KEY, storeId).finally(() => setVersion((v) => v + 1));
+  }, []);
 
   useEffect(() => {
     if (loading) return;
     let active = true;
     if (!uid) {
-      Promise.resolve().then(() => { if (active) setState({ uid: null, store: null }); });
+      Promise.resolve().then(() => { if (active) setState({ uid: null, store: null, stores: [] }); });
       return () => { active = false; };
     }
-    supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until, prep_minutes, busy_extra_minutes, busy_until, accepts_scheduled, store_hours(weekday, opens_at, closes_at))")
-      .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at").limit(1)
-      .then(({ data }) => {
-        if (!active) return;
-        const role = data?.[0] as { role: string; store_id: string; permissions: string[]; stores: Omit<StoreInfo, "canOrders" | "screens" | "isOwner"> | null } | undefined;
-        const row = role?.stores ?? null;
-        const screens = role ? storeScreensFor([role], role.store_id) : [];
-        setState({ uid, store: row && role ? { ...row, screens, canOrders: screens.includes("pedidos"), isOwner: role.role === "loja_dono" } : null });
-      });
+    // Antes o app abria só a primeira loja: o dono de várias lojas (ex.: Burger e Açaí) não tinha como ver as outras
+    void Promise.all([
+      supabase.from("user_roles").select("role, store_id, permissions, stores(id, name, city_id, is_open, paused_until, prep_minutes, busy_extra_minutes, busy_until, accepts_scheduled, store_hours(weekday, opens_at, closes_at))")
+        .eq("profile_id", uid).in("role", ["loja_dono", "loja_funcionario"]).order("created_at"),
+      AsyncStorage.getItem(CHOSEN_KEY).catch(() => null),
+    ]).then(([{ data }, chosen]) => {
+      if (!active) return;
+      const roles = ((data ?? []) as unknown as RoleRow[]).filter((r) => r.stores);
+      const seen = new Set<string>();
+      const stores = roles.filter((r) => !seen.has(r.store_id) && seen.add(r.store_id))
+        .map((r) => ({ id: r.store_id, name: r.stores!.name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      const role = roles.find((r) => r.store_id === chosen) ?? roles[0];
+      const row = role?.stores ?? null;
+      const screens = role ? storeScreensFor(roles, role.store_id) : [];
+      setState({ uid, stores, store: row && role ? { ...row, screens, canOrders: screens.includes("pedidos"), isOwner: roles.some((r) => r.store_id === role.store_id && r.role === "loja_dono") } : null });
+    });
     return () => { active = false; };
   }, [uid, loading, version]);
 
   const store = loading || !state || state.uid !== uid ? undefined : state.store;
-  return <Ctx.Provider value={{ store, refresh }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ store, stores: state?.uid === uid ? state.stores : [], choose, refresh }}>{children}</Ctx.Provider>;
 }
 
 export const useStore = () => useContext(Ctx);
@@ -69,7 +88,19 @@ export type StoreOrder = {
   source: string; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
   /** Pergunta "ainda quer o pedido?" mandada ao cliente depois do tempo de aceite */
   order_reconfirms?: OrderReconfirm;
+  /** Entregador do app que aceitou (primeiro nome e hora do "Cheguei na loja"); null = ninguém aceitou ainda */
+  courier?: { name: string; atStoreAt: string | null } | null;
 };
+
+/** Junta o entregador de cada pedido em andamento (mesma conta do painel da loja no computador). */
+export async function withCouriers(storeId: string, orders: StoreOrder[]): Promise<StoreOrder[]> {
+  const { data } = await supabase.rpc("store_order_couriers", { store: storeId });
+  const by = new Map((data ?? []).map((c) => [c.order_id, { name: c.partner_name, atStoreAt: c.at_store_at }]));
+  return orders.map((o) => ({ ...o, courier: by.get(o.id) ?? null }));
+}
+
+/** Pedido de entrega pronto para o entregador do app, mas ninguém aceitou ainda: não há a quem entregar. */
+export const waitsCourier = (o: StoreOrder) => o.status === "pronto" && o.type === "entrega" && !o.own_delivery && !o.courier;
 
 export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, address_snapshot, source, own_delivery, delivery_code_required,

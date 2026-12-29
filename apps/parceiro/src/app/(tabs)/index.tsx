@@ -189,7 +189,7 @@ export default function Home() {
           {approved ? (
             <FadeIn>
               <View style={[s.hero, on && s.heroOn]}>
-                {on && home.active_orders.length === 0 && !far ? (
+                {on && home.active_orders.length === 0 && rides.length === 0 && !far ? (
                   <View style={s.radarBox}>
                     <Ripple color={theme.greenText} size={200}>
                       <Ring size={190} stroke={10} progress={target ? done / target : 0} color={theme.greenText} track={theme.track}>

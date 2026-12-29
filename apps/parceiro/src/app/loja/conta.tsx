@@ -9,20 +9,20 @@ import { AppearancePicker, TextSizePicker } from "../../components/appearance-pi
 import { ChangePhone } from "../../components/change-phone";
 import { FirstStepsCard } from "../../components/first-steps";
 import { MenuRow } from "../../components/form";
-import { Button, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
+import { Button, Card, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { friendly } from "../../lib/errors";
 import { forgetPushToken } from "../../lib/push";
 import { useSession } from "../../lib/session";
 import { useSavedPrinter } from "../../lib/printer";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
-import { theme, font, radius } from "../../theme";
+import { theme, font, fonts, radius } from "../../theme";
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 export default function StoreAccount() {
   const { session } = useSession();
-  const { store, refresh } = useStore();
+  const { store, stores, choose, refresh } = useStore();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -49,6 +49,24 @@ export default function StoreAccount() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={s.content}>
         <Header title={store.name} subtitle={session?.user.phone ? formatPhoneBR(session.user.phone) : undefined} />
+        {/* Dono de mais de uma loja: escolhe qual o app mostra (pedidos, cardápio e repasses são da loja escolhida) */}
+        {stores.length > 1 ? (
+          <Card style={{ gap: 10 }}>
+            <T v="title">Suas lojas · {stores.length}</T>
+            <View style={s.storeChips} accessibilityRole="radiogroup">
+              {stores.map((x) => {
+                const on = x.id === store.id;
+                return (
+                  <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { if (!on) choose(x.id); }}
+                    style={[s.storeChip, on && s.storeChipOn]}>
+                    <T v="small" style={{ color: on ? theme.onColor : theme.text, fontFamily: fonts.bold }}>{x.name}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <T v="small">O celular toca só com pedido da loja escolhida. Para cuidar das outras ao mesmo tempo, use o painel da loja no computador.</T>
+          </Card>
+        ) : null}
         <View style={[s.status, { backgroundColor: paused ? theme.goldBg : store.is_open ? theme.greenBg : theme.dangerBg }]}>
           <Pressable accessibilityRole="switch" accessibilityState={{ checked: store.is_open }} accessibilityLabel={store.is_open ? "Fechar a loja" : "Abrir a loja"}
             disabled={busy} onPress={() => setOpen(!store.is_open)} style={s.statusRow}>
@@ -121,6 +139,9 @@ export default function StoreAccount() {
 }
 
 const s = StyleSheet.create({
+  storeChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  storeChip: { paddingHorizontal: 14, minHeight: 40, justifyContent: "center", borderRadius: radius.pill, backgroundColor: theme.surface2 },
+  storeChipOn: { backgroundColor: theme.accent },
   screen: { flex: 1, backgroundColor: theme.background },
   content: { padding: 16, gap: 16, paddingBottom: 32 },
   status: { borderRadius: radius.lg, padding: 16, gap: 12 },

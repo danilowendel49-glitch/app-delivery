@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, storeAcceptStep, lockedAcceptAction, clockBR, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic, type LiveStatus, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, storeAcceptStep, lockedAcceptAction, clockBR, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, storeCourierLine, listenLive, liveTopic, type LiveStatus, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -13,7 +13,7 @@ import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Icon, Loading, Progress
 import { useNewOrderAlarm } from "../../lib/alarm";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
-import { STORE_ORDER_SELECT, useAcceptMinutes, itemsSummary, startOfTodaySP, useStore, type StoreOrder } from "../../lib/store";
+import { STORE_ORDER_SELECT, useAcceptMinutes, itemsSummary, startOfTodaySP, useStore, waitsCourier, withCouriers, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
@@ -54,7 +54,7 @@ export default function StoreOrders() {
     if (!data) return;
     const today = startOfTodaySP();
     const open = (o: StoreOrder) => { const c = storeColumnOf(o.status); return c !== null && c !== "feito"; };
-    const all = data as unknown as StoreOrder[];
+    const all = await withCouriers(storeId, data as unknown as StoreOrder[]);
     setOrders(all.filter((o) => o.status !== "agendado" && (storeArrivedAt(o) >= today || open(o))));
     setScheduled(all.filter((o) => o.status === "agendado" && o.scheduled_for).sort((a, b) => (a.scheduled_for! < b.scheduled_for! ? -1 : 1)));
     setNow(Date.now());
@@ -105,8 +105,10 @@ export default function StoreOrders() {
 
   const stepOf = (o: StoreOrder) => o.status === "enviado_loja" && !o.scheduled_for
     ? storeAcceptStep(o, storeArrivedAt(o), minutes, o.order_reconfirms, now) : null;
+  // Pronto sem entregador do app ainda: não há a quem entregar, o botão só aparece quando alguém aceitar
+  const actionOf = (o: StoreOrder) => (waitsCourier(o) ? null : lockedAcceptAction(storePrimaryAction(o), stepOf(o)));
   const act = async (o: StoreOrder) => {
-    const action = lockedAcceptAction(storePrimaryAction(o), stepOf(o));
+    const action = actionOf(o);
     if (!action) return;
     if (action.kind === "complete") { router.push({ pathname: "/pedido-loja/[id]", params: { id: o.id } }); return; }
     setBusyId(o.id);
@@ -147,7 +149,10 @@ export default function StoreOrders() {
 
   const card = (o: StoreOrder, i: number) => {
     const step = stepOf(o);
-    const action = lockedAcceptAction(storePrimaryAction(o), step);
+    const action = actionOf(o);
+    const courier = storeCourierLine(o, now);
+    // Quem leva é o entregador do app: a loja só confirma a entrega se precisar ajudar (botão discreto)
+    const helpOnly = o.status === "coletado" && o.type === "entrega" && !o.own_delivery;
     const pay = storePaymentText(o);
     const waitedSec = Math.max(0, Math.floor((now - new Date(storeArrivedAt(o)).getTime()) / 1000));
     const isNew = o.status === "enviado_loja";
@@ -183,12 +188,13 @@ export default function StoreOrders() {
               <Progress percent={prep.ratio * 100} color={prep.late ? theme.danger : prep.ratio > 0.8 ? theme.gold : theme.greenText} />
             </View>
           ) : null}
+          {courier ? <Chip label={courier.text} tone={courier.tone === "ok" ? "green" : courier.tone === "wait" ? "gold" : "neutral"} icon="bicycle-outline" /> : null}
           <T v="body" lines={2}>{itemsSummary(o)}</T>
           <View style={s.payRow}>
             <Icon name={pay.paid ? "checkmark-circle" : "cash-outline"} size={16} color={pay.paid ? theme.greenSoft : theme.gold} />
             <T v="small" style={{ flex: 1, color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long.replace(/^[✓$]\s*/, "")}</T>
           </View>
-          {action ? <Button label={action.label} kind={isNew && action.kind === "accept" ? "green" : "primary"} busy={busyId === o.id} onPress={() => act(o)} /> : null}
+          {action ? <Button label={action.label} kind={isNew && action.kind === "accept" ? "green" : helpOnly ? "secondary" : "primary"} busy={busyId === o.id} onPress={() => act(o)} /> : null}
         </Card>
       </FadeIn>
     );
@@ -255,7 +261,8 @@ export default function StoreOrders() {
         </View>
 
         <BusyKitchen />
-        {store && store.screens.includes("cardapio") ? <FirstStepsCard storeId={store.id} compact /> : null}
+        {/* Com pedido na tela, os pedidos vêm primeiro: o "Deixe a loja pronta" desce para o fim da lista */}
+        {store.screens.includes("cardapio") && live.length === 0 ? <FirstStepsCard storeId={store.id} compact /> : null}
 
         <View style={s.tabsWrap}>
           <View style={s.tabs} accessibilityRole="tablist">
@@ -327,6 +334,7 @@ export default function StoreOrders() {
             })}
           </View>
         )}
+        {store.screens.includes("cardapio") && live.length > 0 ? <FirstStepsCard storeId={store.id} compact /> : null}
       </ScrollView>
       {/* O botão fica numa faixa própria embaixo, sem flutuar por cima dos pedidos. Com a lista vazia ele fica dentro do aviso */}
       {store.canOrders && !(tab === "agora" && live.length === 0) ? (
@@ -340,6 +348,7 @@ export default function StoreOrders() {
       ) : null}
       {alertOrder ? (
         <NewOrderAlert order={alertOrder} more={waiting.filter((o) => o.id !== alertOrder.id).length} busy={busyId === alertOrder.id}
+          step={stepOf(alertOrder)} actionLabel={actionOf(alertOrder)?.label ?? null} limitSec={minutes.cancel * 60}
           waitedSec={Math.max(0, Math.floor((now - new Date(storeArrivedAt(alertOrder)).getTime()) / 1000))}
           onAccept={() => void act(alertOrder)} onLater={() => setLater((l) => [...l, alertOrder.id])}
           onOpen={() => { setLater((l) => [...l, alertOrder.id]); router.push({ pathname: "/pedido-loja/[id]", params: { id: alertOrder.id } }); }} />
