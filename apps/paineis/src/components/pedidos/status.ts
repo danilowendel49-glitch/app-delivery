@@ -3,14 +3,14 @@
 import { PAYMENT_METHOD_LABEL, type PaymentMethod } from "@app/shared";
 
 export const STATUS_INFO: Record<string, { label: string; fg: string; bg: string }> = {
-  criado: { label: "Criando", fg: "#4B5563", bg: "#F3F4F6" },
+  criado: { label: "Criado", fg: "#4B5563", bg: "#F3F4F6" },
   aguardando_pagamento: { label: "Aguardando pagamento", fg: "#4B5563", bg: "#F3F4F6" },
   agendado: { label: "Agendado", fg: "#3730A3", bg: "#E0E7FF" },
   enviado_loja: { label: "Aguardando a loja", fg: "#854D0E", bg: "#FEF9C3" },
   aceito: { label: "Aceito", fg: "#9A3412", bg: "#FFEDD5" },
   em_preparo: { label: "Em preparo", fg: "#9A3412", bg: "#FFEDD5" },
   pronto: { label: "Pronto", fg: "#075985", bg: "#E0F2FE" },
-  coletado: { label: "Saiu para entrega", fg: "#5B21B6", bg: "#EDE9FE" },
+  coletado: { label: "Em rota", fg: "#5B21B6", bg: "#EDE9FE" },
   entregue: { label: "Entregue", fg: "#166534", bg: "#DCFCE7" },
   cancelado_cliente: { label: "Cancelado pelo cliente", fg: "#991B1B", bg: "#FEE2E2" },
   cancelado_loja: { label: "Cancelado pela loja", fg: "#991B1B", bg: "#FEE2E2" },
@@ -27,7 +27,7 @@ export const STATUS_FILTERS: { key: string; label: string; statuses: string[] | 
   { key: "loja", label: "Aguardando a loja", statuses: ["enviado_loja"] },
   { key: "preparo", label: "Em preparo", statuses: ["aceito", "em_preparo"] },
   { key: "pronto", label: "Pronto", statuses: ["pronto"] },
-  { key: "rota", label: "Saiu para entrega", statuses: ["coletado"] },
+  { key: "rota", label: "Em rota", statuses: ["coletado"] },
   { key: "entregue", label: "Entregue", statuses: ["entregue"] },
   { key: "cancelado", label: "Cancelado ou recusado", statuses: ["cancelado_cliente", "cancelado_loja", "cancelado_sistema", "recusado"] },
 ];

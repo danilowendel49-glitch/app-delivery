@@ -3,6 +3,7 @@
 // Mapa de pontos. Com a chave do Google Maps (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) usa o mapa de verdade;
 // sem chave, ou se o Google recusar, mostra um desenho simples com os mesmos pontos, para nada ficar em branco.
 // A camada fica isolada aqui para dar para trocar de fornecedor de mapa sem mexer nas telas.
+import { placePinLabels, spreadPins } from "@app/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export type MapPoint = {
@@ -29,8 +30,8 @@ const isDark = () => typeof document !== "undefined" && document.documentElement
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
-type GMap = { fitBounds: (b: unknown, padding?: number) => void; setCenter: (c: { lat: number; lng: number }) => void; setZoom: (z: number) => void };
-type GMarker = { setMap: (m: GMap | null) => void; addListener: (ev: string, fn: () => void) => void };
+type GMap = { fitBounds: (b: unknown, padding?: number) => void; setCenter: (c: { lat: number; lng: number }) => void; setZoom: (z: number) => void; getZoom: () => number | undefined; addListener: (ev: string, fn: () => void) => { remove: () => void } };
+type GMarker = { setMap: (m: GMap | null) => void; setPosition: (p: { lat: number; lng: number }) => void; addListener: (ev: string, fn: () => void) => void };
 type GInfo = { setContent: (el: HTMLElement) => void; open: (opts: { map: GMap; anchor: GMarker }) => void };
 type GMaps = {
   Map: new (el: HTMLElement, opts: Record<string, unknown>) => GMap;
@@ -40,6 +41,16 @@ type GMaps = {
   SymbolPath: { CIRCLE: unknown };
 };
 type MapsWindow = Window & { google?: { maps?: GMaps }; gm_authFailure?: () => void; __mapsLoading?: Promise<GMaps> };
+
+/** Endereço em pixels do mapa (projeção Mercator, a mesma do Google) e a volta. `world` é a largura do mundo no zoom atual. */
+const toWorld = (p: { lat: number; lng: number }, world: number) => {
+  const sin = Math.sin((p.lat * Math.PI) / 180);
+  return { x: ((p.lng + 180) / 360) * world, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * world };
+};
+const fromWorld = (c: { x: number; y: number }, world: number) => ({
+  lng: (c.x / world) * 360 - 180,
+  lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * c.y) / world))) * 180) / Math.PI,
+});
 
 function loadGoogle(): Promise<GMaps> {
   const w = window as MapsWindow;
@@ -72,6 +83,7 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
   useEffect(() => {
     if (simple || !box.current) return;
     let active = true;
+    let zoomEvent: { remove: () => void } | null = null;
     (window as MapsWindow).gm_authFailure = () => setSimple(true);
     loadGoogle().then((g) => {
       if (!active || !box.current) return;
@@ -82,7 +94,9 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
       markers.current = points.map((p) => {
         const m = new g.Marker({
           map: map.current, position: { lat: p.lat, lng: p.lng }, title: p.label,
-          icon: { path: g.SymbolPath.CIRCLE, scale: p.big ? 11 : 8, fillColor: p.color || "#5B5A60", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 2 },
+          // loja leva a letra do nome, para dar para saber qual é qual sem tocar em cada uma
+          ...(p.shape === "store" ? { label: { text: p.label.trim().charAt(0).toUpperCase(), color: "#ffffff", fontSize: "12px", fontWeight: "800" } } : {}),
+          icon: { path: g.SymbolPath.CIRCLE, scale: p.big || p.shape === "store" ? 11 : 8, fillColor: p.color || "#5B5A60", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 2 },
         });
         m.addListener("click", () => {
           if (p.pick && pickRef.current) { pickRef.current(p.id); return; }
@@ -98,6 +112,14 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
         bounds.extend({ lat: p.lat, lng: p.lng });
         return m;
       });
+      // lojas coladas se afastam na tela; ao aproximar o mapa cada uma volta para o endereço certo
+      const stores = points.flatMap((p, i) => (p.shape === "store" ? [{ p, m: markers.current[i]! }] : []));
+      const separate = () => {
+        const world = 256 * 2 ** (map.current?.getZoom() ?? 14);
+        spreadPins(stores.map(({ p }) => toWorld(p, world)), 26).forEach((c, i) => stores[i]!.m.setPosition(fromWorld(c, world)));
+      };
+      separate();
+      zoomEvent = map.current.addListener("zoom_changed", separate);
       // enquadra só na primeira vez, para não tirar o mapa do lugar a cada atualização
       if (!fitted.current && points.length > 0) {
         fitted.current = true;
@@ -105,10 +127,10 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
         else map.current.fitBounds(bounds, 48);
       }
     }).catch(() => { if (active) setSimple(true); });
-    return () => { active = false; };
+    return () => { active = false; zoomEvent?.remove(); };
   }, [points, simple, variant]);
 
-  if (!simple && variant === "torre") return <div ref={box} role="application" aria-label={label} className="pm-box pm-fill" />;
+  if (!simple && variant === "torre") return <div ref={box} role="application" aria-label={label} className={`pm-box${fill ? " pm-fill" : ""}`} style={fill ? undefined : { height }} />;
   if (!simple) return <div ref={box} role="application" aria-label={label} style={{ height, borderRadius: 12, overflow: "hidden", background: "#E9E7E4" }} />;
   if (variant === "torre") return <TowerDrawing points={points} routes={routes} label={label} fill={fill} height={height} onPick={onPick} />;
 
@@ -216,39 +238,15 @@ function TowerDrawing({ points, routes, label, fill, height, onPick }: {
     }
     return out;
   }, [W, H]);
-  // nome da loja só onde não encosta em outro nome nem em outro ponto (no pico, os nomes aparecem ao passar o mouse)
   const storePts = points.filter((p) => p.shape === "store" || !p.shape);
   // lojas muito perto uma da outra se afastam um pouco, para um quadrado não esconder o outro
-  const pos = new Map<string, { x: number; y: number }>();
-  const placed: { x: number; y: number }[] = [];
-  for (const p of storePts) {
-    let px = x(p.lng), py = y(p.lat);
-    for (let i = 0; i < 12 && placed.some((q) => Math.hypot(q.x - px, q.y - py) < 34); i++) {
-      const a = (i * Math.PI) / 3, rr = 36 + Math.floor(i / 6) * 34;
-      px = x(p.lng) + Math.cos(a) * rr; py = y(p.lat) + Math.sin(a) * rr;
-    }
-    placed.push({ x: px, y: py });
-    pos.set(p.id, { x: px, y: py });
-  }
+  const spread = spreadPins(storePts.map((p) => ({ x: x(p.lng), y: y(p.lat) })), 40);
+  const pos = new Map(storePts.map((p, i) => [p.id, spread[i]!]));
   const at = (p: MapPoint) => pos.get(p.id) ?? { x: x(p.lng), y: y(p.lat) };
-  // todos os pontos que um nome não pode cobrir
-  const dots = points.map((p) => (p.shape === "store" || !p.shape ? at(p) : { x: x(p.lng), y: y(p.lat) }));
-  // perto da beira direita o nome vai para o lado esquerdo do ponto, para não ficar cortado
-  const labeled = new Map<string, "right" | "left">();
-  const taken: { x: number; y: number; w: number }[] = [];
-  for (const p of storePts) {
-    const { x: px, y: py } = at(p), w = 30 + p.label.length * 8.2;
-    const fits = (sd: "right" | "left") => {
-      const from = sd === "left" ? px - w : px + 18;
-      if (from < 8 || from + w - 18 > W - 8) return false;
-      if (taken.some((t) => Math.abs(t.y - py) < 26 && from < t.x + t.w && t.x < from + w)) return false;
-      return !dots.some((d) => !(d.x === px && d.y === py) && Math.abs(d.y - py) < 22 && d.x > from - 14 && d.x < from + w - 4);
-    };
-    const side = fits("right") ? "right" : fits("left") ? "left" : null;
-    if (!side) continue;
-    taken.push({ x: side === "left" ? px - w : px + 18, y: py, w });
-    labeled.set(p.id, side);
-  }
+  // o nome vai para o lado onde não cobre outro nome nem outro ponto; se não couber, aparece ao passar o mouse
+  const sides = placePinLabels(storePts.map((p) => ({ ...at(p), width: p.label.length * 8.2 })),
+    points.filter((p) => p.shape && p.shape !== "store").map((p) => ({ x: x(p.lng), y: y(p.lat) })), { w: W, h: H });
+  const labeled = new Map(storePts.flatMap((p, i) => (sides[i] ? [[p.id, sides[i]!] as const] : [])));
   const orderDots = points.filter((p) => p.shape === "order").map((p) => (
     <g key={p.id} {...pickProps(p)}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
       {/* área de toque maior que o ponto, para acertar com o dedo */}
@@ -294,9 +292,13 @@ function TowerDrawing({ points, routes, label, fill, height, onPick }: {
         {canPick ? orderDots : null}
         {canPick ? rideDots : null}
         {/* nomes por último: nenhum ponto fica por cima de um nome */}
-        {storePts.filter((p) => labeled.has(p.id)).map((p) => (
-          <text key={`n-${p.id}`} x={at(p).x + (labeled.get(p.id) === "left" ? -22 : 22)} y={at(p).y + 5} textAnchor={labeled.get(p.id) === "left" ? "end" : "start"} className="pm-label" aria-hidden="true">{p.label}</text>
-        ))}
+        {storePts.filter((p) => labeled.has(p.id)).map((p) => {
+          const side = labeled.get(p.id)!, beside = side === "left" || side === "right";
+          return (
+            <text key={`n-${p.id}`} x={at(p).x + (side === "left" ? -22 : side === "right" ? 22 : 0)} y={at(p).y + (beside ? 5 : side === "below" ? 32 : -22)}
+              textAnchor={side === "left" ? "end" : side === "right" ? "start" : "middle"} className="pm-label" aria-hidden="true">{p.label}</text>
+          );
+        })}
       </svg>
       <p className="pm-note">Desenho ilustrativo. O mapa com as ruas aparece onde a chave do Google estiver configurada.</p>
     </div>

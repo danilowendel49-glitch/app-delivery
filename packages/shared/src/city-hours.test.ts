@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipToCityHours, cityHoursNotice, closedUntilText, dayHoursText, hoursError, outsideCityHours, outsideCityText, storeStateLabel, weekHoursText } from "./city-hours";
+import { clipToCityHours, cityHoursNotice, closedUntilText, dayHoursText, hoursError, outsideCityHours, outsideCityText, storeStateLabel, storeStateTone, weekHoursText } from "./city-hours";
 
 // Orizona (exemplo do Danilo): segunda a sábado 08:00–23:00, domingo 10:00–23:00
 const orizona = [
@@ -61,6 +61,8 @@ describe("textos", () => {
   });
   it("situação e validação", () => {
     expect(storeStateLabel("cidade_fechada")).toBe("App fechado na cidade");
+    expect(storeStateTone("cidade_fechada")).toBe("off");
+    expect(storeStateTone("aberta")).toBe("ok");
     expect(storeStateLabel("qualquer")).toBe("Fechada");
     expect(hoursError([{ weekday: 1, opens_at: "08:00", closes_at: "08:00" }])).toMatch(/Segunda/);
     expect(hoursError([{ weekday: 1, opens_at: "00:00", closes_at: "00:00" }])).toBeNull();

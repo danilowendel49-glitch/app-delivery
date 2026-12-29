@@ -26,6 +26,7 @@ export * from "./store-health";
 export * from "./cancel-reasons";
 export * from "./delivery-code";
 export * from "./payout-period";
+export * from "./map-pins";
 export * from "./store-orders";
 export * from "./store-prep";
 export * from "./schedule";

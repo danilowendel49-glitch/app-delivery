@@ -1,7 +1,7 @@
 "use client";
 
 // Repasses de segunda (protótipo 4-painel-cidade/Repasses): o sistema soma tudo; a cidade confere e paga.
-import { payoutPeriodClosed } from "@app/shared";
+import { payoutDueTitle, payoutPeriodClosed } from "@app/shared";
 import { PayGroups, usePayGroups } from "./pay-groups";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -59,8 +59,11 @@ export function PayoutsPage() {
   // Loja de um grupo é paga no acerto do grupo (um Pix só), não sozinha
   const groupOf = (r: Row) => groups.find((g) => r.store_id && g.store_ids.includes(r.store_id));
   const pendingPay = [...data.stores.filter((r) => !groupOf(r)), ...data.partners].filter((r) => r.status === "aguardando_conferencia" && r.amount_cents > 0 && closed(r));
+  // O total em destaque é só o que ainda falta pagar; o que já foi pago fica no texto de baixo
+  const unpaid = [...data.stores, ...data.partners].filter((r) => r.status === "aguardando_conferencia" && r.amount_cents > 0);
+  const settled = [...data.stores, ...data.partners].filter((r) => r.status === "pago");
   const paidCount = [...data.stores, ...data.partners].filter((r) => r.status !== "aguardando_conferencia").length;
-  const thisMonday = addDays(data.week, 7);
+  const due = payoutDueTitle({ due: addDays(data.week, 7), open: unpaid.length, settled: settled.length });
 
   const mark = async (ids: string[], status: string) => {
     setBusy(true);
@@ -112,8 +115,8 @@ export function PayoutsPage() {
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><p>A pagar na segunda, {ddmm(thisMonday)}</p><strong>{brl(toStores + toPartners)}</strong>
-          <p>{paidCount ? `${paidCount} já ${paidCount === 1 ? "resolvido" : "resolvidos"}` : "nenhum pago ainda"}</p></div>
+        <div className="card kpi"><p>{due.late ? <span className="warn-text">{due.text}</span> : due.text}</p><strong>{brl(positive(unpaid.length ? unpaid : settled))}</strong>
+          <p>{paidCount ? `${paidCount} já ${paidCount === 1 ? "resolvido" : "resolvidos"}` : unpaid.length ? "nenhum pago ainda" : ""}</p></div>
         <div className="card kpi"><p>Para as lojas</p><strong>{brl(toStores)}</strong></div>
         <div className="card kpi"><p>Para os entregadores</p><strong>{brl(toPartners)}</strong></div>
         <div className="card kpi"><p>Fica com você (comissão)</p><strong>{brl(data.commission_cents)}</strong></div>
