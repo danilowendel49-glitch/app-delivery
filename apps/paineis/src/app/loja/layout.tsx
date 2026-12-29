@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PanelShell } from "@/components/panel-shell";
 import { StoreContext, outsideHoursText, type StoreInfo } from "@/components/loja/store-context";
 import { StoreNotices } from "@/components/loja/store-notices";
-import { endStoreVisit, getSupabase, inStoreVisit, loginPath } from "@/lib/supabase";
+import { endStoreVisit, getSupabase, inCityVisit, inStoreVisit, loginPath, storeVisitFrom } from "@/lib/supabase";
 import { useAccess } from "@/lib/use-access";
 
 // "screen" é a tela que o dono libera para o funcionário; Equipe é só do dono e Suporte é de todos.
@@ -56,8 +56,10 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
   }, [access.loading, access.session]);
   const leaveVisit = async () => {
     await getSupabase().rpc("city_leave_store");
+    // Volta para a lista de lojas de onde a pessoa veio: a da cidade ou a da rede
+    const back = storeVisitFrom() === "rede" && !inCityVisit() ? "/rede?tela=lojas" : "/cidade/pessoas";
     endStoreVisit();
-    window.location.assign("/cidade/pessoas");
+    window.location.assign(back);
   };
 
   const storeIds = access.roles.filter((r) => r.role === "loja_dono" || r.role === "loja_funcionario").map((r) => r.store_id!);
@@ -159,7 +161,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
       >
         {visiting ? (
           <div className="visit-bar" role="status">
-            <span>Você está no painel da loja <strong>{store.name}</strong> como central. O que fizer aqui fica registrado com o seu nome.</span>
+            <span>Você está no painel da loja <strong>{store.name}</strong> como {storeVisitFrom() === "rede" ? "rede" : "central"}. O que fizer aqui fica registrado com o seu nome.</span>
             <button className="btn sm" onClick={leaveVisit}>Sair da loja</button>
           </div>
         ) : null}

@@ -4,7 +4,7 @@
 // com o período anterior para comparar, nota de saúde de 0 a 100, meta do mês e passos para abrir.
 import { Loading } from "@/components/ui";
 import {
-  CITY_PERIODS, cancelPct, checklistProgress, cityHealth, cityPeriodRange, goalPace, growthPct, ordersPerThousand, repeatPct,
+  cancelPct, checklistProgress, cityHealth, cityPeriodRange, goalPace, growthPct, ordersPerThousand, repeatPct,
   type CityPeriod, type CityTone,
 } from "@app/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -32,7 +32,6 @@ const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "c
 const TONE: Record<CityTone, { tone: "ok" | "warn" | "bad" | "off" }> = {
   ok: { tone: "ok" }, warn: { tone: "warn" }, bad: { tone: "bad" },
 };
-const dayBr = (iso: string) => iso.split("-").reverse().join("/");
 
 export function enrich(c: CompareCity, days: number, today = new Date()) {
   const goal = goalPace(c.sold_month_cents, c.goal_month_cents, today);
@@ -70,17 +69,19 @@ function Delta({ cur, prev, goodDown = false }: { cur: number; prev: number; goo
   return <span className={`pill-delta ${g === 0 ? "" : good ? "up" : "down"}`}>{g > 0 ? "+" : g < 0 ? "−" : ""}{Math.abs(g)}%</span>;
 }
 
-export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) => void; version: number }) {
-  const [period, setPeriod] = useState<CityPeriod>("30d");
+export function NetworkRanking({ onOpen, version, period }: { onOpen: (cityId: string) => void; version: number; period: CityPeriod }) {
   const [sort, setSort] = useState<Sort>("sold");
   const [data, setData] = useState<Compare | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const r = cityPeriodRange(period, new Date());
     getSupabase().rpc("network_compare", { from_day: r.from, to_day: r.to }).then(({ data: d, error: e }) => {
+      if (!active) return;
       if (e) setError(e.message); else { setData(d as unknown as Compare); setError(null); }
     });
+    return () => { active = false; };
   }, [period, version]);
 
   const rows = useMemo(() => {
@@ -106,9 +107,9 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
   return (
     <>
       <div className="row mt-16 fw gap-12">
-        <div className="seg seg-scroll" role="tablist" aria-label="Período">
-          {CITY_PERIODS.map(([k, label]) => <button key={k} className={period === k ? "on" : ""} onClick={() => setPeriod(k)}>{label}</button>)}
-        </div>
+        <p className="muted m-0">
+          Rede inteira no período: <strong>{brl(total)}</strong> <Delta cur={total} prev={totalPrev} /> contra os {data.days} dias antes
+        </p>
         <label className="row-left gap-8">
           <span className="muted">Ordenar por</span>
           <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Ordenar o ranking por">
@@ -116,10 +117,6 @@ export function NetworkRanking({ onOpen, version }: { onOpen: (cityId: string) =
           </select>
         </label>
       </div>
-      <p className="muted small-up mt-8">
-        De {dayBr(data.from)} a {dayBr(data.to)} ({data.days} dias), comparando com os {data.days} dias antes. Rede inteira no período: <strong>{brl(total)}</strong>{" "}
-        <Delta cur={total} prev={totalPrev} />
-      </p>
 
       <div className="stats">
         <Stat icon="estrela" tone="gold" label="Mais vendeu" text={topSold ? topSold.name : "—"} sub={topSold ? `${brl(topSold.sold_cents)} · ${Math.round((topSold.sold_cents / (total || 1)) * 100)}% da rede` : "Sem vendas no período"} />

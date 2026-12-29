@@ -243,3 +243,8 @@ html[data-theme="dark"] .tag.st-tag { color: color-mix(in srgb, var(--st) 40%, #
 .side-context .context-chip:has(button) { flex-direction: column; align-items: flex-start; gap: 4px; }
 .side-context .context-chip select { width: 100%; }
 .card.stat .stat-value.stat-text-long { font-size: 18px; line-height: 1.2; white-space: normal; }
+
+/* Período da rede (29/12): um só para todas as telas. Enquanto os números novos chegam, os antigos ficam apagados. */
+.period-bar { margin: 12px 0 16px; }
+.period-bar ~ * { transition: opacity .15s; }
+.period-bar[data-busy] ~ * { opacity: .45; }

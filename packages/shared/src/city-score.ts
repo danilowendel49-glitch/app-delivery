@@ -84,6 +84,12 @@ export const CITY_PERIODS = [
 ] as const;
 export type CityPeriod = (typeof CITY_PERIODS)[number][0];
 
+/** O período dentro de uma frase: "12 novos em 30 dias", "12 novos no mês passado". */
+export const CITY_PERIOD_IN: Record<CityPeriod, string> = {
+  "7d": "em 7 dias", "30d": "em 30 dias", mes: "neste mês", mes_passado: "no mês passado", "90d": "em 90 dias", ano: "neste ano",
+};
+export const isCityPeriod = (v: unknown): v is CityPeriod => CITY_PERIODS.some(([k]) => k === v);
+
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Período pronto -> datas (from e to inclusivas, no calendário local). */

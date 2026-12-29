@@ -31,6 +31,9 @@ export function endStoreVisit() {
 
 export const inStoreVisit = () => typeof window !== "undefined" && window.sessionStorage.getItem(STORE_VISIT_KEY) !== null;
 
+/** De qual painel a visita veio (cidade ou rede). */
+export const storeVisitFrom = () => (typeof window === "undefined" ? null : window.sessionStorage.getItem(STORE_VISIT_KEY));
+
 const CITY_VISIT_KEY = "visita-rede";
 
 /** A rede vai abrir o painel de uma cidade nesta aba: entra com o login da rede, sem pedir de novo. */

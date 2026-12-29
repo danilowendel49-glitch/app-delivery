@@ -4504,10 +4504,10 @@ isOneToOne: false
 { Args: { "admin_name"?: string,"admin_phone": string,"name": string,"state": string }; Returns: Json
                            },
 "network_dashboard_more":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "from_day"?: string,"to_day"?: string }; Returns: Json
                            },
 "network_details":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "from_day"?: string,"to_day"?: string }; Returns: Json
                            },
 "network_map":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -4535,6 +4535,9 @@ isOneToOne: false
                            },
 "network_royalties":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"network_sales":
+{ Args: { "from_day"?: string,"to_day"?: string }; Returns: Json
                            },
 "network_save_city":
 { Args: { "city": string,"data": Json }; Returns: undefined
@@ -4564,7 +4567,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "network_support":
-{ Args: Record<PropertyKey, never>; Returns: Json
+{ Args: { "from_day"?: string,"to_day"?: string }; Returns: Json
                            },
 "network_team":
 { Args: Record<PropertyKey, never>; Returns: Json
