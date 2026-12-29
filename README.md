@@ -89,7 +89,7 @@ Todas entram com o código **123456** (nenhum SMS é enviado no computador). Os 
 - Ao entregar, a carteira recebe o ganho, o bônus e as metas batidas. Se ele recebeu dinheiro do cliente, esse valor é descontado no fechamento de segunda.
 - O relógio do despacho roda a cada 10 s no banco (`app.run_dispatch`, pelo pg_cron).
 - Se o entregador fica online longe das lojas (mais que o raio da cidade), o app avisa na tela "Você está longe das lojas", porque nenhum pedido vai chegar.
-- Na demonstração online (`EXPO_PUBLIC_DEMO=1`) a posição do entregador fica no centro das lojas da cidade dele, já que o computador não está em Orizona.
+- Na demonstração online (`EXPO_PUBLIC_DEMO=1`) a posição do entregador no navegador fica no centro das lojas da cidade dele, já que o computador não está em Orizona. No app instalado vale o GPS de verdade.
 
 ## Painel da cidade e cadastro do entregador
 
@@ -221,13 +221,14 @@ O que já está pronto no código:
 - Os avisos de pedido e de oferta saem na hora, sem esperar o minuto da fila das campanhas (`push_outbox`).
 
 O que falta do seu lado (uma vez só):
-1. Criar a conta em expo.dev e, dentro dela, um projeto para cada app. O **id do projeto** não é segredo:
-   coloque em `EAS_PROJECT_ID` no ambiente do EAS de cada app.
+1. A conta em expo.dev já existe (`reinaldocharless-team`). O projeto de cada app é criado sozinho na primeira montagem (item 4).
 2. Criar um projeto no Firebase (grátis), baixar o `google-services.json` de cada app Android e guardar no EAS
    como arquivo secreto `GOOGLE_SERVICES_JSON`. Enviar ao EAS a chave de serviço do Firebase (FCM V1) para o
    Expo conseguir mandar os avisos. Para iPhone, a conta de desenvolvedor da Apple.
 3. No EAS, repetir as variáveis `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-4. Montar: `cd apps/parceiro && npx eas-cli build --profile preview --platform android` (igual em `apps/cliente`).
+4. Montar o app de teste do Android: Actions > **App Android de teste** > Run workflow (precisa do segredo `EXPO_TOKEN` no GitHub).
+   Ele cria o projeto no Expo, liga ao banco da demonstração (o item 3 já sai feito) e deixa o link de instalação no resumo.
+   Nada vai para loja. No app instalado o GPS é o de verdade; fora da cidade (mais de 20 km), a demonstração usa o centro dela.
 5. No cofre das funções do Supabase, `EXPO_ACCESS_TOKEN` (só se a segurança extra de push estiver ligada no Expo).
 6. No cofre do **banco** (Vault), os segredos `project_url` e `cron_secret`: sem eles as tarefas automáticas
    (avisos, mensagens, estornos, Pix vencido) rodam e não fazem nada. O "Pronto para ligar" do painel da rede

@@ -1,0 +1,63 @@
+# Monta no Expo (EAS) os apps de TESTE para Android (.apk). Não publica em loja nenhuma.
+# Roda à mão (Actions > "App Android de teste" > Run workflow) e quando este arquivo muda na main.
+#
+# Segredo necessário: EXPO_TOKEN (criado em expo.dev > Account settings > Access tokens).
+# O banco é o da Demonstração, com os mesmos segredos de demonstracao.yml.
+# O plano grátis do Expo tem 15 montagens de Android por mês; cada app conta como uma.
+name: App Android de teste
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/app-android.yml]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'Qual app montar'
+        type: choice
+        options: [os dois, cliente, empresarial]
+        default: os dois
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-android
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Confere o segredo
+        id: segredo
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::Falta o segredo EXPO_TOKEN. Nenhum app foi montado."
+      - uses: actions/checkout@v7
+        if: steps.segredo.outputs.ok == 'true'
+      - uses: pnpm/action-setup@v6
+        if: steps.segredo.outputs.ok == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.segredo.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.segredo.outputs.ok == 'true'
+        run: pnpm install --frozen-lockfile && npm install -g eas-cli@28.5.0
+      - name: Monta no Expo
+        if: steps.segredo.outputs.ok == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.DEMO_SUPABASE_PROJECT_ID || secrets.SUPABASE_PROJECT_ID }}
+          APP: ${{ inputs.app }}
+        run: |
+          case "$APP" in
+            cliente) scripts/montar-android.sh cliente ;;
+            empresarial) scripts/montar-android.sh parceiro ;;
+            *) scripts/montar-android.sh cliente parceiro ;;
+          esac

@@ -2,6 +2,7 @@
   "expo": {
     "name": "[MARCA] Empresarial",
     "slug": "app-delivery-parceiro",
+    "owner": "reinaldocharless-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
