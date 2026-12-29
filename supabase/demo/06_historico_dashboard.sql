@@ -46,6 +46,7 @@ declare
   prep int;
   ride int;
   seed float;
+  pid uuid;
 begin
   if exists (select 1 from public.orders where notes = 'demo-historico') then return; end if;
   perform app.as_server();
@@ -115,6 +116,19 @@ begin
         insert into public.order_events (order_id, status, at) values
           (oid, 'em_preparo', at + interval '4 minutes'), (oid, 'pronto', at + make_interval(mins => prep)),
           (oid, 'coletado', at + make_interval(mins => prep + 3)), (oid, 'entregue', at + make_interval(mins => prep + 3 + ride));
+        -- O que o entregador ganhou, como na entrega de verdade (o gatilho da carteira não roda no insert direto):
+        -- sem isto a Carteira do app mostrava essas entregas por R$ 0,00 e sem km
+        update public.orders set partner_amount_cents = fee, partner_km = 0.4 + (abs(hashtext(oid::text)) % 30) / 10.0
+         where id = oid returning partner_id into pid;
+        insert into public.wallet_entries (city_id, owner_type, owner_id, kind, amount_cents, order_id, week, ref, created_at)
+        values (orizona, 'parceiro', pid, 'entrega', fee, oid, app.week_of(at + make_interval(mins => prep + 3 + ride)), 'entrega:' || oid,
+                at + make_interval(mins => prep + 3 + ride));
+        if (select o.payment_method from public.orders o where o.id = oid) = 'dinheiro_entrega' then
+          insert into public.wallet_entries (city_id, owner_type, owner_id, kind, amount_cents, order_id, week, ref, created_at)
+          select orizona, 'parceiro', pid, 'dinheiro_recebido', -o.total_cents, oid, app.week_of(at + make_interval(mins => prep + 3 + ride)),
+                 'dinheiro:' || oid, at + make_interval(mins => prep + 3 + ride)
+            from public.orders o where o.id = oid;
+        end if;
         -- Um terço avalia; a maioria com 4 ou 5
         if random() < 0.33 then
           insert into public.reviews (city_id, order_id, store_id, customer_id, store_rating, partner_rating, comment, created_at)

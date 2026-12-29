@@ -3,7 +3,7 @@
  * Aqui ficam: os tipos de chave aceitos, a limpeza da chave e o código "Pix copia e cola" com o valor.
  */
 import { isValidCPF, onlyDigits } from "./cpf";
-import { normalizePhoneBR } from "./phone";
+import { formatPhoneBR, normalizePhoneBR } from "./phone";
 
 export const TIP_KEY_TYPES = [
   ["aleatoria", "Chave aleatória"],
@@ -46,7 +46,9 @@ export function tipKeyType(key: string): TipKeyType {
 /** Como mostrar a chave salva para o próprio entregador. */
 export function tipKeyLabel(key: string): string {
   const type = TIP_KEY_TYPES.find(([k]) => k === tipKeyType(key));
-  return `${type ? type[1] : "Chave"}: ${key}`;
+  // Celular guardado como +5562900000008 aparece como (62) 90000-0008, do jeito que a pessoa lê
+  const shown = type?.[0] === "celular" ? formatPhoneBR(key) : key;
+  return `${type ? type[1] : "Chave"}: ${shown}`;
 }
 
 /** Valor da gorjeta dentro do limite (R$ 1,00 a R$ 200,00)? */

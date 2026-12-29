@@ -21,6 +21,15 @@ const dayMonth = (iso: string) => {
   return `${d}/${m}`;
 };
 const hm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const dayOf = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+/** Hora da entrega; se não foi hoje, com o dia na frente (21:46 de ontem não pode parecer de hoje). */
+const whenOf = (iso: string) => {
+  const d = new Date(iso);
+  const today = dayOf(new Date());
+  const day = dayOf(d);
+  if (day === today) return hm(iso);
+  return `${day === dayOf(new Date(Date.now() - 86_400_000)) ? "ontem" : day}, ${hm(iso)}`;
+};
 
 export default function Carteira() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>("semana");
@@ -83,7 +92,7 @@ export default function Carteira() {
             <View key={r.id} style={s.item}>
               <View style={{ flex: 1 }}>
                 <T v="body" lines={1}>{r.store_name} → {r.neighborhood ?? (r.kind === "moto" ? "destino" : "cliente")}</T>
-                <T v="small">{hm(r.at)} · {formatKm(r.km)} · #{r.number}</T>
+                <T v="small">{whenOf(r.at)} · {formatKm(r.km)} · #{r.number}</T>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <T v="title">{formatBRL(r.amount_cents ?? 0)}</T>

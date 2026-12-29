@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic, lockedAcceptAction, storeAcceptStep, storeArrivedAt, clockBR } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction, storeCourierLine, listenLive, liveTopic, lockedAcceptAction, storeAcceptStep, storeArrivedAt, clockBR } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -10,7 +10,7 @@ import { TrackLinkButton } from "../../components/track-link";
 import { useChatUnread } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
-import { STORE_ORDER_SELECT, useAcceptMinutes, useStore, type StoreOrder } from "../../lib/store";
+import { STORE_ORDER_SELECT, useAcceptMinutes, useStore, waitsCourier, withCouriers, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
@@ -44,13 +44,13 @@ export default function StoreOrderDetail() {
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("orders").select(STORE_ORDER_SELECT).eq("id", id).maybeSingle();
-    setOrder((data as unknown as StoreOrder | null) ?? null);
-  }, [id]);
+    const o = (data as unknown as StoreOrder | null) ?? null;
+    setOrder(o && store ? (await withCouriers(store.id, [o]))[0]! : o);
+  }, [id, store]);
 
   useEffect(() => {
     let active = true;
-    supabase.from("orders").select(STORE_ORDER_SELECT).eq("id", id).maybeSingle()
-      .then(({ data }) => { if (active) setOrder((data as unknown as StoreOrder | null) ?? null); });
+    void Promise.resolve().then(() => (active ? load() : undefined));
     supabase.rpc("order_waiting_courier", { p_order: id }).then(({ data }) => { if (active) setNoCourier(data === true); });
     supabase.rpc("order_customer", { order_id: id }).then(({ data }) => { if (active && data) setCustomer(data as unknown as Customer); });
     const stop = listenLive(supabase, liveTopic.order(id), () => { void load(); });
@@ -59,6 +59,8 @@ export default function StoreOrderDetail() {
       stop();
     };
   }, [id, load]);
+  // O entregador muda sem o pedido mudar de etapa (aceitou, chegou na loja): confere a cada 20 s
+  useEffect(() => { const t = setInterval(() => { void load(); }, 20_000); return () => clearInterval(t); }, [load]);
 
   if (store === null) return <Redirect href="/" />;
   if (order === undefined || store === undefined) return <Loading />;
@@ -72,7 +74,12 @@ export default function StoreOrderDetail() {
 
   const step = order.status === "enviado_loja" && !order.scheduled_for
     ? storeAcceptStep(order, storeArrivedAt(order), minutes, order.order_reconfirms, now) : null;
-  const action = lockedAcceptAction(storePrimaryAction(order), step);
+  // Pronto para o entregador do app, mas ninguém aceitou ainda: não há a quem entregar
+  const noCourierYet = waitsCourier(order);
+  const action = noCourierYet ? null : lockedAcceptAction(storePrimaryAction(order), step);
+  const courierLine = storeCourierLine(order, now);
+  // Quem leva é o entregador do app: a loja só confirma a entrega se precisar ajudar
+  const helpOnly = order.status === "coletado" && order.type === "entrega" && !order.own_delivery;
   const pay = storePaymentText(order);
   const col = storeColumnOf(order.status);
   const isNew = order.status === "enviado_loja";
@@ -177,6 +184,12 @@ export default function StoreOrderDetail() {
           <Card style={{ gap: 4, borderWidth: 1, borderColor: theme.accent }}>
             <T v="title">Sem entregador online agora</T>
             <T v="muted">{isNew ? "Você pode aceitar, mas a entrega pode demorar. Se precisar, fale com a central." : "A entrega pode demorar. Se o pedido ficar pronto e ninguém chegar, use \"Motoboy não chegou\"."}</T>
+          </Card>
+        ) : null}
+        {courierLine ? (
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Icon name="bicycle-outline" size={20} color={courierLine.tone === "wait" ? theme.gold : courierLine.tone === "ok" ? theme.greenSoft : theme.text} />
+            <T v="title" style={{ flex: 1, fontSize: font.base }}>{courierLine.text}</T>
           </Card>
         ) : null}
         {col === null && cancelNote ? <Card><T v="title">Motivo</T><T v="muted">{cancelNote}</T></Card> : null}
@@ -288,16 +301,17 @@ export default function StoreOrderDetail() {
             {step ? <Chip label={step.text} tone={step.level === "ok" ? "neutral" : step.level === "risk" ? "gold" : "danger"} icon="hourglass-outline" /> : null}
             {step?.kind === "ask" ? <T v="small">O cliente recebe no app a pergunta “Você ainda quer?”. Se disser Sim, o pedido entra direto em preparo e imprime. Se disser Não ou não responder, cancela e o dinheiro volta para ele.</T> : null}
             {askedMsg ? <T v="small">{askedMsg}</T> : null}
-            {action ? <Button label={action.label} kind={isNew && action.kind === "accept" ? "green" : "primary"} busy={busy} onPress={primary} /> : null}
+            {action ? <Button label={action.label} kind={isNew && action.kind === "accept" ? "green" : helpOnly ? "secondary" : "primary"} busy={busy} onPress={primary} /> : null}
+            {noCourierYet ? <T v="small">Ainda procurando entregador. Quando um aceitar, aparece aqui o nome dele e o botão para entregar o pedido.</T> : null}
             {isNew ? <Button label="Recusar" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
             {canRushOrder(order) ? <Button label={rushed ? "Pressa pedida" : "Pedir pressa ao entregador"} kind="secondary" disabled={busy || !!rushed} onPress={rush} /> : null}
-            {order.status === "pronto" && order.type === "entrega" && !order.own_delivery ? (
+            {order.status === "pronto" && order.type === "entrega" && !order.own_delivery && order.courier && !order.courier.atStoreAt ? (
               <Button label="Motoboy não chegou" kind="secondary" disabled={busy || !!rushed} onPress={courierLate} />
             ) : null}
             {canReportMissingItem(order) ? <Button label="Faltou item" kind="secondary" disabled={busy}
               onPress={() => { setPicked(openItems.length === 1 ? [openItems[0]!.id] : []); setResolution("estorno"); setMode("missing"); }} /> : null}
             {canCancel ? <Button label="Problema com o pedido" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
-            {col !== null && store.canOrders ? <Button label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : "Conversar com o cliente ou o entregador"} kind={unread ? "primary" : "secondary"}
+            {col !== null && store.canOrders ? <Button label={unread ? `Conversar · ${unread} nova${unread > 1 ? "s" : ""}` : isChatOpen(order.status) ? "Conversar com o cliente ou o entregador" : "Ver a conversa do pedido"} kind={unread ? "primary" : "secondary"}
               onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "loja" } })} /> : null}
             {col !== null && order.source !== "app" ? <TrackLinkButton orderId={order.id} number={order.number} /> : null}
             {!isNew && col !== null ? <Button label="Imprimir comanda" kind="secondary" busy={printing} disabled={busy} onPress={() => { void printNow(); }} /> : null}

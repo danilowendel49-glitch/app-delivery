@@ -1,6 +1,7 @@
 // Pedido novo em tela cheia (como no gestor de pedidos dos apps grandes): não dá para não ver.
-// O anel mostra quanto falta para a central ser avisada (3 minutos); aceitar é um toque.
-import { formatBRL, storePaymentText } from "@app/shared";
+// O anel mostra quanto falta do tempo de aceite da cidade (o mesmo do detalhe do pedido); aceitar é um toque.
+// Passou do tempo, o aceite trava: o botão vira "Perguntar ao cliente" ou some (decisão do Danilo de 29/12).
+import { formatBRL, storePaymentText, type AcceptStep } from "@app/shared";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { itemsSummary, type StoreOrder } from "../lib/store";
@@ -8,14 +9,17 @@ import { theme, font, fonts, radius } from "../theme";
 import { SlideUp, TimerRing } from "./motion";
 import { Button, Icon, Ripple, T } from "./ui";
 
-const LIMIT = 180;
-
-export function NewOrderAlert({ order, waitedSec, more, busy, onAccept, onOpen, onLater }: {
+export function NewOrderAlert({ order, waitedSec, more, busy, step, actionLabel, limitSec, onAccept, onOpen, onLater }: {
   order: StoreOrder; waitedSec: number; more: number; busy: boolean;
+  /** Etapa do aceite (aceitar, perguntar, esperando, cancelando) e o rótulo do botão; null = sem botão */
+  step: AcceptStep | null; actionLabel: string | null;
+  /** Tempo de aceite da cidade, em segundos */
+  limitSec: number;
   onAccept: () => void; onOpen: () => void; onLater: () => void;
 }) {
   const pay = storePaymentText(order);
-  const left = Math.max(0, LIMIT - waitedSec);
+  const left = step?.kind === "accept" ? step.secondsLeft : 0;
+  const late = step != null && step.kind !== "accept";
   const mm = `${Math.floor(waitedSec / 60)}:${String(waitedSec % 60).padStart(2, "0")}`;
   return (
     <View style={[StyleSheet.absoluteFill, s.backdrop]} accessibilityViewIsModal>
@@ -28,11 +32,12 @@ export function NewOrderAlert({ order, waitedSec, more, busy, onAccept, onOpen, 
           </View>
 
           <View style={{ alignItems: "center", gap: 6 }}>
-            <TimerRing size={210} stroke={10} left={left} total={LIMIT}>
+            <TimerRing size={210} stroke={10} left={left} total={limitSec}>
               <Ripple color={theme.accent} size={64}><View style={s.bell}><Icon name="restaurant" size={28} color={theme.onColor} /></View></Ripple>
               <T v="h1" style={{ fontSize: font.x3, marginTop: 6 }}>#{order.number}</T>
               <T v="small">esperando há {mm}</T>
             </TimerRing>
+            {step ? <T v="small" style={{ color: late || step.level === "late" ? theme.danger : step.level === "risk" ? theme.gold : theme.muted, fontFamily: fonts.bold, textAlign: "center" }}>{step.text}</T> : null}
             <T v="h1" style={{ fontSize: font.x4, marginTop: 6 }}>{formatBRL(order.total_cents)}</T>
             <View style={s.chips}>
               <View style={s.chip}><Icon name={order.type === "entrega" ? "bicycle" : "bag-handle-outline"} size={15} /><T v="small" style={{ color: theme.text }}>{order.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T></View>
@@ -59,7 +64,8 @@ export function NewOrderAlert({ order, waitedSec, more, busy, onAccept, onOpen, 
 
           <View style={{ flex: 1 }} />
           {more > 0 ? <T v="small" style={{ textAlign: "center" }}>+ {more} {more === 1 ? "pedido esperando" : "pedidos esperando"} depois deste</T> : null}
-          <Button label="Aceitar pedido" kind="green" busy={busy} onPress={onAccept} />
+          {step?.kind === "ask" ? <T v="small" style={{ textAlign: "center" }}>O cliente recebe no app a pergunta “Você ainda quer?”. Se disser Sim, o pedido entra direto em preparo.</T> : null}
+          {actionLabel ? <Button label={actionLabel} kind={late ? "primary" : "green"} busy={busy} onPress={onAccept} /> : null}
           <Pressable onPress={onOpen} accessibilityRole="button" style={s.open}><T v="title" style={{ color: theme.muted, fontSize: font.md }}>Ver detalhes ou recusar</T></Pressable>
         </SlideUp>
       </SafeAreaView>

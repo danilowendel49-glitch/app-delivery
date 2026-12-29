@@ -298,6 +298,8 @@ export default function Rota() {
             </Pressable>
             <TextInput ref={codeRef} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" autoFocus
               maxLength={4} style={s.hiddenInput} accessibilityLabel="Código de entrega" />
+            {/* Código errado aparece aqui, junto das caixas: lá embaixo ficava fora da tela */}
+            {step === 3 ? <ErrorText>{error}</ErrorText> : null}
           </Card>
         ) : null}
         {step === 3 && !cancelled ? (
@@ -324,7 +326,7 @@ export default function Rota() {
         </Card>
 
         {!cancelled ? <PartnerProblem orderId={order.id} /> : null}
-        <ErrorText>{error}</ErrorText>
+        {step !== 3 || !order.delivery_code_required ? <ErrorText>{error}</ErrorText> : null}
       </ScrollView>
 
       {!cancelled ? (

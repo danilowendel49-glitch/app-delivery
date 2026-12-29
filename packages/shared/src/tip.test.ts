@@ -20,6 +20,7 @@ describe("chave Pix de gorjeta", () => {
     expect(tipKeyType("52998224725")).toBe("cpf");
     expect(tipKeyType("123e4567-e89b-12d3-a456-426614174000")).toBe("aleatoria");
     expect(tipKeyLabel("joao@exemplo.com")).toBe("E-mail: joao@exemplo.com");
+    expect(tipKeyLabel("+5562900000008")).toBe("Celular: (62) 90000-0008");
   });
 });
 
