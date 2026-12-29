@@ -309,7 +309,7 @@ type Holiday = { id: string; day: string; name: string; block: HolidayBlock };
 const RULES: { key: string; label: string; hint: string; fallback: number; money?: boolean }[] = [
   { key: "accept_minutes", label: "Minutos para a loja aceitar", hint: "Passou disso, a central recebe um alerta (o pedido ainda não cai)", fallback: 3 },
   { key: "auto_cancel_minutes", label: "O aceite trava depois de (min)", hint: "De 3 a 30. Passou, a loja não aceita mais; a loja ainda pode perguntar ao cliente se ele quer. Sem pergunta, cancela e o dinheiro volta", fallback: 6 },
-  { key: "reconfirm_ask_minutes", label: "Depois do tempo, minutos para a loja perguntar ao cliente", hint: "De 1 a 10. Sem pergunta nesse prazo, o pedido cancela", fallback: 2 },
+  { key: "reconfirm_ask_minutes", label: "Depois do tempo, minutos para a loja perguntar ao cliente", hint: "De 1 a 10. Sem pergunta nesse prazo, o pedido cancela (ou o sistema pergunta sozinho, se \"Perguntar ao cliente\" estiver em Sozinho nas Ferramentas do pico)", fallback: 2 },
   { key: "reconfirm_answer_minutes", label: "Minutos para o cliente responder se ainda quer", hint: "De 2 a 15. Sem resposta, o pedido cancela e o dinheiro volta", fallback: 5 },
   { key: "cash_limit_cents", label: "Entregador: limite de dinheiro na mão (R$)", hint: "Passou disso, ele deixa de receber pedidos em dinheiro até acertar. 0 desliga", fallback: 30000, money: true },
   { key: "defense_days", label: "Entregador: dias para a defesa (1 a 15)", hint: "Prazo para o entregador se defender num caso de bloqueio, antes do franqueado decidir", fallback: 3 },

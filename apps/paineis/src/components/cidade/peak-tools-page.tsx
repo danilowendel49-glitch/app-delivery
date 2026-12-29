@@ -64,7 +64,7 @@ export function PeakToolsPage() {
       // Avisar e trocar vêm numa chamada à parte e entram no mesmo plano do automático
       const extra = (more.data as unknown as AutopilotStep[] | null) ?? [];
       if (tools.autopilot && extra.length) {
-        tools.autopilot = { ...tools.autopilot, plan: { ...tools.autopilot.plan, steps: [...tools.autopilot.plan.steps.filter((x) => x.key !== "avisar" && x.key !== "trocar"), ...extra] } };
+        tools.autopilot = { ...tools.autopilot, plan: { ...tools.autopilot.plan, steps: [...tools.autopilot.plan.steps.filter((x) => !["avisar", "trocar", "cozinha", "perguntar"].includes(x.key)), ...extra] } };
       }
       setSnap({ city: city.id, monitor: mon.data as unknown as MonitorData, tools });
     });
@@ -223,6 +223,14 @@ export function PeakToolsPage() {
       case "avisar":
         return <button type="button" className="btn sm" disabled={off || Boolean(t.blocked)} onClick={() => adjust({ key: "avisar", title: "Avisar clientes atrasados", steps: ["avisar_clientes"] })}>
           {t.blocked ?? "Avisar agora"}</button>;
+      case "cozinha": {
+        const ids = (tl.autopilot?.plan.steps.find((x) => x.key === "cozinha")?.subject?.store_ids as string[] | undefined) ?? [];
+        return <button type="button" className="btn sm" disabled={off || Boolean(t.blocked) || ids.length === 0}
+          onClick={() => adjust({ key: "cozinha", title: "Cozinha cheia nas lojas atrasando", steps: ["cozinha_cheia"], subject: { store_ids: ids } })}>
+          {t.blocked ?? `Marcar ${ids.length === 1 ? "1 loja" : `${ids.length} lojas`}`}</button>;
+      }
+      case "perguntar":
+        return <span className={`mt-state ${t.tone === "warn" ? "warn" : "off"}`}><i />{t.now}</span>;
       case "trocar":
         // A troca é pedido a pedido: na mão, quem escolhe o entregador é a pessoa, no Monitoramento ou na Central
         return t.tone === "warn"

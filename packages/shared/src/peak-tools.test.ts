@@ -238,3 +238,27 @@ describe("avisar e trocar (29/12)", () => {
     expect(autopilotToggle(ap({ tools: ["limite", "chamar"] }), "avisar", true)).toEqual(["limite", "chamar", "avisar"]);
   });
 });
+
+describe("cozinha cheia e perguntar ao cliente (29/12)", () => {
+  const ap = (p: Partial<PeakAutopilot>): PeakAutopilot => ({
+    enabled: true, tools: [], min_waiting: 5, wait_minutes: 3, max_limit: 4, today: 0,
+    plan: { tight: false, late: 0, free: 0, online: 4, steps: [
+      { key: "cozinha", due: true, reason: "Burger da Praça com 3 pedidos passando do preparo", count: 1, subject: { store_ids: ["s1"] } },
+      { key: "perguntar", due: false, reason: null, count: 2, minutes: 5 },
+    ] }, ...p,
+  });
+  const rowOf = (a: PeakAutopilot, k: string) => buildPeakTools(monitor({}), tools({ autopilot: a }), NOW)[0]!.tools.find((x) => x.key === k)!;
+  it("cozinha mostra a loja atrasando e o que o sistema faria", () => {
+    const r = rowOf(ap({}), "cozinha");
+    expect(r).toMatchObject({ now: "1 loja atrasando", blocked: undefined });
+    expect(r.who).toMatchObject({ auto: false, tone: "due", note: "o sistema faria agora: Burger da Praça com 3 pedidos passando do preparo" });
+  });
+  it("perguntar usa o tempo da cidade", () => {
+    const r = rowOf(ap({ tools: ["perguntar"] }), "perguntar");
+    expect(r.about).toContain("em 5 min");
+    expect(r.now).toBe("2 pedidos travados");
+    expect(r.who).toMatchObject({ auto: true, tone: "due", note: "pergunta sozinho 5 min depois que o aceite trava" });
+    expect(rowOf(ap({}), "perguntar").who).toMatchObject({ auto: false, note: "sem pergunta da loja, o pedido cancela" });
+    expect(rowOf(ap({ enabled: false, tools: ["perguntar"] }), "perguntar").who).toMatchObject({ note: "vale quando o automático estiver ligado" });
+  });
+});
