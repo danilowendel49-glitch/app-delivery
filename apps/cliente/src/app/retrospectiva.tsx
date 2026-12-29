@@ -11,6 +11,7 @@ import { Confetti, Glow, Gradient, PopIn, useReduceMotion } from "../components/
 import { Button, Icon, Loading, LoginPrompt, T } from "../components/ui";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
+import { goBack } from "../lib/nav";
 import { supabase } from "../lib/supabase";
 import { theme, font, fonts, radius, fs, decor } from "../theme";
 
@@ -68,7 +69,7 @@ export default function Retrospectiva() {
       <SafeAreaView style={[s.screen, s.center, { backgroundColor: theme.background }]}>
         <Icon name="cloud-offline-outline" size={40} color={theme.muted} />
         <T v="title">Não deu para montar sua retrospectiva agora</T>
-        <Button label="Voltar" onPress={() => router.back()} secondary />
+        <Button label="Voltar" onPress={() => goBack()} secondary />
       </SafeAreaView>
     );
   }
@@ -137,7 +138,7 @@ export default function Retrospectiva() {
         </View>
         <View style={s.top} pointerEvents="box-none">
           <T v="title" style={{ color: "rgba(255,255,255,0.85)", fontSize: font.sm }}>{BRAND_NAME} · {review.year}</T>
-          <Pressable onPress={() => router.back()} style={s.close} accessibilityRole="button" accessibilityLabel="Fechar retrospectiva" hitSlop={8}>
+          <Pressable onPress={() => goBack()} style={s.close} accessibilityRole="button" accessibilityLabel="Fechar retrospectiva" hitSlop={8}>
             <Icon name="close" size={20} color={theme.onColor} />
           </Pressable>
         </View>

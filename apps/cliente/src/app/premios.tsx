@@ -2,13 +2,13 @@
 // O resultado do giro vem do servidor: a animação só mostra onde parou. No pedido premiado o cliente vê os números dele
 // e, se for sorteado, pede o prêmio dentro do prazo.
 import { formatBRL, type RaffleDrawStatus, type WheelPrizeKind } from "@app/shared";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Confetti, Gradient } from "../components/game-fx";
 import { PrizeWheel, SpinResultCard, useWheelSpin, type WheelSlice } from "../components/prize-wheel";
-import { Button, Loading, T, ScreenHeader } from "../components/ui";
+import { Button, Loading, LoginPrompt, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
 import { theme, font, fonts, radius, decor } from "../theme";
@@ -53,9 +53,8 @@ export default function Premios() {
     return (
       <SafeAreaView style={s.screen}>
         <Header />
-        <View style={{ padding: 16, gap: 12 }}>
-          <T v="muted">Entre com seu telefone para ver a roleta e os sorteios.</T>
-          <Button label="Entrar" onPress={() => router.push("/entrar")} />
+        <View style={{ padding: 16 }}>
+          <LoginPrompt icon="gift-outline" title="Roleta e sorteios" text="Entre com seu celular para girar a roleta e ver os seus números da sorte." next="/premios" />
         </View>
       </SafeAreaView>
     );

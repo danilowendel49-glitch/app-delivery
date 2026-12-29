@@ -100,7 +100,7 @@ export default function Entrar() {
               onSubmitEditing={sendCode}
             />
             <Button label="Receber código" onPress={sendCode} busy={busy} />
-            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={styles.linkBox} accessibilityRole="button">
+            <Pressable onPress={() => (next || !router.canGoBack() ? router.replace("/") : router.back())} style={styles.linkBox} accessibilityRole="button">
               <Text style={styles.link}>Continuar olhando sem entrar</Text>
             </Pressable>
           </View>

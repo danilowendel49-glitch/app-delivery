@@ -21,6 +21,10 @@ type Loyalty = {
   rewards: { title: string; at: string; coupon_code: string | null; coupon_title: string | null; valid_to: string | null }[];
 };
 
+/** Quantos selos por linha: nunca sobra um sozinho na segunda linha. */
+const perRow = (needed: number) => (needed <= 6 ? needed : Math.ceil(needed / 2));
+const nb = (text: string) => text.replace(/R\$ /g, "R$\u00a0");
+
 const weekday = (iso: string) =>
   new Date(new Date(iso).getTime() - 1000).toLocaleDateString("pt-BR", { weekday: "long", timeZone: "America/Sao_Paulo" });
 
@@ -65,8 +69,8 @@ export function LoyaltyProgress() {
                   <Medal index={nextIndex} small dim />
                 </View>
                 <T v="body">
-                  Faltam <Text style={s.strong}>{formatBRL(next.min_spend_cents - levels.month_spend_cents)}</Text> para o {next.name} e ganhar{" "}
-                  <Text style={s.strong}>{prizeLower(next.reward_kind, next.reward_value)}</Text>.
+                  Faltam <Text style={s.strong}>{nb(formatBRL(next.min_spend_cents - levels.month_spend_cents))}</Text> para o {next.name} e ganhar{" "}
+                  <Text style={s.strong}>{nb(prizeLower(next.reward_kind, next.reward_value))}</Text>.
                 </T>
               </>
             ) : <T v="body">Você chegou no nível mais alto do mês! No dia 1º, todo mundo recomeça.</T>}
@@ -110,7 +114,7 @@ export function LoyaltyProgress() {
                 </Text>
               </View>
             </View>
-            <View style={s.stamps} accessible accessibilityLabel={`${d.stamps.have} de ${d.stamps.needed} selos`}>
+            <View style={[s.stamps, { maxWidth: perRow(d.stamps.needed) * 40 }]} accessible accessibilityLabel={`${d.stamps.have} de ${d.stamps.needed} selos`}>
               {Array.from({ length: d.stamps.needed }, (_, i) => {
                 const on = i < d.stamps!.have;
                 const last = i === d.stamps!.needed - 1;
@@ -130,7 +134,7 @@ export function LoyaltyProgress() {
             </View>
             <T v="small">
               Cada pedido entregue{d.stamps.min_order_cents ? ` a partir de ${formatBRL(d.stamps.min_order_cents)}` : ""} vale 1 selo.
-              Completou, ganhou <Text style={s.strong}>{prizeLower(d.stamps.reward_kind, d.stamps.reward_value)}</Text>.
+              Completou, ganhou <Text style={s.strong}>{nb(prizeLower(d.stamps.reward_kind, d.stamps.reward_value))}</Text>.
             </T>
           </View>
         ) : null}
@@ -223,7 +227,7 @@ const s = StyleSheet.create({
   bar: { height: 14, borderRadius: radius.pill, backgroundColor: theme.dark ? theme.control : theme.border, overflow: "hidden" },
   fill: { height: 14, borderRadius: radius.pill, overflow: "hidden" },
   fillShine: { position: "absolute", left: 0, right: 0, top: 2, height: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.35)" },
-  stamps: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  stamps: { flexDirection: "row", flexWrap: "wrap", gap: 6, rowGap: 8 },
   stamp: { width: 34, height: 34, borderRadius: radius.pill, borderWidth: 2, borderStyle: "dashed", borderColor: theme.tintIcon, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
   stampOn: { backgroundColor: theme.accent, borderColor: theme.accentDeep, borderStyle: "solid" },
   stampGift: { backgroundColor: decor.goldPale, borderColor: theme.gold, borderStyle: "solid" },

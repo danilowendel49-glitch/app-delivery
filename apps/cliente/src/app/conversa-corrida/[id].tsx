@@ -5,9 +5,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { HScroll } from "../../components/hscroll";
 import { RequireLogin } from "../../components/require-login";
-import { Icon, Loading, T } from "../../components/ui";
+import { EmptyState, Icon, Loading, ScreenHeader, T } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
@@ -45,7 +44,7 @@ function RideChatScreen() {
   }, [id, load]);
 
   if (ride === undefined) return <Loading />;
-  if (ride === null) return <SafeAreaView style={s.screen}><View style={{ padding: 16 }}><T v="h2">Conversa não encontrada</T></View></SafeAreaView>;
+  if (ride === null) return <SafeAreaView style={s.screen}><ScreenHeader title="Conversa" fallback="/pedidos" /><EmptyState icon="chatbubbles-outline" title="Não achamos esta conversa" text="Ela pode ser de outra conta ou o link pode estar antigo." action="Ver meus pedidos" onAction={() => router.replace("/pedidos")} /></SafeAreaView>;
   const moto = ride.kind === "moto";
   const open = rideChatOpen(ride);
 
@@ -63,15 +62,19 @@ function RideChatScreen() {
   return (
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="arrow-back" size={22} /></Pressable>
-          <View style={{ flex: 1 }}>
-            <T v="h2">{moto ? "Piloto" : "Entregador"} · {moto ? "corrida" : "encomenda"} #{ride.number}</T>
-            <T v="small">Ninguém vê seu telefone. A central da cidade pode ler para ajudar.</T>
-          </View>
-        </View>
+        <ScreenHeader title={moto ? "Piloto" : "Entregador"} subtitle={`Conversa da ${moto ? "corrida" : "encomenda"} #${ride.number}`} fallback={`/encomenda/${id}`} />
         <ScrollView ref={scroll} contentContainerStyle={s.list}>
-          {messages.length === 0 ? <T v="muted">{moto ? "Escreva para o piloto: onde você está, a roupa, um ponto de referência." : "Escreva para o entregador: portão, referência, quem vai entregar o item."}</T> : null}
+          <View style={s.about}>
+            <Icon name="shield-checkmark-outline" size={16} color={theme.muted} />
+            <T v="small" style={{ flex: 1 }}>Ninguém vê seu telefone. A central da cidade pode ler para ajudar.</T>
+          </View>
+          {messages.length === 0 && open ? (
+            <View style={s.hello}>
+              <View style={s.helloIcon}><Icon name="bicycle-outline" size={32} color={theme.accent} /></View>
+              <T v="title" style={{ textAlign: "center" }}>{moto ? "Fale com o piloto" : "Fale com o entregador"}</T>
+              <T v="muted" style={{ textAlign: "center" }}>{moto ? "Conte onde você está, a roupa que usa ou um ponto de referência." : "Portão, ponto de referência ou quem vai entregar o item."}</T>
+            </View>
+          ) : null}
           {messages.map((m) => {
             const mine = m.sender_role === "cliente";
             return (
@@ -84,13 +87,13 @@ function RideChatScreen() {
         </ScrollView>
         {open ? (
           <View style={s.composer}>
-            <HScroll contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            <View style={s.quicks}>
               {rideQuickReplies("cliente", ride.kind).map((q) => (
                 <Pressable key={q} accessibilityRole="button" accessibilityLabel={`Enviar: ${q}`} disabled={busy} onPress={() => void send(q)} style={s.quick}>
                   <T v="small" style={{ color: theme.text }}>{q}</T>
                 </Pressable>
               ))}
-            </HScroll>
+            </View>
             {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
             <View style={s.row}>
               <TextInput style={s.input} value={text} onChangeText={setText} placeholder="Escrever mensagem…" placeholderTextColor={theme.muted}
@@ -109,13 +112,16 @@ function RideChatScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  top: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, paddingBottom: 8 },
-  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border },
+  about: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
+  hello: { alignItems: "center", gap: 8, paddingVertical: 48, paddingHorizontal: 16 },
+  helloIcon: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
   list: { padding: 16, gap: 8, flexGrow: 1 },
   bubble: { maxWidth: "82%", borderRadius: radius.lg, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   mine: { alignSelf: "flex-end", backgroundColor: theme.accent, borderBottomRightRadius: radius.xs },
   theirs: { alignSelf: "flex-start", backgroundColor: theme.surface, borderBottomLeftRadius: radius.xs, borderWidth: 1, borderColor: theme.border },
   composer: { borderTopWidth: 1, borderTopColor: theme.border, padding: 12, gap: 8, backgroundColor: theme.surface },
+  // Todas inteiras à vista, sem frase cortada na borda
+  quicks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   quick: { backgroundColor: theme.background, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: theme.border },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: { flex: 1, backgroundColor: theme.background, color: theme.text, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, maxHeight: 120, fontFamily: fonts.regular, fontSize: font.base, borderWidth: 1, borderColor: theme.border },

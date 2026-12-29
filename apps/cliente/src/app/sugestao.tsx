@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PopIn, Pulse, useReduceMotion } from "../components/game-fx";
 import { Button, Icon, Loading, T } from "../components/ui";
+import { useCity } from "../lib/city";
 import { fetchStores } from "../lib/stores";
 import { supabase } from "../lib/supabase";
 import { theme, font, radius } from "../theme";
@@ -15,6 +16,8 @@ import { theme, font, radius } from "../theme";
 type Dish = { id: string; name: string; description: string | null; price_cents: number; photo_url: string | null; store_id: string; storeName: string; prep: number | null };
 
 export default function Sugestao() {
+  const { city, status: cityStatus } = useCity();
+  const cityId = city?.id;
   const [dishes, setDishes] = useState<Dish[] | null>(null);
   const [budget, setBudget] = useState<SurpriseBudget>("35");
   const [pick, setPick] = useState<Dish | null>(null);
@@ -26,6 +29,7 @@ export default function Sugestao() {
   const reduce = useReduceMotion();
 
   useEffect(() => {
+    if (cityStatus === "loading") return; // sem a cidade o banco não mostra loja e a tela dizia "nenhuma aberta"
     let on = true;
     void (async () => {
       const stores = (await fetchStores()).filter((st) => st.open);
@@ -42,7 +46,7 @@ export default function Sugestao() {
           storeName: (open.get(p.store_id)?.name ?? "").replace(/\s*\(teste\)$/, ""), prep: open.get(p.store_id)?.prep_minutes ?? null })));
     })();
     return () => { on = false; if (timer.current) clearInterval(timer.current); };
-  }, []);
+  }, [cityStatus, cityId]);
 
   const maxCents = SURPRISE_BUDGETS.find((b) => b.key === budget)?.maxCents ?? null;
 

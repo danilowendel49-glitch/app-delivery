@@ -34,13 +34,26 @@ const STATUS: Record<RideStatus, string> = {
   devolvida: "Devolvida",
   cancelada: "Cancelada",
 };
-export function rideStatusLabel(status: string, kind: RideKind = "encomenda"): string {
+/** Nome da situação para o cliente. `arrived`: o entregador ou piloto já avisou que chegou para buscar. */
+export function rideStatusLabel(status: string, kind: RideKind = "encomenda", arrived = false): string {
+  if (status === "a_caminho" && arrived) return kind === "moto" ? "O piloto chegou" : "Entregador na coleta";
   if (kind === "moto") {
     if (status === "a_caminho") return "Piloto a caminho";
     if (status === "finalizada") return "Corrida finalizada";
     if (status === "procurando") return "Procurando piloto";
   }
   return STATUS[status as RideStatus] ?? status;
+}
+
+/** Texto de um passo da linha do tempo da corrida ou encomenda para o cliente (o banco grava pensando na central). */
+export function rideEventText(e: { status: string; note: string | null }, kind: RideKind = "encomenda"): string {
+  const n = e.note;
+  if (!n) return rideStatusLabel(e.status, kind);
+  if (n.startsWith("EMERGÊNCIA (passageiro)")) return "Você pediu ajuda à central";
+  if (n.startsWith("EMERGÊNCIA (piloto)")) return "O piloto pediu ajuda à central";
+  if (n === "Mototaxista chegou") return "O piloto chegou";
+  if (n === "Cancelada: Cliente desistiu") return "Você cancelou";
+  return n;
 }
 
 export const rideActive = (status: string) => ["procurando", "a_caminho", "coletado", "em_viagem", "devolvendo"].includes(status);

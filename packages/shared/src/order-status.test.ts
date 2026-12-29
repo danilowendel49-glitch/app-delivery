@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, orderStepNotice, timelineSteps, dedupeOrderEvents } from "./order-status";
+import { ORDER_STATUSES, ORDER_STATUS_LABEL, canTransition, customerCanCancel, isActive, isFinal, orderStepNotice, timelineSteps, dedupeOrderEvents, customerEventNote } from "./order-status";
 
 describe("ciclo do pedido", () => {
   it("segue o caminho normal de entrega", () => {
@@ -73,5 +73,20 @@ describe("dedupeOrderEvents", () => {
   it("mantém o evento repetido quando ele traz uma observação", () => {
     const ev = [{ id: 1, status: "em_preparo", note: null }, { id: 2, status: "em_preparo", note: "Atraso na cozinha" }];
     expect(dedupeOrderEvents(ev)).toHaveLength(2);
+  });
+});
+
+describe("linha do tempo para o cliente", () => {
+  it("troca o recado interno da central por uma frase de cliente", () => {
+    expect(customerEventNote("Central passou o pedido para Gabriel")).toBe("Entregador definido");
+    expect(customerEventNote("Central trocou o entregador: atraso")).toBe("Trocamos o entregador");
+    expect(customerEventNote("Entrega confirmada pela central: cliente sem celular")).toBe("Entrega confirmada pela central");
+  });
+  it("esconde bônus e pedido de pressa", () => {
+    expect(customerEventNote("Central ofereceu bônus de R$ 2,00")).toBeNull();
+    expect(customerEventNote("Pediram pressa")).toBeNull();
+  });
+  it("mantém as outras observações", () => {
+    expect(customerEventNote("Pagamento confirmado")).toBe("Pagamento confirmado");
   });
 });

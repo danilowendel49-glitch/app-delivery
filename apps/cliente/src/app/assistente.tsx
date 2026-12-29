@@ -1,7 +1,6 @@
 // Assistente virtual do "Precisa de ajuda?": primeiro atendimento com inteligência artificial.
 // Responde na hora sobre pedidos e o app; quando precisa de gente, passa o caso para a central.
 // A pessoa sempre sabe que é uma assistente virtual e sempre tem o caminho para falar com uma pessoa.
-import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +11,7 @@ import { RequireLogin } from "../components/require-login";
 import { Button, Icon, Loading, T } from "../components/ui";
 import { askAssistant, loadRecentChat, type AssistantMessage } from "../lib/assistant";
 import { useCity } from "../lib/city";
+import { goBack } from "../lib/nav";
 import { useSession } from "../lib/session";
 import { theme, font, fonts, radius } from "../theme";
 
@@ -101,7 +101,7 @@ function AssistantScreen() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={s.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Icon name="arrow-back" size={22} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => goBack()} style={s.back}><Icon name="arrow-back" size={22} /></Pressable>
           <View style={s.avatar}><Icon name="sparkles" size={20} color={theme.onColor} /></View>
           <View style={{ flex: 1 }}>
             <T v="title">Assistente virtual</T>
@@ -119,7 +119,7 @@ function AssistantScreen() {
             <Icon name="chatbubbles-outline" size={40} color={theme.muted} />
             <T v="h2" style={{ textAlign: "center" }}>A assistente ainda não atende em {city.name}</T>
             <T v="muted" style={{ textAlign: "center" }}>Você pode escrever para a central em “Precisa de ajuda?”. A resposta chega pelo app.</T>
-            <Button label="Voltar" onPress={() => router.back()} />
+            <Button label="Voltar" onPress={() => goBack()} />
           </View>
         ) : (
           <>

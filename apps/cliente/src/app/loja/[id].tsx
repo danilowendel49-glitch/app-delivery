@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Platform, Pressable, SectionList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
-import { Icon, Loading, T } from "../../components/ui";
+import { Button, EmptyState, Icon, Loading, T } from "../../components/ui";
 import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
 import { Ionicons } from "@expo/vector-icons";
 import { useBusyExtra } from "../../lib/busy";
@@ -170,14 +170,13 @@ export default function Loja() {
           <>
             <T v="h2">Esta loja fica em {otherCity.name} - {otherCity.state}.</T>
             <T v="muted">Você está vendo as lojas de {city?.name ?? "outra cidade"}. Quer trocar para {otherCity.name}?</T>
-            <Pressable accessibilityRole="button" onPress={() => { setOtherCity(null); setStore(undefined); void chooseCity(otherCity); }}>
-              <T v="accent">Trocar para {otherCity.name}</T>
-            </Pressable>
+            <Button label={`Trocar para ${otherCity.name}`} onPress={() => { setOtherCity(null); setStore(undefined); void chooseCity(otherCity); }} />
           </>
         ) : (
-          <T v="h2">Loja não encontrada. Ela pode ter saído do app ou estar fechada para pedidos.</T>
+          <EmptyState icon="storefront-outline" title="Não achamos esta loja" text="Ela pode ter saído do app ou estar fechada para pedidos."
+            action="Ver as outras lojas" onAction={() => router.replace("/")} />
         )}
-        <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}><T v="accent">Voltar</T></Pressable>
+        {otherCity ? <Button secondary label="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} /> : null}
       </SafeAreaView>
     );
   }

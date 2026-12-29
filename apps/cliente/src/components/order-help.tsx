@@ -53,6 +53,7 @@ export function OrderHelp({ orderId }: { orderId: string }) {
           <TextInput value={note} onChangeText={setNote} maxLength={500} multiline accessibilityLabel="Conte o que aconteceu"
             placeholder={kind === "outro" ? "Conte o que aconteceu" : "Quer contar mais? (opcional)"} placeholderTextColor={theme.muted} style={s.input} />
           {error ? <T v="accent">{error}</T> : null}
+          {!kind ? <T v="small">Escolha um assunto acima para enviar.</T> : kind === "outro" && !note.trim() ? <T v="small">Escreva o que aconteceu para enviar.</T> : null}
           <Button label="Pedir ajuda" busy={busy} disabled={!kind || (kind === "outro" && !note.trim())} onPress={() => void send()} />
           <Button secondary label="Voltar" onPress={() => setOpen(false)} />
         </>

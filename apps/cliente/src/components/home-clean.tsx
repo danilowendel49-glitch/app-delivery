@@ -102,11 +102,11 @@ export function DealStrip({ deals, max = 8 }: { deals: Deal[]; max?: number }) {
           <Tap key={d.id} role="link" label={`${d.name}, ${off}% de desconto, por ${formatBRL(d.price_cents)}`} style={[s.deal, { width: card }]}
             onPress={() => router.push({ pathname: "/produto/[id]", params: { id: d.id } })}>
             <View>
-              {d.photo_url ? <Image source={d.photo_url} style={s.dealImg} contentFit="cover" transition={150} /> : <View style={[s.dealImg, { backgroundColor: theme.soft }]} />}
+              {d.photo_url ? <Image source={d.photo_url} style={s.dealImg} contentFit="cover" transition={150} /> : <View style={[s.dealImg, s.dealBlank]}><Icon name="fast-food-outline" size={32} color={theme.accent} /></View>}
               <View style={s.dealOff}><T v="title" style={{ color: theme.onColor, fontSize: font.xs }}>-{off}%</T></View>
             </View>
             <View style={{ padding: 10, gap: 2 }}>
-              <T v="title" style={{ fontSize: font.md }} lines={1}>{d.name}</T>
+              <T v="title" style={s.dealName} lines={2}>{d.name}</T>
               <T v="small" lines={1}>{clean(d.storeName)}</T>
               {/* Preço numa linha só (com a letra maior, o preço antigo é que se encolhe, nunca o "R$" sozinho) */}
               <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 }}>
@@ -178,6 +178,9 @@ const s = StyleSheet.create({
   repeatText: { fontSize: font.md, color: theme.onColor, fontFamily: fonts.heavy },
   deal: { width: 150, backgroundColor: theme.surface, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: theme.line },
   dealImg: { width: "100%", height: 92 },
+  dealBlank: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
+  // Sempre a altura de duas linhas: os cartões ficam alinhados e o nome não é cortado
+  dealName: { fontSize: font.md, lineHeight: Math.round(font.md * 1.3), minHeight: Math.round(font.md * 1.3) * 2 },
   dealOff: { position: "absolute", top: 6, left: 6, backgroundColor: theme.accentDeep, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 1 },
   dealMore: { alignItems: "center", justifyContent: "center", gap: 8, padding: 12, width: 120 },
   moreIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },

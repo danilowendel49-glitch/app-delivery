@@ -14,6 +14,10 @@ import { theme, radius } from "../theme";
 
 type Notice = { id: string; title: string; message: string; image_url: string | null; url: string | null; created_at: string; read: boolean; kind: "pedido" | "promo" };
 
+// O nome das lojas de demonstração traz "(teste)"; no resto do app ele não aparece para o cliente
+const cleaned = (list: Notice[] | null) =>
+  (list ?? []).map((n) => ({ ...n, title: n.title.replace(/\s*\(teste\)/g, ""), message: n.message.replace(/\s*\(teste\)/g, "") }));
+
 function when(iso: string) {
   const d = new Date(iso);
   const mins = Math.round((Date.now() - d.getTime()) / 60000);
@@ -32,14 +36,14 @@ function Lista() {
   const [refreshing, setRefreshing] = useState(false);
   const load = async () => {
     const { data } = await supabase.rpc("my_notices", { max: 50 });
-    setItems((data as Notice[] | null) ?? []);
+    setItems(cleaned(data as Notice[] | null));
     void supabase.rpc("mark_notices_read");
   };
   useEffect(() => {
     let active = true;
     supabase.rpc("my_notices", { max: 50 }).then(({ data }) => {
       if (!active) return;
-      setItems((data as Notice[] | null) ?? []);
+      setItems(cleaned(data as Notice[] | null));
       void supabase.rpc("mark_notices_read");
     });
     return () => { active = false; };
@@ -48,7 +52,7 @@ function Lista() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <ScreenHeader title="Avisos" right={(
-        <Pressable onPress={() => router.push("/notificacoes")} accessibilityRole="button" accessibilityLabel="Escolher o que receber" hitSlop={12}>
+        <Pressable onPress={() => router.push("/notificacoes")} accessibilityRole="button" accessibilityLabel="Escolher o que receber" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
           <Icon name="settings-outline" />
         </Pressable>
       )} />

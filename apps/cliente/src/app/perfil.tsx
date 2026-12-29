@@ -45,7 +45,7 @@ export default function Perfil() {
         {session ? (
           <Group title="Sua conta">
             <Row icon="shield-checkmark-outline" title="Meus dados" text="Ver, corrigir, baixar e escolher o que você aceita" onPress={() => router.push("/meus-dados")} />
-            <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos")} />
+            <Row icon="home-outline" title="Meus endereços" text="Endereços salvos nesta cidade" onPress={() => router.push("/enderecos?gerenciar=1")} />
             <Row icon="notifications-outline" title="Notificações" text="Avisos do pedido, promoções e lembretes" onPress={() => router.push("/notificacoes")} />
           </Group>
         ) : null}

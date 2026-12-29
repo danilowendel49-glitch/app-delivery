@@ -1,16 +1,18 @@
 import { formatCep, lookupCep, matchNeighborhood, sameCity } from "@app/shared";
 import * as Location from "expo-location";
-import { router } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, Icon, T, ScreenHeader } from "../components/ui";
+import { RequireLogin } from "../components/require-login";
 import { PinMap, mapsConfigured } from "../components/pin-map";
 import { ADDRESS_SELECT, addressLine, addressTitle, addressPoint, clearChosenAddress, getChosenAddress, setChosenAddress, type Address } from "../lib/address";
 import { distanceText, LOOSE_GPS_M, metersBetween, type LatLng } from "../lib/geo";
 import { guessAddress, type Guess } from "../lib/geocode";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
+import { goBack } from "../lib/nav";
 import { supabase } from "../lib/supabase";
 import { theme, radius } from "../theme";
 
@@ -18,7 +20,13 @@ type Neighborhood = { id: string; name: string; delivery_fee_cents: number };
 const LABELS = ["Casa", "Trabalho", "Outro"];
 
 /** Endereços da cidade atual: escolher um ou cadastrar novo. */
-export default function Enderecos() {
+export default function EnderecosProtected() {
+  const { gerenciar } = useLocalSearchParams<{ gerenciar?: string }>();
+  return <RequireLogin next="/enderecos"><Enderecos manage={gerenciar === "1"} /></RequireLogin>;
+}
+
+/** `manage`: aberta pelo Perfil. Tocar num endereço só marca qual vale e a tela continua aberta. */
+function Enderecos({ manage }: { manage: boolean }) {
   const { city } = useCity();
   const { session } = useSession();
   const [list, setList] = useState<Address[] | null>(null);
@@ -26,6 +34,8 @@ export default function Enderecos() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Address | null>(null);
   const [version, setVersion] = useState(0);
+  // Endereço que vale para a próxima entrega (sem escolha, vale o mais novo)
+  const [chosen, setChosen] = useState<string | null>(null);
 
   useEffect(() => {
     if (!city || !session) return;
@@ -33,8 +43,11 @@ export default function Enderecos() {
     Promise.all([
       supabase.from("addresses").select(ADDRESS_SELECT).eq("city_id", city.id).order("created_at", { ascending: false }),
       supabase.from("neighborhoods").select("id, name, delivery_fee_cents").eq("city_id", city.id).order("name"),
-    ]).then(([a, n]) => {
+      getChosenAddress(city.id),
+    ]).then(([a, n, saved]) => {
       if (!active) return;
+      const mine = (a.data as Address[] | null) ?? [];
+      setChosen(mine.find((x) => x.id === saved)?.id ?? mine[0]?.id ?? null);
       setList((a.data as Address[] | null) ?? []);
       setHoods(n.data ?? []);
       if ((a.data ?? []).length === 0) setAdding(true);
@@ -46,13 +59,15 @@ export default function Enderecos() {
 
   const choose = async (id: string) => {
     if (city) await setChosenAddress(city.id, id);
-    router.back();
+    setChosen(id);
+    if (!manage) goBack();
   };
 
   return (
     <SafeAreaView style={s.screen}>
-      <ScreenHeader title="Endereço de entrega" subtitle={`Só aparecem endereços de ${city?.name ?? "sua cidade"}.`} close />
+      <ScreenHeader title={manage ? "Meus endereços" : "Endereço de entrega"} subtitle={`Só aparecem endereços de ${city?.name ?? "sua cidade"}.`} close={!manage} fallback={manage ? "/perfil" : "/"} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {!adding && !editing && (list ?? []).length > 1 ? <T v="muted">Toque no endereço que vale para a próxima entrega.</T> : null}
         {/* durante o cadastro de um novo, a lista sai da frente para o mapa caber na tela */}
         {(list ?? []).filter((a) => !adding && (!editing || editing.id === a.id)).map((a) => editing?.id === a.id ? (
           <AddressForm key={a.id} hoods={hoods} initial={a}
@@ -60,11 +75,12 @@ export default function Enderecos() {
             onCancel={() => setEditing(null)}
             onDeleted={() => { setEditing(null); setVersion((v) => v + 1); }} />
         ) : (
-          <View key={a.id} style={s.card}>
-            <Pressable style={s.cardMain} onPress={() => choose(a.id)} accessibilityRole="button" accessibilityLabel={`Entregar em ${addressTitle(a)}`}>
+          <View key={a.id} style={[s.card, chosen === a.id && s.cardOn]}>
+            <Pressable style={s.cardMain} onPress={() => choose(a.id)} accessibilityRole="radio" accessibilityState={{ selected: chosen === a.id }} accessibilityLabel={`Entregar em ${addressTitle(a)}`}>
               <Icon name={a.label === "Trabalho" ? "briefcase-outline" : a.label === "Casa" ? "home-outline" : "location-outline"} color={theme.accent} />
               <View style={{ flex: 1 }}>
                 <T v="title">{addressTitle(a)}</T>
+                {chosen === a.id ? <View style={s.pinRow}><Icon name="checkmark-circle" size={16} color={theme.success} /><T v="small" style={{ color: theme.success }}>Entregar aqui</T></View> : null}
                 <T v="muted">{addressLine(a)}</T>
                 {a.complement || a.reference ? <T v="small">{[a.complement, a.reference].filter(Boolean).join(" · ")}</T> : null}
                 {!a.reference ? <T v="small" style={{ color: theme.accentText }}>Sem ponto de referência. Toque no lápis para completar.</T> : null}
@@ -162,6 +178,11 @@ function AddressForm({ hoods, initial, onSaved, onCancel, onDeleted }: {
     }
     setStep("dados");
   };
+
+  // Mudou algum campo: o aviso da tentativa anterior já não vale
+  const answers = [hood, street, number, reference, label, nickname, point?.lat, point?.lng].join("|");
+  const [answered, setAnswered] = useState(answers);
+  if (answered !== answers) { setAnswered(answers); setError(null); }
 
   const save = async () => {
     if (!city || !session) return;
@@ -409,7 +430,8 @@ function PinPicker({ start, onConfirm, onSkip, onUnavailable, onCancel }: {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  card: { flexDirection: "row", alignItems: "center", backgroundColor: theme.surface, borderRadius: radius.lg },
+  card: { flexDirection: "row", alignItems: "center", backgroundColor: theme.surface, borderRadius: radius.lg, borderWidth: 1.5, borderColor: theme.surface },
+  cardOn: { borderColor: theme.accent },
   cardMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   edit: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   remove: { minHeight: 44, alignItems: "center", justifyContent: "center" },

@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Icon, LoginPrompt, T } from "../../components/ui";
 import { Pulse, StoreLogo } from "../../components/vitrine";
 import { useCart } from "../../lib/cart";
+import { useCity } from "../../lib/city";
 import { reorderToCart } from "../../lib/reorder";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
@@ -16,7 +17,7 @@ type Row = {
   stores: { name: string; logo_url: string | null } | null;
   order_items: { quantity: number; product_snapshot: { name?: string } }[];
 };
-type RideRow = { id: string; number: number; mode: string; status: string; price_cents: number; pickup: string | null; dropoff: string | null; description: string | null; created_at: string };
+type RideRow = { id: string; city_id: string; arrived: boolean; number: number; mode: string; status: string; price_cents: number; pickup: string | null; dropoff: string | null; description: string | null; created_at: string };
 type Filter = "todos" | "andamento" | "concluidos";
 const FILTERS: [Filter, string][] = [["todos", "Todos"], ["andamento", "Em andamento"], ["concluidos", "Concluídos"]];
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -26,6 +27,10 @@ const itemsText = (r: Row) => r.order_items.map((i) => `${i.quantity}× ${i.prod
 /** Pedidos (briefing seção 21): ativos no topo, histórico por mês, pedir de novo e ver detalhes. */
 export default function Pedidos() {
   const { session } = useSession();
+  const { city } = useCity();
+  const cityId = city?.id;
+  // Pedidos feitos em outra cidade: a lista mostra só a cidade atual e avisa que eles existem
+  const [elsewhere, setElsewhere] = useState(0);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [rides, setRides] = useState<RideRow[]>([]);
   const [scheduled, setScheduled] = useState(0);
@@ -45,19 +50,21 @@ export default function Pedidos() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!session) return;
+      if (!session || !cityId) return;
       let active = true;
       supabase.from("orders").select("id, number, status, total_cents, created_at, scheduled_for, stores(name, logo_url), order_items(quantity, product_snapshot)")
-        .eq("customer_id", session.user.id).order("created_at", { ascending: false }).limit(60)
+        .eq("customer_id", session.user.id).eq("city_id", cityId).order("created_at", { ascending: false }).limit(60)
         .then(({ data }) => { if (active) setRows((data as Row[] | null) ?? []); });
-      void supabase.rpc("my_rides").then(({ data }) => { if (active) setRides((data ?? []) as unknown as RideRow[]); });
+      supabase.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", session.user.id).neq("city_id", cityId)
+        .then(({ count }) => { if (active) setElsewhere(count ?? 0); });
+      void supabase.rpc("my_rides").then(({ data }) => { if (active) setRides(((data ?? []) as unknown as RideRow[]).filter((r) => r.city_id === cityId)); });
       void supabase.rpc("my_ride_schedules").then(({ data }) => {
         if (active) setScheduled(((data ?? []) as unknown as { status: string }[]).filter((x) => x.status === "agendada").length);
       });
       return () => {
         active = false;
       };
-    }, [session]),
+    }, [session, cityId]),
   );
 
   const sections = useMemo(() => {
@@ -121,11 +128,24 @@ export default function Pedidos() {
             {liveRides.length > 0 ? <RideList title="Encomendas e corridas em andamento" rides={liveRides} /> : null}
           </View>
         }
-        ListFooterComponent={pastRides.length > 0 ? <View style={{ marginTop: 10 }}><RideList title="Encomendas e corridas concluídas" rides={pastRides} /></View> : undefined}
+        ListFooterComponent={pastRides.length > 0 || elsewhere > 0 ? (
+          <View style={{ marginTop: 10, gap: 14 }}>
+            {pastRides.length > 0 ? <RideList title="Encomendas e corridas concluídas" rides={pastRides} /> : null}
+            {elsewhere > 0 ? (
+              <Pressable style={s.card} onPress={() => router.push("/cidade")} accessibilityRole="button">
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <Icon name="location-outline" color={theme.accent} />
+                  <T v="small" style={{ flex: 1, color: theme.text }}>{`Aqui aparecem só os pedidos de ${city?.name ?? "sua cidade"}. ${elsewhere === 1 ? "Você tem 1 pedido" : `Você tem ${elsewhere} pedidos`} em outra cidade: troque a cidade para ver.`}</T>
+                  <Icon name="chevron-forward" size={18} color={theme.muted} />
+                </View>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : undefined}
         renderSectionHeader={({ section }) => <T v="small" style={s.section}>{section.title.toUpperCase()}</T>}
         ListEmptyComponent={rows ? (
           <View style={s.card}>
-            <T v="title">{filter === "andamento" ? "Nenhum pedido em andamento." : "Você ainda não fez pedidos."}</T>
+            <T v="title">{filter === "andamento" ? "Nenhum pedido em andamento." : filter === "concluidos" ? "Nenhum pedido concluído ainda." : elsewhere > 0 ? `Você ainda não pediu em ${city?.name ?? "sua cidade"}.` : "Você ainda não fez pedidos."}</T>
             <Button label="Ver lojas abertas" onPress={() => router.navigate("/")} />
           </View>
         ) : <T v="muted">Carregando…</T>}
@@ -199,7 +219,7 @@ function RideList({ title, rides }: { title: string; rides: RideRow[] }) {
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <T v="title">{formatBRL(r.price_cents)}</T>
-              <T v="small" style={{ color: rideActive(r.status) ? theme.accentText : theme.muted }}>{rideStatusLabel(r.status)}</T>
+              <T v="small" style={{ color: rideActive(r.status) ? theme.accentText : theme.muted }}>{rideStatusLabel(r.status, r.mode === "corrida" ? "moto" : "encomenda", r.arrived)}</T>
             </View>
           </View>
         </Pressable>

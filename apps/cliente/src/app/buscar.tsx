@@ -1,4 +1,4 @@
-import { formatBRL, hasPhrase, parsePhrase } from "@app/shared";
+import { didYouMean, formatBRL, hasPhrase, parsePhrase } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image } from "expo-image";
@@ -12,6 +12,8 @@ import { theme, font, fonts, radius } from "../theme";
 type Hit = { kind: "loja" | "produto"; id: string; title: string; subtitle: string; storeId: string; photo: string | null };
 
 const SUGGESTIONS = ["Pizza", "Lanche", "Açaí", "Combo", "Batata", "Suco"];
+// Palavras que o app reconhece quando a pessoa erra uma letra ("piza", "asai")
+const KNOWN = [...SUGGESTIONS, "Hambúrguer", "Sanduíche", "Cerveja", "Refrigerante", "Sorvete", "Marmita", "Pastel", "Esfiha", "Porção", "Sushi", "Farmácia", "Mercado", "Água", "Doce", "Bolo", "Café"];
 // Exemplos de frase: o cliente pode escrever do jeito que fala
 const PHRASES = ["Algo doce até 20 reais", "Lanche barato", "Bebida gelada", "Para dividir com a família"];
 
@@ -52,6 +54,7 @@ export default function Buscar() {
   }, [q, cityId]);
 
   const visible = q.trim().length >= 2 ? hits : null;
+  const meant = visible?.length === 0 ? didYouMean(q, KNOWN) : null;
   const [focused, setFocused] = useState(true);
 
   return (
@@ -80,8 +83,14 @@ export default function Buscar() {
         ListEmptyComponent={visible ? (
           <View style={s.empty}>
             <Icon name="sad-outline" size={40} color={theme.muted} />
-            <T v="title">{`Nada com “${q.trim()}” na sua cidade`}</T>
-            <T v="muted">Tente outra palavra, como pizza ou lanche, ou aumente o valor.</T>
+            <T v="title" style={{ textAlign: "center" }}>{`Nada com “${q.trim()}” na sua cidade`}</T>
+            {meant ? (
+              <Pressable onPress={() => setQ(meant)} style={s.meant} accessibilityRole="button">
+                <Icon name="search" size={16} color={theme.accent} />
+                <T v="title">Você quis dizer {meant}?</T>
+              </Pressable>
+            ) : null}
+            <T v="muted" style={{ textAlign: "center" }}>{parsePhrase(q).maxCents !== null ? "Tente outra palavra, como pizza ou lanche, ou aumente o valor." : "Tente outra palavra, como pizza ou lanche."}</T>
           </View>
         ) : (
           <View style={{ gap: 12 }}>
@@ -133,6 +142,7 @@ const s = StyleSheet.create({
   thumbLogo: { borderWidth: 1, borderColor: theme.border },
   thumbEmpty: { backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", gap: 6, paddingVertical: 40 },
+  meant: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: theme.tintStrong, marginVertical: 4 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: theme.border },
   phrase: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: theme.border },

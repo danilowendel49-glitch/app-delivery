@@ -1,6 +1,6 @@
 import {
   ORDER_ISSUES_SELECT, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL, paymentWithKind, customerCanCancel, formatBRL, isChatOpen, isActive, isOnlinePayment, issueTextForCustomer, orderEtaWindow, orderTracking, scheduleText,
-  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, listenLive, liveTopic, dedupeOrderEvents,
+  type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, listenLive, liveTopic, dedupeOrderEvents, customerEventNote,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
@@ -23,9 +23,11 @@ import { LivePreview } from "../../components/live-preview";
 import { SaveHomeList } from "../../components/home-list";
 import { OrderReview } from "../../components/order-review";
 import { Confetti } from "../../components/game-fx";
-import { Button, Icon, Loading, T, ScreenHeader } from "../../components/ui";
+import { Button, EmptyState, Icon, Loading, T, ScreenHeader } from "../../components/ui";
 import { Pulse } from "../../components/vitrine";
 import { useBusyExtra } from "../../lib/busy";
+import { useCart } from "../../lib/cart";
+import { reorderToCart } from "../../lib/reorder";
 import { cancelOrder, getPayment, type PaymentInfo } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius, fs } from "../../theme";
@@ -125,11 +127,10 @@ function PedidoScreen() {
 
   if (!order && missing) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background, justifyContent: "center", padding: 24, gap: 12, alignItems: "center" }}>
-        <Icon name="receipt-outline" size={44} color={theme.accent} />
-        <T v="h2" style={{ textAlign: "center" }}>Não achamos este pedido</T>
-        <T v="muted" style={{ textAlign: "center" }}>Ele pode ser de outra conta ou o link pode estar antigo.</T>
-        <Button label="Ver meus pedidos" onPress={() => router.replace("/pedidos")} />
+      <SafeAreaView style={s.screen}>
+        <ScreenHeader title="Pedido" fallback="/pedidos" />
+        <EmptyState icon="receipt-outline" title="Não achamos este pedido" text="Ele pode ser de outra conta ou o link pode estar antigo."
+          action="Ver meus pedidos" onAction={() => router.replace("/pedidos")} />
       </SafeAreaView>
     );
   }
@@ -138,7 +139,8 @@ function PedidoScreen() {
   const cancelled = CANCELLED.includes(order.status);
   const events = dedupeOrderEvents(order.order_events);
   const at = (st: OrderStatus) => events.find((e) => e.status === st)?.at;
-  const tracking = orderTracking(order);
+  // Pedido que acabou de ser criado já está na primeira etapa (senão a tela dizia "Etapa 1" sem nenhuma acesa)
+  const tracking = orderTracking(order.status === "criado" ? { ...order, status: "enviado_loja" } : order);
   const accepted = at("aceito");
   const prep = order.stores?.prep_minutes ?? 30;
   // Pedido agendado: vale a hora que o cliente marcou
@@ -176,7 +178,10 @@ function PedidoScreen() {
               <Button label="Ver outras lojas" onPress={() => router.replace("/")} style={{ marginTop: 8 }} />
             </>
           ) : order.status === "entregue" ? (
-            <T v="h1">{order.type === "entrega" ? "Pedido entregue. Bom apetite!" : "Pedido retirado. Bom apetite!"}</T>
+            <>
+              <T v="h1">{order.type === "entrega" ? "Pedido entregue. Bom apetite!" : "Pedido retirado. Bom apetite!"}</T>
+              <AgainButton orderId={order.id} />
+            </>
           ) : order.status === "aguardando_pagamento" ? (
             <T v="h1">Falta pagar</T>
           ) : order.status === "agendado" && order.scheduled_for ? (
@@ -215,7 +220,7 @@ function PedidoScreen() {
                       {now ? <Pulse>{dot}</Pulse> : dot}
                       <View style={[s.stepLine, i === tracking.stages.length - 1 && s.stepLineHide, i < tracking.current && s.stepLineOn]} />
                     </View>
-                    <T v="small" lines={2} style={[s.stepLabel, now && s.stepLabelNow, done && { color: theme.text }]}>{STEP_SHORT[st.key] ?? st.label}</T>
+                    <T v="small" lines={2} style={[s.stepLabel, now && s.stepLabelNow, done && { color: theme.text }]}>{st.key === "entregue" ? st.label : STEP_SHORT[st.key] ?? st.label}</T>
                   </View>
                 );
               })}
@@ -223,8 +228,11 @@ function PedidoScreen() {
           )}
         </View>
 
+        {/* Entregue: a avaliação vem logo depois, sem precisar rolar a tela inteira */}
+        {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega" && !order.own_delivery} /> : null}
+
         {/* Pedido a caminho: o mapa com o entregador logo abaixo das etapas */}
-        {order.type === "entrega" && !order.own_delivery ? <CourierMap orderId={order.id} enRoute={order.status === "coletado"} /> : null}
+        {order.type === "entrega" && !order.own_delivery ? <CourierMap orderId={order.id} enRoute={order.status === "coletado" && !order.partner_at_customer_at} /> : null}
 
         {order.order_issues?.map((i) => (
           <View key={i.id} style={s.hero}>
@@ -285,7 +293,7 @@ function PedidoScreen() {
           {order.cashback_used_cents > 0 && <Line label="Cashback usado" value={`− ${formatBRL(order.cashback_used_cents)}`} />}
           <View style={s.lineRow}><T v="title">Total</T><T v="title">{formatBRL(order.total_cents)}</T></View>
           <T v="small">
-            {paymentWithKind(PAYMENT_METHOD_LABEL[order.payment_method], order.card_kind)}
+            {paymentWithKind(order.type === "retirada" ? PAYMENT_METHOD_LABEL[order.payment_method].replace("na entrega", "na retirada") : PAYMENT_METHOD_LABEL[order.payment_method], order.card_kind)}
             {order.change_for_cents ? ` · troco para ${formatBRL(order.change_for_cents)}` : ""}
           </T>
           {order.address_snapshot ? (
@@ -299,7 +307,8 @@ function PedidoScreen() {
         </View>
 
         {!cancelled && order.status !== "aguardando_pagamento" ? (
-          <MoneySplit orderId={order.id} version={version} storeName={order.stores?.name ?? "Loja"} />
+          <MoneySplit orderId={order.id} version={version} storeName={order.stores?.name ?? "Loja"}
+            paid={isOnlinePayment(order.payment_method) || order.status === "entregue"} />
         ) : null}
 
         {refunds.length ? (
@@ -340,7 +349,6 @@ function PedidoScreen() {
           </View>
         ) : null}
         {order.status === "entregue" ? <SaveHomeList orderId={order.id} storeName={order.stores?.name ?? "a loja"} /> : null}
-        {order.status === "entregue" ? <OrderReview orderId={order.id} storeName={order.stores?.name ?? "Loja"} delivery={order.type === "entrega" && !order.own_delivery} /> : null}
         {customerCanCancel(order.status) && <CancelButton orderId={order.id} onDone={reload} />}
         {order.status !== "aguardando_pagamento" ? <OrderHelp orderId={order.id} /> : null}
       </ScrollView>
@@ -428,13 +436,34 @@ function CancelButton({ orderId, onDone }: { orderId: string; onDone: () => void
   return (
     <View style={s.card}>
       <T v="title">Cancelar este pedido?</T>
-      <T v="small">Se você já pagou, o valor volta sozinho.</T>
+      <T v="small">O pedido acaba aqui e a loja não prepara. Se você já pagou, o valor volta sozinho.</T>
       {error ? <T v="accent">{error}</T> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Button secondary label="Voltar" onPress={() => setAsking(false)} style={{ flex: 1 }} />
+        <Button secondary label="Não cancelar" onPress={() => setAsking(false)} style={{ flex: 1 }} />
         <Button label="Sim, cancelar" onPress={confirm} busy={busy} style={{ flex: 1 }} />
       </View>
     </View>
+  );
+}
+
+/** Pedir de novo direto da tela do pedido entregue: monta a sacola com o preço de hoje. */
+function AgainButton({ orderId }: { orderId: string }) {
+  const { cart, add } = useCart();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const again = async () => {
+    setBusy(true);
+    setNotice(null);
+    const r = await reorderToCart(orderId, cart, add);
+    setBusy(false);
+    if (!r.ok) return setNotice(r.notice);
+    router.push({ pathname: "/sacola", params: r.notice ? { aviso: r.notice } : {} });
+  };
+  return (
+    <>
+      <Button secondary label="Pedir de novo" onPress={() => void again()} busy={busy} style={{ marginTop: 6, marginBottom: 6 }} />
+      {notice ? <T v="accent">{notice}</T> : null}
+    </>
   );
 }
 
@@ -454,7 +483,7 @@ const s = StyleSheet.create({
   stepLine: { flex: 1, height: 3, backgroundColor: theme.border },
   stepLineHide: { backgroundColor: "transparent" },
   // O nome passa um pouco da largura da etapa, para "Recebido" caber inteiro mesmo com a letra maior
-  stepLabel: { fontSize: Math.min(font.xs, 12), lineHeight: fs(15), textAlign: "center", marginHorizontal: -12, letterSpacing: -0.3 },
+  stepLabel: { fontSize: Math.min(font.xs, 12), lineHeight: fs(15), textAlign: "center", width: 68, maxWidth: 68, letterSpacing: -0.3 },
   stepLabelNow: { color: theme.accentText, fontFamily: fonts.bold },
   stepLineOn: { backgroundColor: theme.accent },
   step: { width: 30, height: 30, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center" },
@@ -469,7 +498,7 @@ const s = StyleSheet.create({
 
 /** Ícone de cada etapa do acompanhamento (a atual pulsa). */
 // Nome curto de cada etapa, para caber embaixo da bolinha em tela estreita (o nome inteiro vai para o leitor de tela)
-const STEP_SHORT: Partial<Record<string, string>> = { recebido: "Recebido", preparando: "Preparo", pronto: "Pronto", saiu: "A caminho", na_porta: "Na porta", entregue: "Entregue" };
+const STEP_SHORT: Partial<Record<string, string>> = { recebido: "Na\nloja", preparando: "Preparo", pronto: "Pronto", saiu: "A\ncaminho", na_porta: "Na\nporta", entregue: "Entregue" };
 const STEP_ICON: Record<TrackingStageKey, ComponentProps<typeof Icon>["name"]> = {
   recebido: "receipt-outline", preparando: "flame-outline", pronto: "bag-check-outline",
   saiu: "bicycle-outline", na_porta: "location-outline", entregue: "home-outline",
@@ -488,7 +517,8 @@ function timelineRows(events: { id: number; status: OrderStatus; at: string; not
   const rows: { id: number; text: string; at: string }[] = [];
   for (const e of events) {
     const label = ORDER_STATUS_LABEL[e.status];
-    const text = !e.note || e.status === "criado" ? label : CANCELLED.includes(e.status) ? `${label} · ${e.note}` : e.note;
+    const text = !e.note || e.status === "criado" ? label : CANCELLED.includes(e.status) ? `${label} · ${e.note}` : customerEventNote(e.note);
+    if (!text) continue;
     if (rows.length && rows[rows.length - 1]!.text === text) continue;
     rows.push({ id: e.id, text, at: e.at });
   }

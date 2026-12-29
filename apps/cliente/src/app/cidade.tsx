@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Icon, T } from "../components/ui";
+import { Button, Icon, ScreenHeader, T } from "../components/ui";
 import { useCity, type City } from "../lib/city";
 import { supabase } from "../lib/supabase";
 import { theme, radius } from "../theme";
@@ -37,6 +37,8 @@ export default function Cidade() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+      {/* Só quem já tem cidade pode sair sem escolher */}
+      {city ? <ScreenHeader title="Trocar de cidade" close /> : null}
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <T v="h1">Onde você está?</T>
         <T v="muted">Mostramos só as lojas da sua cidade. Os endereços e pedidos de uma cidade não aparecem em outra.</T>

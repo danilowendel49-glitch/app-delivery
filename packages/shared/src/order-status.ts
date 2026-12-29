@@ -129,3 +129,16 @@ export function dedupeOrderEvents<E extends { id: number; status: string; note?:
   const sorted = [...events].sort((a, b) => a.id - b.id);
   return sorted.filter((e, i) => i === 0 || e.status !== sorted[i - 1]?.status || !!e.note);
 }
+
+/**
+ * Texto de um passo da linha do tempo para o cliente. As observações do banco servem também à central
+ * ("Central passou o pedido...", bônus oferecido): aqui o recado interno vira frase de cliente ou some (null).
+ */
+export function customerEventNote(note: string): string | null {
+  if (note.startsWith("Central passou o pedido")) return "Entregador definido";
+  if (note.startsWith("Central trocou o entregador")) return "Trocamos o entregador";
+  if (note.startsWith("Central ofereceu bônus") || note.startsWith("Pediram pressa")) return null;
+  if (note.startsWith("A loja não respondeu a tempo")) return "A loja demorou e perguntamos se você ainda quer o pedido";
+  if (note.startsWith("Entrega confirmada pela central")) return "Entrega confirmada pela central";
+  return note;
+}

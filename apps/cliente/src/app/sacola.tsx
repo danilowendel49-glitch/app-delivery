@@ -129,7 +129,7 @@ export default function Sacola() {
           <T v="h2">{draftNotice ? "Sacola do WhatsApp" : "Sua sacola está vazia"}</T>
           <T v="muted" style={{ textAlign: "center" }}>{draftNotice ?? "Escolha uma loja e adicione o que der vontade."}</T>
           {needLogin
-            ? <Button label="Entrar" onPress={() => router.push("/entrar")} style={{ alignSelf: "stretch", marginTop: 8 }} />
+            ? <Button label="Entrar" onPress={() => router.push({ pathname: "/entrar", params: { next: "/sacola" } })} style={{ alignSelf: "stretch", marginTop: 8 }} />
             : <Button label="Ver lojas" onPress={() => router.replace("/")} style={{ alignSelf: "stretch", marginTop: 8 }} />}
         </View>
       </SafeAreaView>

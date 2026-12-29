@@ -71,3 +71,28 @@ export function parsePhrase(input: string): PhraseQuery {
 
 /** Vale a pena buscar? (tem palavra, tipo de comida ou preço) */
 export const hasPhrase = (q: PhraseQuery) => q.all.length > 0 || q.any.length > 0 || q.maxCents !== null;
+
+const plain = (w: string) => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Quantas letras é preciso trocar, tirar ou pôr para uma palavra virar a outra. */
+function letterDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(row[j - 1]! + 1, prev[j]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length]!;
+}
+
+/** "Você quis dizer...": a palavra conhecida mais parecida com o que foi digitado errado ("piza" vira "Pizza"). */
+export function didYouMean(typed: string, words: readonly string[]): string | null {
+  const t = plain(typed);
+  if (t.length < 3) return null;
+  let best: { word: string; d: number } | null = null;
+  for (const word of words) {
+    const d = letterDistance(t, plain(word));
+    if (d > 0 && d <= (t.length <= 5 ? 1 : 2) && (!best || d < best.d)) best = { word, d };
+  }
+  return best?.word ?? null;
+}

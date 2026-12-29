@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PACKAGE_CATEGORIES, rideScheduleDays, rideScheduleLabel, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince } from "./rides";
+import { PACKAGE_CATEGORIES, rideScheduleDays, rideScheduleLabel, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince, rideEventText } from "./rides";
 
 const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 
@@ -114,5 +114,18 @@ describe("agendar (lote 3)", () => {
     expect(rideScheduleLabel("2026-12-26T21:30:00.000Z", now)).toBe("Hoje, 18:30");
     expect(rideScheduleLabel("2026-12-27T11:00:00.000Z", now)).toBe("Amanhã, 08:00");
     expect(rideScheduleLabel("2026-12-29T10:30:00.000Z", now)).toBe("ter 29/12, 07:30");
+  });
+});
+
+describe("textos da corrida para o cliente", () => {
+  it("avisa que o piloto ou o entregador chegou", () => {
+    expect(rideStatusLabel("a_caminho", "moto", true)).toBe("O piloto chegou");
+    expect(rideStatusLabel("a_caminho", "encomenda", true)).toBe("Entregador na coleta");
+    expect(rideStatusLabel("a_caminho", "moto")).toBe("Piloto a caminho");
+  });
+  it("não mostra o texto da central na linha do tempo", () => {
+    expect(rideEventText({ status: "em_viagem", note: "EMERGÊNCIA (passageiro)" }, "moto")).toBe("Você pediu ajuda à central");
+    expect(rideEventText({ status: "cancelada", note: "Cancelada: Cliente desistiu" }, "moto")).toBe("Você cancelou");
+    expect(rideEventText({ status: "a_caminho", note: null }, "moto")).toBe("Piloto a caminho");
   });
 });

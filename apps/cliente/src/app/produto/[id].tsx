@@ -4,10 +4,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Icon, Loading, T } from "../../components/ui";
+import { Button, EmptyState, Icon, Loading, ScreenHeader, T } from "../../components/ui";
 import { useCart } from "../../lib/cart";
+import { useCity } from "../../lib/city";
 import { useOpenStates } from "../../lib/open-states";
 import { GROUPS_SELECT, toMenuGroups } from "../../lib/menu";
+import { goBack } from "../../lib/nav";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
@@ -33,6 +35,8 @@ const quickAdd = (p: Suggestion) => !p.adults_only && !p.weight_step_grams && !p
 export default function Produto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { add, cart } = useCart();
+  const { city, status: cityStatus } = useCity();
+  const cityId = city?.id;
   const [data, setData] = useState<Data | null | undefined>(undefined);
   const serverOpen = useOpenStates(data?.stores.id ? [data.stores.id] : []);
   const [selection, setSelection] = useState<Selection>({});
@@ -50,6 +54,8 @@ export default function Produto() {
   const [added, setAdded] = useState<string[]>([]);
 
   useEffect(() => {
+    // Quem abre o link sem ter entrado: espera saber a cidade, senão o banco não mostra nada e parecia "indisponível"
+    if (cityStatus === "loading") return;
     supabase.from("products")
       .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit, adults_only,
         weight_step_grams, weight_min_grams, available_from, available_to, custom_fields, suggested_ids, category_id, menu_categories(suggested_ids),
@@ -73,7 +79,7 @@ export default function Produto() {
             setSuggestions(pick.map((x) => all.find((p) => p.id === x)!).filter(Boolean));
           });
       });
-  }, [id]);
+  }, [id, cityStatus, cityId]);
 
   const byWeight = Boolean(data?.weight_step_grams);
   const result = useMemo(() => (data ? priceItem({ priceCents: data.weight_step_grams ? weightPriceCents(data.price_cents, grams) : data.price_cents, groups: data.groups }, selection, qty) : null), [data, selection, qty, grams]);
@@ -81,9 +87,10 @@ export default function Produto() {
   if (data === undefined) return <Loading />;
   if (data === null) {
     return (
-      <SafeAreaView style={{ flex: 1, padding: 20, gap: 12, backgroundColor: theme.background }}>
-        <T v="h2">Produto indisponível.</T>
-        <Pressable onPress={() => router.back()}><T v="accent">Voltar</T></Pressable>
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+        <ScreenHeader title="Produto" />
+        <EmptyState icon="fast-food-outline" title="Este produto não está disponível" text="Ele pode ter saído do cardápio ou ser de uma loja de outra cidade."
+          action="Ver as lojas" onAction={() => router.replace("/")} />
       </SafeAreaView>
     );
   }
@@ -123,7 +130,7 @@ export default function Produto() {
     if (r === "other_store") return setAskReplace(true);
     const inCart = [...(cart?.items.map((i) => i.productId) ?? []), data.id];
     if (suggestions.some((p) => !inCart.includes(p.id))) return setShowSuggest(true);
-    router.back();
+    goBack();
   }
 
   function addSuggestion(p: Suggestion) {
@@ -236,7 +243,7 @@ export default function Produto() {
         </SafeAreaView>
       ) : null}
       <SafeAreaView edges={["top"]} style={{ position: "absolute", right: 12, top: 4, zIndex: 5 }} pointerEvents="box-none">
-        <Pressable onPress={() => router.back()} style={[s.round, !scrolled && s.roundShadow]} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
+        <Pressable onPress={() => goBack()} style={[s.round, !scrolled && s.roundShadow]} accessibilityLabel="Fechar"><Icon name="close" /></Pressable>
       </SafeAreaView>
 
       <SafeAreaView edges={["bottom"]} style={s.footer}>
@@ -262,7 +269,7 @@ export default function Produto() {
                 </View>
               );
             })}
-            <Button label={added.length ? "Continuar comprando" : "Agora não, obrigado"} secondary onPress={() => router.back()} />
+            <Button label={added.length ? "Continuar comprando" : "Agora não, obrigado"} secondary onPress={() => goBack()} />
           </View>
         ) : <>
         {askReplace && (

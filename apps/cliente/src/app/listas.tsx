@@ -62,7 +62,9 @@ export default function Listas() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScreenHeader title="Listas da casa" subtitle={city ? `Suas compras de sempre em ${city.name}` : undefined} fallback="/perfil" />
       {!session ? (
-        <LoginPrompt icon="bookmark-outline" title="Suas compras de sempre" text="Entre com seu celular para guardar o que você sempre pede e repor com um toque." next="/listas" />
+        <View style={{ padding: 16 }}>
+          <LoginPrompt icon="bookmark-outline" title="Suas compras de sempre" text="Entre com seu celular para guardar o que você sempre pede e repor com um toque." next="/listas" />
+        </View>
       ) : lists === null ? <Loading /> : (
         <ScrollView contentContainerStyle={s.content}>
           {lists.length === 0 ? (
