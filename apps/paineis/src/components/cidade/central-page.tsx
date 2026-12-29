@@ -404,7 +404,7 @@ export function CentralPage() {
       <StatusStrip tiles={tiles} focus={focus} onFocus={setFocus} />
 
       <div className="cx-desk">
-        <OpsQueue orders={queue} rides={storeFilter === "todas" ? rides : []} watched={watchById} alerts={attentionAlerts}
+        <OpsQueue partnerNames={partnerName} orders={queue} rides={storeFilter === "todas" ? rides : []} watched={watchById} alerts={attentionAlerts}
           service={service} onService={setService} focus={focus} onClearFocus={() => { setFocus("tudo"); setOwner("todos"); }}
           owner={owner} onOwner={setOwner} spot={spot} tv={tv}
           partnerText={partnerText} now={now} busy={busy} isAdmin={isAdmin}
