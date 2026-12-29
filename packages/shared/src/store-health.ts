@@ -2,7 +2,7 @@
 
 export type StoreHealth = {
   days: number; orders: number; score: number | null;
-  cancel_pct: number; cancelled: number; late_pct: number; prep_min: number | null; prep_goal_min: number;
+  cancel_pct: number; cancelled: number; unaccepted?: number; late_pct: number; prep_min: number | null; prep_goal_min: number;
   accept_min: number | null; issues: number; issue_pct: number; rating: number | null; reviews: number;
 };
 
@@ -23,10 +23,12 @@ export function storeHealthLines(h: StoreHealth): HealthLine[] {
   const pct = (n: number) => `${String(n).replace(".", ",")}%`;
   const lines: HealthLine[] = [
     {
-      key: "cancel", label: "Pedidos cancelados ou recusados pela loja", value: pct(h.cancel_pct),
+      key: "cancel", label: "Pedidos cancelados, recusados ou não aceitos a tempo", value: pct(h.cancel_pct),
       tone: h.cancel_pct >= 8 ? "bad" : h.cancel_pct >= 3 ? "warn" : "ok",
       tip: h.cancel_pct >= 3
-        ? "Pause o produto que acabou em vez de cancelar o pedido, e use Cozinha cheia quando apertar."
+        ? (h.unaccepted ?? 0) > 0
+          ? `${h.unaccepted === 1 ? "1 pedido cancelou" : `${h.unaccepted} pedidos cancelaram`} porque a loja não aceitou a tempo. Deixe o som ligado e o app da loja no celular.`
+          : "Pause o produto que acabou em vez de cancelar o pedido, e use Cozinha cheia quando apertar."
         : "Quase nenhum pedido cancelado. Continue pausando o que acabar.",
     },
     {

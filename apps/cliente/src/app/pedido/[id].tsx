@@ -13,6 +13,7 @@ import { MoneySplit } from "../../components/money-split";
 import { ShareLocation } from "../../components/share-location";
 import { CourierMap } from "../../components/courier-map";
 import { PushAsk } from "../../components/push-ask";
+import { ReconfirmAsk, type Reconfirm } from "../../components/reconfirm-ask";
 import { RequireLogin } from "../../components/require-login";
 import { RidePhoto } from "../../components/ride-photo";
 import { OrderHelp } from "../../components/order-help";
@@ -45,12 +46,13 @@ type OrderRow = {
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; grams?: number | null }; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   order_issues: OrderIssue[];
+  order_reconfirms?: Reconfirm;
 };
 
 const SELECT = `id, number, status, type, payment_method, card_kind, subtotal_cents, delivery_fee_cents, discount_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, address_snapshot, partner_at_customer_at, own_delivery, delivery_code_required, dropoff_photo, cashback_used_cents, cashback_earn_cents,
   payments(refunds(id, amount_cents, status, updated_at)), stores(name, prep_minutes),
-  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
+  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), order_reconfirms(asked_at, expires_at, answer), ${ORDER_ISSUES_SELECT}`;
 
 const hm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const ddmm = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
@@ -161,6 +163,7 @@ function PedidoScreen() {
       {party > 0 ? <Confetti burst={party} count={40} /> : null}
       <ScreenHeader title={`Pedido #${order.number}`} subtitle={order.stores?.name} fallback="/pedidos" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+        {order.status === "enviado_loja" ? <ReconfirmAsk orderId={order.id} reconfirm={order.order_reconfirms} onAnswered={reload} /> : null}
         <View style={s.hero}>
           {cancelled ? (
             <>

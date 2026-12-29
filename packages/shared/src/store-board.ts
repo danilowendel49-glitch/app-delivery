@@ -135,3 +135,52 @@ export function autoCancelCountdown(sentAt: string | null | undefined, cancelMin
   const clock = m > 0 ? `${m} min${s >= 30 ? " e meio" : ""}` : `${s} s`;
   return { level: left <= 120 ? "late" : left <= cancelMinutes * 30 ? "risk" : "ok", text: `Cancela sozinho em ${clock}`, secondsLeft: left };
 }
+
+/** Pergunta "ainda quer o pedido?" que a loja manda ao cliente quando o tempo de aceitar acaba. */
+export type OrderReconfirm = { asked_at: string; expires_at: string; answer: "sim" | "nao" | null } | null | undefined;
+
+/**
+ * O que a loja pode fazer com o pedido que espera aceite (decisão do Danilo de 29/12):
+ * dentro do tempo aceita; passou do tempo o aceite trava e, no pedido do app, a loja tem alguns minutos para
+ * perguntar ao cliente se ele ainda quer; perguntado, espera a resposta. Sem pergunta ou sem resposta, cancela.
+ */
+export type AcceptStep =
+  | { kind: "accept"; level: "ok" | "risk" | "late"; text: string; secondsLeft: number }
+  | { kind: "ask"; level: "late"; text: string; secondsLeft: number }
+  | { kind: "waiting"; level: "risk"; text: string; until: string }
+  | { kind: "closing"; level: "late"; text: string };
+
+export function storeAcceptStep(
+  o: { source?: string | null },
+  sentAt: string | null | undefined,
+  minutes: { cancel: number; ask: number },
+  reconfirm: OrderReconfirm,
+  now: number,
+): AcceptStep | null {
+  if (reconfirm) {
+    if (reconfirm.answer) return null; // respondido: o pedido já mudou de etapa
+    const until = new Date(reconfirm.expires_at).getTime();
+    if (until <= now) return { kind: "closing", level: "late", text: "O cliente não respondeu. Cancelando" };
+    return { kind: "waiting", level: "risk", text: `Esperando o cliente responder até ${clockBR(reconfirm.expires_at)}`, until: reconfirm.expires_at };
+  }
+  const c = autoCancelCountdown(sentAt, minutes.cancel, now);
+  if (!c) return null;
+  if (c.secondsLeft > 0) return { kind: "accept", level: c.level, secondsLeft: c.secondsLeft, text: c.text.replace("Cancela sozinho em", "Aceite em até") };
+  const canAsk = (o.source ?? "app") === "app" && minutes.ask > 0;
+  const askLeft = sentAt ? Math.round((new Date(sentAt).getTime() + (minutes.cancel + minutes.ask) * 60_000 - now) / 1000) : 0;
+  if (!canAsk || askLeft <= 0) return { kind: "closing", level: "late", text: "Tempo de aceite acabou. Cancelando" };
+  const m = Math.floor(askLeft / 60);
+  const s = askLeft % 60;
+  return { kind: "ask", level: "late", text: `Tempo de aceite acabou. Pergunte ao cliente em ${m > 0 ? `${m}:${String(s).padStart(2, "0")}` : `${s} s`}`, secondsLeft: askLeft };
+}
+
+/** Hora "16:05" no fuso de Brasília. */
+export const clockBR = (iso: string) =>
+  new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+
+/** Troca o "Aceitar" pelo passo certo quando o tempo de aceite acabou: perguntar ao cliente, ou nenhum botão. */
+export function lockedAcceptAction<A extends { kind: string }>(a: A | null, step: AcceptStep | null | undefined):
+  A | { label: string; short: string; kind: "ask" } | null {
+  if (a?.kind !== "accept" || !step || step.kind === "accept") return a;
+  return step.kind === "ask" ? { label: "Perguntar ao cliente se ainda quer", short: "Perguntar", kind: "ask" } : null;
+}

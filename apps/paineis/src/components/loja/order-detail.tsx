@@ -1,7 +1,7 @@
 "use client";
 
 import { Ico } from "@/components/viz";
-import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, storeCourierLine, storePrimaryAction } from "@app/shared";
+import { ORDER_STATUS_LABEL, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, clockBR, formatBRL, storeCourierLine, storePrimaryAction, type AcceptStep } from "@app/shared";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { RUSH_DONE_TEXT, isChatOpen, canReportMissingItem, canRushOrder, itemExtraLines, deliveryCodeResult, issueTextForStore, scheduleText } from "@app/shared";
@@ -26,12 +26,29 @@ type Customer = { name: string; orders_here: number };
 /** Botão principal de cada etapa (mesmos textos do protótipo). */
 export const primaryAction = (o: StoreOrder) => storePrimaryAction(o, "Aceitar e imprimir");
 
-export async function runAction(o: StoreOrder, kind: "accept" | "advance") {
+/**
+ * Botão principal levando em conta o tempo de aceite: passou do tempo, "Aceitar" some e, no pedido do app, vira
+ * "Perguntar ao cliente se ainda quer" (decisão de 29/12). Esperando a resposta ou cancelando, não há botão.
+ */
+export type CardAction = { label: string; short: string; kind: "accept" | "advance" | "complete" | "ask" };
+export function actionFor(o: StoreOrder, step: AcceptStep | null | undefined): CardAction | null {
+  const a = primaryAction(o);
+  if (a?.kind !== "accept" || !step || step.kind === "accept") return a;
+  return step.kind === "ask" ? { label: "Perguntar ao cliente se ainda quer", short: "Perguntar", kind: "ask" } : null;
+}
+
+export async function runAction(o: StoreOrder, kind: "accept" | "advance" | "ask"): Promise<string | null> {
   const sb = getSupabase();
+  if (kind === "ask") {
+    const { data, error } = await sb.rpc("store_ask_customer", { order_id: o.id });
+    if (error) throw new Error(error.message);
+    return data ? clockBR(String(data)) : null;
+  }
   const { error } = kind === "accept"
     ? await sb.rpc("store_accept_order", { order_id: o.id })
     : await sb.rpc("store_advance_order", { order_id: o.id });
   if (error) throw new Error(error.message);
+  return null;
 }
 
 type Mode = "none" | "reject" | "cancel" | "code" | "missing";
@@ -40,7 +57,7 @@ type Mode = "none" | "reject" | "cancel" | "code" | "missing";
 export function OrderDetail({ order, onChanged, startMode = "none", countdown, now = 0 }: {
   order: StoreOrder; onChanged: () => void; startMode?: Mode;
   /** "Cancela sozinho em…" do pedido novo, igual ao do cartão */
-  countdown?: { text: string; level: string } | null;
+  countdown?: AcceptStep | null;
   /** Hora atual do quadro (atualiza sozinha); 0 = não mostra a pressa recente. */
   now?: number;
 }) {
@@ -103,7 +120,7 @@ export function OrderDetail({ order, onChanged, startMode = "none", countdown, n
   const pay = paymentText(order);
   // Pronto para o entregador do app, mas ninguém aceitou ainda: não há a quem entregar
   const noCourierYet = order.status === "pronto" && order.type === "entrega" && !order.own_delivery && !order.courier;
-  const action = noCourierYet ? null : primaryAction(order);
+  const action = noCourierYet ? null : actionFor(order, order.status === "enviado_loja" ? countdown : null);
   const launched = order.source !== "app" && order.source !== "reenvio";
   const rushedAt = order.rush_at && now && now - Date.parse(order.rush_at) < 5 * 60_000 ? hm.format(new Date(order.rush_at)) : null;
   const reached = new Set(order.order_events.map((e) => e.status));
@@ -155,6 +172,9 @@ export function OrderDetail({ order, onChanged, startMode = "none", countdown, n
       })()}
 
       {countdown && order.status === "enviado_loja" ? <div className={`bcard-countdown ${countdown.level}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.text}</div> : null}
+      {countdown?.kind === "ask" && order.status === "enviado_loja" ? (
+        <p className="muted small-up">O cliente recebe no app a pergunta “Você ainda quer?”. Se ele disser Sim, o pedido entra direto em preparo e imprime. Se disser Não ou não responder, cancela e o dinheiro volta para ele.</p>
+      ) : null}
 
       {col && col !== "novos" && (
         <div className="steps">

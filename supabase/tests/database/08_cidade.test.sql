@@ -99,6 +99,8 @@ select throws_ok(format($$select city_payouts('%s')$$, :orizona), 'Sem acesso a 
 select pg_temp.logout();
 
 -- Sem entregador: ninguém online, o pedido fica marcado
+-- (a loja aceita dentro do tempo; depois do tempo o aceite trava, teste 140)
+update order_events set at = now() where order_id = :'pa' and status = 'enviado_loja';
 select pg_temp.login(:loja);
 select store_accept_order(:'pa');
 select pg_temp.logout();

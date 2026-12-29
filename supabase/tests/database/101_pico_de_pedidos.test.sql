@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(53);
+select plan(54);
 
 create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -145,7 +145,9 @@ select pg_temp.new_order(false) as p5 \gset
 select app.run_order_timers(now() + interval '7 minutes');
 select is((select status::text from orders where id = :'p5'), 'enviado_loja', 'com 10 min, aos 7 ainda espera a loja');
 select app.run_order_timers(now() + interval '11 minutes');
-select is((select status::text from orders where id = :'p5'), 'cancelado_sistema', 'passou dos 10 min, cancela');
+select is((select status::text from orders where id = :'p5'), 'enviado_loja', 'aos 11 a loja ainda pode perguntar ao cliente (2 min, teste 140)');
+select app.run_order_timers(now() + interval '13 minutes');
+select is((select status::text from orders where id = :'p5'), 'cancelado_sistema', 'passou dos 10 min e da janela de perguntar, cancela');
 select pg_temp.login(:dono);
 select is((store_pace(:burger) ->> 'auto_cancel_minutes')::int, 10, 'a loja sabe quando cancela, para mostrar a contagem');
 select pg_temp.login(:cli);
