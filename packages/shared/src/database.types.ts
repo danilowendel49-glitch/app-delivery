@@ -1741,6 +1741,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_reconfirms": {
+                  Row: {
+                    "answer": string | null,"answered_at": string | null,"asked_at": string,"asked_by": string | null,"city_id": string,"customer_id": string,"expires_at": string,"order_id": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: string | null,"answered_at"?: string | null,"asked_at"?: string,"asked_by"?: string | null,"city_id": string,"customer_id": string,"expires_at": string,"order_id": string,"store_id": string
+                  }
+                  Update: {
+                    "answer"?: string | null,"answered_at"?: string | null,"asked_at"?: string,"asked_by"?: string | null,"city_id"?: string,"customer_id"?: string,"expires_at"?: string,"order_id"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_reconfirms_asked_by_fkey"
+      columns: ["asked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_reconfirms_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_reconfirms_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_reconfirms_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_reconfirms_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_tips": {
                   Row: {
                     "amount_cents": number,"city_id": string,"created_at": string,"customer_id": string,"order_id": string,"partner_id": string
@@ -4255,6 +4299,9 @@ isOneToOne: false
 "coupon_defaults":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"customer_answer_reconfirm":
+{ Args: { "order_id": string,"wants": boolean }; Returns: string
+                           },
 "delete_home_list":
 { Args: { "list": string }; Returns: undefined
                            },
@@ -4811,6 +4858,9 @@ isOneToOne: false
                            },
 "store_apply_option_set":
 { Args: { "product_ids": (string)[],"set_id": string }; Returns: number
+                           },
+"store_ask_customer":
+{ Args: { "order_id": string }; Returns: string
                            },
 "store_bulk_edit_products":
 { Args: { "changes": Json,"product_ids": (string)[],"store_id": string }; Returns: number

@@ -1,5 +1,5 @@
 // Detalhe do pedido para a loja: itens, cliente, pagamento e as ações (aceitar, recusar, avançar, cancelar).
-import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic } from "@app/shared";
+import { ORDER_STATUS_LABEL, RUSH_DONE_TEXT, canReportMissingItem, issueTextForStore, itemExtraLines, missingOptionText, openMissingItems, type MissingResolution, deliveryCodeResult, canRushOrder, OTHER_CANCEL_REASON, STORE_CANCEL_REASONS, cancelReasonText, formatBRL, isChatOpen, scheduleText, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic, lockedAcceptAction, storeAcceptStep, storeArrivedAt, clockBR } from "@app/shared";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -10,7 +10,7 @@ import { TrackLinkButton } from "../../components/track-link";
 import { useChatUnread } from "../../lib/chat";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
-import { STORE_ORDER_SELECT, useStore, type StoreOrder } from "../../lib/store";
+import { STORE_ORDER_SELECT, useAcceptMinutes, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
@@ -36,6 +36,11 @@ export default function StoreOrderDetail() {
   const [printMsg, setPrintMsg] = useState<string | null>(null);
   const unread = useChatUnread(id ?? null, "loja");
   const [error, setError] = useState<string | null>(null);
+  const [askedMsg, setAskedMsg] = useState<string | null>(null);
+  const minutes = useAcceptMinutes(store?.id);
+  // O tempo de aceite anda sozinho na tela: passou, o "Aceitar" vira "Perguntar ao cliente"
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("orders").select(STORE_ORDER_SELECT).eq("id", id).maybeSingle();
@@ -65,7 +70,9 @@ export default function StoreOrderDetail() {
     );
   }
 
-  const action = storePrimaryAction(order);
+  const step = order.status === "enviado_loja" && !order.scheduled_for
+    ? storeAcceptStep(order, storeArrivedAt(order), minutes, order.order_reconfirms, now) : null;
+  const action = lockedAcceptAction(storePrimaryAction(order), step);
   const pay = storePaymentText(order);
   const col = storeColumnOf(order.status);
   const isNew = order.status === "enviado_loja";
@@ -127,6 +134,17 @@ export default function StoreOrderDetail() {
     if (action.kind === "complete" && order.delivery_code_required) { setMode("code"); return; }
     if (action.kind === "complete") {
       void run(async () => deliveryCodeResult(await supabase.rpc("complete_order", { order_id: order.id, code: "" })));
+      return;
+    }
+    if (action.kind === "ask") {
+      setBusy(true);
+      setError(null);
+      void supabase.rpc("store_ask_customer", { order_id: order.id }).then(async ({ data, error: e }) => {
+        setBusy(false);
+        if (e) { setError(friendly(e)); return; }
+        setAskedMsg(`Pergunta enviada. O cliente tem até ${data ? clockBR(String(data)) : "alguns minutos"} para responder.`);
+        await load();
+      });
       return;
     }
     const accepting = action.kind === "accept";
@@ -267,7 +285,10 @@ export default function StoreOrderDetail() {
 
         {mode === "none" ? (
           <View style={{ gap: 10 }}>
-            {action ? <Button label={action.label} kind={isNew ? "green" : "primary"} busy={busy} onPress={primary} /> : null}
+            {step ? <Chip label={step.text} tone={step.level === "ok" ? "neutral" : step.level === "risk" ? "gold" : "danger"} icon="hourglass-outline" /> : null}
+            {step?.kind === "ask" ? <T v="small">O cliente recebe no app a pergunta “Você ainda quer?”. Se disser Sim, o pedido entra direto em preparo e imprime. Se disser Não ou não responder, cancela e o dinheiro volta para ele.</T> : null}
+            {askedMsg ? <T v="small">{askedMsg}</T> : null}
+            {action ? <Button label={action.label} kind={isNew && action.kind === "accept" ? "green" : "primary"} busy={busy} onPress={primary} /> : null}
             {isNew ? <Button label="Recusar" kind="secondary" disabled={busy} onPress={() => setMode("reason")} /> : null}
             {canRushOrder(order) ? <Button label={rushed ? "Pressa pedida" : "Pedir pressa ao entregador"} kind="secondary" disabled={busy || !!rushed} onPress={rush} /> : null}
             {order.status === "pronto" && order.type === "entrega" && !order.own_delivery ? (

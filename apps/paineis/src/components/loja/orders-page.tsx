@@ -4,13 +4,13 @@ import { Loading } from "@/components/ui";
 import { Ico } from "@/components/viz";
 import {
   BOARD_LANES, ORDER_STATUS_LABEL, RUSH_DONE_TEXT, boardLaneOf, boardTabTitle, canRushOrder, formatBRL, isClosedToday, itemsShort, orderUrgency,
-  peakSuggestion, scheduleText, sortLane, storeCourierLine, storePrimaryAction, visibleColumns, type BoardLaneKey, type Urgency,
-autoCancelCountdown, } from "@app/shared";
+  peakSuggestion, scheduleText, sortLane, storeCourierLine, visibleColumns, type BoardLaneKey, type Urgency,
+clockBR, storeAcceptStep, type AcceptStep, } from "@app/shared";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FirstStepsCard } from "@/components/loja/growth";
-import { OrderDetail, runAction } from "@/components/loja/order-detail";
+import { OrderDetail, actionFor, runAction } from "@/components/loja/order-detail";
 import { columnOf, paymentText, styleOf, useNewOrderAlarm, useStoreOrders, type StoreOrder } from "@/components/loja/orders-data";
 import { outsideHoursText, useStore } from "@/components/loja/store-context";
 import { OrderBadges } from "@/components/pedidos/badges";
@@ -112,15 +112,20 @@ export function OrdersPage() {
   const sales = valid.reduce((a, o) => a + o.subtotal_cents, 0);
   const paused = store.paused_until && new Date(store.paused_until).getTime() > now;
   const current = opened ? list.find((o) => o.id === opened.id) ?? null : null;
+  // Tempo de aceite: dentro do prazo aceita; passou, trava e a loja pode perguntar ao cliente (29/12)
+  const stepOf = (o: StoreOrder) => o.status === "enviado_loja" && !o.scheduled_for
+    ? storeAcceptStep(o, sentAt(o), { cancel: pace?.auto_cancel_minutes ?? 6, ask: pace?.reconfirm_ask_minutes ?? 2 }, o.order_reconfirms, now) : null;
 
   const act = async (o: StoreOrder) => {
-    const a = storePrimaryAction(o, "Aceitar e imprimir");
+    const a = actionFor(o, stepOf(o));
     if (!a) return;
     if (a.kind === "complete") { setOpened({ id: o.id, mode: "code" }); return; }
     setBusyId(o.id);
     try {
-      await runAction(o, a.kind);
-      setToast({ text: a.kind === "accept" ? `Pedido #${o.number} aceito. A comanda foi para a impressora.` : `Pedido #${o.number}: ${a.label.toLowerCase()}.` });
+      const until = await runAction(o, a.kind);
+      setToast({ text: a.kind === "accept" ? `Pedido #${o.number} aceito. A comanda foi para a impressora.`
+        : a.kind === "ask" ? `Pergunta enviada ao cliente do #${o.number}. Ele tem até ${until ?? "alguns minutos"} para responder.`
+        : `Pedido #${o.number}: ${a.label.toLowerCase()}.` });
       reload();
     } catch (e) { setToast({ text: (e as Error).message, error: true }); } finally { setBusyId(null); }
   };
@@ -265,7 +270,7 @@ export function OrdersPage() {
                       <AnimatePresence initial={false} mode="popLayout">
                         {items.map((o) => (
                           <BoardCard key={o.id} o={o} lane={l.key} now={now} dense={dense} u={orderUrgency(o, target, now)} busy={busyId === o.id}
-                            countdown={l.key === "novos" && !o.scheduled_for ? autoCancelCountdown(sentAt(o), pace?.auto_cancel_minutes ?? 6, now) : null}
+                            countdown={l.key === "novos" ? stepOf(o) : null}
                             onOpen={(mode = "none") => setOpened({ id: o.id, mode })} onAct={() => void act(o)} onRush={() => void rush(o)} />
                         ))}
                       </AnimatePresence>
@@ -287,7 +292,7 @@ export function OrdersPage() {
           </div>
         ) : null}
         <OrderRows orders={(view === "lista" ? open : closed.filter((o) => closedKind === "todos" || (closedKind === "cancelados") === isCancelled(o))).filter(match)} target={target} now={now} closed={view === "encerrados"}
-          busyId={busyId} onOpen={(o) => setOpened({ id: o.id, mode: "none" })} onAct={(o) => void act(o)} />
+          busyId={busyId} stepOf={stepOf} onOpen={(o) => setOpened({ id: o.id, mode: "none" })} onAct={(o) => void act(o)} />
         </>
       )}
 
@@ -296,7 +301,7 @@ export function OrdersPage() {
           <aside className="drawer order-drawer" onClick={(e) => e.stopPropagation()} aria-label={`Pedido ${current.number}`}>
             <div className="row drawer-close"><span /><button className="btn sm" onClick={() => setOpened(null)}>Fechar</button></div>
             <OrderDetail order={current} now={now} startMode={opened?.mode ?? "none"}
-              countdown={current.status === "enviado_loja" && !current.scheduled_for ? autoCancelCountdown(sentAt(current), pace?.auto_cancel_minutes ?? 6, now) : null} onChanged={() => { reload(); if (opened?.mode !== "none") setOpened(null); }} />
+              countdown={stepOf(current)} onChanged={() => { reload(); if (opened?.mode !== "none") setOpened(null); }} />
           </aside>
         </div>
       ) : null}
@@ -386,15 +391,23 @@ const where = (o: StoreOrder) => (o.type === "entrega"
   ? <><Ico name="moto" size={14} className="ii" />{o.address_snapshot?.neighborhood ?? "Entrega"}</>
   : <><Ico name="sacola" size={14} className="ii" />Retirada no balcão</>);
 
-type StorePace = { accept_minutes: number; auto_cancel_minutes: number; kitchen_mode: string; kitchen_limit: number; kitchen_load: number; kitchen_auto_kind: "prazo" | "pausa" | null; kitchen_auto_at: string | null };
+type StorePace = { accept_minutes: number; auto_cancel_minutes: number; reconfirm_ask_minutes?: number; kitchen_mode: string; kitchen_limit: number; kitchen_load: number; kitchen_auto_kind: "prazo" | "pausa" | null; kitchen_auto_at: string | null };
+/** Texto curto do tempo de aceite no cartão compacto e na lista. */
+const mss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+function denseStep(s: AcceptStep): string {
+  if (s.kind === "accept") return `Aceite em ${mss(s.secondsLeft)}`;
+  if (s.kind === "ask") return `Perguntar ${mss(s.secondsLeft)}`;
+  if (s.kind === "waiting") return `Resposta ${clockBR(s.until)}`;
+  return "Cancelando";
+}
 /** Quando o pedido chegou à loja (o último "enviado_loja"; Pix pago depois chega mais tarde que a criação). */
 const sentAt = (o: StoreOrder) => [...o.order_events].reverse().find((e) => e.status === "enviado_loja")?.at ?? o.created_at;
 
 function BoardCard({ o, lane, now, dense, u, busy, countdown, onOpen, onAct, onRush }: {
-  o: StoreOrder; lane: BoardLaneKey; now: number; dense: boolean; u: Urgency | null; busy: boolean; countdown?: ReturnType<typeof autoCancelCountdown>;
+  o: StoreOrder; lane: BoardLaneKey; now: number; dense: boolean; u: Urgency | null; busy: boolean; countdown?: AcceptStep | null;
   onOpen: (mode?: "none" | "code" | "reject") => void; onAct: () => void; onRush: () => void;
 }) {
-  const a = storePrimaryAction(o, "Aceitar e imprimir");
+  const a = actionFor(o, countdown);
   // Na raia "Saíram" quem conclui é o entregador do app; a loja só conclui quando o motoboy é dela
   const showAction = a && !(lane === "rota" && !o.own_delivery) && !waitingCourier(o);
   const rushedAt = recentRush(o, now);
@@ -413,7 +426,7 @@ function BoardCard({ o, lane, now, dense, u, busy, countdown, onOpen, onAct, onR
         <div className="bcard-top">
           <strong className="bcard-num">#{o.number}</strong>
           <span className="grow" />
-          {dense && countdown ? <span className={`sla ${countdown.level === "late" ? "late" : countdown.level === "risk" ? "warn" : "ok"}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{countdown.secondsLeft > 0 ? `Cancela em ${Math.floor(countdown.secondsLeft / 60)}:${String(Math.floor(countdown.secondsLeft % 60)).padStart(2, "0")}` : "Cancelando"}</span>
+          {dense && countdown ? <span className={`sla ${countdown.level === "late" ? "late" : countdown.level === "risk" ? "warn" : "ok"}`} role="timer"><Ico name="ampulheta" size={14} className="ii" />{denseStep(countdown)}</span>
             : u ? <span className={`sla ${u.level}`}><Ico name="relogio" size={14} className="ii" />{u.text}</span> : null}
         </div>
         {lane === "prep" && u?.ratio !== undefined ? (
@@ -443,7 +456,7 @@ function BoardCard({ o, lane, now, dense, u, busy, countdown, onOpen, onAct, onR
             : <button className="btn sm" disabled={busy} onClick={onRush}>Pedir pressa</button> : null}
           {showAction ? (
             <button className="btn sm primary grow" disabled={busy} onClick={onAct}>
-              {busy ? "Aguarde…" : <>{lane === "novos" || lane === "prep" ? <Ico name="pronto" size={15} /> : null}{CARD_LABEL(o, lane) ?? a!.label}</>}
+              {busy ? "Aguarde…" : a!.kind === "ask" ? <>{dense ? a!.short : "Perguntar ao cliente"}</> : <>{lane === "novos" || lane === "prep" ? <Ico name="pronto" size={15} /> : null}{CARD_LABEL(o, lane) ?? a!.label}</>}
             </button>
           ) : null}
         </div>
@@ -453,8 +466,8 @@ function BoardCard({ o, lane, now, dense, u, busy, countdown, onOpen, onAct, onR
 }
 
 /** Lista compacta: uma linha por pedido, para quem prefere ler de cima a baixo (e para os encerrados do dia). */
-function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
-  orders: StoreOrder[]; target: number; now: number; closed: boolean; busyId: string | null;
+function OrderRows({ orders, target, now, closed, busyId, stepOf, onOpen, onAct }: {
+  orders: StoreOrder[]; target: number; now: number; closed: boolean; busyId: string | null; stepOf: (o: StoreOrder) => AcceptStep | null;
   onOpen: (o: StoreOrder) => void; onAct: (o: StoreOrder) => void;
 }) {
   if (orders.length === 0) return <p className="muted lane-empty">{closed ? "Nenhum pedido encerrado hoje ainda." : "Nenhum pedido em andamento."}</p>;
@@ -469,7 +482,8 @@ function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
       {g.rows.map((o) => {
         const st = styleOf(o.status);
         const u = orderUrgency(o, target, now);
-        const a = closed ? null : storePrimaryAction(o, "Aceitar e imprimir");
+        const step = closed ? null : stepOf(o);
+        const a = closed ? null : actionFor(o, step);
         const showAction = a && !(boardLaneOf(o.status) === "rota" && !o.own_delivery) && !waitingCourier(o);
         const charge = chargeText(o);
         return (
@@ -477,7 +491,8 @@ function OrderRows({ orders, target, now, closed, busyId, onOpen, onAct }: {
             <button className="orow-main" onClick={() => onOpen(o)}>
               <strong className="orow-num">#{o.number}</strong>
               <span className="tag st-tag" style={{ ["--st" as string]: st.fg }}>{columnOf(o.status) ? st.label : ORDER_STATUS_LABEL[o.status]}</span>
-              {u ? <span className={`sla ${u.level}`}>{u.text}</span> : <span className="muted small-up">{hhmm.format(new Date(o.created_at))}</span>}
+              {step && step.kind !== "accept" ? <span className={`sla ${step.level === "late" ? "late" : "warn"}`}>{denseStep(step)}</span>
+                : u ? <span className={`sla ${u.level}`}>{u.text}</span> : <span className="muted small-up">{hhmm.format(new Date(o.created_at))}</span>}
               <span className="orow-items">{shortItems(o)}</span>
               <span className="muted small-up orow-where">{where(o)}</span>
               {charge ? <span className={`pay ${charge.startsWith("Recebido") ? "paid" : "due"}`}>{charge}</span> : null}

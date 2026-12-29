@@ -1,6 +1,6 @@
 // Pedidos da loja no celular (referência: gestores de pedido do iFood e do Rappi): pedido novo em tela cheia com contagem,
 // resumo do dia no alto, etapas de cada pedido e o tempo de preparo correndo em cada cartão.
-import { STORE_COLUMNS, type StoreColumnKey, autoCancelCountdown, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic, type LiveStatus, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
+import { STORE_COLUMNS, type StoreColumnKey, storeAcceptStep, lockedAcceptAction, clockBR, formatBRL, sortLane, plural, prepStartedAt, prepState, scheduleText, storeAlertLevel, storeAlertText, storeArrivedAt, storeColumnOf, storePaymentText, storePrimaryAction, listenLive, liveTopic, type LiveStatus, isStoreOpenNow, nextOpeningText, closedUntilText } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -13,7 +13,7 @@ import { Button, Card, Chip, CountUp, ErrorText, FadeIn, Icon, Loading, Progress
 import { useNewOrderAlarm } from "../../lib/alarm";
 import { friendly } from "../../lib/errors";
 import { printStoreOrder } from "../../lib/receipt";
-import { STORE_ORDER_SELECT, itemsSummary, startOfTodaySP, useStore, type StoreOrder } from "../../lib/store";
+import { STORE_ORDER_SELECT, useAcceptMinutes, itemsSummary, startOfTodaySP, useStore, type StoreOrder } from "../../lib/store";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
@@ -26,18 +26,12 @@ export default function StoreOrders() {
   const [scheduled, setScheduled] = useState<StoreOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<Tab>("agora");
   const [later, setLater] = useState<string[]>([]);
-  // Em quantos minutos o pedido não aceito cai sozinho (regra da cidade)
-  const [cancelMinutes, setCancelMinutes] = useState(6);
-  useEffect(() => {
-    if (!storeId) return;
-    void supabase.rpc("store_pace", { store: storeId }).then(({ data }) => {
-      const m = Number((data as { auto_cancel_minutes?: number } | null)?.auto_cancel_minutes);
-      if (m > 0) setCancelMinutes(m);
-    });
-  }, [storeId]);
+  // Minutos da cidade para aceitar e, passado o tempo, para perguntar ao cliente se ainda quer
+  const minutes = useAcceptMinutes(storeId);
 
   // Situação pela conta do servidor: horário do app na cidade e "fechada pela central"
   const [openInfo, setOpenInfo] = useState<{ state: string; city_closed_until: string | null; city_closed_reason: string | null } | null>(null);
@@ -109,12 +103,22 @@ export default function StoreOrders() {
 
   if (!store || orders === null) return <Loading />;
 
+  const stepOf = (o: StoreOrder) => o.status === "enviado_loja" && !o.scheduled_for
+    ? storeAcceptStep(o, storeArrivedAt(o), minutes, o.order_reconfirms, now) : null;
   const act = async (o: StoreOrder) => {
-    const action = storePrimaryAction(o);
+    const action = lockedAcceptAction(storePrimaryAction(o), stepOf(o));
     if (!action) return;
     if (action.kind === "complete") { router.push({ pathname: "/pedido-loja/[id]", params: { id: o.id } }); return; }
     setBusyId(o.id);
     setError(null);
+    if (action.kind === "ask") {
+      const { data, error: e } = await supabase.rpc("store_ask_customer", { order_id: o.id });
+      setBusyId(null);
+      if (e) setError(friendly(e));
+      else setNotice(`Pergunta enviada ao cliente do #${o.number}. Ele tem até ${data ? clockBR(String(data)) : "alguns minutos"} para responder.`);
+      await load();
+      return;
+    }
     const { error: e } = action.kind === "accept"
       ? await supabase.rpc("store_accept_order", { order_id: o.id })
       : await supabase.rpc("store_advance_order", { order_id: o.id });
@@ -142,7 +146,8 @@ export default function StoreOrders() {
   ];
 
   const card = (o: StoreOrder, i: number) => {
-    const action = storePrimaryAction(o);
+    const step = stepOf(o);
+    const action = lockedAcceptAction(storePrimaryAction(o), step);
     const pay = storePaymentText(o);
     const waitedSec = Math.max(0, Math.floor((now - new Date(storeArrivedAt(o)).getTime()) / 1000));
     const isNew = o.status === "enviado_loja";
@@ -161,10 +166,7 @@ export default function StoreOrders() {
           </View>
           <T v="small">{o.scheduled_for ? `Agendado ${scheduleText(o.scheduled_for, now)}` : hm.format(new Date(o.created_at))} · {o.type === "entrega" ? "Entrega" : "Retirada no balcão"}</T>
           {isNew ? <Chip label={storeAlertText(waitedSec)} tone={storeAlertLevel(waitedSec) >= 2 ? "danger" : "gold"} icon="alarm-outline" /> : null}
-          {isNew && !o.scheduled_for ? (() => {
-            const c = autoCancelCountdown(storeArrivedAt(o), cancelMinutes, now);
-            return c ? <Chip label={c.text} tone={c.level === "ok" ? "neutral" : c.level === "risk" ? "gold" : "danger"} icon="hourglass-outline" /> : null;
-          })() : null}
+          {step ? <Chip label={step.text} tone={step.level === "ok" ? "neutral" : step.level === "risk" ? "gold" : "danger"} icon="hourglass-outline" /> : null}
           {stepIdx >= 0 && col !== "feito" ? (
             <View style={s.steps}>
               {STEP_KEYS.slice(0, 4).map((k, n) => (
@@ -186,7 +188,7 @@ export default function StoreOrders() {
             <Icon name={pay.paid ? "checkmark-circle" : "cash-outline"} size={16} color={pay.paid ? theme.greenSoft : theme.gold} />
             <T v="small" style={{ flex: 1, color: pay.paid ? theme.greenSoft : theme.gold }}>{pay.long.replace(/^[✓$]\s*/, "")}</T>
           </View>
-          {action ? <Button label={action.label} kind={isNew ? "green" : "primary"} busy={busyId === o.id} onPress={() => act(o)} /> : null}
+          {action ? <Button label={action.label} kind={isNew && action.kind === "accept" ? "green" : "primary"} busy={busyId === o.id} onPress={() => act(o)} /> : null}
         </Card>
       </FadeIn>
     );
@@ -272,6 +274,7 @@ export default function StoreOrders() {
         </View>
 
         <ErrorText>{error}</ErrorText>
+        {notice ? <T v="small">{notice}</T> : null}
         {!store.canOrders ? (
           <Card><T v="title">Tela não liberada</T><T v="muted">O dono da loja não liberou os Pedidos para você. Você vê a lista, mas não consegue aceitar nem avançar pedido. Peça a ele para liberar em Equipe, no painel da loja.</T></Card>
         ) : null}

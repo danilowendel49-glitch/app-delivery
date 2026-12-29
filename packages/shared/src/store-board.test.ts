@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoCancelCountdown, boardLaneOf, boardTabTitle, isClosedToday, itemsShort, orderUrgency, peakSuggestion, sortLane } from "./store-board";
+import { autoCancelCountdown, storeAcceptStep, boardLaneOf, boardTabTitle, isClosedToday, itemsShort, orderUrgency, peakSuggestion, sortLane } from "./store-board";
 
 const now = new Date("2026-12-22T21:00:00Z").getTime();
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
@@ -86,5 +86,29 @@ describe("contagem do cancelamento sem aceite", () => {
 describe("tempo longo na etiqueta do cartão", () => {
   it("passa de 60 minutos em horas, para caber no cartão", () => {
     expect(orderUrgency(order("em_preparo", { aceito: 25 + 135 }), 25, now)).toMatchObject({ level: "late", text: "Atrasado 2h15" });
+  });
+});
+
+describe("storeAcceptStep (pedido que passou do tempo de aceite)", () => {
+  const sent = "2026-12-29T20:00:00Z";
+  const t = (mmss: string) => new Date(`2026-12-29T20:${mmss}Z`).getTime();
+  const mins = { cancel: 6, ask: 2 };
+  it("dentro do tempo a loja aceita, com a contagem", () => {
+    expect(storeAcceptStep({ source: "app" }, sent, mins, null, t("00:00"))).toEqual({ kind: "accept", level: "ok", text: "Aceite em até 6 min", secondsLeft: 360 });
+    expect(storeAcceptStep({ source: "app" }, sent, mins, null, t("05:15"))?.text).toBe("Aceite em até 45 s");
+  });
+  it("passou do tempo: trava e oferece perguntar ao cliente por 2 min", () => {
+    expect(storeAcceptStep({ source: "app" }, sent, mins, null, t("06:00"))).toEqual({ kind: "ask", level: "late", text: "Tempo de aceite acabou. Pergunte ao cliente em 2:00", secondsLeft: 120 });
+    expect(storeAcceptStep({ source: "app" }, sent, mins, null, t("07:30"))?.text).toBe("Tempo de aceite acabou. Pergunte ao cliente em 30 s");
+    expect(storeAcceptStep({ source: "app" }, sent, mins, null, t("08:00"))?.kind).toBe("closing");
+  });
+  it("pedido lançado pela loja não tem pergunta no app", () => {
+    expect(storeAcceptStep({ source: "lancado" }, sent, mins, null, t("06:10"))?.kind).toBe("closing");
+  });
+  it("perguntado: espera a resposta até a hora (Brasília)", () => {
+    const r = { asked_at: "2026-12-29T20:07:00Z", expires_at: "2026-12-29T20:12:00Z", answer: null };
+    expect(storeAcceptStep({ source: "app" }, sent, mins, r, t("07:10"))).toEqual({ kind: "waiting", level: "risk", text: "Esperando o cliente responder até 17:12", until: r.expires_at });
+    expect(storeAcceptStep({ source: "app" }, sent, mins, r, t("12:01"))?.kind).toBe("closing");
+    expect(storeAcceptStep({ source: "app" }, sent, mins, { ...r, answer: "sim" }, t("08:00"))).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey, listenLive, liveTopic, type LiveStatus, DESK_TONE_NOTES, deskRound, type DeskNote, type DeskTone } from "@app/shared";
+import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderReconfirm, type OrderStatus, type PaymentMethod, type StoreColumnKey, listenLive, liveTopic, type LiveStatus, DESK_TONE_NOTES, deskRound, type DeskNote, type DeskTone } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -14,6 +14,8 @@ export type StoreOrder = {
   coupons: { code: string } | null;
   source: string; has_drink: boolean; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
   dispatch_started_at?: string | null;
+  /** Pergunta "ainda quer o pedido?" mandada ao cliente depois do tempo de aceite */
+  order_reconfirms?: OrderReconfirm;
   /** Última vez que a loja pediu pressa (o servidor espera 5 min para aceitar outra) */
   rush_at?: string | null;
   /** Entregador do app que pegou o pedido (só primeiro nome) e quando marcou "Cheguei na loja" */
@@ -23,7 +25,7 @@ export type StoreOrder = {
 const SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, customer_id, city_id, store_id, address_snapshot, source, has_drink, own_delivery, delivery_code_required, dispatch_started_at, rush_at,
   order_items(id, quantity, unit_price_cents, total_cents, product_snapshot, options_snapshot, products(is_drink)),
-  order_events(id, status, at, note), coupons(code), ${ORDER_ISSUES_SELECT}`;
+  order_events(id, status, at, note), coupons(code), order_reconfirms(asked_at, expires_at, answer), ${ORDER_ISSUES_SELECT}`;
 
 /** Colunas do painel (protótipo 3-painel-loja/Main). As regras ficam em packages/shared, iguais às do app do celular. */
 export const COLUMNS = STORE_COLUMNS;

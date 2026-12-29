@@ -1,6 +1,6 @@
 // Acesso de loja no app empresarial: quem tem cadastro de loja (dono ou funcionário) cai na área da loja;
 // os outros seguem para a área do entregador. Ninguém é os dois: o app não pergunta, abre conforme o cadastro.
-import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type StoreHour, type StoreScreen, type OrderIssue, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
+import { ORDER_ISSUES_SELECT, storeScreensFor, type ItemSnapshotExtras, type StoreHour, type StoreScreen, type OrderIssue, type OrderReconfirm, type OrderStatus, type OrderType, type PaymentMethod } from "@app/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "./session";
 import { supabase } from "./supabase";
@@ -67,11 +67,13 @@ export type StoreOrder = {
   order_items: { id: string; quantity: number; total_cents: number; product_snapshot: { name?: string; notes?: string | null } & ItemSnapshotExtras; options_snapshot: { name: string }[] }[];
   order_events: { id: number; status: OrderStatus; at: string; note: string | null }[];
   source: string; own_delivery: boolean; delivery_code_required: boolean; order_issues: OrderIssue[];
+  /** Pergunta "ainda quer o pedido?" mandada ao cliente depois do tempo de aceite */
+  order_reconfirms?: OrderReconfirm;
 };
 
 export const STORE_ORDER_SELECT = `id, number, status, type, payment_method, subtotal_cents, delivery_fee_cents, discount_cents, cashback_used_cents, total_cents,
   change_for_cents, notes, created_at, scheduled_for, address_snapshot, source, own_delivery, delivery_code_required,
-  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), ${ORDER_ISSUES_SELECT}`;
+  order_items(id, quantity, total_cents, product_snapshot, options_snapshot), order_events(id, status, at, note), order_reconfirms(asked_at, expires_at, answer), ${ORDER_ISSUES_SELECT}`;
 
 export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.quantity}× ${i.product_snapshot?.name ?? "Item"}`).join(", ");
 
@@ -79,4 +81,19 @@ export const itemsSummary = (o: StoreOrder) => o.order_items.map((i) => `${i.qua
 export function startOfTodaySP(now = new Date()) {
   const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   return new Date(`${d}T00:00:00-03:00`).toISOString();
+}
+
+/** Minutos da cidade para aceitar e, passado o tempo, para perguntar ao cliente se ainda quer (store_pace). */
+export function useAcceptMinutes(storeId: string | null | undefined) {
+  const [m, setM] = useState({ cancel: 6, ask: 2 });
+  useEffect(() => {
+    if (!storeId) return;
+    let active = true;
+    void supabase.rpc("store_pace", { store: storeId }).then(({ data }) => {
+      const d = data as { auto_cancel_minutes?: number; reconfirm_ask_minutes?: number } | null;
+      if (active && d) setM({ cancel: Number(d.auto_cancel_minutes) || 6, ask: Number(d.reconfirm_ask_minutes ?? 2) });
+    });
+    return () => { active = false; };
+  }, [storeId]);
+  return m;
 }
