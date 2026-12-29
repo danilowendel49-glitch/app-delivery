@@ -6,7 +6,7 @@
 import { everyWhileVisible } from "@/lib/poll";
 import {
   CITY_CLOSE_OPTIONS, CITY_CLOSE_REASONS, cityHoursNotice, clipToCityHours, closedUntilText, dayHoursText, hoursError,
-  outsideCityHours, outsideCityText, storeStateLabel, WEEK_ORDER, WEEKDAYS, weekHoursText, type StoreHour,
+  outsideCityHours, outsideCityText, storeStateLabel, storeStateTone, WEEK_ORDER, WEEKDAYS, weekHoursText, type StoreHour,
 } from "@app/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
@@ -42,13 +42,6 @@ function attention(s: BoardStore): string | null {
   if (s.missed_today > 0 && s.state === "aberta") return `Perdeu ${s.missed_today} ${s.missed_today === 1 ? "pedido" : "pedidos"} hoje sem aceitar.`;
   return null;
 }
-function tone(state: string): "ok" | "off" | "bad" | "warn" {
-  if (state === "aberta") return "ok";
-  if (state === "fechada_central") return "bad";
-  if (state === "pausada") return "warn";
-  return "off";
-}
-
 export function HoursPage() {
   const { city, isAdmin } = useCity();
   const [board, setBoard] = useState<Board | null>(null);
@@ -150,7 +143,7 @@ export function HoursPage() {
                       </span>
                     </td>
                     <td>
-                      <StatusTag tone={tone(s.state)}>{storeStateLabel(s.state)}</StatusTag>
+                      <StatusTag tone={storeStateTone(s.state)}>{storeStateLabel(s.state)}</StatusTag>
                       {s.state === "fechada_central" ? <div className="muted small-up">{closedUntilText(s.city_closed_until)}{s.city_closed_reason ? ` · ${s.city_closed_reason}` : ""}</div> : null}
                       {s.state === "pausada" && s.paused_until ? <div className="muted small-up">volta às {time(s.paused_until)}</div> : null}
                       {s.last_change && s.state !== "fechada_central" ? <div className="muted small-up">{ACTION[s.last_change.action] ?? s.last_change.action} {WHO[s.last_change.who] ?? ""} às {time(s.last_change.at)}</div> : null}

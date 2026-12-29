@@ -475,7 +475,7 @@ export function CentralPage() {
                   <td>{o.stores?.name}</td>
                   <td>{o.type === "entrega" ? o.address_snapshot?.neighborhood ?? "—" : "Retirada"}</td>
                   <td>{PAY[o.payment_method]?.[0] ?? o.payment_method}</td>
-                  <td>{STATUS_LABEL[o.status] ?? o.status}</td>
+                  <td>{statusInfo(o.status).label}</td>
                   <td className={partnerText(o).cls}>{partnerText(o).text.replace(/^Entregador: /, "")}</td>
                   <td className="price">{brl(o.total_cents)}</td>
                 </tr>
@@ -511,12 +511,6 @@ export function CentralPage() {
     </div>
   );
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  enviado_loja: "Aguardando loja", aceito: "Aceito", em_preparo: "Em preparo", pronto: "Pronto", coletado: "Em rota", entregue: "Entregue",
-  cancelado_cliente: "Cancelado pelo cliente", cancelado_loja: "Cancelado pela loja", cancelado_sistema: "Cancelado", recusado: "Recusado",
-  criado: "Criado", aguardando_pagamento: "Aguardando pagamento", agendado: "Agendado",
-};
 
 function OrderDrawer({ order, partners, watchItem, onClose, onChanged }: { order: Order; partners: Partner[]; watchItem: WatchItem | null; onClose: () => void; onChanged: () => void }) {
   const [pick, setPick] = useState("");

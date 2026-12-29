@@ -4,15 +4,16 @@
 // divulgar com QR Code e link,
 // colunas escondidas no kanban da loja e copiar loja para esta cidade ou outra.
 import { RowMenu, StatusTag, Loading, Switch } from "@/components/ui";
-import { isStoreOpenNow, KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, type StoreHour, type StoreOrderMode } from "@app/shared";
+import { KANBAN_HIDEABLE, MAX_FEATURED_STORES, moveItem, STORE_ORDER_MODES, storeOrderMode, storeShareLink, storeShareMessage, storeStateLabel, storeStateTone, type StoreOrderMode } from "@app/shared";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { Drawer } from "@/components/loja/product-editor";
+import { everyWhileVisible } from "@/lib/poll";
 import { getSupabase } from "@/lib/supabase";
 import { useCity } from "./city-context";
 import { Ico } from "@/components/viz";
 
-type Row = { id: string; name: string; logo_url: string | null; cover_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[]; store_hours?: StoreHour[] };
+type Row = { id: string; name: string; logo_url: string | null; cover_url: string | null; status: string; is_open: boolean; app_position: number | null; app_featured: boolean; kanban_hidden: string[] };
 const STATUS: Record<string, string> = { ativa: "Ativa", pausada: "Pausada", bloqueada: "Bloqueada", em_analise: "Em análise" };
 const clean = (n: string) => n.replace(/\s*\(teste\)/i, "");
 
@@ -38,10 +39,24 @@ export function StoresAdminPage() {
   const [open, setOpen] = useState<{ id: string; kind: "divulgar" | "kanban" | "copiar" } | null>(null);
   const [rules, setRules] = useState<Record<string, unknown> | null>(null);
   const [featured, setFeatured] = useState<string[]>([]);
+  const [states, setStates] = useState<Map<string, string> | null>(null);
+
+  // Situação de agora pela mesma conta de "Horários e abertura" (feita no banco), para as duas telas dizerem a mesma coisa
+  useEffect(() => {
+    let active = true;
+    const load = () => getSupabase().rpc("city_hours_board", { city: city.id }).then(({ data, error }) => {
+      if (!active) return;
+      if (error) { setMsg({ ok: false, text: error.message }); return; }
+      setStates(new Map((data as unknown as { stores: { id: string; state: string }[] }).stores.map((s) => [s.id, s.state])));
+    });
+    void load();
+    const stopPoll = everyWhileVisible(load, 30_000);
+    return () => { active = false; stopPoll(); };
+  }, [city.id, version]);
 
   useEffect(() => {
     let active = true;
-    getSupabase().from("stores").select("id, name, logo_url, cover_url, status, is_open, app_position, app_featured, kanban_hidden, store_hours(weekday, opens_at, closes_at)").eq("city_id", city.id)
+    getSupabase().from("stores").select("id, name, logo_url, cover_url, status, is_open, app_position, app_featured, kanban_hidden").eq("city_id", city.id)
       .then(({ data }) => {
         if (!active) return;
         const list = sortRows((data ?? []) as Row[]);
@@ -171,7 +186,8 @@ export function StoresAdminPage() {
                       </td>
                     ) : null}
                     <td className="c-store"><span className="cell-store has-cover"><span className="store-photo" aria-hidden>{r.cover_url ? <img className="cover" src={r.cover_url} alt="" loading="lazy" /> : null}{r.logo_url ? <img className="logo" src={r.logo_url} alt="" loading="lazy" /> : <span className="logo store-logo">{clean(r.name).charAt(0)}</span>}</span><span><strong>{clean(r.name)}</strong>{r.kanban_hidden.length ? <div className="muted small-up">kanban sem: {r.kanban_hidden.map((k) => KANBAN_HIDEABLE.find((x) => x.key === k)?.label ?? k).join(", ")}</div> : null}</span></span></td>
-                    <td className="c-status"><StatusTag tone={r.status !== "ativa" ? "bad" : r.is_open && openNow(r) ? "ok" : "off"}>{r.status !== "ativa" ? STATUS[r.status] ?? r.status : !r.is_open ? "Fechada" : openNow(r) ? "Aberta" : "Fora do horário"}</StatusTag></td>
+                    <td className="c-status">{r.status !== "ativa" ? <StatusTag tone="bad">{STATUS[r.status] ?? r.status}</StatusTag>
+                      : states?.has(id) ? <StatusTag tone={storeStateTone(states.get(id))}>{storeStateLabel(states.get(id))}</StatusTag> : <span className="muted">…</span>}</td>
                     <td className="c-act">
                       <span className="cell-actions">
                         <button className="btn sm" onClick={() => setOpen({ id, kind: "divulgar" })}>Divulgar</button>
@@ -288,9 +304,4 @@ function CopyStore({ store, cities, currentCity, onClose, onDone }: {
       <button className="btn primary" disabled={busy || !name.trim()} onClick={copy}>{busy ? "Copiando…" : "Copiar loja"}</button>
     </>
   );
-}
-
-/** O cliente vê a loja aberta? Botão ligado e dentro do horário cadastrado (igual ao app). */
-function openNow(r: { is_open: boolean; store_hours?: StoreHour[] | null }) {
-  return isStoreOpenNow(r.store_hours ?? [], r.is_open);
 }

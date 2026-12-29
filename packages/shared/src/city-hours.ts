@@ -32,6 +32,14 @@ export function storeStateLabel(state: string | null | undefined): string {
   return STORE_STATE_LABEL[(state ?? "inativa") as StoreOpenState] ?? "Fechada";
 }
 
+/** Cor da etiqueta da situação (igual em todas as telas da cidade). */
+export function storeStateTone(state: string | null | undefined): "ok" | "off" | "bad" | "warn" {
+  if (state === "aberta") return "ok";
+  if (state === "fechada_central") return "bad";
+  if (state === "pausada") return "warn";
+  return "off";
+}
+
 /** "08:00 às 23:00" ou "08:00 às 14:00 e 18:00 às 23:00". Vazio: "fechado". 00:00 às 00:00: "o dia todo". */
 export function dayHoursText(rows: readonly StoreHour[]): string {
   if (rows.length === 0) return "fechado";
