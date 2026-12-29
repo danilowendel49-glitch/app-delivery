@@ -181,7 +181,7 @@ export default function StoreLayout({ children }: { children: ReactNode }) {
             {nav[0] ? <Link className="btn primary sm" href={nav[0].href}>Ir para {nav[0].label}</Link> : null}
           </section>
         ) : children}
-        <StoreNotices storeId={store.id} />
+        {visiting ? null : <StoreNotices storeId={store.id} />}
       </PanelShell>
     </StoreContext.Provider>
   );
