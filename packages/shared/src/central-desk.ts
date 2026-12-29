@@ -3,7 +3,11 @@
  * Nada aqui muda pedido, dinheiro ou despacho: é só o que a tela mostra, toca e filtra.
  */
 
-/** Nome curto de uma pessoa na fila: "João Silva Souza" vira "João S.". */
+/**
+ * Nome curto de uma pessoa na fila: "João Silva Souza" vira "João S.".
+ * Nome que termina em número (cadastro de teste, "Entregador Sim Orizona 14") guarda o número: "Entregador S. 14".
+ * Sem ele todos os de teste ficam iguais na tela.
+ */
 export function personShortName(full: string | null | undefined, fallback = "Entregador"): string {
   const parts = (full ?? "").replace(/\s*\(teste\)\s*/gi, " ").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return fallback;
@@ -11,7 +15,9 @@ export function personShortName(full: string | null | undefined, fallback = "Ent
   if (!second) return parts[0]!;
   // "Entregador 12" continua inteiro: inicial de número não ajuda a separar duas pessoas
   if (!/^\p{L}/u.test(second)) return `${parts[0]} ${second}`;
-  return `${parts[0]} ${second[0]!.toUpperCase()}.`;
+  const last = parts[parts.length - 1]!;
+  const number = parts.length > 2 && /^\d+$/.test(last) ? ` ${last}` : "";
+  return `${parts[0]} ${second[0]!.toUpperCase()}.${number}`;
 }
 
 /** Quem está cuidando: a fila inteira, só o que eu assumi, ou o que precisa de atenção e ninguém assumiu. */

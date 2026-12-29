@@ -15,6 +15,11 @@ describe("nome curto na fila", () => {
   });
   it("não vira inicial de número", () => {
     expect(personShortName("Entregador 12 (teste)")).toBe("Entregador 12");
+    expect(personShortName("Entregador Sim Orizona 14")).toBe("Entregador S. 14");
+    expect(personShortName("Mototaxista Sim Orizona 1 (teste)")).toBe("Mototaxista S. 1");
+    // sobrenome com número no meio não é número de cadastro
+    expect(personShortName("João 2 Silva")).toBe("João 2");
+    expect(personShortName("Ana Souza 3ª")).toBe("Ana S.");
   });
   it("sem nome usa o nome padrão", () => {
     expect(personShortName(null)).toBe("Entregador");

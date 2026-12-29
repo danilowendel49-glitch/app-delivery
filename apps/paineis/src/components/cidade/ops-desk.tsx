@@ -70,8 +70,10 @@ export function Count({ n, tone }: { n: number; tone?: "bad" }) {
 
 export function OpsQueue<T extends DeskOrder>({
   orders, rides, watched, alerts, service, onService, focus, onClearFocus, partnerText, now, busy, isAdmin,
-  onOpen, onOpenRide, onAct, onIgnore, toolbar, reminders, clock, onRemind, owner, onOwner, spot = null, tv = false,
+  onOpen, onOpenRide, onAct, onIgnore, toolbar, reminders, clock, onRemind, owner, onOwner, spot = null, tv = false, partnerNames,
 }: {
+  /** Nome curto de cada entregador, o mesmo da fila, para a lista do botão "Passar". */
+  partnerNames?: Map<string, string>;
   orders: T[]; rides: TowerRide[]; watched: Map<string, WatchItem>; alerts: CentralAlert[];
   service: TowerService; onService: (s: TowerService) => void; focus: DeskFocus; onClearFocus: () => void;
   partnerText: (o: T) => { text: string; cls: string }; now: number; busy: string | null; isAdmin: boolean;
@@ -232,7 +234,7 @@ export function OpsQueue<T extends DeskOrder>({
               <button className="btn sm primary" disabled={busy === o.id}
                 onClick={() => onAct(o.id, () => db.rpc("city_dispatch_bonus", { order_id: o.id, bonus_cents: 200 }))}>+ R$ 2,00 na oferta</button>
             ) : null}
-            {waitsPartner(o) ? <PassNearest orderId={o.id} busy={busy} onAct={onAct} /> : null}
+            {waitsPartner(o) ? <PassNearest orderId={o.id} busy={busy} onAct={onAct} names={partnerNames} /> : null}
             {storeStop?.phone ? <PrivatePhone key={o.id} masked={storeStop.phone} person={storeStop.person_id} orderId={o.id} whatsappLabel="WhatsApp da loja" /> : null}
             {i ? claimBtn(i) : null}
             {remindBtn(e.key)}
@@ -348,7 +350,7 @@ export function OpsQueue<T extends DeskOrder>({
           <button className="btn sm primary" disabled={busy === a.order_id}
             onClick={() => onAct(a.order_id, () => db.rpc("city_dispatch_bonus", { order_id: a.order_id, bonus_cents: 200 }))}>+ R$ 2,00 na oferta</button>
         ) : null}
-        {a.kind === "sem_entregador" ? <PassNearest orderId={a.order_id} busy={busy} onAct={onAct} /> : null}
+        {a.kind === "sem_entregador" ? <PassNearest orderId={a.order_id} busy={busy} onAct={onAct} names={partnerNames} /> : null}
         {a.kind === "loja_parada" && a.phone ? <PrivatePhone masked={a.phone} person={a.person_id} orderId={a.order_id} whatsappLabel="WhatsApp da loja" /> : null}
         {a.kind === "reembolso" && isAdmin && a.refund_id ? (
           <button className="btn sm primary" disabled={busy === a.order_id}
@@ -488,7 +490,8 @@ type Near = { id: string; name: string; meters: number; active: number };
 const kmText = (m: number) => (m < 1000 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 /** "Passar": os 3 entregadores livres mais perto da loja, num toque, sem abrir o pedido. */
-function PassNearest({ orderId, busy, onAct }: {
+function PassNearest({ orderId, busy, onAct, names }: {
+  names?: Map<string, string>;
   orderId: string; busy: string | null; onAct: (key: string, fn: () => PromiseLike<{ error: { message: string } | null }>) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -524,7 +527,7 @@ function PassNearest({ orderId, busy, onAct }: {
             : list.map((p) => (
               <button key={p.id} type="button" className="cx-pass-opt" disabled={busy === orderId}
                 onClick={() => { setOpen(false); onAct(orderId, () => getSupabase().rpc("city_assign_partner", { order_id: orderId, partner_id: p.id })); }}>
-                <strong>{p.name}</strong>
+                <strong>{names?.get(p.id) ?? p.name}</strong>
                 <span>{kmText(p.meters)} da loja · {p.active ? plural(p.active, "entrega em andamento", "entregas em andamento") : "sem entrega agora"}</span>
               </button>
             ))}
