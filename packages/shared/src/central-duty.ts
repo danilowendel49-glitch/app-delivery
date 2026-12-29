@@ -11,6 +11,7 @@ export type DutyData = { people: DutyPerson[]; uncovered: DeskPost[]; can_assign
 const since = (iso: string | null, now: number) => {
   if (!iso) return "";
   const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (min < 1) return " agora";
   return min < 60 ? ` há ${min} min` : ` há ${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ""}`;
 };
 
