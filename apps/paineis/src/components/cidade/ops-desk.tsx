@@ -4,7 +4,7 @@
 // Uma faixa de números no topo que também filtra, e UMA fila só, dividida em "Agir agora", "De olho" e "No prazo".
 // Antes a mesma informação aparecia duas vezes (Fila agora + aba Atenção) e o operador tinha que descer a página.
 // Nada de regra nova: os prazos vêm de order-watch.ts e os sinais de encomenda/mototáxi de rideLevel.
-import { elapsedText, plural } from "@app/shared";
+import { DESK_OWNER_LABEL, DESK_TONE_TEXT, deskOwnerMatch, deskStep, elapsedText, personShortName, plural, type DeskOwner, type DeskTone } from "@app/shared";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
@@ -70,7 +70,7 @@ export function Count({ n, tone }: { n: number; tone?: "bad" }) {
 
 export function OpsQueue<T extends DeskOrder>({
   orders, rides, watched, alerts, service, onService, focus, onClearFocus, partnerText, now, busy, isAdmin,
-  onOpen, onOpenRide, onAct, onIgnore, toolbar, reminders, clock, onRemind,
+  onOpen, onOpenRide, onAct, onIgnore, toolbar, reminders, clock, onRemind, owner, onOwner, spot = null, tv = false,
 }: {
   orders: T[]; rides: TowerRide[]; watched: Map<string, WatchItem>; alerts: CentralAlert[];
   service: TowerService; onService: (s: TowerService) => void; focus: DeskFocus; onClearFocus: () => void;
@@ -80,9 +80,16 @@ export function OpsQueue<T extends DeskOrder>({
   toolbar?: ReactNode;
   /** "Me lembra em 5 min": quando volta (ms) de cada linha guardada. */
   reminders: Record<string, number>; clock: number; onRemind: (key: string, minutes: number | null) => void;
+  /** Dois operadores dividem a fila: só o que eu assumi, ou só o que ninguém assumiu. */
+  owner: DeskOwner; onOwner: (o: DeskOwner) => void;
+  /** Linha que o operador tocou no mapa: fica destacada e à vista. */
+  spot?: string | null;
+  /** Modo TV (telão): só a fila, sem botões. */
+  tv?: boolean;
 }) {
   const { online } = useConnection();
   const db = getSupabase();
+  const root = useRef<HTMLElement>(null);
   type E = Entry<T>;
   const all: E[] = [
     ...orders.map((o) => {
@@ -96,9 +103,12 @@ export function OpsQueue<T extends DeskOrder>({
     || (focus === "late" && e.level === "late") || (focus === "risk" && e.level === "risk")
     || (focus === "loja" && e.order?.status === "enviado_loja")
     || (focus === "sem" && (e.order ? orderWithoutPartner(e.order) : e.ride ? rideWithoutPartner(e.ride) : false));
+  const ownedBy = (e: E, k: DeskOwner) => deskOwnerMatch(k, { level: e.level, ride: !!e.ride, claimedAt: e.watch?.claimed_at, claimedByMe: e.watch?.claimed_by_me });
   const count = (k: TowerService) => all.filter((e) => inService(e, k)).length;
   const lateOf = (k: TowerService) => all.filter((e) => e.level === "late" && inService(e, k)).length;
-  const shown = all.filter((e) => inService(e, service) && inFocus(e))
+  const ownerCount = (k: DeskOwner) => all.filter((e) => inService(e, service) && ownedBy(e, k)).length;
+  const inView = all.filter((e) => inService(e, service) && inFocus(e));
+  const shown = inView.filter((e) => ownedBy(e, owner))
     .sort((a, b) => RANK[a.level] - RANK[b.level] || (b.watch?.watch.score ?? 0) - (a.watch?.watch.score ?? 0) || a.at - b.at);
   // Guardado com "Me lembra em 5 min": sai de Agir agora/De olho até a hora e volta destacado
   const sleeping = (e: E) => e.level !== "ok" && (reminders[e.key] ?? 0) > clock;
@@ -108,7 +118,8 @@ export function OpsQueue<T extends DeskOrder>({
   const ok = shown.filter((e) => e.level === "ok");
 
   // Avisos da central que não viraram linha da fila (ex.: sem entregador ainda no prazo) e reembolsos para aprovar
-  const listed = new Set(shown.filter((e) => e.level !== "ok").map((e) => e.key));
+  // (conta a fila sem o filtro de quem cuida: um pedido que saiu da vista por ser de outra pessoa não vira aviso solto)
+  const listed = new Set(inView.filter((e) => e.level !== "ok").map((e) => e.key));
   const due = (key: string) => reminders[key] !== undefined && reminders[key] <= clock;
   const remindBtn = (key: string) => due(key) ? (
     <button className="btn sm" onClick={() => onRemind(key, null)}>Visto</button>
@@ -119,16 +130,67 @@ export function OpsQueue<T extends DeskOrder>({
   const foodOn = service === "tudo" || service === "comida";
   const byOrder = new Map<string, CentralAlert[]>();
   for (const a of alerts) byOrder.set(a.order_id, [...(byOrder.get(a.order_id) ?? []), a]);
-  const loose = !foodOn || (focus !== "tudo" && focus !== "late") ? []
-    : alerts.filter((a) => a.kind === "reembolso" || !listed.has(a.order_id));
+  const loose = !foodOn || owner === "meus" || (focus !== "tudo" && focus !== "late") ? []
+    : alerts.filter((a) => (a.kind === "reembolso" || !listed.has(a.order_id)) && !(owner === "ninguem" && watched.get(a.order_id)?.claimed_at));
 
+  const claim = (i: WatchItem, take: boolean) => onAct(i.id, () => db.rpc("city_watch_claim", { order_id: i.id, take }));
   const claimBtn = (i: WatchItem) => i.claimed_by_me ? (
-    <button className="btn sm" disabled={busy === i.id} onClick={() => onAct(i.id, () => db.rpc("city_watch_claim", { order_id: i.id, take: false }))}>Deixar de cuidar</button>
+    <button className="btn sm" disabled={busy === i.id} onClick={() => claim(i, false)}>Deixar de cuidar</button>
   ) : (
-    <button className="btn sm" disabled={busy === i.id} onClick={() => onAct(i.id, () => db.rpc("city_watch_claim", { order_id: i.id, take: true }))}>
+    <button className="btn sm" disabled={busy === i.id} onClick={() => claim(i, true)}>
       {i.claimed_at ? "Assumir" : "Estou cuidando"}
     </button>
   );
+
+  // Atalhos de teclado: setas andam na fila, Enter abre (é o próprio botão da linha), C assume ou solta.
+  // A tecla C precisa do estado mais novo da fila sem religar o ouvinte a cada recarga.
+  const keyState = useRef<{ claimable: Map<string, WatchItem>; busy: string | null; claim: (i: WatchItem, take: boolean) => void }>({ claimable: new Map(), busy: null, claim: () => undefined });
+  useEffect(() => {
+    keyState.current = {
+      claimable: new Map(shown.filter((e) => e.level !== "ok" && e.watch).map((e) => [e.key, e.watch!])), busy, claim,
+    };
+  });
+  useEffect(() => {
+    if (tv) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const target = ev.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      // gaveta do pedido, lançamento, busca de telas ou lista do "Passar" abertos: as teclas são deles
+      if (document.querySelector(".drawer-bg, .cmd-bg, .cx-pass-pop, .cx-sounds-pop")) return;
+      const el = root.current;
+      if (!el) return;
+      const focused = document.activeElement as HTMLElement | null;
+      const row = focused && el.contains(focused) ? focused.closest<HTMLElement>(".cx-row, .cx-alert, .cx-park, [data-q]") : null;
+      const current = row ? (row.matches("[data-q]") ? row : row.querySelector<HTMLElement>("[data-q]")) : null;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        // linhas guardadas em "Ver os outros N" (fechado) ficam de fora; o próprio "Ver os outros" entra na caminhada
+        const items = [...el.querySelectorAll<HTMLElement>("[data-q]")]
+          .filter((x) => x.offsetParent !== null && (x.tagName === "SUMMARY" || !x.closest("details:not([open])")));
+        const next = deskStep(current ? items.indexOf(current) : -1, items.length, ev.key === "ArrowDown" ? 1 : -1);
+        if (next < 0) return;
+        ev.preventDefault();
+        items[next]!.focus({ preventScroll: true });
+        items[next]!.scrollIntoView({ block: "nearest" });
+      } else if ((ev.key === "c" || ev.key === "C") && current) {
+        const st = keyState.current;
+        const item = st.claimable.get(current.dataset.q ?? "");
+        if (!item || st.busy === item.id) return;
+        ev.preventDefault();
+        st.claim(item, !item.claimed_by_me);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tv]);
+
+  // Pedido tocado no mapa: a linha dele vem para a vista
+  useEffect(() => {
+    if (!spot) return;
+    const el = root.current?.querySelector<HTMLElement>(`[data-q="${CSS.escape(spot)}"]`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [spot]);
+  const spotCls = (key: string) => (spot === key ? " spot" : "");
 
   /** Linha de quem precisa de atenção: número, loja, etapa, o motivo por inteiro e o que fazer ali mesmo. */
   const hot = (e: E) => {
@@ -142,8 +204,8 @@ export function OpsQueue<T extends DeskOrder>({
     const extra = w ? w.reasons.slice(1).map((r) => r.text) : [];
     const p = partnerText(o);
     return (
-      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level}${due(e.key) ? " remind" : ""}`}>
-        <button type="button" className="cx-row-open" onClick={() => onOpen(o.id)} aria-label={`Abrir pedido ${o.number}`}>
+      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level}${due(e.key) ? " remind" : ""}${spotCls(e.key)}`}>
+        <button type="button" className="cx-row-open" data-q={e.key} onClick={() => onOpen(o.id)} aria-label={`Abrir pedido ${o.number}`}>
           <Ring value={minsSince(o.created_at, now)} max={limitOf(o.status)} level={e.level} />
           <span className="cx-row-main">
             <span className="cx-row-top">
@@ -187,7 +249,7 @@ export function OpsQueue<T extends DeskOrder>({
     const p = partnerText(o);
     const step = STEP_OF[o.status] ?? 0;
     return (
-      <motion.button key={e.key} {...TICKET_MOTION} type="button" className="cx-line" onClick={() => onOpen(o.id)}>
+      <motion.button key={e.key} {...TICKET_MOTION} type="button" className={`cx-line${spotCls(e.key)}`} data-q={e.key} onClick={() => onOpen(o.id)}>
         <StoreMark name={o.stores?.name ?? "Loja"} logo={o.stores?.logo_url} />
         <strong className="cx-num">#{o.number}</strong>
         <span className="cx-store">{o.stores?.name ?? "Loja"}</span>
@@ -206,11 +268,11 @@ export function OpsQueue<T extends DeskOrder>({
     const steps = RIDE_STEPS[r.kind];
     const step = RIDE_STEP_OF[r.status] ?? 0;
     const m = minsSince(r.created_at, now);
-    const who = r.partner ? `${r.kind === "moto" ? "Piloto" : "Entregador"}: ${r.partner.replace(/\s*\(teste\)/i, "")}` : `Procurando ${rideWho(r)}`;
+    const who = r.partner ? `${r.kind === "moto" ? "Piloto" : "Entregador"}: ${personShortName(r.partner, r.kind === "moto" ? "Piloto" : "Entregador")}` : `Procurando ${rideWho(r)}`;
     const route = <>{r.pickup ?? "—"} <Ico name="seta" size={11} className="ico-inline" /> {r.dropoff ?? "—"}</>;
     if (!big) {
       return (
-        <motion.button key={e.key} {...TICKET_MOTION} type="button" className={`cx-line svc-${r.kind}`} onClick={() => onOpenRide(r.id)}>
+        <motion.button key={e.key} {...TICKET_MOTION} type="button" className={`cx-line svc-${r.kind}${spotCls(e.key)}`} data-q={e.key} onClick={() => onOpenRide(r.id)}>
           <ServiceMark kind={r.kind} />
           <strong className="cx-num">#{r.number}</strong>
           <span className="cx-store">{r.kind === "moto" ? "Mototáxi" : r.description ?? "Encomenda"}</span>
@@ -224,8 +286,8 @@ export function OpsQueue<T extends DeskOrder>({
       );
     }
     return (
-      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level} svc-${r.kind}${due(e.key) ? " remind" : ""}`}>
-        <button type="button" className="cx-row-open" onClick={() => onOpenRide(r.id)} aria-label={`Abrir ${r.kind === "moto" ? "corrida" : "encomenda"} ${r.number}`}>
+      <motion.div key={e.key} {...TICKET_MOTION} className={`cx-row ${e.level} svc-${r.kind}${due(e.key) ? " remind" : ""}${spotCls(e.key)}`}>
+        <button type="button" className="cx-row-open" data-q={e.key} onClick={() => onOpenRide(r.id)} aria-label={`Abrir ${r.kind === "moto" ? "corrida" : "encomenda"} ${r.number}`}>
           <Ring value={m} max={r.status === "procurando" ? 5 : 40} level={e.level} />
           <span className="cx-row-main">
             <span className="cx-row-top">
@@ -261,8 +323,8 @@ export function OpsQueue<T extends DeskOrder>({
         <div key={`g-${k}`} className="cx-group">
           <div className="cx-group-head"><span>{GROUP_LABEL[k] ?? "Outros"}</span><Count n={items.length} /></div>
           {items.slice(0, 3).map(hot)}
-          <details className="cx-more">
-            <summary>Ver os outros {items.length - 3}</summary>
+          <details className="cx-more" open={items.slice(3).some((x) => x.key === spot) || undefined}>
+            <summary data-q={`more:${k}`}>Ver os outros {items.length - 3}</summary>
             <div className="cx-list">{items.slice(3).map(hot)}</div>
           </details>
         </div>,
@@ -292,7 +354,7 @@ export function OpsQueue<T extends DeskOrder>({
           <button className="btn sm primary" disabled={busy === a.order_id}
             onClick={() => onAct(a.order_id, () => db.rpc("approve_refund", { refund: a.refund_id! }))}>Aprovar reembolso</button>
         ) : null}
-        <button className="btn sm" onClick={() => onOpen(a.order_id)}>Ver pedido</button>
+        <button className="btn sm" data-q={`a:${a.kind}:${a.order_id}`} onClick={() => onOpen(a.order_id)}>Ver pedido</button>
         <button className="btn sm ghost" onClick={() => onIgnore(a)}>Ignorar</button>
       </div>
     </div>
@@ -304,7 +366,7 @@ export function OpsQueue<T extends DeskOrder>({
     const name = e.order ? e.order.stores?.name ?? "Loja" : e.ride?.kind === "moto" ? "Mototáxi" : e.ride?.description ?? "Encomenda";
     return (
       <motion.div key={e.key} {...TICKET_MOTION} className={`cx-park ${e.level}`}>
-        <button type="button" className="cx-park-open" onClick={() => (e.order ? onOpen(e.order.id) : onOpenRide(e.ride!.id))}>
+        <button type="button" className="cx-park-open" data-q={e.key} onClick={() => (e.order ? onOpen(e.order.id) : onOpenRide(e.ride!.id))}>
           <strong className="cx-num">#{num}</strong><span className="cx-store">{name}</span>
           <span className="cx-park-when">volta às {hm.format(new Date(reminders[e.key]))}</span>
         </button>
@@ -313,10 +375,12 @@ export function OpsQueue<T extends DeskOrder>({
     );
   };
   const FOCUS_TEXT: Record<DeskFocus, string> = { tudo: "", late: "só atrasados", risk: "só quase atrasando", loja: "só esperando a loja", sem: "só sem entregador" };
+  const OWNER_TEXT: Record<DeskOwner, string> = { todos: "", meus: "só o que você assumiu", ninguem: "só o que ninguém assumiu" };
+  const filterText = [FOCUS_TEXT[focus], OWNER_TEXT[owner]].filter(Boolean).join(", ");
 
   return (
-    <section className="cx-queue" aria-label="Fila da operação">
-      <header className="cx-queue-head">
+    <section className={`cx-queue${tv ? " tv" : ""}`} aria-label="Fila da operação" ref={root}>
+      {tv ? null : <header className="cx-queue-head">
         <div className="cx-svc" role="tablist" aria-label="Serviço">
           {(["tudo", "comida", "encomenda", "moto"] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={service === k} className={service === k ? "on" : ""} onClick={() => onService(k)}>
@@ -327,10 +391,19 @@ export function OpsQueue<T extends DeskOrder>({
             </button>
           ))}
         </div>
+        <div className="cx-svc cx-owner" role="group" aria-label="Quem está cuidando">
+          {(["todos", "meus", "ninguem"] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={owner === k} className={owner === k ? "on" : ""} onClick={() => onOwner(k)}
+              title={k === "meus" ? "Só os pedidos em que você marcou Estou cuidando" : k === "ninguem" ? "Atrasados e quase atrasando que ninguém marcou Estou cuidando" : undefined}>
+              <span className="cx-svc-name">{DESK_OWNER_LABEL[k]}</span>
+              {k !== "todos" ? <Count n={ownerCount(k)} tone={k === "ninguem" && ownerCount(k) ? "bad" : undefined} /> : null}
+            </button>
+          ))}
+        </div>
         {toolbar ? <div className="cx-tools">{toolbar}</div> : null}
-      </header>
-      {focus !== "tudo" ? (
-        <div className="cx-focus">Mostrando {FOCUS_TEXT[focus]} · {plural(shown.length, "pedido", "pedidos")}
+      </header>}
+      {filterText && !tv ? (
+        <div className="cx-focus">Mostrando {filterText} · {plural(shown.length, "pedido", "pedidos")}
           <button type="button" className="btn sm ghost" onClick={onClearFocus}>Mostrar tudo</button></div>
       ) : null}
 
@@ -338,7 +411,7 @@ export function OpsQueue<T extends DeskOrder>({
         <div className="cx-empty">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
           <p>{!online ? "Sem conexão: não dá para saber se chegou pedido novo. A fila volta quando a internet voltar."
-            : focus !== "tudo" ? "Nada nesse filtro agora." : "Tudo em dia. Os pedidos novos aparecem aqui assim que o cliente paga."}</p>
+            : filterText ? "Nada nesse filtro agora." : "Tudo em dia. Os pedidos novos aparecem aqui assim que o cliente paga."}</p>
         </div>
       ) : null}
 
@@ -366,7 +439,43 @@ export function OpsQueue<T extends DeskOrder>({
           <div className="cx-lines"><AnimatePresence initial={false} mode="popLayout">{ok.map(calm)}</AnimatePresence></div>
         </div>
       ) : null}
+      {tv ? null : (
+        <p className="cx-keys">Atalhos do teclado: <kbd>↑</kbd> <kbd>↓</kbd> andam na fila, <kbd>Enter</kbd> abre, <kbd>C</kbd> assume ou solta, <kbd>Esc</kbd> fecha.</p>
+      )}
     </section>
+  );
+}
+
+/** "Som ligado" com a legenda dos três sons e um botão para ouvir cada um. */
+export function SoundLegend({ onPreview }: { onPreview: (tone: DeskTone) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const out = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("keydown", key);
+    window.addEventListener("mousedown", out);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousedown", out); };
+  }, [open]);
+  return (
+    <div className="cx-sounds" ref={box}>
+      <button type="button" className="cx-sound" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}>
+        Som ligado
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open ? (
+        <div className="cx-sounds-pop" role="group" aria-label="Os sons da Central">
+          <p className="cx-pass-title">Cada aviso tem o seu som</p>
+          {(["novo", "atraso", "emergencia"] as const).map((t) => (
+            <div key={t} className="cx-sounds-row">
+              <div><strong>{DESK_TONE_TEXT[t].name}</strong><span>{DESK_TONE_TEXT[t].when}</span></div>
+              <button type="button" className="btn sm" onClick={() => onPreview(t)}>Ouvir</button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

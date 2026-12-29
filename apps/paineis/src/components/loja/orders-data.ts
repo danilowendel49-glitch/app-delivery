@@ -1,6 +1,6 @@
 "use client";
 
-import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey, listenLive, liveTopic, type LiveStatus } from "@app/shared";
+import { ORDER_ISSUES_SELECT, type ItemSnapshotExtras, STORE_ALERT_REPEAT_SECONDS, STORE_COLUMNS, storeArrivedAt, storeColumnOf, storePaymentText, type OrderIssue, type OrderStatus, type PaymentMethod, type StoreColumnKey, listenLive, liveTopic, type LiveStatus, DESK_TONE_NOTES, deskRound, type DeskNote, type DeskTone } from "@app/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -122,11 +122,33 @@ export function useStoreOrders(storeId: string) {
   return { orders: mine?.list ?? null, scheduled: mine?.scheduled ?? [], reload };
 }
 
+/** Toca as notas de uma rodada (um ou mais sons em sequência). */
+function playNotes(ctx: AudioContext, notes: DeskNote[]) {
+  for (const n of notes) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const at = ctx.currentTime + n.at;
+    osc.type = n.wave ?? "sine";
+    osc.frequency.value = n.hz;
+    // onda quadrada soa mais alto: volume menor para os três sons ficarem na mesma altura
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(n.wave === "square" ? 0.2 : 0.4, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + n.dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + n.dur + 0.02);
+  }
+}
+
+const NEW_ORDER_TONE: DeskTone[] = ["novo"];
+
 /**
  * Alerta sonoro enquanto houver pedido novo esperando: repete a cada 15 segundos até a loja aceitar ou recusar. O navegador só deixa tocar som
  * depois de um clique na página: por isso o botão "Ativar som".
+ * Sem `tones` toca o aviso de pedido novo (dois bipes); a Central passa os sons do momento (emergência, pedido novo,
+ * atraso sem dono), que tocam em sequência.
  */
-export function useNewOrderAlarm(ringing: boolean) {
+export function useNewOrderAlarm(ringing: boolean, tones: DeskTone[] = NEW_ORDER_TONE) {
   const ctxRef = useRef<AudioContext | null>(null);
   const [enabled, setEnabled] = useState(false);
 
@@ -134,28 +156,20 @@ export function useNewOrderAlarm(ringing: boolean) {
     ctxRef.current ??= new AudioContext();
     void ctxRef.current.resume().then(() => setEnabled(ctxRef.current?.state === "running"));
   }, []);
+  /** Toca um som uma vez, para quem está na tela aprender qual é qual. */
+  const preview = useCallback((tone: DeskTone) => {
+    if (ctxRef.current?.state === "running") playNotes(ctxRef.current, DESK_TONE_NOTES[tone]);
+  }, []);
 
+  const key = tones.join(",");
   useEffect(() => {
-    if (!ringing || !enabled) return;
-    const beep = () => {
-      const ctx = ctxRef.current;
-      if (!ctx) return;
-      [0, 0.25].forEach((delay) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.frequency.value = 880;
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + delay + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.2);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(ctx.currentTime + delay);
-        osc.stop(ctx.currentTime + delay + 0.22);
-      });
-    };
+    if (!ringing || !enabled || !key) return;
+    const notes = deskRound(key.split(",") as DeskTone[]);
+    const beep = () => { if (ctxRef.current) playNotes(ctxRef.current, notes); };
     beep();
     const t = setInterval(beep, STORE_ALERT_REPEAT_SECONDS * 1000);
     return () => clearInterval(t);
-  }, [ringing, enabled]);
+  }, [ringing, enabled, key]);
 
-  return { enabled, enable };
+  return { enabled, enable, preview };
 }

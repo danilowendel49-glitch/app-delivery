@@ -112,8 +112,10 @@ export function TowerStepper({ status, type }: { status: string; type: string })
 const MAP_COLORS = { store: "#E8461A", closed: "#8E8D93", free: "#3CCB7F", busy: "#5B8CFF", order: "", waiting: "#FF5F4A", encomenda: "#13A3B4", moto: "#D69A00" };
 
 /** Mapa da torre com os números do momento por cima. */
-export function TowerMap({ cityId, cityName, stats, version, service = "tudo", counts, bare = false }: {
+export function TowerMap({ cityId, cityName, stats, version, service = "tudo", counts, bare = false, onOpenOrder, onOpenRide }: {
   cityId: string; cityName: string; version: number; service?: TowerService; counts?: { comida: number; encomenda: number; moto: number };
+  /** Tocar no ponto do pedido (ou da encomenda/corrida) no mapa abre ele na Central. */
+  onOpenOrder?: (id: string) => void; onOpenRide?: (id: string) => void;
   /** Sem os números por cima (a Central já mostra na faixa do topo) e com a legenda embaixo do mapa, sem cobrir nada. */
   bare?: boolean;
   stats: { active: number; partnersOnline: number; partnersTotal: number; partnersFree: number; storesOpen: number; avgMin: number | null; soldCents: number; commissionCents: number };
@@ -125,6 +127,7 @@ export function TowerMap({ cityId, cityName, stats, version, service = "tudo", c
     return () => { active = false; };
   }, [cityId, version]);
 
+  const pickOrder = Boolean(onOpenOrder), pickRide = Boolean(onOpenRide);
   const { points, routes } = useMemo(() => {
     if (!data) return { points: [] as MapPoint[], routes: [] as MapRoute[] };
     const storeBy = new Map(data.stores.map((s) => [s.name, s]));
@@ -132,10 +135,10 @@ export function TowerMap({ cityId, cityName, stats, version, service = "tudo", c
     const rideOn = (k: "encomenda" | "moto") => service === "tudo" || service === k;
     const pts: MapPoint[] = [
       ...(!food ? [] : data.stores).map((s) => ({ id: `s${s.id}`, lat: s.lat, lng: s.lng, color: s.open ? MAP_COLORS.store : MAP_COLORS.closed, label: s.name, detail: s.open ? "Loja aberta" : "Loja fechada", shape: "store" as const })),
-      ...(!food ? [] : data.orders).map((o) => ({ id: `o${o.id}`, lat: o.lat, lng: o.lng, color: o.waiting_partner ? MAP_COLORS.waiting : MAP_COLORS.order, label: `#${o.number}`, detail: `${o.store}${o.waiting_partner ? " · sem entregador" : ""}`, shape: "order" as const })),
+      ...(!food ? [] : data.orders).map((o) => ({ id: `o${o.id}`, lat: o.lat, lng: o.lng, color: o.waiting_partner ? MAP_COLORS.waiting : MAP_COLORS.order, label: `#${o.number}`, detail: `${o.store}${o.waiting_partner ? " · sem entregador" : ""}`, shape: "order" as const, pick: pickOrder })),
       ...(data.rides ?? []).filter((r) => rideOn(r.kind)).map((r) => ({ id: `r${r.id}`, lat: r.lat, lng: r.lng, color: r.waiting_partner ? MAP_COLORS.waiting : MAP_COLORS[r.kind],
         label: `${r.kind === "moto" ? "Corrida" : "Encomenda"} #${r.number}`, detail: r.waiting_partner ? `procurando ${r.kind === "moto" ? "piloto" : "entregador"}` : r.status === "a_caminho" ? "ponto de coleta" : "destino",
-        shape: "ride" as const, glyph: r.kind === "moto" ? "M" : "E" })),
+        shape: "ride" as const, glyph: r.kind === "moto" ? "M" : "E", pick: pickRide })),
       ...data.partners.map((p) => ({ id: `p${p.id}`, lat: p.lat, lng: p.lng, color: p.active_orders > 0 ? MAP_COLORS.busy : MAP_COLORS.free, label: p.name.replace(/\s*\(teste\)/i, ""), detail: p.active_orders ? "em entrega" : "livre", shape: "partner" as const })),
     ];
     const rts: MapRoute[] = (!food ? [] : data.orders).flatMap((o) => {
@@ -143,7 +146,8 @@ export function TowerMap({ cityId, cityName, stats, version, service = "tudo", c
       return s ? [{ id: `rt${o.id}`, from: { lat: s.lat, lng: s.lng }, to: { lat: o.lat, lng: o.lng }, alert: o.waiting_partner }] : [];
     });
     return { points: pts, routes: rts };
-  }, [data, service]);
+  }, [data, service, pickOrder, pickRide]);
+  const pick = (id: string) => (id.startsWith("o") ? onOpenOrder?.(id.slice(1)) : id.startsWith("r") ? onOpenRide?.(id.slice(1)) : undefined);
 
   // Mototaxista não leva comida nem encomenda: conta à parte (os números de entregador vêm sem ele)
   const pilots = (data?.partners ?? []).filter((p) => p.work_mode === "moto" && p.online !== false);
@@ -163,7 +167,7 @@ export function TowerMap({ cityId, cityName, stats, version, service = "tudo", c
   );
   const map = (
     <section className={`tw-map${bare ? " cx-map-box" : ""}`} aria-label={`Mapa de ${cityName}`}>
-      <PointsMap points={points} routes={routes} fill variant="torre" label={`Mapa de ${cityName}`} />
+      <PointsMap points={points} routes={routes} fill variant="torre" label={`Mapa de ${cityName}`} onPick={pickOrder || pickRide ? pick : undefined} />
       {bare ? null : <div className="tw-kpis">
         <div className="tw-kpi"><span>{service === "tudo" ? "Em andamento" : `${SERVICE_LABEL[service]} agora`}</span><strong><Ticker value={counts && service !== "tudo" ? counts[service] : stats.active} /></strong>
           <small className={counts && (counts.encomenda || counts.moto) ? "tw-mix" : undefined}>{counts && (counts.encomenda || counts.moto) ? `${counts.comida} comida · ${counts.encomenda} encom. · ${counts.moto} moto` : `${stats.storesOpen} ${stats.storesOpen === 1 ? "loja aberta" : "lojas abertas"}`}</small></div>
