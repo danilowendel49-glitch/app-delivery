@@ -105,13 +105,16 @@ export function OpsQueue<T extends DeskOrder>({
     || (focus === "late" && e.level === "late") || (focus === "risk" && e.level === "risk")
     || (focus === "loja" && e.order?.status === "enviado_loja")
     || (focus === "sem" && (e.order ? orderWithoutPartner(e.order) : e.ride ? rideWithoutPartner(e.ride) : false));
+  const claimRank = (e: E) => (e.level === "ok" || !e.watch?.claimed_at ? 0 : e.watch.claimed_by_me ? 1 : 2);
   const ownedBy = (e: E, k: DeskOwner) => deskOwnerMatch(k, { level: e.level, ride: !!e.ride, claimedAt: e.watch?.claimed_at, claimedByMe: e.watch?.claimed_by_me });
   const count = (k: TowerService) => all.filter((e) => inService(e, k)).length;
   const lateOf = (k: TowerService) => all.filter((e) => e.level === "late" && inService(e, k)).length;
   const ownerCount = (k: DeskOwner) => all.filter((e) => inService(e, service) && ownedBy(e, k)).length;
   const inView = all.filter((e) => inService(e, service) && inFocus(e));
   const shown = inView.filter((e) => ownedBy(e, owner))
-    .sort((a, b) => RANK[a.level] - RANK[b.level] || (b.watch?.watch.score ?? 0) - (a.watch?.watch.score ?? 0) || a.at - b.at);
+    // No mesmo nível, o que ninguém assumiu vem antes: no pico (29/12) o operador abria sempre o primeiro, que
+    // outra pessoa já cuidava. Depois o que é meu, depois o que é de outra pessoa.
+    .sort((a, b) => RANK[a.level] - RANK[b.level] || claimRank(a) - claimRank(b) || (b.watch?.watch.score ?? 0) - (a.watch?.watch.score ?? 0) || a.at - b.at);
   // Guardado com "Me lembra em 5 min": sai de Agir agora/De olho até a hora e volta destacado
   const sleeping = (e: E) => e.level !== "ok" && (reminders[e.key] ?? 0) > clock;
   const parked = shown.filter(sleeping);
@@ -254,12 +257,14 @@ export function OpsQueue<T extends DeskOrder>({
       <motion.button key={e.key} {...TICKET_MOTION} type="button" className={`cx-line${spotCls(e.key)}`} data-q={e.key} onClick={() => onOpen(o.id)}>
         <StoreMark name={o.stores?.name ?? "Loja"} logo={o.stores?.logo_url} />
         <strong className="cx-num">#{o.number}</strong>
-        <span className="cx-store">{o.stores?.name ?? "Loja"}</span>
+        <span className="cx-store" title={o.stores?.name ?? "Loja"}>{o.stores?.name ?? "Loja"}</span>
         <span className="cx-steps" aria-label={`Etapa: ${STEP_TEXT[o.status] ?? o.status}`}>
           {STEPS.map((s, idx) => <i key={s} className={idx < step ? "done" : idx === step ? "now" : ""} />)}
         </span>
-        <span className="cx-stage">{STEP_TEXT[o.status] ?? o.status}</span>
-        <span className={`cx-who ${p.cls === "error-text" ? "bad" : ""}`}>{p.text}</span>
+        <span className="cx-state" title={`${STEP_TEXT[o.status] ?? o.status} · ${p.text}`}>
+          <span className="cx-stage">{STEP_TEXT[o.status] ?? o.status}</span>
+          <span className={`cx-who ${p.cls === "error-text" ? "bad" : ""}`}>{p.text}</span>
+        </span>
         <span className="cx-min">{elapsedText(minsSince(o.created_at, now))}</span>
       </motion.button>
     );
@@ -281,8 +286,10 @@ export function OpsQueue<T extends DeskOrder>({
           <span className="cx-steps three" aria-label={`Etapa: ${RIDE_TEXT[r.status] ?? r.status}`}>
             {steps.map((x, i) => <i key={x} className={i < step ? "done" : i === step ? "now" : ""} />)}
           </span>
-          <span className="cx-stage">{RIDE_TEXT[r.status] ?? r.status}</span>
-          <span className={`cx-who ${r.partner ? "" : "warn"}`}>{who}</span>
+          <span className="cx-state" title={`${RIDE_TEXT[r.status] ?? r.status} · ${who}`}>
+            <span className="cx-stage">{RIDE_TEXT[r.status] ?? r.status}</span>
+            <span className={`cx-who ${r.partner ? "" : "warn"}`}>{who}</span>
+          </span>
           <span className="cx-min">{elapsedText(m)}</span>
         </motion.button>
       );
@@ -419,7 +426,7 @@ export function OpsQueue<T extends DeskOrder>({
 
       {nowCount ? (
         <div className="cx-sec late">
-          <h3 className="cx-sec-head"><span>Agir agora</span><Count n={nowCount} tone="bad" /><small>atrasados e avisos, o pior primeiro</small></h3>
+          <h3 className="cx-sec-head"><span>Agir agora</span><Count n={nowCount} tone="bad" /><small>atrasados e avisos, o pior primeiro; quem ninguém assumiu vem antes</small></h3>
           <div className="cx-list"><AnimatePresence initial={false} mode="popLayout">{loose.map(alertRow)}{groupedHot(late)}</AnimatePresence></div>
         </div>
       ) : null}

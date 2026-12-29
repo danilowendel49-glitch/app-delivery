@@ -4,6 +4,7 @@ import { RowMenu, StatusTag, Loading } from "@/components/ui";
 import { plural } from "@app/shared";
 
 // Lojas e entregadores (protótipo 4-painel-cidade/Lojas): aprovações, lojas parceiras e ranking de entregadores.
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase, startStoreVisit } from "@/lib/supabase";
 import { brl, useCity } from "./city-context";
@@ -37,6 +38,15 @@ function PendingCard({ p, isAdmin, onDone }: { p: Pending; isAdmin: boolean; onD
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Mototaxista é aprovado em Encomendas e mototáxi (lá ficam o seguro e as regras do passageiro): aqui só avisa e leva para lá
+  const [moto, setMoto] = useState(false);
+  useEffect(() => {
+    if (p.kind !== "entregador") return;
+    let active = true;
+    getSupabase().from("partners").select("moto_only").eq("id", p.id).maybeSingle()
+      .then(({ data }) => { if (active) setMoto(Boolean((data as { moto_only?: boolean } | null)?.moto_only)); });
+    return () => { active = false; };
+  }, [p.id, p.kind]);
 
   useEffect(() => {
     if (p.documents.length === 0) return;
@@ -63,7 +73,7 @@ function PendingCard({ p, isAdmin, onDone }: { p: Pending; isAdmin: boolean; onD
 
   return (
     <div className="pending">
-      <span className={`tag kind-${p.kind}`}>{p.kind === "loja" ? "Loja" : "Entregador"}</span>
+      <span className={`tag kind-${p.kind}`}>{p.kind === "loja" ? "Loja" : moto ? "Mototaxista" : "Entregador"}</span>
       <div className="grow">
         <strong>{clean(p.name)}</strong>
         <div className="muted small-up">{p.detail}</div>
@@ -87,7 +97,11 @@ function PendingCard({ p, isAdmin, onDone }: { p: Pending; isAdmin: boolean; onD
         ) : null}
         {error ? <p className="error">{error}</p> : null}
       </div>
-      {isAdmin && !rejecting ? (
+      {isAdmin && !rejecting && moto ? (
+        <div className="row">
+          <Link className="btn sm primary" href="/cidade/encomendas?aba=pilotos">Aprovar em Mototaxistas</Link>
+        </div>
+      ) : isAdmin && !rejecting ? (
         <div className="row">
           <button className="btn sm" disabled={busy} onClick={() => setRejecting(true)}>Recusar</button>
           <button className="btn sm primary" disabled={busy} onClick={() => review(true)}>Aprovar</button>

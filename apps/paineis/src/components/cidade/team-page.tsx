@@ -1,7 +1,7 @@
 "use client";
 
 import { Loading } from "@/components/ui";
-import { CITY_SCREENS, cityScreensText } from "@app/shared";
+import { CITY_SCREENS, DESK_POSTS, DESK_POST_LABEL, cityScreensText, type DeskPost, type DutyData } from "@app/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useCity } from "@/components/cidade/city-context";
 import { getSupabase } from "@/lib/supabase";
@@ -45,11 +45,14 @@ export function TeamPage() {
   const [screens, setScreens] = useState<string[]>([]);
   const [editing, setEditing] = useState<{ id: string; all: boolean; screens: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [desk, setDesk] = useState<DutyData | null>(null);
 
   const load = useCallback(async () => {
     const { data, error: e } = await getSupabase().rpc("city_team", { city: city.id });
     if (e) return setError(e.message);
     setTeam(data as unknown as Team);
+    const { data: d } = await getSupabase().rpc("city_desk", { city: city.id });
+    if (d) setDesk(d as unknown as DutyData);
   }, [city.id]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial da equipe
@@ -129,6 +132,36 @@ export function TeamPage() {
           </div>
         ) : null}
       </section>
+
+      {desk && desk.people.length ? (
+        <section className="card stack" aria-label="Postos na Central">
+          <h2 className="mt-0">Quem cuida de quê na Central</h2>
+          <p className="muted small-up m-0">
+            Escolha o posto de cada pessoa. Quando ela entra no plantão, a fila da Central já abre na aba do posto dela, e a Central
+            avisa em vermelho se um serviço ligado ficar sem ninguém no plantão. Todos continuam vendo tudo.
+          </p>
+          <div className="table-wrap">
+            <table className="table" data-testid="desk-table">
+              <thead><tr><th>Pessoa</th><th>Posto</th><th>Agora</th></tr></thead>
+              <tbody>
+                {desk.people.map((p) => (
+                  <tr key={p.profile_id}>
+                    <td><strong>{p.name ?? "Sem nome"}</strong>{p.me ? " (você)" : ""}</td>
+                    <td>
+                      <select className="input" style={{ width: 170 }} value={p.post} disabled={busy} aria-label={`Posto de ${p.name ?? "pessoa"}`}
+                        onChange={(e) => void run(() => getSupabase().rpc("city_desk_set_post", { city: city.id, person: p.profile_id, post: e.target.value as DeskPost }),
+                          `Posto salvo: ${DESK_POST_LABEL[e.target.value as DeskPost]}.`)}>
+                        {DESK_POSTS.map((k) => <option key={k} value={k}>{DESK_POST_LABEL[k]}</option>)}
+                      </select>
+                    </td>
+                    <td>{p.on_duty ? <span className="tag ok">No plantão</span> : <span className="muted">Fora do plantão</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <section className="card stack" aria-label="Colocar pessoa na equipe">
         <h2 className="mt-0">Colocar pessoa na equipe</h2>

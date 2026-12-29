@@ -23,6 +23,7 @@ import { OrderFullView, useOrderFull } from "@/components/pedidos/order-full";
 import { statusInfo } from "@/components/pedidos/status";
 import { useNewOrderAlarm } from "@/components/loja/orders-data";
 import { brl, useCity } from "./city-context";
+import { DutyStrip } from "./duty-strip";
 
 type Order = {
   id: string; number: number; status: string; type: string; store_id: string; partner_id: string | null;
@@ -87,7 +88,9 @@ export function CentralPage() {
   const [canTv] = useState(() => typeof document !== "undefined" && document.fullscreenEnabled);
   const [watch, setWatch] = useState<Watch | null>(null);
   const [storeFilter, setStoreFilter] = useState("todas");
-  const [selected, setSelected] = useState<string | null>(null);
+  // "?pedido=<id>" (vindo do Monitoramento) já abre o pedido aqui, onde dá para agir nele
+  const [selected, setSelected] = useState<string | null>(() =>
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("pedido") : null);
   // Encomenda e mototáxi abrem aqui mesmo, sem trocar de tela
   const [rideSel, setRideSel] = useState<string | null>(null);
   // "Me lembra em 5 min": fica só neste computador (é um lembrete de quem está na tela, não muda o pedido)
@@ -200,6 +203,11 @@ export function CentralPage() {
   const active = list.filter((o) => ["enviado_loja", "aceito", "em_preparo", "pronto", "coletado"].includes(o.status));
   const visibleAlerts = alerts.filter((a) => !hidden.includes(`${a.kind}:${a.order_id}`));
   const current = list.find((o) => o.id === selected) ?? null;
+  // Fechou o pedido que veio pelo endereço: tira o "?pedido=" para não abrir de novo ao recarregar
+  useEffect(() => {
+    if (selected || typeof window === "undefined" || !window.location.search.includes("pedido=")) return;
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [selected]);
   const currentRide = (rides.find((r) => r.id === rideSel) ?? null) as unknown as Ride | null;
   const waitingStore = list.filter((o) => o.status === "enviado_loja");
   const rules = useMemo(() => watchRules(watch?.rules), [watch]);
@@ -401,6 +409,7 @@ export function CentralPage() {
       {launched && !tv ? <p className="ok-text" role="status">{launched}</p> : null}
       {tv ? null : <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />}
 
+      {tv ? null : <DutyStrip cityId={city.id} now={now} onMyPost={(p) => setService(p)} />}
       <StatusStrip tiles={tiles} focus={focus} onFocus={setFocus} />
 
       <div className="cx-desk">
@@ -479,7 +488,7 @@ export function CentralPage() {
       </>}
 
       {current ? (
-        <OrderDrawer order={current} partners={partners} onClose={() => setSelected(null)} onChanged={reload} />
+        <OrderDrawer order={current} partners={partners} watchItem={watched.find((w) => w.id === current.id) ?? null} onClose={() => setSelected(null)} onChanged={reload} />
       ) : null}
       {currentRide ? (
         <RideDrawer ride={currentRide} partners={partners} onClose={() => setRideSel(null)} onChanged={() => { setRideSel(null); reload(); }} />
@@ -509,7 +518,7 @@ const STATUS_LABEL: Record<string, string> = {
   criado: "Criado", aguardando_pagamento: "Aguardando pagamento", agendado: "Agendado",
 };
 
-function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; partners: Partner[]; onClose: () => void; onChanged: () => void }) {
+function OrderDrawer({ order, partners, watchItem, onClose, onChanged }: { order: Order; partners: Partner[]; watchItem: WatchItem | null; onClose: () => void; onChanged: () => void }) {
   const [pick, setPick] = useState("");
   const [reason, setReason] = useState("");
   const [reasonChoice, setReasonChoice] = useState("");
@@ -552,15 +561,39 @@ function OrderDrawer({ order, partners, onClose, onChanged }: { order: Order; pa
           <button className="btn icon dw-close" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)"><Ico name="fechar" size={18} /></button>
         </header>
         <TowerStepper status={order.status} type={order.type} />
+        {/* Quem abriu o pedido para resolver marca aqui mesmo (antes só dava na linha da fila, atrás da gaveta) */}
+        {open && watchItem && watchItem.watch.level !== "ok" ? (
+          <div className="dw-claim">
+            <span className={watchItem.claimed_by_me ? "me" : undefined}>
+              {watchItem.claimed_by_me ? "Você está cuidando deste pedido" : watchItem.claimed_at ? `${watchItem.claimed_by} está cuidando` : "Ninguém está cuidando deste pedido"}
+            </span>
+            <button className="btn sm" disabled={busy}
+              onClick={() => run(() => getSupabase().rpc("city_watch_claim", { order_id: order.id, take: !watchItem.claimed_by_me }))}>
+              {watchItem.claimed_by_me ? "Deixar de cuidar" : watchItem.claimed_at ? "Assumir" : "Estou cuidando"}
+            </button>
+          </div>
+        ) : null}
         {waiting ? (
           <div className="card form">
             <h2>Passar para um entregador</h2>
             <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Entregador">
               <option value="">Escolha…</option>
-              {partners.filter((p) => p.status === "aprovado").map((p) => (
-                <option key={p.id} value={p.id}>{p.name}{p.online ? (p.busy ? " · em entrega" : " · livre") : " · offline"}</option>
-              ))}
+              {/* Livres primeiro; offline separado, porque não recebe o aviso no celular (no teste, quem pegou o 1º da lista passou para um offline) */}
+              {([["Livres agora", (p: Partner) => p.online && !p.busy], ["Em entrega", (p: Partner) => p.online && p.busy], ["Offline: não recebe aviso no celular, ligue antes", (p: Partner) => !p.online]] as const).map(([label, test]) => {
+                const group = partners.filter((p) => p.status === "aprovado" && test(p)).sort((a, b) => a.name.localeCompare(b.name));
+                return group.length ? (
+                  <optgroup key={label} label={label}>
+                    {group.map((p) => <option key={p.id} value={p.id}>{p.name}{p.online ? (p.busy ? " · em entrega" : " · livre") : " · offline"}</option>)}
+                  </optgroup>
+                ) : null;
+              })}
             </select>
+            {pick && partners.find((p) => p.id === pick && !p.online) ? (
+              <p className="error-text small-up">Este entregador está offline e não vai ver o pedido no celular. Passe só se já falou com ele.</p>
+            ) : null}
+            {!partners.some((p) => p.status === "aprovado" && p.online) ? (
+              <p className="muted small-up">Nenhum entregador online agora. Quem está offline não recebe o aviso no celular: ligue antes ou use Chamar entregadores desligados, no lado direito.</p>
+            ) : null}
             <div className="row">
               <button className="btn primary" disabled={!pick || busy} onClick={() => run(() => getSupabase().rpc("city_assign_partner", { order_id: order.id, partner_id: pick }))}>Passar o pedido</button>
               <button className="btn" disabled={busy} onClick={() => run(() => getSupabase().rpc("city_dispatch_bonus", { order_id: order.id, bonus_cents: 200 }))}>Oferecer + R$ 2,00</button>

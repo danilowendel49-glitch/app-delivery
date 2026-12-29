@@ -188,7 +188,10 @@ export function MonitorPage() {
   const open = openKey === undefined ? (m.causes[0]?.key ?? null) : openKey;
   const top2 = m.causes.slice(0, 2).reduce((n, c) => n + c.count, 0);
   const lim = data.limit;
-  const setLimit = (n: number) => solve({ cause: "ajuste", key: "ajuste:limite", title: `Entregas por entregador: de ${lim.now} para ${n}`, steps: ["limite"], subject: { limit: n }, count: 0 });
+  // Voltou ao normal da cidade: tira o ajuste (igual às Ferramentas do pico), em vez de "2 até as 20h" onde o normal já é 2
+  const setLimit = (n: number) => (n === lim.normal
+    ? solve({ cause: "ajuste", key: "ajuste:limite", title: "Entregas por entregador de volta ao normal", steps: ["limite_normal"], subject: {}, count: 0 })
+    : solve({ cause: "ajuste", key: "ajuste:limite", title: `Entregas por entregador: de ${lim.now} para ${n}`, steps: ["limite"], subject: { limit: n }, count: 0 }));
   const jump = (key: string) => {
     setView("causa"); setOpenKey(key);
     requestAnimationFrame(() => document.getElementById(`mn-${key}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
@@ -473,7 +476,8 @@ export function MonitorPage() {
               <>
                 <div className="mn-who">
                   <b>{m.affected.customers}</b>
-                  <span>{m.affected.customers === 1 ? "cliente esperando além do prazo" : "clientes esperando além do prazo"}
+                  <span>{m.affected.customers === 1 ? "cliente já passou da hora que o app prometeu" : "clientes já passaram da hora que o app prometeu"}
+                    {m.affected.customers === 0 ? <i>os atrasos são da loja ou do entregador, mas o cliente ainda está dentro da previsão</i> : null}
                     {m.affected.over30 ? <i>{m.affected.over30 === 1 ? "1 deles há mais de 30 min" : `${m.affected.over30} deles há mais de 30 min`}</i> : null}</span>
                 </div>
                 <div className="mn-two">{bars("Lojas", m.affected.stores)}{bars("Bairros", m.affected.neighborhoods)}</div>
@@ -507,12 +511,12 @@ function OrderDrawer({ id, number, onClose }: { id: string; number: number; onCl
         <header className="dw-head">
           <div className="dw-title">
             <h2>Pedido #{number}</h2>
-            <span className="muted small-up">Para cancelar, passar na mão ou mudar o pedido, use a Central.</span>
+            <span className="muted small-up">Para cancelar, passar na mão ou mudar o pedido, abra este pedido na Central.</span>
           </div>
           <button type="button" className="btn icon dw-close" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)"><Ico name="fechar" size={18} /></button>
         </header>
         {!full ? <Loading label="Carregando o pedido…" /> : full.error ? <p className="error">{full.error}</p> : full.order ? <OrderFullView order={full.order} mode="cidade" /> : null}
-        <Link className="btn" href="/cidade">Abrir a Central de pedidos</Link>
+        <Link className="btn primary" href={`/cidade?pedido=${id}`}>Abrir este pedido na Central</Link>
       </aside>
     </div>
   );

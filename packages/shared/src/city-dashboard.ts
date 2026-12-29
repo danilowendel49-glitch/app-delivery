@@ -92,8 +92,8 @@ export function cityInsights(i: InsightInput): DashInsight[] {
 
   if (i.liveOpen > 0 && i.partnersOnline === 0) {
     out.push({ rank: 0, id: "sem-entregador", tone: "bad", title: "Pedido aberto e nenhum entregador online",
-      text: `${plural(i.liveOpen, "pedido está", "pedidos estão")} em andamento sem ninguém para levar. Chame a equipe ou ligue o bônus do pico.`,
-      href: "/cidade/pico", cta: "Abrir horários de pico" });
+      text: `${plural(i.liveOpen, "pedido está", "pedidos estão")} em andamento sem ninguém para levar. Chame os entregadores desligados ou ligue o bônus por entrega.`,
+      href: "/cidade/monitoramento/ferramentas", cta: "Chamar entregadores" });
   }
   if (i.oldestOpenMin != null && i.oldestOpenMin >= 50) {
     out.push({ rank: 1, id: "pedido-antigo", tone: "bad", title: `Tem pedido aberto há ${elapsedText(i.oldestOpenMin)}`,

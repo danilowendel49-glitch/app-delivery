@@ -197,7 +197,10 @@ function buildCause(key: string, items: MonitorItem[], d: MonitorData, total: nu
       summary: `${plural(n, "pedido passou", "pedidos passaram")} do tempo de preparo em ${plural(stores.length, "loja", "lojas")}. O pior está ${elapsedText(worst)} além.${up}`,
       steps: [
         open.length
-          ? { key: "cozinha_cheia", label: `Marcar cozinha cheia ${where}, com + 20 min no prazo`, hint: "quem pedir agora já vê o prazo maior", on: true }
+          // Um pedido só e pouco além do prazo ainda não pede +20 min para todo cliente novo: fica sem marcar (a pessoa marca se quiser)
+          ? { key: "cozinha_cheia", label: `Marcar cozinha cheia ${where}, com + 20 min no prazo`,
+              hint: open.some((s) => s.late >= 2) || worst >= 5 ? "quem pedir agora já vê o prazo maior" : "só 1 pedido e pouco além: ligue para a loja antes",
+              on: open.some((s) => s.late >= 2) || worst >= 5 }
           : { key: "cozinha_cheia", label: "Marcar cozinha cheia nas lojas", on: false, blocked: "as lojas já estão marcadas" },
         notifyStep(d, true),
         busy

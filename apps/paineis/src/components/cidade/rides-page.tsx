@@ -90,7 +90,9 @@ export function RidesPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [reportKind, setReportKind] = useState<Kind>("encomenda");
   const network = useAccess().roles.some((r) => r.role === "rede_admin");
-  const [tab, setTab] = useState<"agora" | "regras" | "resumo" | "pilotos">("agora");
+  // "?aba=pilotos" abre direto em Mototaxistas (vem do aviso de aprovação em Cadastros e aprovações)
+  const [tab, setTab] = useState<"agora" | "regras" | "resumo" | "pilotos">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("aba") === "pilotos" ? "pilotos" : "agora");
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);

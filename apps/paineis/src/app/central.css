@@ -170,13 +170,17 @@ button.cx-tile:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .cx-pass-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cx-pass-opt strong { font-size: 14px; }
 .cx-pass-opt span { font-size: 12px; color: var(--muted); }
-.cx-line { display: grid; grid-template-columns: 28px 56px minmax(80px, 1.2fr) 72px minmax(80px, .9fr) minmax(90px, 1.3fr) 56px; gap: 10px; align-items: center;
+.cx-line { display: grid; grid-template-columns: 28px 56px minmax(90px, 1fr) 64px minmax(130px, 1.5fr) 52px; gap: 10px; align-items: center;
   min-height: 44px; padding: 6px 12px; border: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .cx-line:first-child { border-top: 0; }
 .cx-line:hover { background: var(--soft); }
 .cx-line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cx-line .tw-logo { width: 28px; height: 28px; border-radius: 6px; font-size: 13px; }
-.cx-line .cx-stage, .cx-line .cx-who { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Etapa em cima e quem leva embaixo: o texto inteiro cabe na coluna estreita (antes cortava em "Chama entre…") */
+.cx-line .cx-state { display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+.cx-line .cx-stage { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cx-line .cx-who { color: var(--text); min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cx-line .cx-store { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 .cx-line .cx-who.bad { color: var(--bad); font-weight: 600; }
 .cx-line .cx-who.warn { color: var(--warn); font-weight: 600; }
 .cx-min { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -258,9 +262,23 @@ button.cx-tile:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .cx-line .cx-num { grid-area: num; }
   .cx-line .cx-store { grid-area: store; }
   .cx-line .cx-steps { grid-area: steps; }
-  .cx-line .cx-who { grid-area: who; }
+  .cx-line .cx-state { grid-area: who; }
   .cx-line .cx-min { grid-area: min; }
   .cx-side { grid-template-columns: minmax(0, 1fr); }
   .cx-map .cx-map-box { height: 240px; }
 }
 .cx .sla.muted { color: var(--muted); background: var(--soft); }
+
+/* Gaveta do pedido: quem está cuidando, com o botão ali mesmo */
+.dw-claim { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--soft); font-size: 13px; }
+.dw-claim .me { color: var(--ok); font-weight: 700; }
+
+/* Plantão (29/12): quem está cuidando de quê agora */
+.cx-duty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; margin: 0 0 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 13px; }
+.cx-duty.bad { border-color: var(--bad); }
+.cx-duty-title { font-weight: 700; }
+.cx-duty-who { color: var(--muted); min-width: 0; }
+.cx-duty-gap { color: var(--bad); font-weight: 700; }
+.cx-duty-grow { flex: 1; }
+@media (max-width: 720px) { .cx-duty-grow { display: none; } }

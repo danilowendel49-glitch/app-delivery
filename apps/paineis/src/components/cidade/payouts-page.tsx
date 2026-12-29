@@ -137,7 +137,7 @@ export function PayoutsPage() {
       {error ? <p className="error">{error}</p> : null}
       {lojas ? <PayGroups cityId={city.id} groups={groups} rows={data.stores} canPay={data.can_pay} closed={(r) => payoutPeriodClosed(r.period_end ?? data.week_end)} onChange={() => setVersion((v) => v + 1)} /> : null}
 
-      <table className="table">
+      <div className="table-wrap"><table className="table">
         <thead>
           <tr>
             <th>{lojas ? "Loja" : "Entregador"}</th>
@@ -180,7 +180,7 @@ export function PayoutsPage() {
             );
           })}
         </tbody>
-      </table>
+      </table></div>
       <StoreCharges key={version} />
     </>
   );
