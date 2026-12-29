@@ -38,10 +38,10 @@ const NAV = [
   { href: "/cidade/marketing", label: "Cupons e avisos", group: "Marketing" },
   { href: "/cidade/premios", label: "Roleta e sorteios", group: "Marketing" },
   { href: "/cidade/fidelidade", label: "Extrato da fidelidade", group: "Marketing" },
-  { href: "/cidade/pico", label: "Horários de pico", group: "Configurações" },
-  { href: "/cidade/taxas", label: "Taxas e regras", group: "Configurações" },
-  { href: "/cidade/seguranca", label: "Segurança", group: "Configurações" },
-  { href: "/cidade/equipe", label: "Equipe", group: "Configurações" },
+  { href: "/cidade/pico", label: "Horários de pico", group: "Ajustes" },
+  { href: "/cidade/taxas", label: "Taxas e regras", group: "Ajustes" },
+  { href: "/cidade/seguranca", label: "Segurança", group: "Ajustes" },
+  { href: "/cidade/equipe", label: "Equipe", group: "Ajustes" },
 ];
 
 export default function CityLayout({ children }: { children: ReactNode }) {

@@ -2,7 +2,7 @@
 
 import { everyWhileVisible } from "@/lib/poll";
 import { Empty, Loading } from "@/components/ui";
-import { plural, reportFileName } from "@app/shared";
+import { CITY_PERIODS, CITY_PERIOD_IN, cityPeriodRange, plural, reportFileName, type CityPeriod } from "@app/shared";
 import { PdfButton, PrintHeader } from "@/components/reports-detail";
 
 // Painel da rede (briefing, seção 25): a rede inteira numa tela, com atalho para cada cidade.
@@ -11,13 +11,13 @@ import { NetworkSecurity } from "./security";
 import { NetworkSettings } from "./settings";
 import { NetworkTeam } from "./network-team";
 import { PlatformCategories } from "./platform-categories";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { InvitesList } from "../cidade/new-store";
 import { CityActions, NewAdminForm, NewCityForm } from "./new-city";
 import { CityProfile } from "./city-profile";
 import { NetworkRanking } from "./ranking";
 import { MapLegend, PointsMap } from "@/components/points-map";
-import { getSupabase, startCityVisit } from "@/lib/supabase";
+import { getSupabase, startCityVisit, startStoreVisit } from "@/lib/supabase";
 import { CompareBars } from "@/components/charts";
 import { NetworkDashboard } from "./network-dashboard";
 
@@ -46,7 +46,7 @@ type Overview = {
   months: { this: number; last: number }[]; cities: CityRow[]; stores: StoreRow[]; alerts: Alert[];
 };
 
-export const TABS = [["geral", "Visão geral"], ["ranking", "Ranking das cidades"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Configurações"]] as const;
+export const TABS = [["geral", "Visão geral"], ["ranking", "Ranking das cidades"], ["cidades", "Cidades"], ["lojas", "Lojas"], ["entregadores", "Entregadores"], ["clientes", "Clientes"], ["financeiro", "Financeiro"], ["marketing", "Marketing"], ["qualidade", "Qualidade"], ["suporte", "Suporte"], ["alertas", "Alertas"], ["pronto", "Pronto para ligar"], ["config", "Ajustes"]] as const;
 export type Tab = (typeof TABS)[number][0];
 const CITY_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {
   ativa: { label: "Ativa", tone: "ok" },
@@ -107,7 +107,7 @@ type Details = {
     late_by_hour: number[];
   };
   marketing: {
-    cities: { city_id: string; name: string; campaigns_active: number; sends_push: number; sends_whatsapp: number; sends_email: number; sends_failed: number; coupons_active: number; coupon_orders: number; discount_cents: number; discount_store_cents: number; cashback_cents: number; banners_active: number }[];
+    cities: { city_id: string; name: string; campaigns_active: number; sends_push: number; sends_whatsapp: number; sends_email: number; sends_failed: number; notices: number; coupons_active: number; coupon_orders: number; discount_cents: number; discount_store_cents: number; cashback_cents: number; banners_active: number }[];
     campaigns: { id: string; city_id: string; city: string; title: string; channel: string; active: boolean; last_run_at: string | null; sends: number }[];
   };
 };
@@ -141,10 +141,22 @@ const dayBr = (iso: string) => iso.split("-").reverse().join("/");
 const monthBr = (ym: string) => ym.split("-").reverse().join("/");
 const csvMoney = (v: number) => (v / 100).toFixed(2).replace(".", ",");
 
-export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number) => void }) {
+type Sales = {
+  from: string; to: string; days: number;
+  cities: { id: string; orders: number; cancelled: number; sold_cents: number; commission_cents: number; prev_commission_cents: number; online_cents: number }[];
+  stores: { id: string; orders: number; sold_cents: number }[];
+};
+const NO_SALE = { orders: 0, cancelled: 0, sold_cents: 0, commission_cents: 0, prev_commission_cents: 0, online_cents: 0 };
+/** Telas que não olham um período: o que está acontecendo agora e as de ajuste. */
+const NO_PERIOD: Tab[] = ["alertas", "pronto", "config"];
+
+export function NetworkPage({ tab, period, onPeriod, onAlerts }: { tab: Tab; period: CityPeriod; onPeriod: (p: CityPeriod) => void; onAlerts?: (n: number) => void }) {
   const [data, setData] = useState<Overview | null>(null);
   const [royalties, setRoyalties] = useState<Royalty[]>([]);
   const [details, setDetails] = useState<Details | null>(null);
+  const [sales, setSales] = useState<Sales | null>(null);
+  const [entering, setEntering] = useState<string | null>(null);
+  const [storeMsg, setStoreMsg] = useState<string | null>(null);
   const [support, setSupport] = useState<Support[]>([]);
   const [charges, setCharges] = useState<Charges[]>([]);
   const [cityPoints, setCityPoints] = useState<CityPoint[]>([]);
@@ -167,16 +179,33 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
     window.location.assign("/cidade");
   };
 
+  /** Abre o painel da loja com o login da rede (visita de 2 horas, registrada, igual à da central da cidade). */
+  const openStore = async (id: string) => {
+    setEntering(id);
+    setStoreMsg(null);
+    const { error: e } = await getSupabase().rpc("city_enter_store", { store_id: id });
+    if (e) { setEntering(null); setStoreMsg(e.message); return; }
+    startStoreVisit();
+    window.location.assign("/loja");
+  };
+
+  // Só vale a resposta do último período pedido (trocar rápido não mistura os números)
+  const wanted = useRef(period);
   const load = useCallback(() => {
+    wanted.current = period;
+    const r = cityPeriodRange(period, new Date());
+    const range = { from_day: r.from, to_day: r.to };
+    const still = () => wanted.current === period;
     getSupabase().rpc("network_overview").then(({ data: d, error: e }) => {
       if (e) setError(e.message); else { setData(d as unknown as Overview); setError(null); }
     });
-    getSupabase().rpc("network_details").then(({ data: d }) => { if (d) setDetails(d as unknown as Details); });
-    getSupabase().rpc("network_support").then(({ data: d }) => { if (d) setSupport(d as unknown as Support[]); });
+    getSupabase().rpc("network_sales", range).then(({ data: d }) => { if (d && still()) setSales(d as unknown as Sales); });
+    getSupabase().rpc("network_details", range).then(({ data: d }) => { if (d && still()) setDetails(d as unknown as Details); });
+    getSupabase().rpc("network_support", range).then(({ data: d }) => { if (d && still()) setSupport(d as unknown as Support[]); });
     getSupabase().rpc("network_charges").then(({ data: d }) => { if (d) setCharges(d as unknown as Charges[]); });
     getSupabase().rpc("network_map").then(({ data: d }) => { if (d) setCityPoints(d as unknown as CityPoint[]); });
     getSupabase().rpc("network_royalties").then(({ data: d }) => { if (d) setRoyalties(d as unknown as Royalty[]); });
-  }, []);
+  }, [period]);
   useEffect(() => {
     load();
     const stopPoll = everyWhileVisible(load, 60_000);
@@ -193,7 +222,14 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   const segmentNames = useMemo(() => [...new Set((data?.stores ?? []).map((s) => s.segment).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, "pt-BR")), [data]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!data) return <Loading kind="page" label="Carregando a rede…" />;
+  if (!data || !sales) return <Loading kind="page" label="Carregando a rede…" />;
+  const citySale = (id: string) => sales.cities.find((x) => x.id === id) ?? NO_SALE;
+  const storeSale = (id: string) => sales.stores.find((x) => x.id === id) ?? NO_SALE;
+  const span = CITY_PERIOD_IN[period];
+  const commission = sum(sales.cities, (c) => c.commission_cents), commissionPrev = sum(sales.cities, (c) => c.prev_commission_cents);
+  const range = cityPeriodRange(period, new Date());
+  const busy = sales.from !== range.from || sales.to !== range.to; // trocou o período e os números novos ainda não chegaram
+  const hasPeriod = !NO_PERIOD.includes(tab);
   const i = data.indicators;
   const alerts: Alert[] = [...data.alerts, ...extra].sort((a, b) => a.priority - b.priority);
   const urgent = alerts.filter((a) => a.priority === 1).length;
@@ -202,16 +238,22 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
     <>
       <div className="row">
         <div>
-          <p className="muted">{tab === "config" ? "Vale para a rede inteira" : tab === "pronto" ? "Conferência de cada cidade" : "Todas as cidades · atualiza a cada minuto"}</p>
-          <h1 className="h1">{tab === "geral" ? "A rede hoje" : TABS.find(([k]) => k === tab)?.[1]}</h1>
+          <p className="muted">{tab === "config" ? "Vale para a rede inteira" : tab === "pronto" ? "Conferência de cada cidade" : hasPeriod ? `Todas as cidades · ${sales.from === sales.to ? dayBr(sales.to) : `${dayBr(sales.from)} a ${dayBr(sales.to)}`}` : "Todas as cidades · atualiza a cada minuto"}</p>
+          <h1 className="h1">{TABS.find(([k]) => k === tab)?.[1]}</h1>
         </div>
         {tab === "config" ? null : <PdfButton fileName={reportFileName(["rede", tab, new Date().toISOString().slice(0, 10)])} />}
       </div>
-      <PrintHeader title={`Rede · ${tab === "geral" ? "A rede hoje" : TABS.find(([k]) => k === tab)?.[1] ?? ""}`} subtitle="Todas as cidades" />
+      <PrintHeader title={`Rede · ${TABS.find(([k]) => k === tab)?.[1] ?? ""}`} subtitle={hasPeriod ? `Todas as cidades · ${dayBr(sales.from)} a ${dayBr(sales.to)}` : "Todas as cidades"} />
+      {hasPeriod ? (
+        <div className="seg seg-scroll period-bar" data-fit data-busy={busy || undefined} role="group" aria-label="Período">
+          {CITY_PERIODS.map(([k, label]) => <button key={k} className={period === k ? "on" : ""} aria-pressed={period === k} onClick={() => onPeriod(k)}>{label}</button>)}
+        </div>
+      ) : null}
+      {storeMsg ? <p className="error">{storeMsg}</p> : null}
 
       {tab === "geral" ? (
         <>
-          <NetworkDashboard i={i} brl={brl} onOpenCity={openCity} urgent={urgent} />
+          <NetworkDashboard i={i} brl={brl} onOpenCity={openCity} onOpenStore={openStore} urgent={urgent} period={period} />
 
           <section className="card dz-card net-map">
             <div className="dz-card-head"><h2>Mapa das cidades</h2>
@@ -232,7 +274,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
         </>
       ) : null}
 
-      {tab === "ranking" ? <NetworkRanking onOpen={setProfileCity} version={rankVersion} /> : null}
+      {tab === "ranking" ? <NetworkRanking onOpen={setProfileCity} version={rankVersion} period={period} /> : null}
       {profileCity ? <CityProfile cityId={profileCity} onClose={() => setProfileCity(null)} onChanged={() => { setRankVersion((v) => v + 1); load(); }} /> : null}
 
       {tab === "cidades" ? (
@@ -242,9 +284,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {!addingCity ? <button className="btn primary" onClick={() => { setAddingCity(true); setAdminCity(null); setCityMsg(null); }}>Cadastrar cidade</button> : null}
             <button className="btn" onClick={() => download("rede-cidades.csv",
-              ["Cidade", "Situação", "Responsável", "Lojas ativas", "Entregadores", "Pedidos 24 h", "Faturamento do mês (R$)", "Cancelamento", "Gateway", "Despacho automático"],
+              ["Cidade", "Situação", "Responsável", "Lojas ativas", "Entregadores", "Pedidos 24 h", "Vendido no período (R$)", "Cancelamento", "Gateway", "Despacho automático"],
               data.cities.map((c) => [`${c.name} - ${c.state}`, CITY_STATUS[c.status]?.label ?? c.status, c.managers.join(", "), c.stores_active, c.partners_approved, c.orders_24h,
-                (c.sold_month_cents / 100).toFixed(2).replace(".", ","), cancelRate(c.cancelled_month, c.orders_month), GATEWAY[c.payment_gateway] ?? c.payment_gateway, c.auto_dispatch ? "Ligado" : "Desligado"]))}>Baixar planilha</button>
+                csvMoney(citySale(c.id).sold_cents), cancelRate(citySale(c.id).cancelled, citySale(c.id).orders), GATEWAY[c.payment_gateway] ?? c.payment_gateway, c.auto_dispatch ? "Ligado" : "Desligado"]))}>Baixar planilha</button>
             </div>
           </div>
           {addingCity ? <NewCityForm onClose={() => setAddingCity(false)} onDone={(t) => { setAddingCity(false); setCityMsg({ ok: true, text: t }); setInviteVersion((v) => v + 1); load(); }} /> : null}
@@ -252,7 +294,7 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           {cityMsg ? <p className={cityMsg.ok ? "ok-msg" : "error"}>{cityMsg.text}</p> : null}
           <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Cidade</th><th>Situação</th><th>Franqueado</th><th>Lojas</th><th>Entregadores</th><th>Pedidos 24 h</th><th>Vendido no mês</th><th>Cancel.</th><th>Pagamento</th><th /></tr></thead>
+            <thead><tr><th>Cidade</th><th>Situação</th><th>Franqueado</th><th>Lojas</th><th>Entregadores</th><th>Pedidos 24 h</th><th>Vendido</th><th>Cancel.</th><th>Pagamento</th><th /></tr></thead>
             <tbody>
               {data.cities.map((c) => (
                 <tr key={c.id}>
@@ -262,8 +304,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
                   <td>{c.stores_active}{c.stores_pending ? <span className="muted"> · {c.stores_pending} em análise</span> : null}</td>
                   <td>{c.partners_approved}{c.partners_pending ? <span className="muted"> · {plural(c.partners_pending, "pendente", "pendentes")}</span> : null}</td>
                   <td>{c.orders_24h}</td>
-                  <td>{brl(c.sold_month_cents)}</td>
-                  <td>{cancelRate(c.cancelled_month, c.orders_month)}</td>
+                  <td>{brl(citySale(c.id).sold_cents)}</td>
+                  <td>{cancelRate(citySale(c.id).cancelled, citySale(c.id).orders)}</td>
                   <td>{GATEWAY[c.payment_gateway] ?? c.payment_gateway}<div className="muted small-up">despacho {c.auto_dispatch ? "automático" : "na mão"}</div></td>
                   <td><CityActions city={c} onAddAdmin={() => { setAddingCity(false); setAdminCity({ id: c.id, name: c.name }); setCityMsg(null); }} onProfile={() => setProfileCity(c.id)} onDone={(text, ok = true) => { setCityMsg({ ok, text }); setInviteVersion((v) => v + 1); load(); }} /></td>
                 </tr>
@@ -294,24 +336,25 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               <span className="muted">{plural(stores.length, "loja", "lojas")}</span>
             </div>
             <button className="btn" onClick={() => download("rede-lojas.csv",
-              ["Loja", "Cidade", "Segmento", "Situação", "Aberta agora", "Comissão (%)", "Repasse", "Pedidos no mês", "Vendido no mês (R$)", "Pendências"],
+              ["Loja", "Cidade", "Segmento", "Situação", "Aberta agora", "Comissão (%)", "Repasse", "Pedidos no período", "Vendido no período (R$)", "Pendências"],
               stores.map((s) => [s.name, s.city, s.segment ?? "", STORE_STATUS[s.status]?.label ?? s.status, s.open_now ? "Sim" : "Não", (s.commission_bp / 100).toFixed(2).replace(".", ","),
-                FREQUENCY[s.payout_frequency] ?? s.payout_frequency, s.orders_month, (s.sold_month_cents / 100).toFixed(2).replace(".", ","), pending(s).join(", ")]))}>Baixar planilha</button>
+                FREQUENCY[s.payout_frequency] ?? s.payout_frequency, storeSale(s.id).orders, csvMoney(storeSale(s.id).sold_cents), pending(s).join(", ")]))}>Baixar planilha</button>
           </div>
+          <p className="muted">Clique na loja para abrir o painel dela. A visita dura 2 horas e fica registrada com o seu nome.</p>
           <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Loja</th><th>Cidade</th><th>Segmento</th><th>Situação</th><th>Agora</th><th>Comissão</th><th>Pedidos no mês</th><th>Vendido no mês</th><th>Pendências de cadastro</th></tr></thead>
+            <thead><tr><th>Loja</th><th>Cidade</th><th>Segmento</th><th>Situação</th><th>Agora</th><th>Comissão</th><th>Pedidos</th><th>Vendido</th><th>Pendências de cadastro</th></tr></thead>
             <tbody>
               {stores.map((s) => (
                 <tr key={s.id}>
-                  <td><strong>{s.name}</strong></td>
+                  <td><button className="linkbtn" disabled={entering !== null} title="Abrir o painel da loja" onClick={() => void openStore(s.id)}><strong>{entering === s.id ? "Abrindo…" : s.name}</strong></button></td>
                   <td><button className="linkbtn" onClick={() => openCity(s.city_id)}>{s.city}</button></td>
                   <td>{s.segment ?? "—"}</td>
                   <td><Tag s={STORE_STATUS[s.status] ?? { label: s.status, tone: "off" }} /></td>
                   <td>{s.status !== "ativa" ? "—" : s.open_now ? "Aberta" : "Fechada"}</td>
                   <td>{(s.commission_bp / 100).toLocaleString("pt-BR")}%</td>
-                  <td>{s.orders_month}</td>
-                  <td>{brl(s.sold_month_cents)}</td>
+                  <td>{storeSale(s.id).orders}</td>
+                  <td>{brl(storeSale(s.id).sold_cents)}</td>
                   <td>{pending(s).length ? pending(s).join(" · ") : <span className="muted">Nenhuma</span>}</td>
                 </tr>
               ))}
@@ -324,27 +367,27 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
       {tab === "financeiro" ? (
         <>
           <div className="kpis">
-            <div className="card kpi"><p>Comissões das lojas no mês</p><strong>{brl(i.commission_month_cents)}</strong><p><span className={`delta ${delta(i.commission_month_cents, i.commission_prev_month_cents).cls}`}>{delta(i.commission_month_cents, i.commission_prev_month_cents).text}</span> vs. mês passado até hoje</p></div>
-            <div className="card kpi"><p>Recebido pelo app no mês (Pix e cartão)</p><strong>{brl(data.cities.reduce((t, c) => t + c.online_month_cents, 0))}</strong><p>Entra na conta da operação; a loja recebe no repasse</p></div>
+            <div className="card kpi"><p>Comissões das lojas</p><strong>{brl(commission)}</strong><p><span className={`delta ${delta(commission, commissionPrev).cls}`}>{delta(commission, commissionPrev).text}</span> contra os {sales.days} dias antes</p></div>
+            <div className="card kpi"><p>Recebido pelo app (Pix e cartão)</p><strong>{brl(sum(sales.cities, (c) => c.online_cents))}</strong><p>Entra na conta da operação; a loja recebe no repasse</p></div>
             <div className="card kpi"><p>Repasses a pagar</p><strong>{brl(data.cities.reduce((t, c) => t + c.payouts_to_pay_cents, 0))}</strong><p>{data.cities.reduce((t, c) => t + c.payouts_to_pay, 0)} fechamentos de lojas e entregadores</p></div>
             <div className="card kpi"><p>A receber de lojas e entregadores</p><strong>{brl(data.cities.reduce((t, c) => t + c.payouts_to_receive_cents, 0))}</strong><p>{data.cities.reduce((t, c) => t + c.payouts_to_receive, 0)} cobranças em aberto</p></div>
           </div>
           <section className="card stack">
           <div className="row">
-            <div><h2>Mês atual, por cidade</h2><p className="muted">Repasses e cobranças são os fechamentos ainda não pagos.</p></div>
+            <div><h2>Dinheiro por cidade</h2><p className="muted">Vendido, comissão e recebido são do período. Repasses e cobranças são o que está em aberto hoje.</p></div>
             <button className="btn" onClick={() => download("rede-financeiro.csv",
-              ["Cidade", "Faturamento do mês (R$)", "Comissão do mês (R$)", "Recebido pelo app (R$)", "Repasses a pagar (R$)", "A receber (R$)", "Gateway"],
-              data.cities.map((c) => [`${c.name} - ${c.state}`, ...[c.sold_month_cents, c.commission_month_cents, c.online_month_cents, c.payouts_to_pay_cents, c.payouts_to_receive_cents].map((v) => (v / 100).toFixed(2).replace(".", ",")), GATEWAY[c.payment_gateway] ?? c.payment_gateway]))}>Baixar planilha</button>
+              ["Cidade", "Vendido no período (R$)", "Comissão no período (R$)", "Recebido pelo app (R$)", "Repasses a pagar (R$)", "A receber (R$)", "Gateway"],
+              data.cities.map((c) => [`${c.name} - ${c.state}`, ...[citySale(c.id).sold_cents, citySale(c.id).commission_cents, citySale(c.id).online_cents, c.payouts_to_pay_cents, c.payouts_to_receive_cents].map((v) => (v / 100).toFixed(2).replace(".", ",")), GATEWAY[c.payment_gateway] ?? c.payment_gateway]))}>Baixar planilha</button>
           </div>
           <table className="table">
-            <thead><tr><th>Cidade</th><th>Faturamento do mês</th><th>Comissão do mês</th><th>Recebido pelo app</th><th>Repasses a pagar</th><th>A receber</th><th>Gateway</th></tr></thead>
+            <thead><tr><th>Cidade</th><th>Vendido</th><th>Comissão</th><th>Recebido pelo app</th><th>Repasses a pagar</th><th>A receber</th><th>Gateway</th></tr></thead>
             <tbody>
               {data.cities.map((c) => (
                 <tr key={c.id}>
                   <td><button className="linkbtn" onClick={() => openCity(c.id)}><strong>{c.name} · {c.state}</strong></button></td>
-                  <td>{brl(c.sold_month_cents)}</td>
-                  <td>{brl(c.commission_month_cents)}</td>
-                  <td>{brl(c.online_month_cents)}</td>
+                  <td>{brl(citySale(c.id).sold_cents)}</td>
+                  <td>{brl(citySale(c.id).commission_cents)}</td>
+                  <td>{brl(citySale(c.id).online_cents)}</td>
                   <td>{brl(c.payouts_to_pay_cents)}{c.payouts_to_pay ? <div className="muted small-up nowrap">{plural(c.payouts_to_pay, "fechamento", "fechamentos")}</div> : null}</td>
                   <td>{brl(c.payouts_to_receive_cents)}{c.payouts_to_receive ? <div className="muted small-up nowrap">{plural(c.payouts_to_receive, "cobrança", "cobranças")}</div> : null}</td>
                   <td>{GATEWAY[c.payment_gateway] ?? c.payment_gateway}</td>
@@ -407,10 +450,10 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
             <div className="card kpi"><p>Entregadores aprovados</p><strong>{sum(details.partners, (p) => p.approved)}</strong><p>{sum(details.partners, (p) => p.online)} online agora</p></div>
             <div className="card kpi"><p>Aguardando aprovação</p><strong>{sum(details.partners, (p) => p.pending)}</strong><p>Cadastros em análise nas cidades</p></div>
             <div className="card kpi"><p>Bloqueados</p><strong>{sum(details.partners, (p) => p.suspended)}</strong><p>{sum(details.partners, (p) => p.refused)} cadastros recusados</p></div>
-            <div className="card kpi"><p>Entregas em {details.days} dias</p><strong>{sum(details.partners, (p) => p.deliveries)}</strong><p>{brl(sum(details.partners, (p) => p.paid_cents))} em corridas</p></div>
+            <div className="card kpi"><p>Entregas {span}</p><strong>{sum(details.partners, (p) => p.deliveries)}</strong><p>{brl(sum(details.partners, (p) => p.paid_cents))} em corridas</p></div>
           </div>
           <div className="row">
-            <p className="muted">Por cidade. Nota é a média das avaliações dos clientes. Tempo médio é da coleta na loja até a entrega, nos últimos {details.days} dias.</p>
+            <p className="muted">Por cidade. Nota é a média das avaliações dos clientes. Tempo médio é da coleta na loja até a entrega. Nota, entregas, tempo e corridas são do período.</p>
             <button className="btn" onClick={() => download("rede-entregadores.csv",
               ["Cidade", "Aprovados", "Online agora", "Em análise", "Bloqueados", "Recusados", "Nota média", "Entregas", "Tempo médio (min)", "Pago em corridas (R$)"],
               details.partners.map((p) => [p.name, p.approved, p.online, p.pending, p.suspended, p.refused, p.rating ?? "", p.deliveries, p.avg_route_min ?? "", csvMoney(p.paid_cents)]))}>Baixar planilha</button>
@@ -436,8 +479,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
       {tab === "clientes" && details ? (
         <>
           <div className="kpis">
-            <div className="card kpi"><p>Clientes cadastrados</p><strong>{sum(details.customers, (c) => c.total) + details.customers_without_city}</strong><p>{sum(details.customers, (c) => c.new_30d)} novos em {details.days} dias</p></div>
-            <div className="card kpi"><p>Compraram em {details.days} dias</p><strong>{sum(details.customers, (c) => c.active_30d)}</strong><p>{pct(sum(details.customers, (c) => c.active_30d), sum(details.customers, (c) => c.total))} da base</p></div>
+            <div className="card kpi"><p>Clientes cadastrados</p><strong>{sum(details.customers, (c) => c.total) + details.customers_without_city}</strong><p>{sum(details.customers, (c) => c.new_30d)} novos {span}</p></div>
+            <div className="card kpi"><p>Compraram {span}</p><strong>{sum(details.customers, (c) => c.active_30d)}</strong><p>{pct(sum(details.customers, (c) => c.active_30d), sum(details.customers, (c) => c.total))} da base</p></div>
             <div className="card kpi"><p>Compraram de novo</p><strong>{sum(details.customers, (c) => c.repeat_30d)}</strong><p>{pct(sum(details.customers, (c) => c.repeat_30d), sum(details.customers, (c) => c.active_30d))} de quem comprou</p></div>
             <div className="card kpi"><p>Vieram por indicação</p><strong>{sum(details.customers, (c) => c.referred)}</strong><p>Os demais se cadastraram direto no app</p></div>
           </div>
@@ -467,16 +510,16 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
       {tab === "marketing" && details ? (
         <>
           <div className="kpis">
-            <div className="card kpi"><p>Campanhas ligadas</p><strong>{sum(details.marketing.cities, (m) => m.campaigns_active)}</strong><p>{sum(details.marketing.cities, (m) => m.sends_push + m.sends_whatsapp + m.sends_email)} envios em {details.days} dias</p></div>
+            <div className="card kpi"><p>Campanhas ligadas</p><strong>{sum(details.marketing.cities, (m) => m.campaigns_active)}</strong><p>{sum(details.marketing.cities, (m) => m.sends_push + m.sends_whatsapp + m.sends_email)} envios de campanha {span}</p></div>
             <div className="card kpi"><p>Cupons valendo</p><strong>{sum(details.marketing.cities, (m) => m.coupons_active)}</strong><p>{sum(details.marketing.cities, (m) => m.coupon_orders)} pedidos com cupom</p></div>
             <div className="card kpi"><p>Desconto dado em cupons</p><strong>{brl(sum(details.marketing.cities, (m) => m.discount_cents))}</strong><p>{brl(sum(details.marketing.cities, (m) => m.discount_store_cents))} pagos pelas lojas</p></div>
             <div className="card kpi"><p>Cashback gerado</p><strong>{brl(sum(details.marketing.cities, (m) => m.cashback_cents))}</strong><p>{sum(details.marketing.cities, (m) => m.banners_active)} banners no ar</p></div>
           </div>
           <div className="row">
-            <p className="muted">Últimos {details.days} dias, por cidade. O custo aqui é o desconto e o cashback; o preço de cada envio ainda não é registrado.</p>
+            <p className="muted">Por cidade. O custo aqui é o desconto e o cashback; o preço de cada envio ainda não é registrado.</p>
             <button className="btn" onClick={() => download("rede-marketing.csv",
-              ["Cidade", "Campanhas ligadas", "Notificações", "WhatsApp", "E-mail", "Envios com falha", "Cupons valendo", "Pedidos com cupom", "Desconto (R$)", "Desconto pago pelas lojas (R$)", "Cashback (R$)", "Banners no ar"],
-              details.marketing.cities.map((m) => [m.name, m.campaigns_active, m.sends_push, m.sends_whatsapp, m.sends_email, m.sends_failed, m.coupons_active, m.coupon_orders, csvMoney(m.discount_cents), csvMoney(m.discount_store_cents), csvMoney(m.cashback_cents), m.banners_active]))}>Baixar planilha</button>
+              ["Cidade", "Campanhas ligadas", "Notificações", "WhatsApp", "E-mail", "Envios com falha", "Avisos automáticos", "Cupons valendo", "Pedidos com cupom", "Desconto (R$)", "Desconto pago pelas lojas (R$)", "Cashback (R$)", "Banners no ar"],
+              details.marketing.cities.map((m) => [m.name, m.campaigns_active, m.sends_push, m.sends_whatsapp, m.sends_email, m.sends_failed, m.notices, m.coupons_active, m.coupon_orders, csvMoney(m.discount_cents), csvMoney(m.discount_store_cents), csvMoney(m.cashback_cents), m.banners_active]))}>Baixar planilha</button>
           </div>
           <div className="table-wrap">
           <table className="table" aria-label="Marketing por cidade">
@@ -493,8 +536,9 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
           </table>
           </div>
           <h3 className="mt-24">Campanhas</h3>
+          {sum(details.marketing.cities, (m) => m.notices) ? <p className="muted">Os envios contam só campanha. Ficam de fora {plural(sum(details.marketing.cities, (m) => m.notices), "aviso automático", "avisos automáticos")} do período, como pedido a caminho e resumo do dia.</p> : null}
           <table className="table" aria-label="Campanhas">
-            <thead><tr><th>Cidade</th><th>Campanha</th><th>Canal</th><th>Situação</th><th>Envios em {details.days} dias</th><th>Última vez</th></tr></thead>
+            <thead><tr><th>Cidade</th><th>Campanha</th><th>Canal</th><th>Situação</th><th>Envios</th><th>Última vez</th></tr></thead>
             <tbody>
               {details.marketing.campaigns.length === 0 ? <tr><td colSpan={6} className="muted td-empty">Nenhuma campanha criada.</td></tr> : null}
               {details.marketing.campaigns.map((g) => (
@@ -512,13 +556,13 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
       {tab === "qualidade" && details ? (
         <>
           <div className="kpis">
-            <div className="card kpi"><p>Cancelamento em {details.days} dias</p><strong>{cancelRate(sum(details.quality.cities, (q) => q.cancelled), sum(details.quality.cities, (q) => q.orders))}</strong><p>{sum(details.quality.cities, (q) => q.cancelled)} pedidos cancelados</p></div>
+            <div className="card kpi"><p>Cancelamento {span}</p><strong>{cancelRate(sum(details.quality.cities, (q) => q.cancelled), sum(details.quality.cities, (q) => q.orders))}</strong><p>{sum(details.quality.cities, (q) => q.cancelled)} pedidos cancelados</p></div>
             <div className="card kpi"><p>Avaliações com nota baixa</p><strong>{sum(details.quality.cities, (q) => q.low_reviews)}</strong><p>Nota 1 ou 2, de {sum(details.quality.cities, (q) => q.reviews)} avaliações</p></div>
             <div className="card kpi"><p>Demora para achar entregador</p><strong>{sum(details.quality.cities, (q) => q.late_dispatch)}</strong><p>Pedidos que esperaram mais de 2 minutos</p></div>
             <div className="card kpi"><p>Incidentes</p><strong>{sum(details.quality.cities, (q) => q.refunds + q.unattended)}</strong><p>{sum(details.quality.cities, (q) => q.refunds)} estornos e {sum(details.quality.cities, (q) => q.unattended)} taxas de não atendido</p></div>
           </div>
           <div className="row">
-            <p className="muted">Últimos {details.days} dias, por cidade.</p>
+            <p className="muted">Por cidade, {span}.</p>
             <button className="btn" onClick={() => download("rede-qualidade.csv",
               ["Cidade", "Pedidos vendidos", "Cancelados", "Cancelamento", "Avaliações", "Nota baixa", "Comentários ocultos", "Estornos", "Não atendido", "Demora para achar entregador"],
               details.quality.cities.map((q) => [q.name, q.orders, q.cancelled, cancelRate(q.cancelled, q.orders), q.reviews, q.low_reviews, q.hidden_reviews, q.refunds, q.unattended, q.late_dispatch]))}>Baixar planilha</button>
@@ -547,14 +591,8 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
               ))}
             </tbody>
           </table>
-          <h3 className="mt-24">Demora para achar entregador, por hora do dia</h3>
-          {!details.quality.late_by_hour.some(Boolean) ? <Empty>Nenhum pedido esperou mais de 2 minutos por entregador neste período.</Empty>
-          : [0, 12].map((start) => (
-            <table key={start} className="table" style={{ marginTop: start ? 8 : undefined }} aria-label={`Demora para achar entregador, das ${start}h às ${start + 11}h`}>
-              <thead><tr>{details.quality.late_by_hour.slice(start, start + 12).map((_, h) => <th key={h}>{start + h}h</th>)}</tr></thead>
-              <tbody><tr>{details.quality.late_by_hour.slice(start, start + 12).map((n, h) => <td key={h}>{n || <span className="muted">0</span>}</td>)}</tr></tbody>
-            </table>
-          ))}        </>
+          <LateByHour hours={details.quality.late_by_hour} />
+        </>
       ) : null}
 
       {tab === "pronto" ? <Readiness /> : null}
@@ -564,19 +602,19 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
         <>
           <div className="kpis">
             <div className="card kpi"><p>Aguardando resposta</p><strong>{sum(support, (x) => x.open)}</strong><p>Chamados das lojas ainda sem resposta</p></div>
-            <div className="card kpi"><p>Abertos em 30 dias</p><strong>{sum(support, (x) => x.created_30d)}</strong><p>{sum(support, (x) => x.problema)} problemas, {sum(support, (x) => x.duvida)} dúvidas, {sum(support, (x) => x.sugestao)} sugestões</p></div>
+            <div className="card kpi"><p>Abertos {span}</p><strong>{sum(support, (x) => x.created_30d)}</strong><p>{sum(support, (x) => x.problema)} problemas, {sum(support, (x) => x.duvida)} dúvidas, {sum(support, (x) => x.sugestao)} sugestões</p></div>
             <div className="card kpi"><p>Respondidos</p><strong>{sum(support, (x) => x.answered)}</strong><p>Com resposta, esperando a loja ou o encerramento</p></div>
-            <div className="card kpi"><p>Encerrados em 30 dias</p><strong>{sum(support, (x) => x.closed_30d)}</strong><p>Fechados pela central da cidade</p></div>
+            <div className="card kpi"><p>Encerrados {span}</p><strong>{sum(support, (x) => x.closed_30d)}</strong><p>Fechados pela central da cidade</p></div>
           </div>
           <div className="row">
-            <p className="muted">Por cidade. Tempo de resposta é a média até a primeira resposta, nos chamados dos últimos 30 dias. Quem responde é a central de cada cidade.</p>
+            <p className="muted">Por cidade. Tempo de resposta é a média até a primeira resposta, nos chamados abertos no período. Quem responde é a central de cada cidade.</p>
             <button className="btn" onClick={() => download("rede-suporte.csv",
-              ["Cidade", "Aguardando resposta", "Respondidos", "Encerrados em 30 dias", "Abertos em 30 dias", "Dúvidas", "Sugestões", "Problemas", "Tempo médio de resposta (min)"],
+              ["Cidade", "Aguardando resposta", "Respondidos", "Encerrados no período", "Abertos no período", "Dúvidas", "Sugestões", "Problemas", "Tempo médio de resposta (min)"],
               support.map((x) => [x.name, x.open, x.answered, x.closed_30d, x.created_30d, x.duvida, x.sugestao, x.problema, x.avg_reply_min ?? ""]))}>Baixar planilha</button>
           </div>
           <div className="table-wrap">
           <table className="table" aria-label="Suporte por cidade">
-            <thead><tr><th>Cidade</th><th>Aguardando resposta</th><th>Mais antigo sem resposta</th><th>Respondidos</th><th>Abertos em 30 dias</th><th>Dúvidas</th><th>Sugestões</th><th>Problemas</th><th>Tempo médio de resposta</th></tr></thead>
+            <thead><tr><th>Cidade</th><th>Aguardando resposta</th><th>Mais antigo sem resposta</th><th>Respondidos</th><th>Abertos no período</th><th>Dúvidas</th><th>Sugestões</th><th>Problemas</th><th>Tempo médio de resposta</th></tr></thead>
             <tbody>
               {support.map((x) => (
                 <tr key={x.city_id}>
@@ -613,6 +651,22 @@ export function NetworkPage({ tab, onAlerts }: { tab: Tab; onAlerts?: (n: number
   );
 }
 
+/** Em que hora do dia falta entregador: uma barra por hora, com o pior horário escrito em cima. */
+function LateByHour({ hours }: { hours: number[] }) {
+  const total = hours.reduce((t, n) => t + n, 0), max = Math.max(0, ...hours), worst = hours.indexOf(max);
+  return (
+    <section className="card stack mt-24">
+      <div>
+        <h2>Demora para achar entregador, por hora do dia</h2>
+        {total ? <p className="muted">Pior horário: <strong>das {worst}h às {worst + 1}h</strong>, com {plural(max, "pedido", "pedidos")} de {total}. Contam os pedidos que esperaram mais de 2 minutos.</p> : null}
+      </div>
+      {total ? <CompareBars label="Pedidos que esperaram mais de 2 minutos por entregador, por hora do dia" format={(n) => plural(n, "pedido", "pedidos")} axis={String}
+          points={hours.map((n, h) => ({ key: String(h), label: `${h}h`, value: n, tip: `Das ${h}h às ${h + 1}h` }))} />
+        : <Empty>Nenhum pedido esperou mais de 2 minutos por entregador neste período.</Empty>}
+    </section>
+  );
+}
+
 /** Alertas que juntam mais de uma conta: cobrança de loja vencida, royalties vencidos e cidade com loja aberta sem entregador. */
 function extraAlerts(data: Overview | null, charges: Charges[], royalties: Royalty[], details: Details | null): Alert[] {
   if (!data) return [];
@@ -645,12 +699,12 @@ function pending(s: StoreRow): string[] {
 
 const CONFIG_PARTS = [["acessos", "Acessos e segurança"], ["padroes", "Padrões da rede"], ["listas", "Feriados e categorias"]] as const;
 
-/** Configurações em três partes: a tela tinha nove blocos seguidos e o aviso de "salvo" ficava lá em cima, fora da vista. */
+/** Ajustes em três partes: a tela tinha nove blocos seguidos e o aviso de "salvo" ficava lá em cima, fora da vista. */
 function ConfigScreen({ cities }: { cities: { id: string; name: string }[] }) {
   const [part, setPart] = useState<(typeof CONFIG_PARTS)[number][0]>("acessos");
   return (
     <>
-      <div className="seg seg-scroll mt-16" style={{ marginBottom: 16 }} role="group" data-fit aria-label="Partes das configurações">
+      <div className="seg seg-scroll mt-16" style={{ marginBottom: 16 }} role="group" data-fit aria-label="Partes dos ajustes">
         {CONFIG_PARTS.map(([k, label]) => <button key={k} className={part === k ? "on" : ""} aria-pressed={part === k} onClick={() => setPart(k)}>{label}</button>)}
       </div>
       {part === "acessos" ? <div className="d-grid gap-12"><NetworkSecurity /><NetworkTeam part="pessoas" /></div>

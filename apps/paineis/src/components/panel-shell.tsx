@@ -105,7 +105,7 @@ export function PanelShell({ area, nav, context, userName, onSignOut, children }
                 <button key={`${g.name}-${n}`} type="button" className={`rail-btn${on ? " on" : ""}`} aria-current={on ? "true" : undefined} onClick={() => openGroup(g)} title={g.items.map((i) => i.label).join(", ")}>
                   {on ? <motion.span layoutId="rail-on" className="rail-on" transition={{ type: "spring", stiffness: 520, damping: 40 }} /> : null}
                   <GroupIcon name={g.name} />
-                  <span>{g.name === "Configurações" ? "Ajustes" : g.name}</span>
+                  <span>{g.name}</span>
                   {badge ? <i className="rail-dot" aria-label="tem aviso" /> : null}
                 </button>
               );
@@ -281,7 +281,7 @@ function NavIcon({ label }: { label: string }) {
 /** Ícone de cada grupo da barra fina (Torre de controle). */
 const GROUP_ICON: [RegExp, keyof typeof PATHS][] = [
   [/opera/i, "central"], [/número|vendas/i, "painel"], [/pessoas/i, "pessoas"], [/dinheiro/i, "carteira"], [/marketing|crescimento/i, "megafone"],
-  [/configura/i, "ajustes"], [/^loja$/i, "loja"], [/^rede$/i, "cidades"],
+  [/ajustes|configura/i, "ajustes"], [/^loja$/i, "loja"], [/^rede$/i, "cidades"],
 ];
 function GroupIcon({ name }: { name: string }) {
   const key = GROUP_ICON.find(([re]) => re.test(name))?.[1] ?? "mais";
