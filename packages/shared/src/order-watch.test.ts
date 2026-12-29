@@ -96,6 +96,11 @@ describe("rota e GPS", () => {
     expect(w.level).toBe("late");
     expect(w.reason?.text).toBe("Entregador Pedro está sem sinal do GPS há 12 min");
   });
+  it("sem sinal do GPS indo buscar na loja também fica vermelho (igual ao Monitoramento)", () => {
+    const w = watchOrder(order({ status: "pronto", prep_minutes: 30, accepted_at: ago(20), ready_at: ago(1), partner_id: "p1", partner_name: "João", partner_accepted_at: ago(4), gps_at: ago(12) }), r, NOW);
+    expect(w.level).toBe("late");
+    expect(w.reasons.some((x) => x.text.includes("sem sinal do GPS"))).toBe(true);
+  });
   it("linha do tempo tem as 4 etapas com minutos", () => {
     const w = watchOrder(route({}), r, NOW);
     expect(w.segments.map((s) => s.stage)).toEqual(["loja", "preparo", "coleta", "rota"]);

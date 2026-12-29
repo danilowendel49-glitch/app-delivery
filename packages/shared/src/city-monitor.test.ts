@@ -72,6 +72,13 @@ describe("cozinhas atrasadas", () => {
     expect(c.steps[0]!.label).toBe("Marcar cozinha cheia na Pizzaria Bella, com + 20 min no prazo");
     expect(c.steps[1]!.label).toBe("Avisar 3 clientes do novo horário");
   });
+  it("um pedido só, pouco além do preparo, ainda não marca cozinha cheia sozinho", () => {
+    const one = buildMonitor(data({ orders: [lateKitchen("s1", "A", { accepted_at: ago(32) })] }), NOW).causes[0]!;
+    expect(one.kind).toBe("cozinha");
+    expect(one.steps[0]).toMatchObject({ key: "cozinha_cheia", on: false, hint: "só 1 pedido e pouco além: ligue para a loja antes" });
+    const far = buildMonitor(data({ orders: [lateKitchen("s1", "A", { accepted_at: ago(40) })] }), NOW).causes[0]!;
+    expect(far.steps[0]).toMatchObject({ key: "cozinha_cheia", on: true });
+  });
   it("sem ninguém para avisar, o passo do aviso vem travado com o motivo", () => {
     const x = buildMonitor({ ...d, late_pending: 0 }, NOW).causes[0]!;
     expect(x.steps[1]).toMatchObject({ key: "avisar_clientes", on: false, blocked: "todos os atrasados já foram avisados" });

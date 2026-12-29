@@ -254,12 +254,14 @@ export function OpsQueue<T extends DeskOrder>({
       <motion.button key={e.key} {...TICKET_MOTION} type="button" className={`cx-line${spotCls(e.key)}`} data-q={e.key} onClick={() => onOpen(o.id)}>
         <StoreMark name={o.stores?.name ?? "Loja"} logo={o.stores?.logo_url} />
         <strong className="cx-num">#{o.number}</strong>
-        <span className="cx-store">{o.stores?.name ?? "Loja"}</span>
+        <span className="cx-store" title={o.stores?.name ?? "Loja"}>{o.stores?.name ?? "Loja"}</span>
         <span className="cx-steps" aria-label={`Etapa: ${STEP_TEXT[o.status] ?? o.status}`}>
           {STEPS.map((s, idx) => <i key={s} className={idx < step ? "done" : idx === step ? "now" : ""} />)}
         </span>
-        <span className="cx-stage">{STEP_TEXT[o.status] ?? o.status}</span>
-        <span className={`cx-who ${p.cls === "error-text" ? "bad" : ""}`}>{p.text}</span>
+        <span className="cx-state" title={`${STEP_TEXT[o.status] ?? o.status} · ${p.text}`}>
+          <span className="cx-stage">{STEP_TEXT[o.status] ?? o.status}</span>
+          <span className={`cx-who ${p.cls === "error-text" ? "bad" : ""}`}>{p.text}</span>
+        </span>
         <span className="cx-min">{elapsedText(minsSince(o.created_at, now))}</span>
       </motion.button>
     );
@@ -281,8 +283,10 @@ export function OpsQueue<T extends DeskOrder>({
           <span className="cx-steps three" aria-label={`Etapa: ${RIDE_TEXT[r.status] ?? r.status}`}>
             {steps.map((x, i) => <i key={x} className={i < step ? "done" : i === step ? "now" : ""} />)}
           </span>
-          <span className="cx-stage">{RIDE_TEXT[r.status] ?? r.status}</span>
-          <span className={`cx-who ${r.partner ? "" : "warn"}`}>{who}</span>
+          <span className="cx-state" title={`${RIDE_TEXT[r.status] ?? r.status} · ${who}`}>
+            <span className="cx-stage">{RIDE_TEXT[r.status] ?? r.status}</span>
+            <span className={`cx-who ${r.partner ? "" : "warn"}`}>{who}</span>
+          </span>
           <span className="cx-min">{elapsedText(m)}</span>
         </motion.button>
       );

@@ -305,7 +305,7 @@ function SlicesEditor({ data, admin, onChange }: { data: Data; admin: boolean; o
         </div>
       </div>
       <div className="wheel-table">
-          <table className="table">
+          <div className="table-wrap"><table className="table">
             <thead><tr><th>Nome na roleta</th><th>Prêmio</th><th>Chance (%)</th><th>Limite por dia</th><th>Para usar</th><th>Saiu</th><th /></tr></thead>
             <tbody>
               {rows.length === 0 ? <tr><td colSpan={7} className="muted td-empty">Nenhum prêmio ainda. Toque em &quot;Usar roleta pronta&quot; para começar com um modelo.</td></tr> : null}
@@ -343,7 +343,7 @@ function SlicesEditor({ data, admin, onChange }: { data: Data; admin: boolean; o
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
       </div>
 
 

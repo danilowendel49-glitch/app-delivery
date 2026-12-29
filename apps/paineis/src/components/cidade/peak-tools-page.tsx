@@ -7,10 +7,11 @@
 // Automático: o franqueado liga e escolhe o que o sistema usa sozinho (city_autopilot_save); quem age é o
 // relógio do banco, a cada minuto. A página mostra a escolha e o que o sistema faria agora.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AUTOPILOT_RANGE, PEAK_MODES, PEAK_MODE_LABEL, autopilotRule, autopilotStatus, autopilotToggle, buildMonitor, buildPeakTools, listenLive, liveTopic,
   peakModeStatus, peakModeSummary,
-  type AutopilotToolKey, type LiveStatus, type MonitorAction, type MonitorActionStep, type MonitorData, type PeakModeKey, type PeakTool, type PeakToolsData,
+  type AutopilotStep, type AutopilotToolKey, type LiveStatus, type MonitorAction, type MonitorActionStep, type MonitorData, type PeakModeKey, type PeakTool, type PeakToolsData,
 } from "@app/shared";
 import { Loading } from "@/components/ui";
 import { getSupabase } from "@/lib/supabase";
@@ -52,13 +53,20 @@ export function PeakToolsPage() {
   useEffect(() => {
     let active = true;
     const sb = getSupabase();
-    void Promise.all([sb.rpc("city_monitor", { city: city.id }), sb.rpc("city_peak_tools", { city: city.id })]).then(([mon, tl]) => {
+    void Promise.all([sb.rpc("city_monitor", { city: city.id }), sb.rpc("city_peak_tools", { city: city.id }),
+      sb.rpc("city_autopilot_more", { city: city.id })]).then(([mon, tl, more]) => {
       if (!active) return;
       // Sem internet a resposta volta vazia: mantém o último dado na tela e avisa
       if (mon.error || tl.error || !mon.data || !tl.data) { setFailed(true); return; }
       setFailed(false);
       setNow(Date.now());
-      setSnap({ city: city.id, monitor: mon.data as unknown as MonitorData, tools: tl.data as unknown as PeakToolsData });
+      const tools = tl.data as unknown as PeakToolsData;
+      // Avisar e trocar vêm numa chamada à parte e entram no mesmo plano do automático
+      const extra = (more.data as unknown as AutopilotStep[] | null) ?? [];
+      if (tools.autopilot && extra.length) {
+        tools.autopilot = { ...tools.autopilot, plan: { ...tools.autopilot.plan, steps: [...tools.autopilot.plan.steps.filter((x) => x.key !== "avisar" && x.key !== "trocar"), ...extra] } };
+      }
+      setSnap({ city: city.id, monitor: mon.data as unknown as MonitorData, tools });
     });
     return () => { active = false; };
   }, [city.id, version]);
@@ -212,6 +220,14 @@ export function PeakToolsPage() {
       case "chamar":
         return <button type="button" className="btn sm" disabled={off || Boolean(t.blocked)} onClick={() => adjust({ key: "chamar", title: "Chamar entregadores desligados", steps: ["chamar_desligados"] })}>
           {t.blocked ?? `Chamar ${mon.offline.couriers}`}</button>;
+      case "avisar":
+        return <button type="button" className="btn sm" disabled={off || Boolean(t.blocked)} onClick={() => adjust({ key: "avisar", title: "Avisar clientes atrasados", steps: ["avisar_clientes"] })}>
+          {t.blocked ?? "Avisar agora"}</button>;
+      case "trocar":
+        // A troca é pedido a pedido: na mão, quem escolhe o entregador é a pessoa, no Monitoramento ou na Central
+        return t.tone === "warn"
+          ? <Link className="btn sm" href="/cidade/monitoramento">Ver no Monitoramento</Link>
+          : <span className="mt-state off"><i />{t.now}</span>;
       case "pilotos":
         return <button type="button" className="btn sm" disabled={off || Boolean(t.blocked)} onClick={() => adjust({ key: "pilotos", title: "Chamar pilotos desligados", steps: ["chamar_pilotos"] })}>
           {t.blocked ?? `Chamar ${mon.offline.pilots}`}</button>;
@@ -286,7 +302,7 @@ export function PeakToolsPage() {
             <button type="button" className={w.auto ? "" : "on"} aria-pressed={!w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, false)}>{w.manual ?? "Você"}</button>
             <button type="button" className={w.auto ? "on" : ""} aria-pressed={w.auto} disabled={busy !== null} onClick={() => setWho(w.key, t.title, true)}>Sozinho</button>
           </span>
-        ) : <span className="mt-fixed">{w.auto ? "Sozinho" : w.manual ?? "Você"}</span>}
+        ) : <span className="mt-fixed">{w.auto && ap?.enabled ? "Sozinho" : w.manual ?? "Você"}</span>}
         {w.note ? <span className={`mt-sub ${w.tone}`}>{w.note}</span> : null}
       </>
     );

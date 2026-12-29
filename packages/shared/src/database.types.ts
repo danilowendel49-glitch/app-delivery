@@ -529,6 +529,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"city_desk_posts": {
+                  Row: {
+                    "city_id": string,"duty_since": string | null,"on_duty": boolean,"post": string,"profile_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city_id": string,"duty_since"?: string | null,"on_duty"?: boolean,"post"?: string,"profile_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "city_id"?: string,"duty_since"?: string | null,"on_duty"?: boolean,"post"?: string,"profile_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "city_desk_posts_city_id_fkey"
+      columns: ["city_id"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_desk_posts_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "city_desk_posts_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"city_gamification": {
                   Row: {
                     "city_id": string,"comeback_days": number | null,"levels_active": boolean,"referral_spin": boolean,"reward_valid_days": number,"stamps_active": boolean,"stamps_min_order_cents": number,"stamps_needed": number,"stamps_reward_kind": Database["public"]['Enums']["coupon_type"],"stamps_reward_max_cents": number | null,"stamps_reward_value": number,"updated_at": string,"welcome_spin": boolean
@@ -3833,6 +3865,9 @@ isOneToOne: false
 "city_assign_ride":
 { Args: { "partner": string,"ride": string }; Returns: undefined
                            },
+"city_autopilot_more":
+{ Args: { "city": string }; Returns: Json
+                           },
 "city_autopilot_save":
 { Args: { "changes": Json,"city": string }; Returns: Json
                            },
@@ -3940,6 +3975,15 @@ isOneToOne: false
                            },
 "city_decide_partner_case":
 { Args: { "case_id": string,"days"?: number,"decision": string,"note": string }; Returns: undefined
+                           },
+"city_desk":
+{ Args: { "city": string }; Returns: Json
+                           },
+"city_desk_duty":
+{ Args: { "city": string,"on_duty": boolean }; Returns: Json
+                           },
+"city_desk_set_post":
+{ Args: { "city": string,"person": string,"post": string }; Returns: undefined
                            },
 "city_dispatch_bonus":
 { Args: { "bonus_cents"?: number,"order_id": string }; Returns: undefined

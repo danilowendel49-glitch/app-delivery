@@ -173,7 +173,9 @@ export function watchOrder(o: WatchOrder, r: WatchRules, now: number): WatchResu
     const gps = o.gps_at ? minutesBetween(o.gps_at, now) : Infinity;
     if (gps >= r.watch_gps_minutes) {
       const text = Number.isFinite(gps) ? `${who} está sem sinal do GPS há ${elapsedText(gps)}` : `${who} está sem sinal do GPS`;
-      add(o.status === "coletado" ? "late" : "risk", stage, text, 0);
+      // Vermelho também antes da coleta: é caso de agir (trocar o entregador) e é assim que o Monitoramento conta.
+      // Antes a Central punha em "De olho" e o Monitoramento contava como atraso, e as duas telas davam números diferentes.
+      add("late", stage, text, 0);
     }
   }
 

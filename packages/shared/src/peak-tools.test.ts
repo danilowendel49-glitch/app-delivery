@@ -205,3 +205,36 @@ describe("automático: quem decide cada ferramenta", () => {
     expect(autopilotToggle(ap({ tools: ["limite"] }), "limite", true)).toEqual(["limite"]);
   });
 });
+
+describe("avisar e trocar (29/12)", () => {
+  const ap = (p: Partial<PeakAutopilot>): PeakAutopilot => ({
+    enabled: true, tools: ["limite", "chamar"], min_waiting: 5, wait_minutes: 3, max_limit: 4, today: 0,
+    plan: { tight: false, late: 0, free: 0, online: 4, steps: [] }, ...p,
+  });
+  const plan = (steps: AutopilotStep[]) => ({ tight: false, late: 0, free: 0, online: 0, steps });
+  const withMore = (avisar: number, trocar: number, extra: Partial<PeakAutopilot> = {}) => ap({
+    ...extra,
+    plan: plan([
+      { key: "avisar", due: avisar > 0, reason: avisar > 0 ? `${avisar} clientes passaram da previsão e ainda não foram avisados` : null, count: avisar },
+      { key: "trocar", due: trocar > 0, reason: trocar > 0 ? `${trocar} pedidos com o entregador sem sinal antes da coleta` : null, count: trocar },
+    ]),
+  });
+  const rowOf = (a: PeakAutopilot, k: string) => buildPeakTools(monitor({}), tools({ autopilot: a }), NOW)[0]!.tools.find((x) => x.key === k);
+  it("só aparecem quando o banco manda o plano delas", () => {
+    expect(rowOf(ap({}), "avisar")).toBeUndefined();
+    expect(rowOf(withMore(0, 0), "avisar")).toBeDefined();
+    expect(rowOf(withMore(0, 0), "trocar")).toBeDefined();
+  });
+  it("dizem quantos esperam e o que o sistema faria", () => {
+    const a = rowOf(withMore(3, 0), "avisar")!;
+    expect(a).toMatchObject({ now: "3 clientes sem aviso", effect: "3 clientes recebem a nova previsão no celular.", blocked: undefined });
+    expect(a.who).toMatchObject({ kind: "choice", tone: "due", note: "o sistema faria agora: 3 clientes passaram da previsão e ainda não foram avisados" });
+    expect(rowOf(withMore(0, 0), "avisar")).toMatchObject({ blocked: "Ninguém para avisar" });
+    const t = rowOf(withMore(0, 2, { enabled: true, tools: ["trocar"] }), "trocar")!;
+    expect(t.now).toBe("2 pedidos com entregador sem sinal");
+    expect(t.who).toMatchObject({ auto: true, tone: "due", note: "age no próximo minuto: 2 pedidos com o entregador sem sinal antes da coleta" });
+  });
+  it("entram na lista na ordem de sempre", () => {
+    expect(autopilotToggle(ap({ tools: ["limite", "chamar"] }), "avisar", true)).toEqual(["limite", "chamar", "avisar"]);
+  });
+});
