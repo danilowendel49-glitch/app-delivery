@@ -21,8 +21,8 @@ export type PeakToolsData = {
 export type PeakOnRoute = { auto_dispatch: boolean; max_detour_m: number; late: number; fit: number; today_offered: number; today_accepted: number };
 
 /** Ferramentas que o sistema pode usar sozinho (bônus e chuva custam dinheiro: ficam sempre com uma pessoa). */
-export type AutopilotToolKey = "limite" | "chamar" | "encomendas" | "pilotos" | "caminho" | "avisar" | "trocar";
-export type AutopilotStep = { key: Exclude<AutopilotToolKey, "caminho">; due: boolean; reason: string | null; subject?: Record<string, unknown>; count?: number };
+export type AutopilotToolKey = "limite" | "chamar" | "encomendas" | "pilotos" | "caminho" | "avisar" | "trocar" | "cozinha" | "perguntar";
+export type AutopilotStep = { key: Exclude<AutopilotToolKey, "caminho">; due: boolean; reason: string | null; subject?: Record<string, unknown>; count?: number; minutes?: number };
 export type PeakAutopilot = {
   enabled: boolean; tools: AutopilotToolKey[]; min_waiting: number; wait_minutes: number; max_limit: number; today: number;
   plan: { tight: boolean; late: number; free: number; online: number; steps: AutopilotStep[] };
@@ -61,7 +61,7 @@ export function peakModeStatus(t: PeakToolsData, now: number): { text: string; m
   };
 }
 
-export type PeakToolKey = "limite" | "caminho" | "chamar" | "bonus" | "prazo" | "chuva" | "encomendas" | "mototaxi" | "pilotos" | "avisar" | "trocar";
+export type PeakToolKey = "limite" | "caminho" | "chamar" | "bonus" | "prazo" | "chuva" | "encomendas" | "mototaxi" | "pilotos" | "avisar" | "trocar" | "cozinha" | "perguntar";
 export type PeakTool = {
   key: PeakToolKey;
   service: "comida" | "encomenda" | "moto";
@@ -119,6 +119,9 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
   const stepOf = (k: AutopilotToolKey) => t.autopilot?.plan.steps.find((x) => x.key === k);
   const late = stepOf("avisar")?.count ?? 0;
   const silent = stepOf("trocar")?.count ?? 0;
+  const kitchens = stepOf("cozinha")?.count ?? 0;
+  const locked = stepOf("perguntar")?.count ?? 0;
+  const askMin = stepOf("perguntar")?.minutes ?? 2;
   // Avisar e trocar só aparecem quando o banco manda o plano delas (city_autopilot_more)
   const moreTools = ([
     {
@@ -136,6 +139,23 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
       tone: silent > 0 ? "warn" : "idle",
       effect: silent === 0 ? "Nenhum entregador sem sinal antes da coleta."
         : free === 0 ? "Ninguém livre perto da loja agora: ligue para o entregador." : `${silent === 1 ? "O pedido passa" : `Os ${silent} pedidos passam`} para quem está livre mais perto da loja.`,
+    },
+    {
+      key: "cozinha", service: "comida", title: "Cozinha cheia",
+      about: "Loja com 2 ou mais pedidos passando do tempo de preparo ganha + 20 min no prazo que o cliente vê, por 30 min. Depois volta sozinha.",
+      now: kitchens > 0 ? `${plural(kitchens, "loja atrasando", "lojas atrasando")}` : "Nenhuma loja atrasando",
+      tone: kitchens > 0 ? "warn" : "idle",
+      effect: kitchens > 0 ? `${kitchens === 1 ? "A loja passa" : `As ${kitchens} lojas passam`} a mostrar + 20 min para quem pedir agora. Pedidos já feitos não mudam.`
+        : "Nenhuma loja com 2 ou mais pedidos passando do preparo.",
+      blocked: kitchens === 0 ? "Nenhuma loja atrasando" : undefined,
+    },
+    {
+      key: "perguntar", service: "comida", title: "Perguntar ao cliente",
+      about: `Quando a loja não aceita a tempo e não pergunta ao cliente em ${askMin} min, o sistema manda "ainda deseja o pedido? Sim / Não" em vez de cancelar. O tempo muda em Taxas e regras.`,
+      now: locked > 0 ? `${plural(locked, "pedido travado", "pedidos travados")}` : "Nenhum pedido travado",
+      tone: locked > 0 ? "warn" : "idle",
+      effect: locked > 0 ? `${locked === 1 ? "O cliente recebe" : `Os ${locked} clientes recebem`} a pergunta se a loja não perguntar até ${askMin} min depois do aceite travar.`
+        : "Nenhum pedido esperando a loja perguntar.",
     },
   ] satisfies Omit<PeakTool, "who">[] as Omit<PeakTool, "who">[]).filter((x) => stepOf(x.key as AutopilotToolKey) !== undefined);
   const route = t.on_route;
@@ -259,7 +279,7 @@ export function buildPeakTools(m: MonitorData, t: PeakToolsData, now: number): P
   ];
 }
 
-const AUTO_TOOL: Partial<Record<PeakToolKey, AutopilotToolKey>> = { limite: "limite", chamar: "chamar", encomendas: "encomendas", pilotos: "pilotos", caminho: "caminho", avisar: "avisar", trocar: "trocar" };
+const AUTO_TOOL: Partial<Record<PeakToolKey, AutopilotToolKey>> = { limite: "limite", chamar: "chamar", encomendas: "encomendas", pilotos: "pilotos", caminho: "caminho", avisar: "avisar", trocar: "trocar", cozinha: "cozinha", perguntar: "perguntar" };
 const meters = (m: number) => (m >= 1000 ? `${(m / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km` : `${m} m`);
 
 /** Quem decide cada ferramenta, e o recado do sistema sobre ela agora ("o sistema faria agora: …"). */
@@ -285,6 +305,12 @@ export function peakToolWho(key: PeakToolKey, t: PeakToolsData): PeakToolWho {
     return { ...base, tone: "idle", note: auto ? "olha a rota de quem tem vaga a cada pedido pronto que espera" : null };
   }
   const step = ap?.plan.steps.find((s) => s.key === tool);
+  if (tool === "perguntar" && ap) {
+    // Quem age é o relógio dos pedidos, na hora em que a janela da loja fecha: não tem "faria agora"
+    if (auto && !ap.enabled) return { kind: "choice", key: tool, auto, tone: "idle", note: "vale quando o automático estiver ligado" };
+    if (auto) return { kind: "choice", key: tool, auto, tone: step?.count ? "due" : "idle", note: `pergunta sozinho ${step?.minutes ?? 2} min depois que o aceite trava` };
+    return { kind: "choice", key: tool, auto, tone: "idle", note: "sem pergunta da loja, o pedido cancela" };
+  }
   if (!ap) return { kind: "choice", key: tool, auto, note: null, tone: "idle" };
   if (step?.due) {
     return auto && ap.enabled
@@ -316,7 +342,7 @@ export function autopilotStatus(ap: PeakAutopilot): { tone: "on" | "off" | "tigh
 
 /** O que salvar quando o franqueado troca uma ferramenta entre "Você" e "Sozinho". */
 export function autopilotToggle(ap: PeakAutopilot, tool: AutopilotToolKey, auto: boolean): AutopilotToolKey[] {
-  const order: AutopilotToolKey[] = ["limite", "caminho", "chamar", "encomendas", "pilotos", "avisar", "trocar"];
+  const order: AutopilotToolKey[] = ["limite", "caminho", "chamar", "encomendas", "pilotos", "avisar", "trocar", "cozinha", "perguntar"];
   const set = new Set(ap.tools);
   if (auto) set.add(tool); else set.delete(tool);
   return order.filter((k) => set.has(k));
