@@ -141,8 +141,8 @@ function MeusDados() {
           <T v="title">Apagar meus dados</T>
           <T v="small">Endereços você apaga em Meus endereços. Para apagar tudo, use Excluir minha conta, no fim do Perfil. Os dados dos pedidos ficam guardados pelo prazo que a lei pede.</T>
           <View style={{ flexDirection: "row", gap: 16 }}>
-            <Pressable onPress={() => router.push("/enderecos")} accessibilityRole="link" hitSlop={8}><T v="accent">Meus endereços</T></Pressable>
-            <Pressable onPress={() => router.push("/perfil")} accessibilityRole="link" hitSlop={8}><T v="accent">Perfil</T></Pressable>
+            <Pressable style={{ minHeight: 44, justifyContent: "center" }} onPress={() => router.push("/enderecos?gerenciar=1")} accessibilityRole="link"><T v="accent">Meus endereços</T></Pressable>
+            <Pressable style={{ minHeight: 44, justifyContent: "center" }} onPress={() => router.push("/perfil")} accessibilityRole="link"><T v="accent">Perfil</T></Pressable>
           </View>
         </View>
       </ScrollView>

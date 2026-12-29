@@ -78,7 +78,7 @@ export function BannerCarousel({ banners, compact, hero, top }: { banners: Banne
       {banners.length > 1 && (
         <View style={[s.dots, hero && s.heroDots, top && { bottom: top.padBottom + 6 }]} accessibilityRole="adjustable" accessibilityLabel={`Banner ${index + 1} de ${banners.length}`}>
           {banners.map((b, i) => (
-            <Pressable key={b.id} hitSlop={8} onPress={() => ref.current?.scrollTo({ x: i * step, animated: true })}
+            <Pressable key={b.id} style={s.dotHit} onPress={() => ref.current?.scrollTo({ x: i * step, animated: true })}
               accessibilityLabel={`Ir para o banner ${i + 1}`}>
               <View style={[s.dot, i === index && s.dotOn, hero && s.dotLight, hero && i === index && s.dotLightOn]} />
             </Pressable>
@@ -95,14 +95,16 @@ const s = StyleSheet.create({
   compact: { height: 176 },
   // Banner de ponta a ponta no topo, com endereço, busca e perfil por cima
   hero: { height: 228, borderRadius: 0, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
-  heroText: { justifyContent: "flex-end", paddingBottom: 30, paddingTop: 56, backgroundColor: "rgba(27,27,31,0.45)" },
+  heroText: { justifyContent: "flex-end", paddingBottom: 30, paddingTop: 56, backgroundColor: "rgba(27,27,31,0.55)" },
   flat: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   heroDots: { position: "absolute", left: 0, right: 0, bottom: 12 },
+  // Área de toque maior que a bolinha (no navegador o hitSlop não vale), sem mudar o desenho
+  dotHit: { paddingHorizontal: 8, paddingVertical: 12, marginVertical: -12 },
   text: { flex: 1, padding: 18, gap: 4, justifyContent: "center" },
   shade: { backgroundColor: "rgba(27,27,31,0.55)" },
-  kicker: { color: theme.accentBright, fontFamily: fonts.bold, textTransform: "uppercase", letterSpacing: 0.4 },
+  kicker: { color: theme.onColor, fontFamily: fonts.bold, textTransform: "uppercase", letterSpacing: 0.4 },
   cta: { alignSelf: "flex-start", backgroundColor: theme.accent, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },
-  dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
+  dots: { flexDirection: "row", justifyContent: "center", marginHorizontal: -8 },
   dot: { width: 6, height: 6, borderRadius: radius.pill, backgroundColor: theme.control },
   dotOn: { width: 18, backgroundColor: theme.accent },
   dotLight: { backgroundColor: "rgba(255,255,255,0.45)" },

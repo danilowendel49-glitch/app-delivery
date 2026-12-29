@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
-import { Button, Field, Icon, T, ScreenHeader } from "../components/ui";
+import { Button, EmptyState, Field, Icon, T, ScreenHeader } from "../components/ui";
 import { takePendingCoupon } from "../lib/pending-coupon";
 import { ADDRESS_SELECT, addressLine, getChosenAddress, type Address } from "../lib/address";
 import { useCart } from "../lib/cart";
@@ -160,14 +160,17 @@ function CheckoutScreen() {
     };
   }, [cart, type, addressId, coupon, useCashback, when]);
 
+  // Mudou alguma escolha: a mensagem da tentativa anterior já não vale
+  const answers = [type, addressId, pay, onDelivery, cardKind, changeFor, name, cpf, email, when, scheduling].join("|");
+  const [answered, setAnswered] = useState(answers);
+  if (answered !== answers) { setAnswered(answers); setError(null); }
+
   if (!cart) {
     return (
       <SafeAreaView style={s.screen}>
         <Header />
-        <View style={{ padding: 20, gap: 12 }}>
-          <T v="h2">Sua sacola está vazia</T>
-          <Button label="Ver lojas" onPress={() => router.replace("/")} />
-        </View>
+        <EmptyState icon="bag-handle-outline" title="Sua sacola está vazia" text="Escolha uma loja e adicione o que der vontade."
+          action="Ver lojas" onAction={() => router.replace("/")} />
       </SafeAreaView>
     );
   }
@@ -387,7 +390,7 @@ function CheckoutScreen() {
           ) : (
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
-                <Field label="Cupom" value={couponText} onChange={(v) => setCouponText(v.toUpperCase())} placeholder="Ex.: BEMVINDO" style={{ flex: 1 }} />
+                <Field label="Cupom" value={couponText} onChange={(v) => setCouponText(v.toUpperCase())} placeholder="Digite o código" style={{ flex: 1 }} />
                 <Button secondary label="Aplicar" onPress={() => setCoupon(couponText.trim() || null)} style={{ minHeight: 46 }} />
               </View>
               {coupon && quote?.coupon_error ? <T v="accent">{quote.coupon_error}</T> : null}
@@ -424,7 +427,7 @@ function CheckoutScreen() {
                 ? quote.cashback_usable_cents < quote.cashback_balance_cents
                   ? `Neste pedido dá para usar até ${formatBRL(quote.cashback_usable_cents)}. O resto fica para a próxima.`
                   : "Desconta direto do total."
-                : "Este pedido não aceita saldo."}</T>
+                : quote.discount_cents > 0 ? "Com este cupom não dá para usar o saldo. Ele fica guardado." : "Neste pedido não dá para usar o saldo. Ele fica guardado."}</T>
             </View>
             <View style={[s.sw, useCashback && quote.cashback_usable_cents > 0 && s.swOn]}>
               <View style={[s.knob, useCashback && quote.cashback_usable_cents > 0 && { left: 21 }]} />
@@ -435,7 +438,7 @@ function CheckoutScreen() {
         {notesOpen || notes ? (
           <View style={s.card}>
             <Section icon="chatbubble-ellipses-outline" title="Observação para a loja" />
-            <TextInput value={notes} onChangeText={setNotes} placeholder="Ex.: tocar a campainha" placeholderTextColor={theme.muted}
+            <TextInput value={notes} onChangeText={setNotes} placeholder={type === "entrega" ? "Ex.: tocar a campainha" : "Ex.: chego em 20 minutos"} placeholderTextColor={theme.muted}
               maxLength={280} multiline autoFocus={notesOpen && !notes} style={s.notes} accessibilityLabel="Observação para a loja" />
           </View>
         ) : (
@@ -483,7 +486,7 @@ function CheckoutScreen() {
           </View>
         ) : null}
         <Button label={buttonLabel} onPress={askPlace} busy={busy} disabled={!quote || missingTime || problems.length > 0} />
-        {pay === "pix_online" ? null : <T v="small" style={{ textAlign: "center" }}>{PAYMENT_METHOD_LABEL[method]}</T>}
+        {pay === "pix_online" ? null : <T v="small" style={{ textAlign: "center" }}>{type === "retirada" ? PAYMENT_METHOD_LABEL[method].replace("na entrega", "na retirada") : PAYMENT_METHOD_LABEL[method]}</T>}
       </SafeAreaView>
       {address && type === "entrega" ? (
         <ConfirmPlace address={address} visible={confirming} scheduled={Boolean(when)} me={me} onAskMe={() => void askMe()}
@@ -530,7 +533,7 @@ const s = StyleSheet.create({
   slot: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
   notes: { backgroundColor: theme.soft, borderRadius: radius.md, padding: 12, minHeight: 64, fontFamily: fonts.regular, fontSize: font.md, color: theme.text, textAlignVertical: "top" },
   sw: { width: 44, height: 26, borderRadius: radius.pill, backgroundColor: theme.control },
-  swOn: { backgroundColor: theme.successStrong },
+  swOn: { backgroundColor: theme.accent },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
   lineRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: theme.surface, padding: 16, gap: 6, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,

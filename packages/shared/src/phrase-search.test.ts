@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasPhrase, parsePhrase } from "./phrase-search";
+import { hasPhrase, parsePhrase, didYouMean } from "./phrase-search";
 
 describe("busca por frase", () => {
   it("palavra simples continua funcionando", () => {
@@ -39,5 +39,19 @@ describe("busca por frase", () => {
   it("frase só com palavras vazias não busca", () => {
     expect(hasPhrase(parsePhrase("quero algo para comer"))).toBe(false);
     expect(hasPhrase(parsePhrase("até 30 reais"))).toBe(true);
+  });
+});
+
+describe("você quis dizer", () => {
+  const words = ["Pizza", "Lanche", "Açaí", "Hambúrguer"];
+  it("sugere a palavra parecida quando falta ou sobra letra", () => {
+    expect(didYouMean("piza", words)).toBe("Pizza");
+    expect(didYouMean("asai", words)).toBe("Açaí");
+    expect(didYouMean("hamburgue", words)).toBe("Hambúrguer");
+  });
+  it("não sugere quando a palavra está certa, é curta ou não parece com nada", () => {
+    expect(didYouMean("pizza", words)).toBeNull();
+    expect(didYouMean("pi", words)).toBeNull();
+    expect(didYouMean("furadeira", words)).toBeNull();
   });
 });

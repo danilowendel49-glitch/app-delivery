@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { Children, useState, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { theme, font, fonts, radius } from "../theme";
 
@@ -18,8 +18,12 @@ const variants: Record<Variant, TextStyle> = {
   accent: { fontFamily: fonts.bold, fontSize: font.md, color: theme.accentText },
 };
 
+/** "R$" nunca fica sozinho no fim da linha, separado do valor. */
+const joined = (c: ReactNode): ReactNode => (typeof c === "string" ? c.replace(/R\$ /g, "R$\u00a0") : c);
+const keepMoney = (c: ReactNode): ReactNode => (Array.isArray(c) ? Children.map(c, joined) : joined(c));
+
 export function T({ v = "body", style, children, lines }: { v?: Variant; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number }) {
-  return <Text style={[variants[v], style]} numberOfLines={lines}>{children}</Text>;
+  return <Text style={[variants[v], style]} numberOfLines={lines}>{keepMoney(children)}</Text>;
 }
 
 export function Icon(props: ComponentProps<typeof Ionicons>) {
@@ -77,6 +81,8 @@ const s = StyleSheet.create({
   button: { backgroundColor: theme.accent, borderRadius: radius.md, minHeight: 52, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   secondary: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   buttonText: { fontFamily: fonts.bold, fontSize: font.base, color: theme.onColor },
+  emptyState: { alignItems: "center", gap: 8, padding: 32, paddingTop: 80 },
+  emptyIcon: { width: 96, height: 96, borderRadius: radius.pill, backgroundColor: theme.tintStrong, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   prompt: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 24, gap: 12, alignItems: "center" },
   placeholder: { backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
 });
@@ -91,6 +97,22 @@ export function LoginPrompt({ title, text, next, icon = "person-circle-outline" 
       <T v="h2" style={{ textAlign: "center" }}>{title}</T>
       <T v="muted" style={{ textAlign: "center", fontSize: font.base }}>{text}</T>
       <Button label="Entrar com meu celular" onPress={() => router.push({ pathname: "/entrar", params: next ? { next } : {} })} style={{ alignSelf: "stretch" }} />
+    </View>
+  );
+}
+
+/** Tela sem nada para mostrar (não achou, lista vazia): desenho, frase curta e um caminho para seguir. */
+export function EmptyState({ icon, title, text, action, onAction, secondary, onSecondary }: {
+  icon: ComponentProps<typeof Ionicons>["name"]; title: string; text?: string; action: string; onAction: () => void;
+  secondary?: string; onSecondary?: () => void;
+}) {
+  return (
+    <View style={s.emptyState}>
+      <View style={s.emptyIcon}><Ionicons name={icon} size={44} color={theme.accent} /></View>
+      <T v="h2" style={{ textAlign: "center" }}>{title}</T>
+      {text ? <T v="muted" style={{ textAlign: "center" }}>{text}</T> : null}
+      <Button label={action} onPress={onAction} style={{ alignSelf: "stretch", marginTop: 8 }} />
+      {secondary && onSecondary ? <Button secondary label={secondary} onPress={onSecondary} style={{ alignSelf: "stretch" }} /> : null}
     </View>
   );
 }

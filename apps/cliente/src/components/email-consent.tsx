@@ -66,6 +66,6 @@ export function EmailConsent({ profileId }: { profileId: string }) {
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 },
   sw: { width: 44, height: 26, borderRadius: radius.pill, backgroundColor: theme.control },
-  swOn: { backgroundColor: theme.success },
+  swOn: { backgroundColor: theme.accent },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
 });

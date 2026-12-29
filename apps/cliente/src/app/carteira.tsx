@@ -1,12 +1,13 @@
 // Carteira do cliente: saldo de cashback, indique e ganhe, meus cupons e preferências de aviso.
 import { BRAND_NAME, formatBRL } from "@app/shared";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmailConsent } from "../components/email-consent";
-import { Button, Field, Icon, Loading, T, ScreenHeader } from "../components/ui";
+import { Button, Field, Icon, Loading, LoginPrompt, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
+import { COPIED_TEXT, shareText } from "../lib/share";
 import { supabase } from "../lib/supabase";
 import { theme, font, radius, decor } from "../theme";
 import { LoyaltyProgress } from "../components/loyalty-progress";
@@ -37,18 +38,19 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [copied, setCopied] = useState(false);
   const load = useCallback(() => {
+    if (!session) return;
     void supabase.rpc("my_wallet").then(({ data }) => setW(data as unknown as Wallet));
-  }, []);
+  }, [session]);
   useFocusEffect(load);
 
   if (!session) {
     return (
       <SafeAreaView style={s.screen}>
         {tab ? null : <Header />}
-        <View style={{ padding: 16, gap: 12 }}>
-          <T v="muted">Entre com seu telefone para ver sua carteira.</T>
-          <Button label="Entrar" onPress={() => router.push("/entrar")} />
+        <View style={{ padding: 16 }}>
+          <LoginPrompt icon="wallet-outline" title="Seu saldo e seus cupons" text="Entre com seu celular para ver o saldo, os cupons e os seus prêmios." next={tab ? "/fidelidade" : "/carteira"} />
         </View>
       </SafeAreaView>
     );
@@ -65,9 +67,9 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
     setCode("");
     load();
   };
-  const share = () => Share.share({
-    message: `Peça no ${BRAND_NAME} com o meu código ${w.referral.code} e ganhe ${formatBRL(w.referral.friend_cents)} de saldo depois do primeiro pedido!`,
-  });
+  const share = async () => setCopied((await shareText(
+    `Peça no ${BRAND_NAME} com o meu código ${w.referral.code} e ganhe ${formatBRL(w.referral.friend_cents)} de saldo depois do primeiro pedido!`,
+  )) === "copiado");
   const setConsent = async (v: boolean) => {
     setW({ ...w, marketing_consent: v });
     await supabase.from("profiles").update({ marketing_consent: v }).eq("id", session.user.id);
@@ -114,8 +116,9 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
               <T v="small">Seu código</T>
               <T v="h2" style={{ letterSpacing: 1 }}>{w.referral.code}</T>
             </View>
-            <Button label="Compartilhar" onPress={share} style={{ minHeight: 44 }} />
+            <Button label="Compartilhar" onPress={() => void share()} style={{ minHeight: 44 }} />
           </View>
+          {copied ? <T v="small" style={{ color: theme.success }}>{COPIED_TEXT}</T> : null}
           {w.referral.friends > 0 ? (
             <T v="small">{w.referral.friends} {w.referral.friends === 1 ? "amigo entrou" : "amigos entraram"} com seu código · {w.referral.friends_ordered} já {w.referral.friends_ordered === 1 ? "pediu" : "pediram"}</T>
           ) : null}
@@ -135,7 +138,7 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
               <Icon name="pricetag" color={theme.accent} />
               <View style={{ flex: 1 }}>
                 <T v="title">{c.title ?? couponText(c)}</T>
-                <T v="small">{[c.title ? couponText(c) : null, c.min_order_cents ? `pedido a partir de ${formatBRL(c.min_order_cents)}` : null,
+                <T v="small">{[c.title && c.title !== couponText(c) ? couponText(c) : null, c.min_order_cents ? `pedido a partir de ${formatBRL(c.min_order_cents)}` : null,
                   c.store_name ? `só na ${c.store_name}` : null, c.valid_to ? `até ${ddmm(c.valid_to)}` : null].filter(Boolean).join(" · ")}</T>
               </View>
               <View style={s.codeTag}><T v="title" style={{ fontSize: font.sm }}>{c.code}</T></View>
@@ -221,6 +224,6 @@ const s = StyleSheet.create({
   codeTag: { borderWidth: 1, borderColor: theme.border, borderStyle: "dashed", borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 },
   entry: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 2 },
   sw: { width: 44, height: 26, borderRadius: radius.pill, backgroundColor: theme.control },
-  swOn: { backgroundColor: theme.success },
+  swOn: { backgroundColor: theme.accent },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.onColor },
 });

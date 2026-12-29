@@ -116,6 +116,11 @@ function NovaEncomenda() {
   const changeCents = change.trim() ? parseBRLOrNull(change) : null;
   const paused = svc?.paused;
 
+  // Mudou alguma resposta: a mensagem da tentativa anterior já não vale
+  const answers = JSON.stringify([from, to, mode, description, size, category, declared, contactName, contactPhone, payment, change, rulesOk, when, stops, roundTrip]);
+  const [answered, setAnswered] = useState(answers);
+  if (answered !== answers) { setAnswered(answers); setError(null); }
+
   async function send() {
     setError(null);
     if (!quote || !from || !to) return setError("Escolha de onde e para onde");
@@ -259,7 +264,7 @@ function NovaEncomenda() {
             </View>
           </View>
         ) : null}
-        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when && !extras ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : "Escolha de onde e para onde"}
+        <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when && !extras ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : quoteError ? "Confira os endereços" : from && to ? "Calculando o preço…" : from ? "Escolha para onde vai" : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
       </View>}
     </SafeAreaView>

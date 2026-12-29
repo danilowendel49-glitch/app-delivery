@@ -84,7 +84,7 @@ export default function Inicio() {
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
         ? supabase.from("orders").select("id, number, stores(name, cover_url, logo_url), order_items(quantity, product_snapshot)")
-          .eq("customer_id", session.user.id).eq("status", "entregue").order("created_at", { ascending: false }).limit(12)
+          .eq("customer_id", session.user.id).eq("city_id", city.id).eq("status", "entregue").order("created_at", { ascending: false }).limit(12)
         : Promise.resolve({ data: [] as Recent[] }),
     ]).then(([st, sg, bn, dl, fv, rc]) => {
       if (!active) return;
@@ -257,7 +257,7 @@ export default function Inicio() {
             )) : null}
             {deals.length > 0 && (
               <View style={{ gap: 12 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
                   <T v="h2" style={{ fontSize: font.lg, letterSpacing: -0.2 }}>Ofertas relâmpago</T>
                   <Pulse>
                     <View style={s.timer} accessibilityLabel={`Termina em ${countdown}`}>

@@ -95,6 +95,11 @@ function NovaCorrida() {
   // Enquanto a pessoa digita ("50,") o valor ainda não fecha: não pode derrubar a tela.
   const changeCents = change.trim() ? parseBRLOrNull(change) : null;
 
+  // Mudou alguma resposta: a mensagem da tentativa anterior já não vale
+  const answers = JSON.stringify([from, to, forOther, name, phone, change, payment, when, stops]);
+  const [answered, setAnswered] = useState(answers);
+  if (answered !== answers) { setAnswered(answers); setError(null); }
+
   async function send() {
     setError(null);
     if (!quote || !from || !to) return setError("Escolha de onde e para onde");
@@ -208,7 +213,7 @@ function NovaCorrida() {
         {quote && !off ? <T v="small">{quote.km.toLocaleString("pt-BR")} km · uns {quote.minutes} min{quote.flat ? " · preço único da cidade" : ""}{quote.surcharge_bp > 0 ? ` · inclui acréscimo de ${quote.surcharge_bp / 100}%` : ""}</T> : null}
         {quote && !off && quote.stops_cents ? <T v="small">Inclui {quote.stop_count} parada{quote.stop_count === 1 ? "" : "s"} ({formatBRL(quote.stops_cents)} + km a mais)</T> : null}
         {quote && !off && quote.prior_fee_cents ? <T v="small">Mais {formatBRL(quote.prior_fee_cents)} da taxa de um cancelamento anterior, que vai para quem estava indo.</T> : null}
-        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? (when && !stops.length ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir mototáxi · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : "Escolha de onde e para onde"}
+        <Button label={off ? "Mototáxi desligado agora" : moto?.paused ? "Mototáxi pausado agora" : quote ? (when && !stops.length ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir mototáxi · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : quoteError ? "Confira os endereços" : from && to ? "Calculando o preço…" : from ? "Escolha para onde ir" : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || moto?.paused || off} busy={busy} />
       </View>}
     </SafeAreaView>

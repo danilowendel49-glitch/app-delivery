@@ -77,7 +77,7 @@ const s = StyleSheet.create({
   off: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 24 },
   offIcon: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: theme.soft, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   services: { flexDirection: "row", gap: 8 },
-  service: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, borderRadius: radius.lg,
+  service: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 52, borderRadius: radius.lg,
     backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.line, paddingHorizontal: 8 },
   serviceOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
   serviceText: { fontSize: font.md, fontFamily: fonts.heavy },

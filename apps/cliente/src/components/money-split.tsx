@@ -11,7 +11,11 @@ type Split = {
 };
 
 /** "Para onde vai seu dinheiro": quanto do pedido fica com a loja, com o entregador e com a plataforma. */
-export function MoneySplit({ orderId, version, storeName }: { orderId: string; version: number; storeName: string }) {
+export function MoneySplit({ orderId, version, storeName, paid }: {
+  orderId: string; version: number; storeName: string;
+  /** Já pagou? Dinheiro e maquininha só são pagos quando o pedido chega */
+  paid: boolean;
+}) {
   const [split, setSplit] = useState<Split | null>(null);
 
   useEffect(() => {
@@ -39,7 +43,7 @@ export function MoneySplit({ orderId, version, storeName }: { orderId: string; v
         value={split.platform_paid_cents > 0 ? `− ${formatBRL(split.platform_paid_cents)}` : formatBRL(split.platform_cents)} />
       <View style={s.divider} />
       <View style={s.row}>
-        <T v="title" style={{ flex: 1 }}>Total que você pagou</T>
+        <T v="title" style={{ flex: 1 }}>{paid ? "Total que você pagou" : "Total que você vai pagar"}</T>
         <T v="title">{formatBRL(split.total_cents)}</T>
       </View>
       {split.platform_paid_cents > 0 ? (

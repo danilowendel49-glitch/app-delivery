@@ -134,6 +134,7 @@ export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => 
                   ))}
                   <TextInput value={text} onChangeText={setText} maxLength={1000} multiline placeholder="Conte para a gente" placeholderTextColor={theme.muted}
                     accessibilityLabel="Sua mensagem para a central" style={s.input} />
+                  {!category ? <T v="small">Escolha um assunto acima para enviar.</T> : text.trim().length < 5 ? <T v="small">Conte com poucas palavras o que você precisa.</T> : null}
                   <Button label="Enviar para a central" busy={busy} disabled={!category || text.trim().length < 5} onPress={() => void send()} />
                   <Button secondary label="Voltar" onPress={() => setWriting(false)} />
                 </>
