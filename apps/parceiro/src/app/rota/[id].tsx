@@ -1,12 +1,13 @@
 // Coleta e entrega: cartão grande de "para onde ir agora", as 4 etapas em linha do tempo, código do cliente em quadradinhos,
 // deslizar para confirmar cada etapa e comemoração com confete e o valor ganho no fim.
-import { cashDestination, collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeStep, type PaymentMethod, listenLive, liveTopic } from "@app/shared";
+import { cashDestination, collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeMapView, routeStep, type MapPoint, type PaymentMethod, listenLive, liveTopic } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DeliveryPhotoCard, useDeliveryPhoto } from "../../components/delivery-photo";
 import { PartnerProblem } from "../../components/partner-problem";
+import { RouteMap } from "../../components/route-map";
 import { useChatUnread } from "../../lib/chat";
 import { Breathe, Confetti, Ring, SlideUp, SwipeButton, buzz } from "../../components/motion";
 import { Button, Card, CountUp, ErrorText, FadeIn, Icon, Loading, T } from "../../components/ui";
@@ -90,6 +91,21 @@ export default function Rota() {
     return () => { active = false; clearInterval(t); };
   }, [id, enRoute]);
 
+  // Pontos do mapa: onde estou, a loja e a casa do cliente (a mesma função da lista de várias entregas)
+  const [points, setPoints] = useState<{ here: MapPoint | null; store: MapPoint | null; dest: MapPoint | null } | null>(null);
+  const [noMap, setNoMap] = useState(false);
+  const mapOff = useCallback(() => setNoMap(true), []);
+  useEffect(() => {
+    let active = true;
+    supabase.rpc("partner_route").then(({ data }) => {
+      if (!active || !data) return;
+      const r = data as unknown as { here: MapPoint | null; orders: { id: string; store_point: MapPoint | null; dest_point: MapPoint | null }[] };
+      const mine = r.orders?.find((o) => o.id === id);
+      setPoints({ here: r.here ?? null, store: mine?.store_point ?? null, dest: mine?.dest_point ?? null });
+    });
+    return () => { active = false; };
+  }, [id, version]);
+
   useEffect(() => {
     const stop = listenLive(supabase, liveTopic.order(id), () => { void load(); });
     const t = setInterval(load, 20000);
@@ -117,6 +133,7 @@ export default function Rota() {
   const liveMaps = liveOn ? mapsLinks("", live!.lat, live!.lng) : null;
   const liveAgo = liveOn ? live!.age_s ?? null : null;
   const maps = step < 2 ? storeMaps : customerMaps;
+  const mapView = routeMapView(step, { ...points, live: liveOn ? { lat: live!.lat!, lng: live!.lng! } : null });
   const next = home?.active_orders.find((o) => o.id !== order.id);
   const needPhoto = step === 3 && Boolean(photo.state?.required) && !photo.state?.photo;
 
@@ -211,6 +228,13 @@ export default function Rota() {
                   <T v="small" lines={2}>{place.line}</T>
                 </View>
               </View>
+              {mapView.target && !noMap ? (
+                <RouteMap target={mapView.target} targetKind={mapView.targetKind} me={mapView.me} height={190} onUnavailable={mapOff}
+                  targetLabel={mapView.targetKind === "loja" ? order.stores?.name ?? "Loja" : "Cliente"} />
+              ) : null}
+              {mapView.target && !noMap && mapView.meters != null ? (
+                <T v="small">{mapView.meters < 60 ? "Você está no local" : `Faltam ${distanceText(mapView.meters)} em linha reta`}</T>
+              ) : null}
               {step === 0 || step === 2 ? (
                 <View style={s.nav}>
                   <Pressable style={s.navBtn} onPress={() => Linking.openURL(maps.google)} accessibilityRole="link">

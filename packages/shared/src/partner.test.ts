@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cashDestination, collectInstruction, formatKm, formatOnlineTime, goalPercent, routeStep, secondsLeft } from "./partner";
+import { cashDestination, collectInstruction, formatKm, formatOnlineTime, goalPercent, routeMapView, routeStep, secondsLeft } from "./partner";
 
 describe("app do entregador", () => {
   it("distância e tempo online", () => {
@@ -42,5 +42,26 @@ describe("maquininha e destino do dinheiro", () => {
     expect(cashDestination("dinheiro_entrega", "operacao")).toMatch(/franqueado/);
     expect(cashDestination("dinheiro_entrega", "loja")).toMatch(/loja/);
     expect(cashDestination("cartao_entrega", "operacao")).toBeNull();
+  });
+});
+
+describe("mapa da rota do entregador", () => {
+  const store = { lat: -17.03, lng: -48.3 }, dest = { lat: -17.04, lng: -48.3 }, here = { lat: -17.03, lng: -48.31 };
+  it("até coletar mostra a loja; depois, o cliente", () => {
+    expect(routeMapView(0, { here, store, dest }).targetKind).toBe("loja");
+    expect(routeMapView(1, { here, store, dest }).target).toEqual(store);
+    expect(routeMapView(2, { here, store, dest }).target).toEqual(dest);
+  });
+  it("localização ao vivo do cliente vale no lugar do endereço", () => {
+    const live = { lat: -17.05, lng: -48.3 };
+    expect(routeMapView(3, { here, store, dest, live }).target).toEqual(live);
+    expect(routeMapView(0, { here, store, dest, live }).target).toEqual(store);
+  });
+  it("calcula a distância e aguenta ponto faltando", () => {
+    const m = routeMapView(2, { here: store, dest }).meters!;
+    expect(m).toBeGreaterThan(1050);
+    expect(m).toBeLessThan(1170);
+    expect(routeMapView(2, { here, store }).target).toBeNull();
+    expect(routeMapView(2, { dest }).meters).toBeNull();
   });
 });
