@@ -50,7 +50,7 @@ const COURIER_ICON = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
   + `<circle cx="11" cy="20" r="3"/><circle cx="23" cy="20" r="3"/><path d="M11 20h5l3-6h3l1 6M19 14l-1-2h-2"/></g></svg>`,
 );
 
-export function PinMap({ center, onMove, pin, extra, courier, height, onUnavailable, label }: PinMapProps) {
+export function PinMap({ center, onMove, pin, extra, courier, courierLabel = "Entregador", height, onUnavailable, label }: PinMapProps) {
   const box = useRef<React.ComponentRef<typeof View>>(null);
   const map = useRef<GMap | null>(null);
   const pinMarker = useRef<GMarker | null>(null);
@@ -111,13 +111,13 @@ export function PinMap({ center, onMove, pin, extra, courier, height, onUnavaila
   }, [g, extra]);
 
   // entregador a caminho: moto laranja; com a casa junto, enquadra os dois quando a distância muda bastante
-  const cKey = courier ? `${courier.lat.toFixed(3)},${courier.lng.toFixed(3)}` : "";
+  const cKey = courier ? `${courier.lat.toFixed(3)},${courier.lng.toFixed(3)},${pin?.lat},${pin?.lng}` : "";
   useEffect(() => {
     if (!g || !map.current) return;
     if (!courier) { courierMarker.current?.setMap(null); courierMarker.current = null; return; }
-    courierMarker.current ??= new g.Marker({ map: map.current, position: courier, title: "Entregador", icon: { url: COURIER_ICON, anchor: { x: 17, y: 17 } }, zIndex: 10 });
+    courierMarker.current ??= new g.Marker({ map: map.current, position: courier, title: courierLabel, icon: { url: COURIER_ICON, anchor: { x: 17, y: 17 } }, zIndex: 10 });
     courierMarker.current.setPosition(courier);
-  }, [g, courier]);
+  }, [g, courier, courierLabel]);
   useEffect(() => {
     if (!g || !map.current || !cKey || !courier || !pin) return;
     const b = new g.LatLngBounds();

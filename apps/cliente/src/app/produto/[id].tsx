@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, EmptyState, Icon, Loading, ScreenHeader, T } from "../../components/ui";
+import { PromoEnd } from "../../components/vitrine";
 import { useCart } from "../../lib/cart";
 import { useCity } from "../../lib/city";
 import { useOpenStates } from "../../lib/open-states";
@@ -14,7 +15,7 @@ import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius } from "../../theme";
 
 type Data = {
-  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; photo_url: string | null; unit: string;
+  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; promo_ends_at: string | null; photo_url: string | null; unit: string;
   sold_out_until: string | null; stock: number | null; adults_only: boolean;
   weight_step_grams: number | null; weight_min_grams: number | null; available_from: string | null; available_to: string | null; custom_fields: unknown;
   product_components: { quantity: number; position: number; products: { name: string } | null }[];
@@ -57,7 +58,7 @@ export default function Produto() {
     // Quem abre o link sem ter entrado: espera saber a cidade, senão o banco não mostra nada e parecia "indisponível"
     if (cityStatus === "loading") return;
     supabase.from("products")
-      .select(`id, name, description, price_cents, original_price_cents, photo_url, sold_out_until, stock, unit, adults_only,
+      .select(`id, name, description, price_cents, original_price_cents, promo_ends_at, photo_url, sold_out_until, stock, unit, adults_only,
         weight_step_grams, weight_min_grams, available_from, available_to, custom_fields, suggested_ids, category_id, menu_categories(suggested_ids),
         product_components!product_components_product_id_fkey(quantity, position, products!product_components_component_id_fkey(name)),
         stores(id, name, city_id, is_open, store_hours(weekday, opens_at, closes_at)), ${GROUPS_SELECT}`)
@@ -167,6 +168,7 @@ export default function Produto() {
               </>
             ) : null}
           </View>
+          {data.original_price_cents && data.original_price_cents > data.price_cents ? <PromoEnd endsAt={data.promo_ends_at} /> : null}
           {data.available_from && data.available_to ? <T v="small">Vendido das {data.available_from.slice(0, 5)} às {data.available_to.slice(0, 5)}</T> : null}
           {details.map((l) => <T key={l} v="small">{l}</T>)}
         </View>

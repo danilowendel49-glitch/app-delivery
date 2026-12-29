@@ -58,7 +58,7 @@ export function Choice<K extends string>({ value, options, onChange, label }: { 
     <View style={f.choice} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map(([k, text]) => (
         <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)}
-          style={[f.choiceItem, value === k && f.choiceOn]}>
+          style={[f.choiceItem, options.length === 4 && f.choiceHalf, value === k && f.choiceOn]}>
           <T v="title" style={{ fontSize: font.md, color: value === k ? theme.onColor : theme.text, textAlign: "center" }}>{text}</T>
         </Pressable>
       ))}
@@ -123,6 +123,8 @@ export const f = StyleSheet.create({
   money: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 56, borderWidth: 1, borderColor: theme.border },
   hour: { width: 92, textAlign: "center", fontFamily: fonts.bold },
   choice: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  // Quatro opções: duas por linha, para não sobrar uma sozinha embaixo
+  choiceHalf: { flexBasis: "40%" },
   choiceItem: { flexGrow: 1, flexBasis: 100, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   choiceOn: { backgroundColor: theme.accent, borderColor: theme.accent },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },

@@ -1,13 +1,15 @@
 // Acompanhar a encomenda ou a corrida de mototáxi: situação, código para quem recebe, entregador (nome curto, moto e placa),
 // quanto pagar e como, linha do tempo, cancelar enquanto não coletou e avaliar no fim.
-import { BRAND_NAME, formatBRL, type TipInfo, packageCategoryTitle, rideActive, tripShareText, whatsappShareLink, type ShareMode, rideCollectAt, rideEventText, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment } from "@app/shared";
+import { BRAND_NAME, formatBRL, type TipInfo, packageCategoryTitle, rideActive, tripShareText, whatsappShareLink, type ShareMode, rideCollectAt, rideEventText, ridePaymentLabel, rideStatusLabel, type RideMode, type RidePayment, rideHood } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../../components/require-login";
 import { Tip } from "../../components/order-review";
-import { ADDRESS_SELECT, addressLine, addressTitle, type Address } from "../../lib/address";
+import { ADDRESS_SELECT, fetchRidePlaces, type Address } from "../../lib/address";
+import { AddressPick } from "../../components/address-pick";
+import { PilotMap } from "../../components/pilot-map";
 import { RidePhoto } from "../../components/ride-photo";
 import { useRideServices } from "../../components/ride-services";
 import { useCity } from "../../lib/city";
@@ -174,7 +176,7 @@ function Acompanhar() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <ScreenHeader title={`${noun} #${ride.number}`} subtitle={moto ? `${ride.pickup.neighborhood ?? ""} → ${ride.dropoff.neighborhood ?? ""}` : [ride.package.category ? packageCategoryTitle(ride.package.category) : null, ride.package.description].filter(Boolean).join(" · ")} fallback="/pedidos" />
+      <ScreenHeader title={`${noun} #${ride.number}`} subtitle={moto ? `${rideHood(ride.pickup.neighborhood)} → ${rideHood(ride.dropoff.neighborhood)}` : [ride.package.category ? packageCategoryTitle(ride.package.category) : null, ride.package.description].filter(Boolean).join(" · ")} fallback="/pedidos" />
       <ScrollView contentContainerStyle={s.content}>
         <View style={[s.hero, cancelled && { backgroundColor: theme.dangerSoft }, done && { backgroundColor: theme.successSoft }]}>
           <Icon name={cancelled ? "close-circle" : done ? "checkmark-circle" : ride.status === "procurando" ? "search" : "bicycle"} size={28}
@@ -191,6 +193,7 @@ function Acompanhar() {
         </View>
 
         {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
+        {moto && ride.partner && (ride.status === "a_caminho" || ride.status === "em_viagem") ? <PilotMap rideId={ride.id} status={`${ride.status}|${ride.dropoff.address_id}`} /> : null}
         {moto && ride.stop_check && !ride.sos_at ? (
           <View style={[s.card, { borderColor: theme.accent, borderWidth: 1.5 }]}>
             <View style={s.row}><Icon name="alert-circle-outline" size={22} color={theme.accent} /><T v="title" style={{ flex: 1 }}>Está tudo bem?</T></View>
@@ -379,7 +382,7 @@ function Acompanhar() {
         ) : null}
         {done && ride.customer_rating != null ? <T v="small" style={{ textAlign: "center" }}>Obrigado pela avaliação ({ride.customer_rating} ★)</T> : null}
 
-        {ride.can_change_destination ? <ChangeDestination rideId={ride.id} current={ride.dropoff} onDone={() => void load()} /> : null}
+        {ride.can_change_destination && city ? <ChangeDestination rideId={ride.id} cityId={city.id} current={ride.dropoff} onDone={() => void load()} /> : null}
         {done && ride.partner && ride.blocked === false ? (
           confirmBlock ? (
             <View style={s.card}>
@@ -430,7 +433,7 @@ function Acompanhar() {
 }
 
 /** Mudar o destino da corrida (decisão de 26/12): mostra o novo preço antes de confirmar; o piloto recebe o aviso. */
-function ChangeDestination({ rideId, current, onDone }: { rideId: string; current: Place & { address_id?: string }; onDone: () => void }) {
+function ChangeDestination({ rideId, cityId, current, onDone }: { rideId: string; cityId: string; current: Place & { address_id?: string }; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<Address[] | null>(null);
   const [pick, setPick] = useState<string | null>(null);
@@ -439,8 +442,11 @@ function ChangeDestination({ rideId, current, onDone }: { rideId: string; curren
   const [error, setError] = useState<string | null>(null);
   async function start() {
     setOpen(true);
-    const { data } = await supabase.from("addresses").select(ADDRESS_SELECT).order("created_at", { ascending: false });
-    setList(((data as Address[] | null) ?? []).filter((a) => a.id !== current.address_id && a.lat != null));
+    const [{ data }, places] = await Promise.all([
+      supabase.from("addresses").select(ADDRESS_SELECT).eq("city_id", cityId).order("created_at", { ascending: false }),
+      fetchRidePlaces(cityId),
+    ]);
+    setList([...((data as Address[] | null) ?? []).filter((a) => a.lat != null), ...places]);
   }
   async function choose(id: string) {
     setPick(id);
@@ -459,29 +465,24 @@ function ChangeDestination({ rideId, current, onDone }: { rideId: string; curren
     setOpen(false); setPick(null); setQuote(null);
     onDone();
   }
+  const addPlace = (a: Address) => {
+    setList((l) => [...(l ?? []).filter((x) => !x.one_off), a, ...(l ?? []).filter((x) => x.one_off && x.id !== a.id)]);
+    void choose(a.id);
+  };
   if (!open) {
     return (
       <Button secondary label="Mudar o destino" onPress={() => void start()} />
     );
   }
   return (
-    <View style={s.card}>
-      <T v="title">Para onde agora?</T>
-      {list === null ? <T v="small">Carregando endereços…</T> : list.length === 0 ? <T v="small">Cadastre outro endereço em Perfil para mudar o destino.</T> : list.map((a) => (
-        <Pressable key={a.id} style={[s.option, pick === a.id && s.optionOn]} onPress={() => void choose(a.id)} accessibilityRole="radio" accessibilityState={{ checked: pick === a.id }}>
-          <View style={[s.radio, pick === a.id && s.radioOn]} />
-          <View style={{ flex: 1 }}>
-            <T v="title" style={{ fontSize: font.md }}>{addressTitle(a)}</T>
-            <T v="small" lines={1}>{addressLine(a)}</T>
-          </View>
-        </Pressable>
-      ))}
+    <View style={{ gap: 10 }}>
+      <AddressPick title="Para onde agora?" list={list} value={pick} other={current.address_id ?? null} onChange={(x) => void choose(x)} placeKind="destino" onPlace={addPlace} />
       {quote ? (
         <T v="small">Novo preço {formatBRL(quote.price_cents)} (era {formatBRL(quote.old_price_cents)}). O piloto recebe o aviso com a nova rota.</T>
       ) : null}
       {error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
       <Button label={quote ? `Confirmar novo destino · ${formatBRL(quote.price_cents)}` : "Escolha o novo destino"} onPress={() => void confirm()} disabled={!quote} busy={busy} />
-      <Button secondary label="Voltar" onPress={() => { setOpen(false); setPick(null); setQuote(null); }} />
+      <Button secondary label="Voltar" onPress={() => { setOpen(false); setPick(null); setQuote(null); setError(null); }} />
     </View>
   );
 }

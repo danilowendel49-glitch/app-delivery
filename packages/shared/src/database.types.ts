@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "addresses": {
                   Row: {
-                    "city_id": string,"complement": string | null,"created_at": string,"id": string,"label": string | null,"lat": number | null,"lng": number | null,"location": unknown,"neighborhood_id": string | null,"number": string | null,"pin_accuracy_m": number | null,"pin_source": string | null,"profile_id": string,"reference": string | null,"street": string
+                    "city_id": string,"complement": string | null,"created_at": string,"id": string,"label": string | null,"lat": number | null,"lng": number | null,"location": unknown,"neighborhood_id": string | null,"number": string | null,"one_off": boolean,"pin_accuracy_m": number | null,"pin_source": string | null,"profile_id": string,"reference": string | null,"street": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id": string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"lat"?: never,"lng"?: never,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"pin_accuracy_m"?: number | null,"pin_source"?: string | null,"profile_id": string,"reference"?: string | null,"street": string
+                    "city_id": string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"lat"?: never,"lng"?: never,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"one_off"?: boolean,"pin_accuracy_m"?: number | null,"pin_source"?: string | null,"profile_id": string,"reference"?: string | null,"street": string
                   }
                   Update: {
-                    "city_id"?: string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"lat"?: never,"lng"?: never,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"pin_accuracy_m"?: number | null,"pin_source"?: string | null,"profile_id"?: string,"reference"?: string | null,"street"?: string
+                    "city_id"?: string,"complement"?: string | null,"created_at"?: string,"id"?: string,"label"?: string | null,"lat"?: never,"lng"?: never,"location"?: unknown,"neighborhood_id"?: string | null,"number"?: string | null,"one_off"?: boolean,"pin_accuracy_m"?: number | null,"pin_source"?: string | null,"profile_id"?: string,"reference"?: string | null,"street"?: string
                   }
                   Relationships: [
                     {
@@ -2579,14 +2579,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"adults_only": boolean,"available_from": string | null,"available_to": string | null,"barcode": string | null,"batch": string | null,"category_id": string | null,"combo_discount_bp": number | null,"custom_fields": NonNullable<Json>,"description": string | null,"expires_on": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"pizza_size": string | null,"position": number,"price_cents": number,"print_description": boolean,"sold_out_until": string | null,"stock": number | null,"stock_min": number | null,"store_id": string,"suggested_ids": (string)[],"unit": string,"weight_min_grams": number | null,"weight_step_grams": number | null,"product_available": boolean | null
+                    "active": boolean,"adults_only": boolean,"available_from": string | null,"available_to": string | null,"barcode": string | null,"batch": string | null,"category_id": string | null,"combo_discount_bp": number | null,"custom_fields": NonNullable<Json>,"description": string | null,"expires_on": string | null,"id": string,"is_drink": boolean,"name": string,"original_price_cents": number | null,"photo_url": string | null,"pizza_size": string | null,"position": number,"price_cents": number,"print_description": boolean,"promo_ends_at": string | null,"sold_out_until": string | null,"stock": number | null,"stock_min": number | null,"store_id": string,"suggested_ids": (string)[],"unit": string,"weight_min_grams": number | null,"weight_step_grams": number | null,"product_available": boolean | null
                   }
                   ComputedFields: "product_available"
                   Insert: {
-                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"pizza_size"?: string | null,"position"?: number,"price_cents": number,"print_description"?: boolean,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id": string,"suggested_ids"?: (string)[],"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
+                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name": string,"original_price_cents"?: number | null,"photo_url"?: string | null,"pizza_size"?: string | null,"position"?: number,"price_cents": number,"print_description"?: boolean,"promo_ends_at"?: string | null,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id": string,"suggested_ids"?: (string)[],"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
                   }
                   Update: {
-                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"pizza_size"?: string | null,"position"?: number,"price_cents"?: number,"print_description"?: boolean,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id"?: string,"suggested_ids"?: (string)[],"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
+                    "active"?: boolean,"adults_only"?: boolean,"available_from"?: string | null,"available_to"?: string | null,"barcode"?: string | null,"batch"?: string | null,"category_id"?: string | null,"combo_discount_bp"?: number | null,"custom_fields"?: NonNullable<Json>,"description"?: string | null,"expires_on"?: string | null,"id"?: string,"is_drink"?: boolean,"name"?: string,"original_price_cents"?: number | null,"photo_url"?: string | null,"pizza_size"?: string | null,"position"?: number,"price_cents"?: number,"print_description"?: boolean,"promo_ends_at"?: string | null,"sold_out_until"?: string | null,"stock"?: number | null,"stock_min"?: number | null,"store_id"?: string,"suggested_ids"?: (string)[],"unit"?: string,"weight_min_grams"?: number | null,"weight_step_grams"?: number | null
                   }
                   Relationships: [
                     {
@@ -4446,6 +4446,9 @@ isOneToOne: false
 "my_prizes":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_ride_places":
+{ Args: { "city": string }; Returns: Json
+                           },
 "my_ride_schedules":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -4801,6 +4804,15 @@ isOneToOne: false
                            },
 "ride_detail_base":
 { Args: { "ride": string }; Returns: Json
+                           },
+"ride_pilot_location":
+{ Args: { "ride": string }; Returns: Json
+                           },
+"ride_place":
+{ Args: { "city": string,"label"?: string,"lat"?: number,"lng"?: number,"neighborhood"?: string,"number"?: string,"pin_source"?: string,"street": string }; Returns: Json
+                           },
+"ride_place_forget":
+{ Args: { "place": string }; Returns: undefined
                            },
 "ride_quote":
 { Args: { "from_address": string,"kind": string,"round_trip"?: boolean,"size"?: string,"stops"?: (string)[],"to_address": string }; Returns: Json

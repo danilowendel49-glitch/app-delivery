@@ -1,7 +1,7 @@
 // Oferta de corrida em tela cheia: valor no meio de um anel que esvazia com o tempo, rota A → B e deslizar para aceitar
 // (como nos apps de corrida grandes: evita aceitar sem querer).
 // Antes de aceitar: valor, distâncias, bairro e forma de pagamento. Nada do cliente.
-import { formatBRL, formatKm, secondsLeft } from "@app/shared";
+import { formatBRL, formatKm, rideHood, secondsLeft } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -197,7 +197,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
                 </View>
                 <View style={{ flex: 1, gap: 1, paddingBottom: 14 }}>
                   <T v="small">{d.kind === "moto" ? "Passageiro" : "Coleta"} · {formatKm(d.pickup_km)} de você</T>
-                  <T v="title">Bairro {d.pickup_neighborhood ?? "—"}</T>
+                  <T v="title">{d.pickup_neighborhood ? `Bairro ${d.pickup_neighborhood}` : rideHood(null)}</T>
                   {d.description ? <T v="small">{d.description}</T> : null}
                 </View>
               </View>
@@ -207,7 +207,7 @@ function RideOffer({ d, amount, left, total, ring, busy, error, onAccept, onDecl
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
                   <T v="small">{d.kind === "moto" ? "Destino" : "Entrega"} · {formatKm(d.delivery_km)} {d.kind === "moto" ? "de viagem" : "da coleta"}</T>
-                  <T v="title">Bairro {d.dropoff_neighborhood ?? "—"}</T>
+                  <T v="title">{d.dropoff_neighborhood ? `Bairro ${d.dropoff_neighborhood}` : rideHood(null)}</T>
                   <T v="small">O endereço completo aparece quando você aceitar</T>
                 </View>
               </View>

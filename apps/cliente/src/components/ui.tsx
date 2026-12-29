@@ -55,9 +55,11 @@ export function Placeholder({ label, style }: { label: string; style?: StyleProp
   return <View style={[s.placeholder, style]}><T v="small">{label}</T></View>;
 }
 
-export function Field({ label, value, onChange, placeholder, style, keyboard, maxLength }: {
+export function Field({ label, value, onChange, placeholder, style, keyboard, maxLength, onSubmit }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string;
   style?: StyleProp<ViewStyle>; keyboard?: "numeric" | "default" | "email-address"; maxLength?: number;
+  /** Tecla "buscar" do teclado */
+  onSubmit?: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -65,6 +67,7 @@ export function Field({ label, value, onChange, placeholder, style, keyboard, ma
       <T v="muted">{label}</T>
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={theme.muted}
         keyboardType={keyboard ?? "default"} maxLength={maxLength} style={[s.input, focused && s.inputOn]} accessibilityLabel={label}
+        onSubmitEditing={onSubmit} returnKeyType={onSubmit ? "search" : undefined}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
     </View>
   );

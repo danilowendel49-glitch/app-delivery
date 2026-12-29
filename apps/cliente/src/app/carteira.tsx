@@ -1,10 +1,9 @@
-// Carteira do cliente: saldo de cashback, indique e ganhe, meus cupons e preferências de aviso.
+// Carteira do cliente: saldo de cashback, indique e ganhe, meus cupons e aniversário.
 import { BRAND_NAME, formatBRL } from "@app/shared";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { EmailConsent } from "../components/email-consent";
 import { Button, Field, Icon, Loading, LoginPrompt, T, ScreenHeader } from "../components/ui";
 import { useSession } from "../lib/session";
 import { COPIED_TEXT, shareText } from "../lib/share";
@@ -70,10 +69,6 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
   const share = async () => setCopied((await shareText(
     `Peça no ${BRAND_NAME} com o meu código ${w.referral.code} e ganhe ${formatBRL(w.referral.friend_cents)} de saldo depois do primeiro pedido!`,
   )) === "copiado");
-  const setConsent = async (v: boolean) => {
-    setW({ ...w, marketing_consent: v });
-    await supabase.from("profiles").update({ marketing_consent: v }).eq("id", session.user.id);
-  };
   const birthText = birth ?? toBr(w.birth_date);
   const saveBirth = async () => {
     const m = birthText.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -165,18 +160,9 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
         ) : null}
 
         <View style={s.card}>
-          <T v="h2">Avisos e novidades</T>
-          <Pressable style={s.row} onPress={() => setConsent(!w.marketing_consent)} accessibilityRole="switch"
-            accessibilityState={{ checked: w.marketing_consent }} accessibilityLabel="Receber promoções">
-            <View style={{ flex: 1 }}>
-              <T v="title">Receber promoções e cupons</T>
-              <T v="small">Por notificação e WhatsApp. Você pode desligar quando quiser.</T>
-            </View>
-            <View style={[s.sw, w.marketing_consent && s.swOn]}><View style={[s.knob, w.marketing_consent && { left: 21 }]} /></View>
-          </Pressable>
-          {session ? <EmailConsent profileId={session.user.id} /> : null}
+          <T v="h2">Seu aniversário</T>
           <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
-            <Field label="Seu aniversário (tem presente no dia)" value={birthText} keyboard="numeric" maxLength={10} placeholder="dd/mm/aaaa"
+            <Field label="Dia em que você nasceu (tem presente no dia)" value={birthText} keyboard="numeric" maxLength={10} placeholder="dd/mm/aaaa"
               onChange={(v) => {
                 const d = v.replace(/\D/g, "").slice(0, 8);
                 setBirth(d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
@@ -184,6 +170,15 @@ export default function Carteira({ tab = false }: { tab?: boolean }) {
             <Button secondary label="Salvar" onPress={saveBirth} disabled={birth === null} style={{ minHeight: 46 }} />
           </View>
         </View>
+
+        <Pressable style={[s.card, s.row]} onPress={() => router.push("/notificacoes")} accessibilityRole="link">
+          <Icon name="notifications-outline" color={theme.accent} />
+          <View style={{ flex: 1 }}>
+            <T v="title">Escolher os avisos que recebo</T>
+            <T v="small">{w.marketing_consent ? "Promoções ligadas" : "Promoções desligadas: você pode perder cupons novos"}</T>
+          </View>
+          <Icon name="chevron-forward" size={18} color={theme.muted} />
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );

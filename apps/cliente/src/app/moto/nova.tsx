@@ -11,7 +11,7 @@ import { SchedulePicker } from "../../components/schedule-picker";
 import { StopsPicker } from "../../components/stops-picker";
 import { ServiceOff, useRideServices } from "../../components/ride-services";
 import { Button, Field, Icon, ScreenHeader, T } from "../../components/ui";
-import { ADDRESS_SELECT, getChosenAddress, type Address } from "../../lib/address";
+import { ADDRESS_SELECT, fetchRidePlaces, getChosenAddress, type Address } from "../../lib/address";
 import { useCity } from "../../lib/city";
 import { supabase } from "../../lib/supabase";
 import { theme, font, radius } from "../../theme";
@@ -69,14 +69,29 @@ function NovaCorrida() {
     void Promise.all([
       supabase.from("addresses").select(ADDRESS_SELECT).eq("city_id", city.id).order("created_at", { ascending: false }),
       getChosenAddress(city.id),
-    ]).then(([{ data }, chosen]) => {
+      fetchRidePlaces(city.id),
+    ]).then(([{ data }, chosen, places]) => {
       if (!active) return;
       const list = (data as Address[] | null) ?? [];
-      setAddresses(list);
+      setAddresses([...list, ...places]);
       setFrom((f) => f ?? list.find((a) => a.id === chosen)?.id ?? list[list.length - 1]?.id ?? null);
     });
     return () => { active = false; };
   }, [city]));
+
+  // Lugar marcado na hora: entra na lista (sem repetir) e já fica escolhido
+  const addPlace = (a: Address, choose: (id: string) => void) => {
+    setAddresses((l) => [...(l ?? []).filter((x) => !x.one_off), a, ...(l ?? []).filter((x) => x.one_off && x.id !== a.id)]);
+    choose(a.id);
+  };
+  async function forget(id: string) {
+    const { error: err } = await supabase.rpc("ride_place_forget", { place: id });
+    if (err) return setError(err.message);
+    setAddresses((l) => (l ?? []).filter((x) => x.id !== id));
+    setFrom((f) => (f === id ? null : f));
+    setTo((t) => (t === id ? null : t));
+    setStops((x) => x.filter((y) => y !== id));
+  }
 
   const key = `${from}|${to}|${stops.join(",")}`;
   useEffect(() => {
@@ -144,11 +159,13 @@ function NovaCorrida() {
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {!off && moto?.paused ? <View style={s.warn}><Icon name="pause-circle-outline" color={theme.accentText} /><T v="small" style={{ flex: 1 }}>{moto.pause_note ?? "Mototáxi pausado agora. Tente daqui a pouco."}</T></View> : null}
 
-        <AddressPick title="Buscar em" list={addresses} value={from} other={to} onChange={setFrom} />
-        <AddressPick title="Levar para" list={addresses} value={to} other={from} onChange={setTo} />
+        <AddressPick title="Buscar em" list={addresses} value={from} other={to} onChange={setFrom}
+          placeKind="embarque" onPlace={(a) => addPlace(a, setFrom)} onForget={(id) => void forget(id)} />
+        <AddressPick title="Levar para" list={addresses} value={to} other={from} onChange={setTo}
+          placeKind="destino" onPlace={(a) => addPlace(a, setTo)} onForget={(id) => void forget(id)} />
         <Pressable onPress={() => router.push("/enderecos")} accessibilityRole="link" style={s.link}>
           <Icon name="add-circle-outline" size={18} color={theme.accentText} />
-          <T v="accent">Cadastrar outro endereço</T>
+          <T v="accent">Salvar um endereço de sempre</T>
         </Pressable>
 
         <StopsPicker list={addresses} from={from} to={to} stops={stops} onChange={setStops} stopCents={quote?.stop_cents} />

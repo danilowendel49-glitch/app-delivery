@@ -6,7 +6,7 @@ import { Animated, Platform, Pressable, SectionList, StyleSheet, View, type Nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CartBar } from "../../components/cart-bar";
 import { Button, EmptyState, Icon, Loading, T } from "../../components/ui";
-import { FadeIn, StoreLogo, Tap } from "../../components/vitrine";
+import { FadeIn, PromoEnd, StoreLogo, Tap } from "../../components/vitrine";
 import { Ionicons } from "@expo/vector-icons";
 import { useBusyExtra } from "../../lib/busy";
 import { useOpenStates } from "../../lib/open-states";
@@ -22,7 +22,7 @@ import { theme, font, fonts, radius, fs } from "../../theme";
 import { HScroll } from "../../components/hscroll";
 
 type Product = {
-  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; unit: string; available_from: string | null; available_to: string | null;
+  id: string; name: string; description: string | null; price_cents: number; original_price_cents: number | null; promo_ends_at: string | null; unit: string; available_from: string | null; available_to: string | null;
   photo_url: string | null; category_id: string | null; sold_out_until: string | null; stock: number | null; position: number;
   option_groups: Parameters<typeof toMenuGroups>[0];
 };
@@ -83,7 +83,7 @@ export default function Loja() {
     supabase.from("stores")
       .select(`id, name, address, cover_url, logo_url, rating, prep_minutes, min_order_cents, is_open, payment_methods, accepts_delivery, accepts_pickup, accepts_scheduled, segments(name),
         store_hours(weekday, opens_at, closes_at), menu_categories(id, name, position, active, available_from, available_to, parent_id),
-        products(id, name, description, price_cents, original_price_cents, photo_url, category_id, sold_out_until, stock, position, unit, available_from, available_to, ${GROUPS_SELECT})`)
+        products(id, name, description, price_cents, original_price_cents, promo_ends_at, photo_url, category_id, sold_out_until, stock, position, unit, available_from, available_to, ${GROUPS_SELECT})`)
       .eq("id", id).maybeSingle()
       .then(async ({ data }) => {
         if (data) return setStore(data as unknown as Store);
@@ -307,6 +307,7 @@ function ProductRow({ p, card }: { p: Product; card?: boolean }) {
             ) : null}
             {discount > 0 && <View style={s.badge}><T v="small" style={{ color: theme.success, fontFamily: fonts.bold }}>-{discount}%</T></View>}
           </View>
+          {discount > 0 ? <PromoEnd endsAt={p.promo_ends_at} /> : null}
           {off && <T v="small" style={{ fontFamily: fonts.bold }}>Esgotado hoje</T>}
         </View>
         {p.photo_url

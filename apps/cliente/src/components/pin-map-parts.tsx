@@ -15,6 +15,8 @@ export type PinMapProps = {
   extra?: LatLng | null;
   /** Entregador a caminho (moto laranja). Com pin e courier juntos, o mapa enquadra os dois. */
   courier?: LatLng | null;
+  /** Quem está na moto (padrão: "Entregador"). */
+  courierLabel?: string;
   height: number;
   label: string;
   /** Chamado quando não há mapa (sem chave, sem internet ou recusado pelo Google). */

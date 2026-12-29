@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PACKAGE_CATEGORIES, rideScheduleDays, rideScheduleLabel, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince, rideEventText } from "./rides";
+import { PACKAGE_CATEGORIES, rideScheduleDays, rideScheduleLabel, SHARE_MODES, shareNow, tripShareText, whatsappShareLink, maskDateBR, packageCategoryTitle, rideChatOpen, rideQuickReplies, normalizeContactPhone, parseDateBR, rideCollectAt, rideCollectText, rideStatusLabel, rideStep, yearsSince, rideEventText, rideHood, ridePlaceFields } from "./rides";
 
 const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 
@@ -127,5 +127,20 @@ describe("textos da corrida para o cliente", () => {
     expect(rideEventText({ status: "em_viagem", note: "EMERGÊNCIA (passageiro)" }, "moto")).toBe("Você pediu ajuda à central");
     expect(rideEventText({ status: "cancelada", note: "Cancelada: Cliente desistiu" }, "moto")).toBe("Você cancelou");
     expect(rideEventText({ status: "a_caminho", note: null }, "moto")).toBe("Piloto a caminho");
+  });
+});
+
+describe("lugar marcado na hora", () => {
+  it("rua escrita vira rua; nome vira nome do lugar", () => {
+    expect(ridePlaceFields("Rua 15,  200", "Rua 15")).toEqual({ street: "Rua 15, 200", label: null });
+    expect(ridePlaceFields("Goiás 40", "Goiás")).toEqual({ street: "Goiás 40", label: null });
+    expect(ridePlaceFields("Rodoviária", "Av. Goiás")).toEqual({ street: "Av. Goiás", label: "Rodoviária" });
+    expect(ridePlaceFields("Goiânia Shopping", null)).toEqual({ street: "Goiânia Shopping", label: null });
+  });
+  it("só o pino", () => {
+    expect(ridePlaceFields(null, "Rua 3")).toEqual({ street: "Rua 3", label: null });
+    expect(ridePlaceFields("  ", null)).toEqual({ street: "Ponto marcado no mapa", label: null });
+    expect(rideHood(null)).toBe("Fora dos bairros");
+    expect(rideHood("Centro")).toBe("Centro");
   });
 });

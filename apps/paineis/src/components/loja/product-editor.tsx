@@ -2,7 +2,7 @@
 
 import {
   CUSTOM_FIELDS_MAX, CUSTOM_FIELD_TYPES, CUSTOM_FIELD_TYPE_LABEL, PRODUCT_SEGMENTS, PRODUCT_TEMPLATES, SALE_UNITS, SALE_UNIT_LABEL, WEIGHT_STEPS,
-  cleanCustomFields, comboPriceCents, kitsForSegments, customFieldLines, describeGroupRule, formatBRL, formatGrams, gramsToKgText, kgTextToGrams, productMissingFields,
+  cleanCustomFields, comboPriceCents, kitsForSegments, customFieldLines, describeGroupRule, formatBRL, formatGrams, gramsToKgText, kgTextToGrams, productMissingFields, promoEnded, promoInputToIso, promoIsoToInput,
   saleUnitSuffix, weightPriceCents, type CustomField, type CustomFieldType, type OptionPricing, type SaleUnit,
 } from "@app/shared";
 import { useEffect, useState } from "react";
@@ -28,7 +28,7 @@ type Group = {
 };
 type SetChoice = Awaited<ReturnType<typeof loadOptionSets>>[number];
 type Product = {
-  id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null;
+  id: string; name: string; description: string; price_cents: number | null; original_price_cents: number | null; promo_ends_at: string | null;
   category_id: string | null; photo_url: string | null; active: boolean; stock: number | null; is_drink: boolean; unit: string;
   barcode: string | null; adults_only: boolean;
   stock_min: number | null; weight_step_grams: number | null; weight_min_grams: number | null; expires_on: string | null; batch: string | null;
@@ -71,7 +71,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   const db = getSupabase();
   const [product, setProduct] = useState<Product | null>(() =>
     productId ? null : {
-      id: crypto.randomUUID(), name: "", description: "", price_cents: null, original_price_cents: null,
+      id: crypto.randomUUID(), name: "", description: "", price_cents: null, original_price_cents: null, promo_ends_at: null,
       category_id: defaultCategoryId, photo_url: null, active: true, stock: null, is_drink: false, unit: "unidade",
       barcode: null, adults_only: false, ...EXTRA_DEFAULTS,
     });
@@ -102,7 +102,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   useEffect(() => {
     if (!productId) return;
     db.from("products")
-      .select("id, name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, stock_min, weight_step_grams, weight_min_grams, expires_on, batch, available_from, available_to, custom_fields, combo_discount_bp, print_description, suggested_ids, pizza_size, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, set_id, source_key, options(id, name, price_cents, active, position, stock, photo_url, set_item_id, description))")
+      .select("id, name, description, price_cents, original_price_cents, promo_ends_at, category_id, photo_url, active, stock, is_drink, unit, barcode, adults_only, stock_min, weight_step_grams, weight_min_grams, expires_on, batch, available_from, available_to, custom_fields, combo_discount_bp, print_description, suggested_ids, pizza_size, product_components!product_components_product_id_fkey(component_id, quantity, position), option_groups(id, name, min_choices, max_choices, required, pricing, position, set_id, source_key, options(id, name, price_cents, active, position, stock, photo_url, set_item_id, description))")
       .eq("id", productId).single()
       .then(({ data }) => {
         if (!data) return setError("Produto não encontrado.");
@@ -132,6 +132,8 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   // Combo com desconto sobre a soma: o preço é calculado, a loja não digita
   const comboAuto = components.length > 0 && product.combo_discount_bp != null;
   const shownPrice = comboAuto ? comboPriceCents(comboSum, product.combo_discount_bp!) : product.price_cents;
+  // Oferta: tem preço antigo maior que o de agora (no combo com desconto o preço é calculado e não volta)
+  const hasOffer = !comboAuto && product.original_price_cents != null && shownPrice != null && product.original_price_cents > shownPrice;
   const setField = (i: number, patch: Partial<CustomField>) =>
     set({ custom_fields: product.custom_fields.map((f, j) => (j === i ? { ...f, ...patch } : f)) });
 
@@ -172,6 +174,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
   function validate(): string | null {
     if (!product!.name.trim()) return "Dê um nome ao produto.";
     if (shownPrice == null) return "Informe o preço.";
+    if (hasOffer && promoEnded(product!.promo_ends_at)) return "A hora para a oferta acabar precisa ser no futuro. Se a oferta já acabou, apague o preço antigo.";
     if (Boolean(product!.available_from) !== Boolean(product!.available_to)) return "No horário de venda, preencha o começo e o fim.";
     if (byWeight && product!.weight_min_grams != null && product!.weight_min_grams % product!.weight_step_grams! !== 0) return "O peso mínimo precisa seguir o passo escolhido (ex.: de 100 em 100 g, mínimo 200 g).";
     if (product!.custom_fields.some((f) => !f.label.trim())) return "Todo campo próprio precisa de um nome.";
@@ -195,7 +198,7 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
       const p = product!;
       const { error: e1 } = await db.from("products").upsert({
         id: p.id, store_id: storeId, name: p.name.trim(), description: p.description.trim() || null,
-        price_cents: shownPrice!, original_price_cents: p.original_price_cents, category_id: p.category_id,
+        price_cents: shownPrice!, original_price_cents: p.original_price_cents, promo_ends_at: hasOffer ? p.promo_ends_at : null, category_id: p.category_id,
         photo_url: p.photo_url, active: p.active, is_drink: p.is_drink, unit: p.unit,
         stock: byWeight ? kgTextToGrams(stockKg) : p.stock, stock_min: byWeight ? kgTextToGrams(stockMinKg) : p.stock_min,
         barcode: p.barcode || null, adults_only: p.adults_only,
@@ -349,6 +352,12 @@ export function ProductEditor({ storeId, productId, categories, defaultCategoryI
           <MoneyInput value={product.original_price_cents} onChange={(v) => set({ original_price_cents: v })} placeholder="" />
         </label>
       </div>
+      {hasOffer ? (
+        <label className="field">A oferta acaba em (opcional)
+          <input type="datetime-local" value={promoIsoToInput(product.promo_ends_at)} onChange={(e) => set({ promo_ends_at: promoInputToIso(e.target.value) })} />
+          <span className="small muted">Com a hora marcada, o cliente vê até quando vale e o preço volta sozinho para {formatBRL(product.original_price_cents!)}. Vazio, a oferta fica até você mudar.</span>
+        </label>
+      ) : null}
       <div className="fields-2">
         <label className="field">Categoria
           <select value={product.category_id ?? ""} onChange={(e) => set({ category_id: e.target.value || null })}>

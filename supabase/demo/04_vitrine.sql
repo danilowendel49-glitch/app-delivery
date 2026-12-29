@@ -57,7 +57,7 @@ begin
   ) as v (store, old, name, descr, photo)
   where p.store_id = v.store and p.name = v.old;
   update public.products set photo_url = null where photo_url = f;
-  -- "De/por" das ofertas relâmpago: cada loja com o seu preço "de" (antes todas eram R$ 48,00 → R$ 34,90).
+  -- "De/por" das ofertas: cada loja com o seu preço "de" (antes todas eram R$ 48,00 → R$ 34,90).
   -- Só muda o preço riscado da vitrine; o preço de venda e os pedidos antigos ficam iguais.
   update public.products p set original_price_cents = v.orig
   from (values (burger, 3990), (acai, 3990), (bella, null), (mercado, null), (container, 3990), (rustica, 4290), (farmacia, null)) as v (store, orig)
@@ -101,6 +101,12 @@ begin
   insert into public.products (store_id, category_id, name, description, price_cents, photo_url, position) values
     (rustica, cat, 'Suco de laranja 500 ml', 'Natural, feito na hora.', 990, f || 'suco-laranja.jpg', 1),
     (rustica, cat, 'Shake de frutas vermelhas', 'Morango, amora e iogurte.', 1490, f || 'acai-shake.jpg', 2);
+
+  -- Duas ofertas com dia para acabar (na hora marcada o preço volta sozinho); as outras ficam sem prazo
+  update public.products set promo_ends_at = ((now() at time zone 'America/Sao_Paulo')::date + 1 + time '23:59') at time zone 'America/Sao_Paulo'
+  where store_id = container and name = 'Portuguesa';
+  update public.products set promo_ends_at = ((now() at time zone 'America/Sao_Paulo')::date + 6 + time '23:59') at time zone 'America/Sao_Paulo'
+  where store_id = rustica and name = 'Duplo Rústico';
 
   -- Banners com foto
   update public.banners set image_url = f || 'burger-duplo.jpg' where store_id = burger and position = 1;

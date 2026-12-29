@@ -1,5 +1,5 @@
 // Encomendas e corridas agendadas: quando sai, a estimativa e cancelar sem custo antes de chamar.
-import { formatBRL, rideScheduleLabel } from "@app/shared";
+import { formatBRL, rideHood, rideScheduleLabel } from "@app/shared";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -54,7 +54,7 @@ function Agendadas() {
               <View style={s.icon}><Icon name={x.kind === "moto" ? "bicycle" : "cube-outline"} size={20} color={theme.accentText} /></View>
               <View style={{ flex: 1 }}>
                 <T v="title">{x.kind === "moto" ? "Mototáxi" : "Encomenda"} · {rideScheduleLabel(x.scheduled_for)}</T>
-                <T v="small">{x.pickup_neighborhood ?? "—"} → {x.dropoff_neighborhood ?? "—"}{x.description ? ` · ${x.description}` : ""}</T>
+                <T v="small">{rideHood(x.pickup_neighborhood)} → {rideHood(x.dropoff_neighborhood)}{x.description ? ` · ${x.description}` : ""}</T>
               </View>
             </View>
             {x.status === "agendada" ? (
