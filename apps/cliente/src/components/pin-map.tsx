@@ -1,4 +1,5 @@
-// Mapa do endereço no celular: react-native-maps (Google Maps no Android, mapa da Apple no iPhone).
+// Mapa do endereço no celular: react-native-maps (Google Maps no Android; no iPhone, Google Maps com a chave
+// EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY ou mapa da Apple sem ela).
 // No Android precisa da chave EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY no cofre do EAS; sem ela o app não abre o mapa
 // e o cadastro segue com a localização e a referência.
 import { useEffect, useRef } from "react";
@@ -11,6 +12,8 @@ export type { PinMapProps };
 
 const ANDROID_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "";
 export const mapsConfigured = () => Platform.OS !== "android" || Boolean(ANDROID_KEY);
+// No iPhone, com a chave do Google o mapa fica igual ao do Android; sem ela, é o mapa da Apple
+const USE_GOOGLE = Platform.OS === "android" || Boolean(process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY);
 
 const DELTA = 0.004; // uns 400 m de altura na tela: dá para ver a casa
 
@@ -41,7 +44,7 @@ export function PinMap({ center, onMove, pin, extra, courier, courierLabel = "En
       <MapView
         ref={ref}
         style={StyleSheet.absoluteFill}
-        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+        provider={USE_GOOGLE ? PROVIDER_GOOGLE : undefined}
         initialRegion={{ latitude: cLat, longitude: cLng, latitudeDelta: DELTA, longitudeDelta: DELTA }}
         scrollEnabled={Boolean(onMove)} zoomEnabled={Boolean(onMove)} rotateEnabled={false} pitchEnabled={false}
         toolbarEnabled={false} showsPointsOfInterests={false} maxZoomLevel={onMove ? undefined : 17}

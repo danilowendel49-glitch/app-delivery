@@ -68,3 +68,30 @@ export function cashDestination(method: PaymentMethod, holder: string | null | u
   if (method !== "dinheiro_entrega") return null;
   return holder === "operacao" ? "Este dinheiro fica com o franqueado: acerte com a central" : "Este dinheiro é da loja: deixe na loja depois da entrega (a central confere no caixa do dia)";
 }
+
+export type MapPoint = { lat: number; lng: number };
+export type RouteMapView = {
+  /** Para onde o entregador vai agora (loja até coletar, depois o cliente). */
+  target: MapPoint | null; targetKind: "loja" | "cliente";
+  /** Onde o entregador está (último sinal do GPS). */
+  me: MapPoint | null;
+  /** Distância em linha reta até o destino, em metros (null sem os dois pontos). */
+  meters: number | null;
+};
+
+/**
+ * O que o mapa da rota mostra em cada etapa: até coletar, a loja; depois, o cliente.
+ * Quando o cliente liga a localização ao vivo, ela vale no lugar do endereço cadastrado.
+ */
+export function routeMapView(step: number, p: { here?: MapPoint | null; store?: MapPoint | null; dest?: MapPoint | null; live?: MapPoint | null }): RouteMapView {
+  const toStore = step < 2;
+  const target = toStore ? p.store ?? null : p.live ?? p.dest ?? null;
+  const me = p.here ?? null;
+  let meters: number | null = null;
+  if (target && me) {
+    const rad = Math.PI / 180, dLat = (target.lat - me.lat) * rad, dLng = (target.lng - me.lng) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(me.lat * rad) * Math.cos(target.lat * rad) * Math.sin(dLng / 2) ** 2;
+    meters = Math.round(6371000 * 2 * Math.asin(Math.sqrt(h)));
+  }
+  return { target, targetKind: toStore ? "loja" : "cliente", me, meters };
+}
