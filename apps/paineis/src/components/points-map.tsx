@@ -5,7 +5,11 @@
 // A camada fica isolada aqui para dar para trocar de fornecedor de mapa sem mexer nas telas.
 import { useEffect, useMemo, useRef, useState } from "react";
 
-export type MapPoint = { id: string; lat: number; lng: number; color: string; label: string; detail?: string; big?: boolean; shape?: "store" | "partner" | "order" | "ride"; glyph?: string };
+export type MapPoint = {
+  id: string; lat: number; lng: number; color: string; label: string; detail?: string; big?: boolean; shape?: "store" | "partner" | "order" | "ride"; glyph?: string;
+  /** Tocar neste ponto chama `onPick` (a Central abre o pedido). Sem isso o ponto só mostra o nome. */
+  pick?: boolean;
+};
 /** Linha da loja até o cliente (só no desenho da torre de controle). */
 export type MapRoute = { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; alert?: boolean };
 
@@ -51,10 +55,15 @@ function loadGoogle(): Promise<GMaps> {
   return w.__mapsLoading;
 }
 
-export function PointsMap({ points, height = 420, label, routes = [], fill = false, variant }: {
+export function PointsMap({ points, height = 420, label, routes = [], fill = false, variant, onPick }: {
   points: MapPoint[]; height?: number; label: string; routes?: MapRoute[]; fill?: boolean; variant?: "torre";
+  /** Toque num ponto marcado com `pick`. */
+  onPick?: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // a função mais nova fica guardada: trocar de função não refaz os marcadores do mapa
+  const pickRef = useRef(onPick);
+  useEffect(() => { pickRef.current = onPick; });
   const map = useRef<GMap | null>(null);
   const markers = useRef<GMarker[]>([]);
   const fitted = useRef(false);
@@ -76,6 +85,7 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
           icon: { path: g.SymbolPath.CIRCLE, scale: p.big ? 11 : 8, fillColor: p.color || "#5B5A60", fillOpacity: 1, strokeColor: "#ffffff", strokeWeight: 2 },
         });
         m.addListener("click", () => {
+          if (p.pick && pickRef.current) { pickRef.current(p.id); return; }
           // o texto vai por textContent: nome de loja e de entregador são digitados por gente
           const el = document.createElement("div");
           const strong = document.createElement("strong");
@@ -100,7 +110,7 @@ export function PointsMap({ points, height = 420, label, routes = [], fill = fal
 
   if (!simple && variant === "torre") return <div ref={box} role="application" aria-label={label} className="pm-box pm-fill" />;
   if (!simple) return <div ref={box} role="application" aria-label={label} style={{ height, borderRadius: 12, overflow: "hidden", background: "#E9E7E4" }} />;
-  if (variant === "torre") return <TowerDrawing points={points} routes={routes} label={label} fill={fill} height={height} />;
+  if (variant === "torre") return <TowerDrawing points={points} routes={routes} label={label} fill={fill} height={height} onPick={onPick} />;
 
   // Desenho simples: mesma posição relativa dos pontos, sem ruas.
   // Em HTML com posição em %, para a letra manter o tamanho no celular.
@@ -152,7 +162,16 @@ function seeded(n: number) {
  * Desenho da Torre de controle sem a chave do Google: quarteirões, um rio e uma praça ao fundo (só enfeite,
  * não são as ruas de verdade), com os pontos na posição relativa certa. As cores vêm do tema (claro ou noite).
  */
-function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoint[]; routes: MapRoute[]; label: string; fill: boolean; height: number }) {
+function TowerDrawing({ points, routes, label, fill, height, onPick }: {
+  points: MapPoint[]; routes: MapRoute[]; label: string; fill: boolean; height: number; onPick?: (id: string) => void;
+}) {
+  /** Ponto que abre alguma coisa ao tocar: vira botão (mouse, toque e teclado). */
+  const pickProps = (p: MapPoint) => (p.pick && onPick ? {
+    role: "button", tabIndex: 0, className: "pm-pick", "aria-label": `Abrir ${p.label}${p.detail ? `, ${p.detail}` : ""}`,
+    onClick: () => onPick(p.id),
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(p.id); } },
+  } : {});
+  const canPick = Boolean(onPick) && points.some((p) => p.pick);
   // O desenho usa o tamanho real da caixa, para os pontos não caírem fora quando a tela é estreita
   const wrap = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 640 });
@@ -230,10 +249,24 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
     taken.push({ x: side === "left" ? px - w : px + 18, y: py, w });
     labeled.set(p.id, side);
   }
+  const orderDots = points.filter((p) => p.shape === "order").map((p) => (
+    <g key={p.id} {...pickProps(p)}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+      {/* área de toque maior que o ponto, para acertar com o dedo */}
+      {p.pick && onPick ? <circle cx={x(p.lng)} cy={y(p.lat)} r="16" className="pm-hit" /> : null}
+      <circle cx={x(p.lng)} cy={y(p.lat)} r="7" className={`pm-dest${p.color ? "" : " plain"}`} style={p.color ? { stroke: p.color } : undefined} />
+    </g>
+  ));
+  const rideDots = points.filter((p) => p.shape === "ride").map((p) => (
+    <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`} {...pickProps(p)}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
+      {p.pick && onPick ? <circle r="18" className="pm-hit" /> : null}
+      <rect x="-11" y="-11" width="22" height="22" rx="5" transform="rotate(45)" fill={p.color} className="pm-pin" />
+      <text y="4.5" textAnchor="middle" className="pm-pin-text pm-ride-text">{p.glyph ?? ""}</text>
+    </g>
+  ));
   const river = `M-20 ${H * 0.82} C ${W * 0.2} ${H * 0.74}, ${W * 0.3} ${H * 0.95}, ${W * 0.5} ${H * 0.88} S ${W * 0.8} ${H * 0.7}, ${W + 20} ${H * 0.76}`;
   return (
     <div ref={wrap} className={`pm-box${fill ? " pm-fill" : ""}`} style={fill ? undefined : { height }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} (desenho, sem as ruas de verdade)`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role={canPick ? "group" : "img"} aria-label={`${label} (desenho, sem as ruas de verdade)`}>
         <rect width={W} height={H} className="pm-road" />
         {blocks.map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx="6" className={b.park ? "pm-park" : "pm-block"} />)}
         <path d={river} className="pm-river" />
@@ -242,17 +275,9 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
             className={`pm-route${r.alert ? " alert" : ""}`} />
         ))}
         {points.length === 0 ? <text x={W / 2} y={H / 2} textAnchor="middle" className="pm-empty">Nenhuma loja ou entregador com endereço no mapa.</text> : null}
-        {points.filter((p) => p.shape === "order").map((p) => (
-          <g key={p.id}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
-            <circle cx={x(p.lng)} cy={y(p.lat)} r="7" className={`pm-dest${p.color ? "" : " plain"}`} style={p.color ? { stroke: p.color } : undefined} />
-          </g>
-        ))}
-        {points.filter((p) => p.shape === "ride").map((p) => (
-          <g key={p.id} transform={`translate(${x(p.lng)} ${y(p.lat)})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
-            <rect x="-11" y="-11" width="22" height="22" rx="5" transform="rotate(45)" fill={p.color} className="pm-pin" />
-            <text y="4.5" textAnchor="middle" className="pm-pin-text pm-ride-text">{p.glyph ?? ""}</text>
-          </g>
-        ))}
+        {/* Sem toque, pedidos e corridas ficam por baixo das lojas (como sempre foi). */}
+        {canPick ? null : orderDots}
+        {canPick ? null : rideDots}
         {storePts.map((p) => (
           <g key={p.id} transform={`translate(${at(p).x} ${at(p).y})`}><title>{p.label}{p.detail ? ` · ${p.detail}` : ""}</title>
             <rect x="-15" y="-15" width="30" height="30" rx="9" fill={p.color} className="pm-pin" />
@@ -265,6 +290,9 @@ function TowerDrawing({ points, routes, label, fill, height }: { points: MapPoin
             <circle r="7" fill={p.color} className="pm-pin" />
           </g>
         ))}
+        {/* Com toque, pedidos e corridas vão por cima: no pico uma loja não pode tapar o ponto que abre o pedido */}
+        {canPick ? orderDots : null}
+        {canPick ? rideDots : null}
         {/* nomes por último: nenhum ponto fica por cima de um nome */}
         {storePts.filter((p) => labeled.has(p.id)).map((p) => (
           <text key={`n-${p.id}`} x={at(p).x + (labeled.get(p.id) === "left" ? -22 : 22)} y={at(p).y + 5} textAnchor={labeled.get(p.id) === "left" ? "end" : "start"} className="pm-label" aria-hidden="true">{p.label}</text>

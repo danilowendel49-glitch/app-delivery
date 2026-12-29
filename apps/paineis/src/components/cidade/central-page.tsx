@@ -4,11 +4,11 @@
 // (agir agora, de olho, no prazo), o mapa e as alavancas da cidade ao lado, e embaixo todos os pedidos do dia.
 import { Loading } from "@/components/ui";
 import { TrackLinkButton } from "@/components/pedidos/track-link";
-import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, listenLive, liveTopic, type LiveStatus } from "@app/shared";
+import { CITY_CANCEL_REASONS, OTHER_CANCEL_REASON, cancelReasonText, scheduleText, plural, elapsedText, watchOrder, watchRules, sortByAttention, storesToSlowDown, listenLive, liveTopic, type LiveStatus, deskTones, personShortName, type DeskOwner } from "@app/shared";
 import { CapacityBanner, type Capacity } from "./capacity-banner";
 import { CityPulse } from "./pulse";
 import { type CentralAlert, type WatchItem, type WatchRow, type StoreToday } from "./attention-view";
-import { Count, OpsQueue, SlowStores, StatusStrip, orderWithoutPartner, rideWithoutPartner, type DeskFocus, type StripTile } from "./ops-desk";
+import { Count, OpsQueue, SlowStores, SoundLegend, StatusStrip, orderWithoutPartner, rideWithoutPartner, type DeskFocus, type StripTile } from "./ops-desk";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ChangeSubtotal } from "./change-subtotal";
@@ -77,6 +77,14 @@ export function CentralPage() {
   const [version, setVersion] = useState(0);
   const [view, setView] = useState<"kanban" | "lista">("lista");
   const [focus, setFocus] = useState<DeskFocus>("tudo");
+  // Dois operadores dividindo a fila: "Meus" e "Ninguém assumiu"
+  const [owner, setOwner] = useState<DeskOwner>("todos");
+  // Pedido tocado no mapa: a linha fica destacada na fila
+  const [spot, setSpot] = useState<string | null>(null);
+  // Modo TV: a Central em tela cheia num telão, só com os números e a fila
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [tv, setTv] = useState(false);
+  const [canTv] = useState(() => typeof document !== "undefined" && document.fullscreenEnabled);
   const [watch, setWatch] = useState<Watch | null>(null);
   const [storeFilter, setStoreFilter] = useState("todas");
   const [selected, setSelected] = useState<string | null>(null);
@@ -184,7 +192,8 @@ export function CentralPage() {
   const reminders = savedReminders[city.id] ?? readReminders(city.id);
   const hasReminders = Object.keys(reminders).length > 0;
 
-  const partnerName = useMemo(() => new Map(partners.map((p) => [p.id, p.name.replace(/\s*\(teste\)/i, "").split(" ")[0]])), [partners]);
+  // Nome e inicial do sobrenome ("João S."): com dois "João" na cidade o operador sabe quem é quem
+  const partnerName = useMemo(() => new Map(partners.map((p) => [p.id, personShortName(p.name)])), [partners]);
   const list = orders ?? [];
   const stores = Array.from(new Map(list.map((o) => [o.store_id, o.stores?.name ?? "Loja"])).entries()).sort((a, b) => a[1].localeCompare(b[1]));
   const shown = storeFilter === "todas" ? list : list.filter((o) => o.store_id === storeFilter);
@@ -195,8 +204,13 @@ export function CentralPage() {
   const waitingStore = list.filter((o) => o.status === "enviado_loja");
   const rules = useMemo(() => watchRules(watch?.rules), [watch]);
   const watched: WatchItem[] = useMemo(
-    () => sortByAttention((watch?.orders ?? []).map((w) => ({ ...w, watch: watchOrder(w, rules, now) }))),
-    [watch, rules, now]);
+    () => sortByAttention((watch?.orders ?? []).map((w) => {
+      // o motivo do atraso ("Entregador João S. em rota há…") usa o mesmo nome curto do resto da linha
+      const short = w.partner_id ? partnerName.get(w.partner_id) : undefined;
+      const row = short ? { ...w, partner_name: short } : w;
+      return { ...row, watch: watchOrder(row, rules, now) };
+    })),
+    [watch, rules, now, partnerName]);
   const watchMap = useMemo(() => new Map(watched.map((w) => [w.id, w.watch])), [watched]);
   const lateCount = watched.filter((w) => w.watch.level === "late").length;
   const riskCount = watched.filter((w) => w.watch.level === "risk").length;
@@ -207,7 +221,42 @@ export function CentralPage() {
   const unclaimedLate = watched.filter((w) => w.watch.level === "late" && !w.claimed_at && !((reminders[w.id] ?? 0) > clock)).length;
   const openKeys = new Set([...list.filter((o) => STEP_OPEN.includes(o.status)).map((o) => o.id), ...rides.map((r) => `r${r.id}`)]);
   const remindersDue = Object.entries(reminders).filter(([k, t]) => t <= clock && openKeys.has(k)).length;
-  const alarm = useNewOrderAlarm(waitingStore.length > 0 || unclaimedLate > 0 || remindersDue > 0);
+  // Cada motivo tem o seu som: sirene para emergência do mototáxi, dois bipes para pedido novo, dois toques graves para atraso sem dono.
+  // A emergência guardada com "Me lembra em 5 min" fica quieta até a hora, como os atrasos.
+  const emergencies = rides.filter((r) => r.sos_at && !((reminders[`r${r.id}`] ?? 0) > clock)).length;
+  const tones = deskTones({ emergencies, waitingStore: waitingStore.length, lateUnowned: unclaimedLate, remindersDue });
+  const alarm = useNewOrderAlarm(tones.length > 0, tones);
+
+  // Modo TV acompanha a tela cheia: sair com Esc (ou pelo botão) volta à Central normal
+  useEffect(() => {
+    const on = () => setTv(document.fullscreenElement !== null && document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const toggleTv = () => {
+    if (document.fullscreenElement) { void document.exitFullscreen(); return; }
+    // no telão aparece a fila inteira, sem filtro esquecido
+    setFocus("tudo"); setOwner("todos"); setService("tudo"); setStoreFilter("todas");
+    void rootRef.current?.requestFullscreen().catch(() => setError("Este navegador não abriu a tela cheia."));
+  };
+
+  // Esc fecha a encomenda/corrida aberta e o lançamento (o pedido de comida já fechava)
+  useEffect(() => {
+    if (!rideSel && !launching) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (rideSel) setRideSel(null); else setLaunching(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rideSel, launching]);
+
+  // O destaque da linha tocada no mapa some sozinho 6 s depois de fechar o pedido
+  useEffect(() => {
+    if (!spot || selected || rideSel) return;
+    const t = setTimeout(() => setSpot(null), 6000);
+    return () => clearTimeout(t);
+  }, [spot, selected, rideSel]);
 
   // Aba do navegador avisa quando tem pedido esperando a loja, como o "NOVO PEDIDO (1)" do painel antigo
   useEffect(() => {
@@ -322,7 +371,7 @@ export function CentralPage() {
   );
 
   return (
-    <div className="cx">
+    <div className={`cx${tv ? " tv" : ""}`} ref={rootRef}>
       <div className="cx-head">
         <div className="cx-title">
           <h1 className="h1">Central de pedidos</h1>
@@ -335,21 +384,29 @@ export function CentralPage() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
               Ativar som
             </button>
-          ) : <span className="cx-sound">Som ligado</span>}
-          <button className="btn primary" onClick={() => setLaunching(true)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            Lançar pedido
-          </button>
+          ) : <SoundLegend onPreview={alarm.preview} />}
+          {canTv ? (
+            <button className="btn cx-tv-btn" onClick={toggleTv} title={tv ? undefined : "Tela cheia só com os números e a fila, com letra maior, para um telão"}>
+              {tv ? "Sair do modo TV" : "Modo TV"}
+            </button>
+          ) : null}
+          {tv ? <strong className="cx-clock" aria-label="Hora agora">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(now))}</strong> : (
+            <button className="btn primary" onClick={() => setLaunching(true)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Lançar pedido
+            </button>
+          )}
         </div>
       </div>
-      {launched ? <p className="ok-text" role="status">{launched}</p> : null}
-      <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />
+      {launched && !tv ? <p className="ok-text" role="status">{launched}</p> : null}
+      {tv ? null : <CapacityBanner cityId={city.id} capacity={capacity} now={now} onChanged={setCapacity} />}
 
       <StatusStrip tiles={tiles} focus={focus} onFocus={setFocus} />
 
       <div className="cx-desk">
         <OpsQueue orders={queue} rides={storeFilter === "todas" ? rides : []} watched={watchById} alerts={attentionAlerts}
-          service={service} onService={setService} focus={focus} onClearFocus={() => setFocus("tudo")}
+          service={service} onService={setService} focus={focus} onClearFocus={() => { setFocus("tudo"); setOwner("todos"); }}
+          owner={owner} onOwner={setOwner} spot={spot} tv={tv}
           partnerText={partnerText} now={now} busy={busy} isAdmin={isAdmin}
           onOpen={setSelected} onOpenRide={setRideSel} onAct={(k, fn) => void act(k, fn)} onIgnore={ignore}
           reminders={reminders} clock={clock} onRemind={remind}
@@ -363,8 +420,9 @@ export function CentralPage() {
             ) : lateSent ? <span className="ok-msg small-up">{lateSent}</span> : null}
             {error ? <span className="error-text small-up">{error}</span> : null}
           </>} />
-        <aside className="cx-side" aria-label="Cidade agora">
-          <TowerMap bare cityId={city.id} cityName={city.name} version={version} service={service} counts={{
+        {tv ? null : <aside className="cx-side" aria-label="Cidade agora">
+          <TowerMap bare cityId={city.id} cityName={city.name} version={version} service={service}
+            onOpenOrder={(id) => { setSpot(id); setSelected(id); }} onOpenRide={(id) => { setSpot(`r${id}`); setRideSel(id); }} counts={{
             comida: active.length, encomenda: rides.filter((r) => r.kind === "encomenda").length, moto: rides.filter((r) => r.kind === "moto").length,
           }} stats={{
             active: active.length + rides.length, partnersOnline: dash?.partners_online ?? 0, partnersTotal: dash?.partners_total ?? 0, partnersFree: dash?.partners_free ?? 0,
@@ -372,9 +430,10 @@ export function CentralPage() {
           }} />
           <SlowStores slowStores={slowStores} storesToday={watch?.stores_today ?? []} watched={watched} busy={busy} onAct={(k, fn) => void act(k, fn)} />
           <CityPulse cityId={city.id} capacity={capacity} now={now} version={version} />
-        </aside>
+        </aside>}
       </div>
 
+      {tv ? null : <>
       <div className="cx-all-head">
         <h2 className="cx-all-title">Todos os pedidos de hoje{storeName ? <span className="muted"> · {storeName}</span> : null}</h2>
         <div className="seg">
@@ -417,6 +476,7 @@ export function CentralPage() {
         </table>
         </div>
       )}
+      </>}
 
       {current ? (
         <OrderDrawer order={current} partners={partners} onClose={() => setSelected(null)} onChanged={reload} />
