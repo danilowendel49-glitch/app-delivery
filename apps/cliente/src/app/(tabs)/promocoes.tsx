@@ -1,7 +1,7 @@
 // Promoções (briefing seção 6, item 10): ofertas por loja, com filtro de horário (abertas agora ou todas).
 // Ofertas = produtos com preço "de / por" que a loja cadastrou. Também mostra frete grátis e cashback das lojas.
 // Com login, os cupons do cliente aparecem no topo.
-import { formatBRL, isStoreOpenNow, type StoreHour } from "@app/shared";
+import { formatBRL, isStoreOpenNow, promoEnded, type StoreHour } from "@app/shared";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -15,8 +15,9 @@ import { useOpenStates } from "../../lib/open-states";
 import { supabase } from "../../lib/supabase";
 import { theme, font, fonts, radius, fs } from "../../theme";
 import { HScroll } from "../../components/hscroll";
+import { PromoEnd } from "../../components/vitrine";
 
-type Offer = { id: string; name: string; photo_url: string | null; price_cents: number; original_price_cents: number };
+type Offer = { id: string; name: string; photo_url: string | null; price_cents: number; original_price_cents: number; promo_ends_at: string | null };
 type StoreRow = {
   id: string; name: string; is_open: boolean; cashback_bp: number; free_delivery_above_cents: number | null;
   store_hours: StoreHour[]; products: (Offer & { active: boolean })[];
@@ -35,7 +36,7 @@ export default function Promocoes() {
   const load = useCallback(() => {
     let active = true;
     void supabase.from("stores")
-      .select("id, name, is_open, cashback_bp, free_delivery_above_cents, store_hours(weekday, opens_at, closes_at), products(id, name, photo_url, price_cents, original_price_cents, active)")
+      .select("id, name, is_open, cashback_bp, free_delivery_above_cents, store_hours(weekday, opens_at, closes_at), products(id, name, photo_url, price_cents, original_price_cents, promo_ends_at, active)")
       .eq("status", "ativa")
       .then(({ data }) => { if (active) setStores((data as StoreRow[] | null) ?? []); });
     if (session) {
@@ -52,7 +53,7 @@ export default function Promocoes() {
     .map((st) => ({
       ...st,
       open: serverOpen?.get(st.id) ?? isStoreOpenNow(st.store_hours, st.is_open),
-      offers: st.products.filter((p) => p.active && p.original_price_cents != null && p.original_price_cents > p.price_cents) as Offer[],
+      offers: st.products.filter((p) => p.active && p.original_price_cents != null && p.original_price_cents > p.price_cents && !promoEnded(p.promo_ends_at)) as Offer[],
     }))
     .filter((st) => st.offers.length || st.cashback_bp > 0 || st.free_delivery_above_cents != null)
     .sort((a, b) => Number(b.open) - Number(a.open) || b.offers.length - a.offers.length), [stores, serverOpen]);
@@ -116,6 +117,7 @@ export default function Promocoes() {
                     <T v="title" lines={2} style={{ minHeight: 40, lineHeight: fs(20) }}>{p.name}</T>
                     <T v="small" style={{ textDecorationLine: "line-through" }}>{formatBRL(p.original_price_cents)}</T>
                     <T v="price" style={{ color: theme.success, fontSize: font.base }}>{formatBRL(p.price_cents)}</T>
+                    <PromoEnd endsAt={p.promo_ends_at} style={{ marginTop: 4 }} />
                   </Pressable>
                 ))}
               </HScroll>

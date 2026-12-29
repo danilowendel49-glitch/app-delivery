@@ -1,7 +1,7 @@
-// Meus dados (LGPD, art. 18): ver e corrigir o cadastro, ligar e desligar cada aceite e baixar uma cópia de tudo.
+// Meus dados (LGPD, art. 18): ver e corrigir o cadastro, ver o que foi aceito (mudar é em Notificações) e baixar uma cópia de tudo.
 import { formatPhoneBR, isValidEmail, maskCPF } from "@app/shared";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RequireLogin } from "../components/require-login";
@@ -25,36 +25,39 @@ function MeusDados() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
-  const [consentMsg, setConsentMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Recarrega ao voltar de Notificações, sem apagar o que está sendo digitado aqui
+  const loaded = useRef<Profile | null>(null);
+  useFocusEffect(useCallback(() => {
     if (!uid) return;
     let active = true;
     supabase.from("profiles").select(COLUMNS).eq("id", uid).single().then(({ data }) => {
       if (!active || !data) return;
+      const old = loaded.current;
+      loaded.current = data as Profile;
       setP(data as Profile);
-      setName(data.full_name ?? "");
-      setEmail(data.email ?? "");
+      // O e-mail pode ter sido escrito em Notificações: só troca o campo que a pessoa não mexeu aqui
+      setName((v) => (!old || v === (old.full_name ?? "") ? data.full_name ?? "" : v));
+      setEmail((v) => (!old || v === (old.email ?? "") ? data.email ?? "" : v));
     });
     return () => {
       active = false;
     };
-  }, [uid]);
+  }, [uid]));
 
   if (!uid || !p) return <Loading />;
 
-  const update = async (patch: Partial<Profile>, ok: string, say: (m: string | null) => void = setMsg) => {
+  const update = async (patch: Partial<Profile>, ok: string) => {
     setBusy(true);
     setMsg(null);
-    setConsentMsg(null);
     const { data, error } = await supabase.from("profiles").update(patch).eq("id", uid).select(COLUMNS).single();
     setBusy(false);
-    if (error || !data) return say("Não deu para salvar. Tente de novo.");
+    if (error || !data) return setMsg("Não deu para salvar. Tente de novo.");
     setP(data as Profile);
-    say(ok);
+    setMsg(ok);
   };
 
   const saveProfile = () => {
@@ -62,7 +65,7 @@ function MeusDados() {
     const e = email.trim().toLowerCase();
     if (n.length < 3) return setMsg("Escreva seu nome completo");
     if (e && !isValidEmail(e)) return setMsg("E-mail inválido");
-    if (!e && p.marketing_email_consent) return setMsg("Desligue as promoções por e-mail antes de apagar o e-mail");
+    if (!e && p.marketing_email_consent) return setMsg("Desligue as promoções por e-mail em Notificações antes de apagar o e-mail");
     void update({ full_name: n, email: e || null }, "Cadastro atualizado.").then(() => refreshSignup());
   };
 
@@ -114,16 +117,9 @@ function MeusDados() {
 
         <View style={s.card}>
           <T v="title">O que eu aceitei</T>
-          <Toggle title="Promoções por notificação" on={p.marketing_consent} busy={busy}
-            text={p.marketing_consent ? "Ligado. Avisos do seu pedido chegam de qualquer jeito." : "Desligado. Avisos do seu pedido continuam chegando."}
-            onChange={(v) => void update({ marketing_consent: v }, v ? "Promoções por notificação ligadas." : "Promoções por notificação desligadas.", setConsentMsg)} />
-          <Toggle title="Promoções por e-mail" on={p.marketing_email_consent} busy={busy}
-            text={p.marketing_email_consent ? `Ligado${p.marketing_email_consent_at ? ` desde ${day.format(new Date(p.marketing_email_consent_at))}` : ""}.` : p.email ? "Desligado." : "Desligado. Para ligar, informe um e-mail acima."}
-            onChange={(v) => {
-              if (v && !p.email) return setConsentMsg("Informe e salve um e-mail acima para receber promoções por e-mail");
-              void update({ marketing_email_consent: v }, v ? "Promoções por e-mail ligadas." : "Promoções por e-mail desligadas.", setConsentMsg);
-            }} />
-          {consentMsg ? <T v="small" style={{ color: theme.text }}>{consentMsg}</T> : null}
+          <Info label="Promoções no celular e no WhatsApp" value={p.marketing_consent ? "Ligadas" : "Desligadas"} />
+          <Info label="Promoções por e-mail" value={p.marketing_email_consent ? `Ligadas${p.marketing_email_consent_at ? ` desde ${day.format(new Date(p.marketing_email_consent_at))}` : ""}` : "Desligadas"} />
+          <Pressable style={{ minHeight: 44, justifyContent: "center" }} onPress={() => router.push("/notificacoes")} accessibilityRole="link"><T v="accent">Mudar em Notificações</T></Pressable>
           <View style={s.divider} />
           <Info label="Termos de uso e privacidade" value={p.terms_accepted_at ? `Aceitos em ${day.format(new Date(p.terms_accepted_at))}` : "Ainda não aceitos"}
             hint="O aceite dos termos vale enquanto a conta existir. Para retirar, exclua a conta no Perfil." />
@@ -159,18 +155,6 @@ function Info({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function Toggle({ title, text, on, busy, onChange }: { title: string; text: string; on: boolean; busy: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <Pressable style={s.toggle} onPress={() => { if (!busy) onChange(!on); }} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={title}>
-      <View style={{ flex: 1 }}>
-        <T v="body">{title}</T>
-        <T v="small">{text}</T>
-      </View>
-      <View style={[s.track, on && s.trackOn]}><View style={[s.knob, on && s.knobOn]} /></View>
-    </Pressable>
-  );
-}
-
 export default function MeusDadosScreen() {
   return (
     <RequireLogin next="/meus-dados">
@@ -183,9 +167,4 @@ const s = StyleSheet.create({
   card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
   divider: { height: 1, backgroundColor: theme.line },
-  toggle: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
-  track: { width: 46, height: 28, borderRadius: radius.pill, backgroundColor: theme.control, padding: 3 },
-  trackOn: { backgroundColor: theme.accent },
-  knob: { width: 22, height: 22, borderRadius: radius.pill, backgroundColor: theme.onColor },
-  knobOn: { marginLeft: 18 },
 });

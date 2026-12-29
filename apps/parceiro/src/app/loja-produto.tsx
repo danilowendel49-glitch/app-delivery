@@ -2,7 +2,7 @@
 // Na frente só o que importa: foto, nome, preço e categoria. O resto fica em "Mais opções".
 // Escolhas do cliente (adicionais, sabor, tamanho) usam os complementos prontos da loja: cria uma vez e marca em cada produto.
 // Pizza por tamanho e combo são feitos no computador; aqui eles mudam só foto, descrição e se aparecem.
-import { MOBILE_PHOTO_MAX_SIDE, SALE_UNIT_LABEL, type MenuOptionGroup, type OptionPricing, type SaleUnit } from "@app/shared";
+import { MOBILE_PHOTO_MAX_SIDE, SALE_UNIT_LABEL, formatBRL, promoDayEnd, promoEnded, promoEndText, type MenuOptionGroup, type OptionPricing, type SaleUnit } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -23,13 +23,13 @@ type DbGroup = {
   options: { id: string; name: string; price_cents: number; active: boolean; position: number }[];
 };
 type Draft = {
-  name: string; description: string; price_cents: number | null; original_price_cents: number | null; category_id: string | null;
+  name: string; description: string; price_cents: number | null; original_price_cents: number | null; promo_ends_at: string | null; category_id: string | null;
   photo_url: string | null; active: boolean; stock: number | null; unit: SaleUnit;
 };
 type NewSet = { name: string; kind: "varios" | "um"; items: { name: string; price_cents: number | null }[] };
 
 const UNITS: SaleUnit[] = ["unidade", "kg", "porcao"];
-const EMPTY: Draft = { name: "", description: "", price_cents: null, original_price_cents: null, category_id: null, photo_url: null, active: true, stock: null, unit: "unidade" };
+const EMPTY: Draft = { name: "", description: "", price_cents: null, original_price_cents: null, promo_ends_at: null, category_id: null, photo_url: null, active: true, stock: null, unit: "unidade" };
 const NEW_SET: NewSet = { name: "", kind: "varios", items: [{ name: "", price_cents: null }, { name: "", price_cents: null }] };
 
 const setToGroup = (s: OptionSet): MenuOptionGroup => ({
@@ -76,7 +76,7 @@ export default function StoreProduct() {
     setSets((s.data ?? []) as OptionSet[]);
     if (!id) return;
     const { data, error: e } = await supabase.from("products")
-      .select("name, description, price_cents, original_price_cents, category_id, photo_url, active, stock, unit, pizza_size, product_components!product_components_product_id_fkey(component_id), option_groups(id, name, min_choices, max_choices, required, pricing, position, set_id, source_key, options(id, name, price_cents, active, position))")
+      .select("name, description, price_cents, original_price_cents, promo_ends_at, category_id, photo_url, active, stock, unit, pizza_size, product_components!product_components_product_id_fkey(component_id), option_groups(id, name, min_choices, max_choices, required, pricing, position, set_id, source_key, options(id, name, price_cents, active, position))")
       .eq("id", id).eq("store_id", storeId).single();
     if (e || !data) { setError("Não encontramos este produto. Ele pode ter sido apagado."); return; }
     const groups = [...(data.option_groups as DbGroup[])].sort((a, b) => a.position - b.position);
@@ -86,7 +86,7 @@ export default function StoreProduct() {
     setOwnGroups(groups.filter((g) => !g.set_id));
     setLock(data.pizza_size ? "pizza" : (data.product_components as unknown[]).length > 0 ? "combo" : null);
     setDraft({
-      name: data.name, description: data.description ?? "", price_cents: data.price_cents, original_price_cents: data.original_price_cents,
+      name: data.name, description: data.description ?? "", price_cents: data.price_cents, original_price_cents: data.original_price_cents, promo_ends_at: data.promo_ends_at,
       category_id: data.category_id, photo_url: data.photo_url, active: data.active, stock: data.stock,
       unit: (UNITS as string[]).includes(data.unit) ? (data.unit as SaleUnit) : "unidade",
     });
@@ -101,6 +101,8 @@ export default function StoreProduct() {
   }
 
   const set = (patch: Partial<Draft>) => { setDraft({ ...draft, ...patch }); setSaved(null); setError(null); };
+  // Dia marcado no computador (com hora própria) aparece como uma quinta opção
+  const promoChoice: string = !draft.promo_ends_at ? "sem" : (["0", "1", "7"].find((d) => promoDayEnd(Number(d)) === new Date(draft.promo_ends_at!).toISOString()) ?? "outra");
   const pizzaCats = new Set(categories.filter((c) => c.pizza_config).map((c) => c.id));
   const choosable = categories.filter((c) => !pizzaCats.has(c.id) || c.id === draft.category_id);
 
@@ -156,10 +158,12 @@ export default function StoreProduct() {
     setNewSet(null);
   };
 
+  const hasOffer = draft.original_price_cents != null && draft.price_cents != null && draft.original_price_cents > draft.price_cents;
   const problem = (): string | null => {
     if (!draft.name.trim()) return "Escreva o nome do produto.";
     if (!lock && draft.price_cents == null) return "Escreva o preço.";
     if (draft.original_price_cents != null && draft.price_cents != null && draft.original_price_cents <= draft.price_cents) return "O preço de antes precisa ser maior que o preço de agora (ou deixe vazio).";
+    if (hasOffer && promoEnded(draft.promo_ends_at)) return "A hora para a oferta acabar já passou. Escolha outra ou apague o preço de antes.";
     return null;
   };
 
@@ -175,6 +179,7 @@ export default function StoreProduct() {
       // Pizza e combo: nome e preço vêm do assistente/combo do computador
       const simple = {
         ...base, name: draft.name.trim(), price_cents: draft.price_cents!, original_price_cents: draft.original_price_cents,
+        promo_ends_at: hasOffer ? draft.promo_ends_at : null,
         stock: draft.stock, unit: draft.unit,
       };
       const full = lock ? base : simple;
@@ -364,6 +369,12 @@ export default function StoreProduct() {
                 <Field label="Preço de antes (promoção)" hint="Aparece riscado ao lado do preço. Deixe vazio se não está em promoção.">
                   <MoneyField label="Preço de antes" placeholder="sem promoção" value={draft.original_price_cents} onChange={(v) => set({ original_price_cents: v })} />
                 </Field>
+                {hasOffer ? (
+                  <Field label="A oferta acaba quando?" hint={`Com dia marcado, o cliente vê até quando vale e o preço volta sozinho para ${formatBRL(draft.original_price_cents!)}.`}>
+                    <Choice label="A oferta acaba quando?" value={promoChoice} options={[["sem", "Sem dia"], ["0", "Hoje"], ["1", "Amanhã"], ["7", "Em 7 dias"], ...(promoChoice === "outra" ? [["outra", promoEndText(draft.promo_ends_at) ?? "Já passou"] as const] : [])]}
+                      onChange={(k) => { if (k !== "outra") set({ promo_ends_at: k === "sem" ? null : promoDayEnd(Number(k)) }); }} />
+                  </Field>
+                ) : null}
                 <Field label="Quantos tem para vender hoje" hint="Vazio = sem controle. Quando chega a zero, o produto some sozinho.">
                   <TextField label="Estoque" keyboard="number-pad" maxLength={5} placeholder="sem controle" value={draft.stock == null ? "" : String(draft.stock)}
                     onChange={(v) => { const d = v.replace(/\D/g, ""); set({ stock: d === "" ? null : Number(d) }); }} />

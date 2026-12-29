@@ -72,5 +72,7 @@ export * from "./peak-report";
 export * from "./city-hours";
 export * from "./partner-cases";
 export * from "./courier-tracking";
+export * from "./pilot-tracking";
+export * from "./promo-end";
 export * from "./central-desk";
 export * from "./central-duty";

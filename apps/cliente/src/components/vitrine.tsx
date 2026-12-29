@@ -1,4 +1,4 @@
-import { formatBRL, storeEtaText } from "@app/shared";
+import { formatBRL, promoEndText, storeEtaText } from "@app/shared";
 import { useBusyExtra } from "../lib/busy";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -8,6 +8,7 @@ import { Animated, Platform, Pressable, StyleSheet, View, type StyleProp, type V
 import { distanceText } from "../lib/geo";
 import { theme, font, fonts, radius, fs } from "../theme";
 import type { StoreSummary } from "./store-card";
+import { Pulse } from "./game-fx";
 import { HScroll } from "./hscroll";
 import { T } from "./ui";
 
@@ -326,6 +327,8 @@ const s = StyleSheet.create({
   dealImg: { width: "100%", height: 132 },
   dealOff: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: theme.dangerStrong, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
   dealAdd: { position: "absolute", right: 8, bottom: -18, width: 36, height: 36, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: theme.surface },
+  promoEnd: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.dangerSoft, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 2 },
+  promoOnPhoto: { position: "absolute", left: 8, bottom: 8 },
   save: { alignSelf: "flex-start", backgroundColor: theme.dangerSoft, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4 },
   featLogo: { position: "absolute", left: 10, bottom: -20, borderRadius: radius.md, padding: 2, backgroundColor: theme.surface },
 });
@@ -371,22 +374,35 @@ export function StoreBigCard({ store, index = 0 }: { store: StoreSummary; index?
   );
 }
 
-export type Deal = { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; storeName: string };
+export type Deal = { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; storeName: string; promo_ends_at: string | null };
 
-/** Contagem até o fim do dia (horário de Brasília), atualizada a cada segundo. */
-export function useEndOfDayCountdown() {
-  const [now, setNow] = useState(() => Date.now());
+/** Hora que anda a cada 30 s, para o "Acaba em 45 min" e a oferta que terminou sair sozinha da tela. */
+export function useNow(everyMs = 30_000): Date {
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => setNow(new Date()), everyMs);
     return () => clearInterval(t);
-  }, []);
-  const sp = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
-  const left = Math.max(0, (23 - sp.getHours()) * 3600 + (59 - sp.getMinutes()) * 60 + (59 - sp.getSeconds()));
-  const two = (n: number) => String(n).padStart(2, "0");
-  return `${two(Math.floor(left / 3600))}:${two(Math.floor((left % 3600) / 60))}:${two(left % 60)}`;
+  }, [everyMs]);
+  return now;
 }
 
-/** Ofertas relâmpago: foto grande, desconto em destaque, nome inteiro (até 2 linhas) e o preço "de/por". Ocupa a largura que a fileira der. */
+/** Relógio da oferta: só aparece quando a loja marcou a hora de acabar (o preço volta de verdade nessa hora). */
+export function PromoEnd({ endsAt, style }: { endsAt: string | null | undefined; style?: StyleProp<ViewStyle> }) {
+  return endsAt ? <PromoClock endsAt={endsAt} style={style} /> : null;
+}
+
+function PromoClock({ endsAt, style }: { endsAt: string; style?: StyleProp<ViewStyle> }) {
+  const text = promoEndText(endsAt, useNow());
+  if (!text) return null;
+  return (
+    <View style={[s.promoEnd, style]}>
+      <Ionicons name="time-outline" size={12} color={theme.danger} />
+      <T v="title" lines={1} style={{ color: theme.danger, fontSize: font.xs, flexShrink: 1 }}>{text}</T>
+    </View>
+  );
+}
+
+/** Oferta: foto grande, desconto em destaque, nome inteiro (até 2 linhas) e o preço "de/por". Ocupa a largura que a fileira der. */
 export function DealCard({ deal }: { deal: Deal }) {
   const off = Math.round((1 - deal.price_cents / deal.original_price_cents) * 100);
   const save = deal.original_price_cents - deal.price_cents;
@@ -395,6 +411,7 @@ export function DealCard({ deal }: { deal: Deal }) {
       <View>
         {deal.photo_url ? <Image source={deal.photo_url} style={s.dealImg} contentFit="cover" transition={200} /> : <View style={[s.dealImg, { backgroundColor: theme.soft }]} />}
         <View style={s.dealOff}><Ionicons name="flash" size={11} color={theme.onColor} /><T v="title" style={{ color: theme.onColor, fontSize: font.sm }}>-{off}%</T></View>
+        <PromoEnd endsAt={deal.promo_ends_at} style={s.promoOnPhoto} />
         <View style={s.dealAdd}><Ionicons name="add" size={22} color={theme.onColor} /></View>
       </View>
       <View style={{ padding: 12, gap: 3 }}>
@@ -406,19 +423,5 @@ export function DealCard({ deal }: { deal: Deal }) {
       </View>
     </Tap>
   );
-}
-
-/** Pulsa devagar (para o relógio das ofertas chamar o olho). */
-export function Pulse({ children }: { children: ReactNode }) {
-  const [v] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1.08, duration: 600, useNativeDriver: native }),
-      Animated.timing(v, { toValue: 1, duration: 600, useNativeDriver: native }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [v]);
-  return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 

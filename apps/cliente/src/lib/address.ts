@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { LatLng } from "./geo";
+import { supabase } from "./supabase";
 
 export type Address = {
   id: string;
@@ -14,6 +15,8 @@ export type Address = {
   lat: number | null;
   lng: number | null;
   pin_source: "gps" | "mapa" | null;
+  /** Lugar usado só numa corrida (não é endereço salvo; some em 30 dias) */
+  one_off?: boolean;
 };
 
 export const ADDRESS_SELECT = "id, street, number, complement, reference, label, neighborhood_id, neighborhoods(name), lat, lng, pin_source";
@@ -36,3 +39,9 @@ export const clearChosenAddress = (cityId: string) => AsyncStorage.removeItem(ke
 
 /** Ponto do endereço, quando o cliente marcou no mapa */
 export const addressPoint = (a: Pick<Address, "lat" | "lng">): LatLng | null => (a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng } : null);
+
+/** Lugares usados há pouco em corridas de mototáxi (não são endereços salvos). */
+export async function fetchRidePlaces(cityId: string): Promise<Address[]> {
+  const { data } = await supabase.rpc("my_ride_places", { city: cityId });
+  return (data as unknown as Address[] | null) ?? [];
+}

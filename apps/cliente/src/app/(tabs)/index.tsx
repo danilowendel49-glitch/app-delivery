@@ -1,4 +1,4 @@
-import { CUSTOMER_SORTS, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
+import { CUSTOMER_SORTS, promoEnded, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
@@ -16,7 +16,7 @@ import { CartBar } from "../../components/cart-bar";
 import { type StoreSummary } from "../../components/store-card";
 import { HScroll } from "../../components/hscroll";
 import { PagedRow } from "../../components/paged-row";
-import { CategoryRail, DealCard, Pulse, SectionTitle, StoreBigCard, StoreListSkeleton, StoreLogo, StoreRow, useEndOfDayCountdown, type Deal } from "../../components/vitrine";
+import { CategoryRail, DealCard, SectionTitle, StoreBigCard, StoreListSkeleton, StoreLogo, StoreRow, useNow, type Deal } from "../../components/vitrine";
 import { Icon, T } from "../../components/ui";
 import { ADDRESS_SELECT, addressPoint, getChosenAddress, type Address } from "../../lib/address";
 import { useCart } from "../../lib/cart";
@@ -49,7 +49,9 @@ export default function Inicio() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [dealStores, setDealStores] = useState<Map<string, number>>(new Map());
-  const countdown = useEndOfDayCountdown();
+  // Oferta com hora marcada sai da tela quando a hora chega, sem esperar recarregar
+  const clock = useNow();
+  const offers = deals.filter((d) => !promoEnded(d.promo_ends_at, clock));
   const [segment, setSegment] = useState<string | null>(null);
   const [sort, setSort] = useState<CustomerSort>("padrao");
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
@@ -79,7 +81,7 @@ export default function Inicio() {
       point.then((p) => fetchStores(p?.point, p?.hood, city?.id)),
       supabase.from("segments").select("id, name, icon").eq("active", true).order("position"),
       supabase.from("banners").select("id, image_url, title, subtitle, cta_label, store_id, coupon_code, starts_at, ends_at").order("position"),
-      supabase.from("products").select("id, name, price_cents, original_price_cents, photo_url, store_id, stores!inner(name, status)")
+      supabase.from("products").select("id, name, price_cents, original_price_cents, promo_ends_at, photo_url, store_id, stores!inner(name, status)")
         .not("original_price_cents", "is", null).eq("active", true).eq("stores.status", "ativa").limit(60),
       session ? supabase.from("favorite_stores").select("store_id") : Promise.resolve({ data: [] as { store_id: string }[] }),
       session
@@ -88,14 +90,14 @@ export default function Inicio() {
         : Promise.resolve({ data: [] as Recent[] }),
     ]).then(([st, sg, bn, dl, fv, rc]) => {
       if (!active) return;
-      const dealRows = ((dl.data ?? []) as unknown as { id: string; name: string; price_cents: number; original_price_cents: number; photo_url: string | null; store_id: string; stores: { name: string } | null }[])
+      const dealRows = ((dl.data ?? []) as unknown as { id: string; name: string; price_cents: number; original_price_cents: number; promo_ends_at: string | null; photo_url: string | null; store_id: string; stores: { name: string } | null }[])
         .filter((d) => d.original_price_cents > d.price_cents);
       // Maior desconto de cada loja (para a aba "Desconto" dizer "até -27%")
       const best = new Map<string, number>();
       for (const d of dealRows) best.set(d.store_id, Math.max(best.get(d.store_id) ?? 0, Math.round((1 - d.price_cents / d.original_price_cents) * 100)));
       setDealStores(best);
       setDeals(dealRows
-        .map((d) => ({ id: d.id, name: d.name, price_cents: d.price_cents, original_price_cents: d.original_price_cents, photo_url: d.photo_url, storeName: d.stores?.name ?? "" }))
+        .map((d) => ({ id: d.id, name: d.name, price_cents: d.price_cents, original_price_cents: d.original_price_cents, promo_ends_at: d.promo_ends_at, photo_url: d.photo_url, storeName: d.stores?.name ?? "" }))
         .sort((a, b) => b.original_price_cents / b.price_cents - a.original_price_cents / a.price_cents).slice(0, 12));
       // Pedidos iguais (mesma loja, mesmos itens) aparecem uma vez só: mostra os 3 últimos diferentes
       const seen = new Set<string>();
@@ -255,18 +257,10 @@ export default function Inicio() {
                 {againMsg ? <T v="accent">{againMsg}</T> : null}
               </View>
             )) : null}
-            {deals.length > 0 && (
+            {offers.length > 0 && (
               <View style={{ gap: 12 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
-                  <T v="h2" style={{ fontSize: font.lg, letterSpacing: -0.2 }}>Ofertas relâmpago</T>
-                  <Pulse>
-                    <View style={s.timer} accessibilityLabel={`Termina em ${countdown}`}>
-                      <Icon name="flash" size={13} color={theme.accentBright} />
-                      <T v="title" style={{ color: theme.onColor, fontSize: font.xs, fontVariant: ["tabular-nums"] }}>Acaba em {countdown}</T>
-                    </View>
-                  </Pulse>
-                </View>
-                {wide ? <PagedRow label="Ofertas" items={deals} keyOf={(d) => d.id} perView={4} render={(d) => <DealCard deal={d} />} /> : <DealStrip deals={deals} />}
+                {wide ? <SectionTitle title="Ofertas" /> : <T v="h2" style={{ fontSize: font.lg, letterSpacing: -0.2 }}>Ofertas</T>}
+                {wide ? <PagedRow label="Ofertas" items={offers} keyOf={(d) => d.id} perView={4} render={(d) => <DealCard deal={d} />} /> : <DealStrip deals={offers} />}
               </View>
             )}
             {wide ? <SurpriseCard /> : null}
@@ -395,7 +389,6 @@ const s = StyleSheet.create({
   rowLine: { borderTopWidth: 1, borderTopColor: theme.line },
   again: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
   repeat: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: theme.tint },
-  timer: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.ink, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 40, borderRadius: radius.pill, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   chipOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
   sortRow: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: theme.soft },

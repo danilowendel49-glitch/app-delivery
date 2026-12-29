@@ -1,7 +1,8 @@
-// O que o cliente quer receber. Os avisos do pedido sempre chegam; promoções só para quem aceitou.
+// O único lugar para escolher o que receber (Perfil, Carteira, Meus dados e a central de avisos trazem para cá). Os avisos do pedido sempre chegam; promoções só para quem aceitou.
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { EmailConsent } from "../components/email-consent";
 import { PushAsk } from "../components/push-ask";
 import { RequireLogin } from "../components/require-login";
 import { Loading, T, ScreenHeader } from "../components/ui";
@@ -32,7 +33,9 @@ function Tela() {
   };
   const setConsent = async (v: boolean) => {
     setPrefs({ ...prefs, marketing_consent: v });
-    if (session) await supabase.from("profiles").update({ marketing_consent: v }).eq("id", session.user.id);
+    if (!session) return;
+    const { error } = await supabase.from("profiles").update({ marketing_consent: v }).eq("id", session.user.id);
+    if (error) setPrefs((p) => p && { ...p, marketing_consent: !v });
   };
 
   return (
@@ -50,11 +53,11 @@ function Tela() {
           <Toggle title="Andamento do pedido" text="Loja aceitou, saiu para entrega, entregador chegando. Sempre ligado." on disabled />
         </View>
         <View style={s.card}>
-          <Toggle title="Receber promoções" text="Cupons e novidades da cidade no celular e no WhatsApp" on={prefs.marketing_consent} onChange={setConsent} />
+          <Toggle title="Receber promoções e novidades" text="No celular e no WhatsApp. Desligando aqui, para tudo o que está abaixo." on={prefs.marketing_consent} onChange={setConsent} />
           {prefs.marketing_consent ? (
             <>
               <View style={s.sep} />
-              <Toggle title="Promoções e cupons" text="Ofertas do dia, aniversário, dia de chuva" on={prefs.promocoes} onChange={(v) => setKind("promocoes", v)} />
+              <Toggle title="Ofertas e cupons" text="Promoções da cidade, aniversário, dia de chuva" on={prefs.promocoes} onChange={(v) => setKind("promocoes", v)} />
               <View style={s.sep} />
               <Toggle title="Minhas lojas favoritas" text="Quando abrem e quando chega loja nova" on={prefs.favoritas} onChange={(v) => setKind("favoritas", v)} />
               <View style={s.sep} />
@@ -62,6 +65,7 @@ function Tela() {
             </>
           ) : null}
         </View>
+        {session ? <View style={s.card}><EmailConsent profileId={session.user.id} /></View> : null}
         <T v="small" style={{ textAlign: "center" }}>Nada de propaganda de madrugada, e só algumas por semana.</T>
       </ScrollView>
     </SafeAreaView>

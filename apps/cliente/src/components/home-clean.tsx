@@ -8,7 +8,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, u
 import { theme, font, fonts, radius } from "../theme";
 import { HScroll } from "./hscroll";
 import { Icon, T } from "./ui";
-import { StoreLogo, Tap, type Deal } from "./vitrine";
+import { PromoEnd, StoreLogo, Tap, type Deal } from "./vitrine";
 
 const native = Platform.OS !== "web";
 // Laranja mais escuro para fundo com letra branca (contraste)
@@ -104,6 +104,7 @@ export function DealStrip({ deals, max = 8 }: { deals: Deal[]; max?: number }) {
             <View>
               {d.photo_url ? <Image source={d.photo_url} style={s.dealImg} contentFit="cover" transition={150} /> : <View style={[s.dealImg, s.dealBlank]}><Icon name="fast-food-outline" size={32} color={theme.accent} /></View>}
               <View style={s.dealOff}><T v="title" style={{ color: theme.onColor, fontSize: font.xs }}>-{off}%</T></View>
+              <PromoEnd endsAt={d.promo_ends_at} style={s.dealEnd} />
             </View>
             <View style={{ padding: 10, gap: 2 }}>
               <T v="title" style={s.dealName} lines={2}>{d.name}</T>
@@ -182,6 +183,7 @@ const s = StyleSheet.create({
   // Sempre a altura de duas linhas: os cartões ficam alinhados e o nome não é cortado
   dealName: { fontSize: font.md, lineHeight: Math.round(font.md * 1.3), minHeight: Math.round(font.md * 1.3) * 2 },
   dealOff: { position: "absolute", top: 6, left: 6, backgroundColor: theme.accentDeep, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 1 },
+  dealEnd: { position: "absolute", left: 6, bottom: 6, maxWidth: "92%" },
   dealMore: { alignItems: "center", justifyContent: "center", gap: 8, padding: 12, width: 120 },
   moreIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
   surprise: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: FILL,

@@ -251,3 +251,20 @@ export function rideScheduleLabel(iso: string, now: Date = new Date()): string {
   const day = dayDiff === 0 ? "Hoje" : dayDiff === 1 ? "Amanhã" : `${WEEK[t.getUTCDay()]} ${pad(t.getUTCDate())}/${pad(t.getUTCMonth() + 1)}`;
   return `${day}, ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;
 }
+
+const STREET_WORD = /^(rua|r\.?|avenida|av\.?|travessa|trav\.?|praça|praca|alameda|rodovia|rod\.?|estrada|viela|beco|br|go)[\s-]/i;
+
+/**
+ * Como guardar um lugar marcado na hora para a corrida. O que a pessoa escreveu vale mais que o palpite do mapa:
+ * "Rua 15, 200" é rua; "Rodoviária" é o nome do lugar. O número do palpite não entra (o mapa erra o número).
+ */
+export function ridePlaceFields(typed: string | null, guessStreet: string | null): { street: string; label: string | null } {
+  const text = typed?.trim().replace(/\s+/g, " ") || null;
+  const street = guessStreet?.trim() || null;
+  if (!text) return { street: street ?? "Ponto marcado no mapa", label: null };
+  if (STREET_WORD.test(text) || (street && text.toLowerCase().startsWith(street.toLowerCase()))) return { street: text, label: null };
+  return street ? { street, label: text } : { street: text, label: null };
+}
+
+/** Nome do bairro na tela; lugar marcado longe dos bairros da cidade não tem um. */
+export const rideHood = (name: string | null | undefined): string => name || "Fora dos bairros";
