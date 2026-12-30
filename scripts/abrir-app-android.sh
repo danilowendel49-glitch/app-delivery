@@ -21,13 +21,22 @@ if [ "$1" = baixar ]; then
   exit 0
 fi
 
-# Toca no texto ou botão com este nome. Se não achar, só avisa: o que reprova o app é ele fechar sozinho.
+# Acha uma palavra na foto da tela. Serve quando a tela tem animação sem fim, que o uiautomator não consegue ler.
+achar_na_foto() {
+  adb exec-out screencap -p > /tmp/busca.png
+  tesseract /tmp/busca.png - --psm 11 tsv 2>/dev/null \
+    | awk -F'\t' -v p="$1" '$12 == p { print $7, $8, $7 + $9, $8 + $10; exit }'
+}
+
+# Toca no texto ou botão com este nome ($2 = palavra para procurar na foto, se for diferente da primeira). Se não achar, só avisa: o que reprova o app é ele fechar sozinho.
 tocar() {
-  local nome="$1" caixa x1 y1 x2 y2
+  local nome="$1" palavra="${2:-${1%% *}}" caixa x1 y1 x2 y2
   for _ in 1 2 3 4; do
+    adb shell rm -f /sdcard/tela.xml
     adb shell uiautomator dump /sdcard/tela.xml >/dev/null 2>&1 || true
     caixa=$(adb exec-out cat /sdcard/tela.xml 2>/dev/null | tr '>' '\n' | grep -E "(text|content-desc)=\"$nome\"" \
       | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+    [ -n "$caixa" ] || caixa=$(achar_na_foto "$palavra" || true)
     if [ -n "$caixa" ]; then
       read -r x1 y1 x2 y2 <<< "$caixa"
       adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
@@ -75,7 +84,12 @@ if [ "$app" = empresarial ]; then
   # Liga e desliga o "online": é o que usa o GPS com o app fechado
   tocar "Ficar online"; sleep 10
   conferir 3-entregador-online
-  tocar "Pausar pedidos"; sleep 4
+  # Com a tela apagada o app tem de continuar ligado
+  adb shell input keyevent KEYCODE_SLEEP; sleep 15
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 4
+  conferir 3b-depois-da-tela-apagada
+  tocar "Pausar pedidos"; sleep 5
+  conferir 3c-entregador-pausado
   entrar_como Loja
   conferir 4-loja
 else

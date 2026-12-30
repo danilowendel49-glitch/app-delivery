@@ -15,6 +15,10 @@ on:
         type: string
         default: os dois
 
+  # Quem mexe no teste vê o resultado sem gastar montagem
+  push:
+    paths: [.github/workflows/abrir-app-android.yml, scripts/abrir-app-android.sh]
+
 permissions:
   contents: read
 
@@ -25,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(inputs.app == 'os dois' && '["cliente","empresarial"]' || format('["{0}"]', inputs.app)) }}
+        app: ${{ fromJSON((inputs.app || 'os dois') == 'os dois' && '["cliente","empresarial"]' || format('["{0}"]', inputs.app)) }}
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
@@ -36,6 +40,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile && npm install -g eas-cli@28.5.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick tesseract-ocr >/dev/null
       - name: Baixa a última montagem
         run: scripts/abrir-app-android.sh baixar ${{ matrix.app }}
       - name: Liga a aceleração do celular simulado
