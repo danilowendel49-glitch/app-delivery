@@ -12,12 +12,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [antes, depois]
+        caso: [empresarial-antes]
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_PUBLIC_DEMO: "1"
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
-      PASTA: ${{ matrix.caso == 'empresarial' && 'parceiro' || 'cliente' }}
+      PASTA: ${{ startsWith(matrix.caso, 'empresarial') && 'parceiro' || 'cliente' }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -35,23 +35,28 @@ jobs:
           eas env:pull preview --path .env.local --non-interactive >/dev/null
           grep -c EXPO_PUBLIC_SUPABASE .env.local
       - name: Baixa a montagem atual
-        if: matrix.caso == 'antes'
+        if: endsWith(matrix.caso, 'antes')
         run: |
-          cd apps/cliente
+          cd "apps/$PASTA"
           eas build:list --platform android --status finished --limit 1 --json --non-interactive > /tmp/m.json
           curl -fsSL "$(jq -r '.[0].artifacts | .applicationArchiveUrl // .buildUrl' /tmp/m.json)" -o /tmp/app.apk
       - uses: actions/setup-java@v5
-        if: matrix.caso != 'antes'
+        if: ${{ !endsWith(matrix.caso, 'antes') }}
         with:
           distribution: temurin
           java-version: 17
       - name: Monta aqui mesmo, sem gastar o plano do Expo
-        if: matrix.caso != 'antes'
+        if: ${{ !endsWith(matrix.caso, 'antes') }}
         run: |
           cd "apps/$PASTA"
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ !endsWith(matrix.caso, 'antes') }}
+        with:
+          name: apk-${{ matrix.caso }}
+          path: /tmp/app.apk
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

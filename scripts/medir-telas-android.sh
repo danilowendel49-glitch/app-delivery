@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Temporario: abre o app do cliente no celular simulado com 3 botoes e mede barra de baixo, sininho e retrospectiva.
 set -uo pipefail
-CASO="${1:-antes}"; P=com.appdelivery.cliente; [ "$CASO" = empresarial ] && P=com.appdelivery.empresarial
+CASO="${1:-antes}"; P=com.appdelivery.cliente; [[ "$CASO" = empresarial* ]] && P=com.appdelivery.empresarial
 mkdir -p saida
 foto() {
   adb exec-out screencap -p > "saida/$1.png"
@@ -31,15 +31,23 @@ sleep 3
 adb install -r -g /tmp/app.apk
 abrir() { adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null; sleep "${1:-14}"; }
 ir() { adb shell am start -a android.intent.action.VIEW -d "$1" $P >/dev/null; sleep "${2:-7}"; }
-if [ "$CASO" = empresarial ]; then
+adb shell settings put global hide_error_dialogs 1
+if [[ "$CASO" = empresarial* ]]; then
   for quem in Entregador Loja; do
-    adb shell pm clear $P >/dev/null; abrir 20; tocar "$quem"; sleep 14; foto "$quem"
+    adb shell settings put system font_scale 1.0
+    adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+    abrir 20; tocar "$quem"; sleep 14; foto "$quem-1.0"
+    for f in 1.15 1.3; do adb shell settings put system font_scale $f; abrir 14; foto "$quem-$f"; dump "$quem-$f"; done
   done
   echo fim; exit 0
 fi
 abrir 25
 ir appdeliverycliente://entrar 6
-tocar "Cliente, Karoline"; sleep 14
+for t in 1 2 3; do
+  tocar "Cliente, Karoline"; sleep 14; ir appdeliverycliente://perfil
+  adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1; adb exec-out cat /sdcard/t.xml | grep -q "ainda não entrou" || break
+  ir appdeliverycliente://entrar 6
+done
 for f in 1.0 1.3 pequeno; do
   [ $f = pequeno ] && { adb shell wm size 720x1280; adb shell wm density 320; } || adb shell settings put system font_scale $f
   abrir; foto "inicio-$f"
