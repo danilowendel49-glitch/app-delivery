@@ -5,6 +5,7 @@ on:
     paths: [.github/workflows/medir-telas-android.yml, scripts/medir-telas-android.sh]
 permissions:
   contents: read
+  actions: read
 jobs:
   medir:
     runs-on: ubuntu-latest
@@ -12,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [empresarial]
+        caso: [fotos]
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_PUBLIC_DEMO: "1"
@@ -34,26 +35,24 @@ jobs:
           eas init --account reinaldocharless-team --force --non-interactive
           eas env:pull preview --path .env.local --non-interactive >/dev/null
           grep -c EXPO_PUBLIC_SUPABASE .env.local
-      - name: Baixa a montagem atual
-        if: endsWith(matrix.caso, 'antes')
-        run: |
-          cd "apps/$PASTA"
-          eas build:list --platform android --status finished --limit 1 --json --non-interactive > /tmp/m.json
-          curl -fsSL "$(jq -r '.[0].artifacts | .applicationArchiveUrl // .buildUrl' /tmp/m.json)" -o /tmp/app.apk
+      - name: Baixa a montagem ja feita aqui
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52661620468 -n apk-depois -D /tmp
       - uses: actions/setup-java@v5
-        if: ${{ !endsWith(matrix.caso, 'antes') }}
+        if: ${{ !contains('antes fotos', matrix.caso) }}
         with:
           distribution: temurin
           java-version: 17
       - name: Monta aqui mesmo, sem gastar o plano do Expo
-        if: ${{ !endsWith(matrix.caso, 'antes') }}
+        if: ${{ !contains('antes fotos', matrix.caso) }}
         run: |
           cd "apps/$PASTA"
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
       - uses: actions/upload-artifact@v4
-        if: ${{ !endsWith(matrix.caso, 'antes') }}
+        if: ${{ !contains('antes fotos', matrix.caso) }}
         with:
           name: apk-${{ matrix.caso }}
           path: /tmp/app.apk

@@ -56,15 +56,11 @@ for t in 1 2 3; do
   adb shell uiautomator dump /sdcard/t.xml >/dev/null 2>&1; adb exec-out cat /sdcard/t.xml | grep -q "ainda não entrou" || break
   ir appdeliverycliente://entrar 6
 done
-for f in 1.0 1.3 pequeno; do
-  [ $f = pequeno ] && { adb shell wm size 720x1280; adb shell wm density 320; } || adb shell settings put system font_scale $f
-  abrir; foto "inicio-$f"
-  adb shell input swipe 540 1800 540 500 400; sleep 3; foto "inicio-rolado-$f"
-  ir appdeliverycliente://encomenda/nova; foto "encomenda-$f"
-  ir appdeliverycliente://perfil; adb shell input swipe 400 900 400 100 200; sleep 1; adb shell input swipe 400 900 400 100 200; sleep 2; tocar "Precisa de ajuda"; sleep 2; foto "ajuda-$f"
-  abrir
-  ir appdeliverycliente://retrospectiva 3; foto "retro-0-$f"
-  for i in 1 2 3 4 5 6 7 8; do adb shell input tap 900 1200; sleep 2; foto "retro-$i-$f"; done
-done
-adb logcat -d | grep -E " E ReactNativeJS" | head -20
+adb shell input keyevent 4
+abrir; ir appdeliverycliente://perfil
+adb shell input swipe 400 700 400 1500 300; sleep 2; tocar "Precisa de ajuda"; sleep 3; foto ajuda
+adb shell settings put system font_scale 1.3
+adb shell wm size 720x1280; adb shell wm density 360; sleep 2
+abrir; ir appdeliverycliente://retrospectiva 3
+for i in 0 1 2 3 4 5 6 7; do foto "pq-$i"; adb shell input tap 600 640; sleep 2; done
 echo fim
