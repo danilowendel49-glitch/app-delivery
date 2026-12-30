@@ -331,8 +331,10 @@ export default function Home() {
               </Card>
             </FadeIn>
           ) : null}
-          <ErrorText>{error}</ErrorText>
         </ScrollView>
+
+        {/* Perto do botão: no fim da rolagem o entregador não via por que não ficou online */}
+        {error ? <View accessibilityLiveRegion="polite" style={s.errorBar}><ErrorText>{error}</ErrorText></View> : null}
 
         {/* Botão de ficar online: redondo e grande quando offline, barra com relógio quando online.
             Com o celular deitado no navegador (tela baixa), a barra fica fina para sobrar espaço para a tela. */}
@@ -430,6 +432,7 @@ const s = StyleSheet.create({
   go: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 52, paddingHorizontal: 20, borderRadius: radius.xl, backgroundColor: theme.green },
   onBar: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.xl,
     backgroundColor: theme.greenBg, borderWidth: 1, borderColor: theme.greenLine },
+  errorBar: { marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.danger },
   barLow: { paddingVertical: 4, marginBottom: 4 },
   offBar: { backgroundColor: theme.surface, borderColor: theme.line, paddingVertical: 10, paddingRight: 10 },
   pause: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface2, borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 44 },

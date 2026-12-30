@@ -88,7 +88,7 @@ if [ "$app" = empresarial ]; then
   conferir 2-entregador
   # Liga e desliga o "online": é o que usa o GPS com o app fechado
   # A demonstração pode estar online ou offline: o mesmo lugar da tela troca de um para o outro
-  tocar_em 76 87 "botão de ficar online/pausar"; sleep 15
+  tocar_em 76 87 "botão de ficar online/pausar"; sleep 20
   conferir 3-entregador-trocou
   # Se ficou online, o serviço de localização aparece aqui
   adb shell dumpsys activity services "$pacote" | grep -E "ServiceRecord|isForeground" || true

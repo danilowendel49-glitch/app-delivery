@@ -42,7 +42,8 @@ export async function startBackgroundPings(): Promise<boolean> {
     }
     if (await Location.hasStartedLocationUpdatesAsync(TASK)) return true;
     await Location.startLocationUpdatesAsync(TASK, {
-      accuracy: Location.Accuracy.Balanced,
+      // Alta: a média não usa o GPS, e sem sinal de Wi-Fi ou antena por perto o entregador sairia do ar
+      accuracy: Location.Accuracy.High,
       timeInterval: EVERY_MS,
       distanceInterval: 0,
       deferredUpdatesInterval: EVERY_MS,
