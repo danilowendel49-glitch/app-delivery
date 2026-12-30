@@ -1,0 +1,41 @@
+name: Medir telas do app do cliente (temporario)
+on:
+  push:
+    branches: [claude/project-thread-ocu9sp]
+    paths: [.github/workflows/medir-telas-android.yml, scripts/medir-telas-android.sh]
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && npm install -g eas-cli@28.5.0
+      - name: Baixa a montagem do cliente
+        run: |
+          cd apps/cliente
+          eas init --account reinaldocharless-team --force --non-interactive
+          eas build:list --platform android --status finished --limit 1 --json --non-interactive > /tmp/montagem.json
+          echo "Montagem: $(jq -r '.[0].id' /tmp/montagem.json)"
+          curl -fsSL "$(jq -r '.[0].artifacts | .applicationArchiveUrl // .buildUrl' /tmp/montagem.json)" -o /tmp/app.apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/medir-telas-android.sh
