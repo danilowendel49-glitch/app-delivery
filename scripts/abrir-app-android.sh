@@ -74,7 +74,8 @@ app="$2"
 adb install -r -g /tmp/app.apk
 adb logcat -c
 abrir() { adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep "${1:-10}"; }
-entrar_como() { adb shell pm clear "$pacote" >/dev/null; adb logcat -c; abrir 20; tocar "$1"; sleep 12; }
+# Reinstala para começar sem login e com as permissões dadas (o "pm clear" tira as permissões e o aviso do Android tampa a tela)
+entrar_como() { adb uninstall "$pacote" >/dev/null; adb install -r -g /tmp/app.apk >/dev/null; adb logcat -c; abrir 20; tocar "$1"; sleep 12; }
 
 abrir 30
 conferir 1-abriu
