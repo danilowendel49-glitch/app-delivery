@@ -8,9 +8,16 @@ permissions:
 jobs:
   medir:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: [antes, depois, empresarial]
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_DEMO: "1"
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+      PASTA: ${{ matrix.caso == 'empresarial' && 'parceiro' || 'cliente' }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -19,13 +26,32 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile && npm install -g eas-cli@28.5.0
-      - name: Baixa a montagem do cliente
+      - run: sudo apt-get install -y imagemagick >/dev/null
+      - name: Prepara
+        run: |
+          if [ "$PASTA" = parceiro ]; then git fetch -q origin claude/project-thread-eb7bxo && git checkout FETCH_HEAD -- apps/parceiro/app.json apps/parceiro/plugins; fi
+          cd "apps/$PASTA"
+          eas init --account reinaldocharless-team --force --non-interactive
+          eas env:pull preview --path .env.local --non-interactive >/dev/null
+          grep -c EXPO_PUBLIC_SUPABASE .env.local
+      - name: Baixa a montagem atual
+        if: matrix.caso == 'antes'
         run: |
           cd apps/cliente
-          eas init --account reinaldocharless-team --force --non-interactive
-          eas build:list --platform android --status finished --limit 1 --json --non-interactive > /tmp/montagem.json
-          echo "Montagem: $(jq -r '.[0].id' /tmp/montagem.json)"
-          curl -fsSL "$(jq -r '.[0].artifacts | .applicationArchiveUrl // .buildUrl' /tmp/montagem.json)" -o /tmp/app.apk
+          eas build:list --platform android --status finished --limit 1 --json --non-interactive > /tmp/m.json
+          curl -fsSL "$(jq -r '.[0].artifacts | .applicationArchiveUrl // .buildUrl' /tmp/m.json)" -o /tmp/app.apk
+      - uses: actions/setup-java@v5
+        if: matrix.caso != 'antes'
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Monta aqui mesmo, sem gastar o plano do Expo
+        if: matrix.caso != 'antes'
+        run: |
+          cd "apps/$PASTA"
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
+          cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -37,5 +63,4 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disable-animations: true
-          script: bash scripts/medir-telas-android.sh
+          script: bash scripts/medir-telas-android.sh ${{ matrix.caso }}
