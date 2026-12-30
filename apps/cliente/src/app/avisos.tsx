@@ -1,6 +1,6 @@
 // Central de avisos: tudo o que o app mandou fica guardado aqui (também para quem usa no navegador ou
 // desligou as notificações). Abrir a central marca tudo como lido; tocar num aviso abre a loja, a sacola ou o pedido.
-import { Image } from "expo-image";
+import { Image } from "../components/photo";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";

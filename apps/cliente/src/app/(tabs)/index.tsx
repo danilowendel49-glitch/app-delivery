@@ -338,7 +338,7 @@ export default function Inicio() {
       {heroOn ? <Animated.View pointerEvents="none" style={[s.topCover, { height: inset + 8, opacity: scrollY.interpolate({ inputRange: [heroH - inset - 60, heroH - inset - 20], outputRange: [0, 1], extrapolate: "clamp" }) }]} /> : null}
       {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} top={(heroOn ? inset : 0) + 8} />}
       <ActiveOrderBar />
-      {wide ? null : <CartBar />}
+      {wide ? null : <CartBar overTabs />}
     </SafeAreaView>
   );
 }

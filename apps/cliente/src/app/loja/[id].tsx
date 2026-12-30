@@ -1,5 +1,5 @@
 import { APP_PAYMENT_METHODS, formatBRL, isCategoryAvailable, isStoreOpenNow, nextOpeningText, saleUnitSuffix, startingPriceCents, storeEtaText, type StoreHour } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "../../components/photo";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Platform, Pressable, SectionList, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";

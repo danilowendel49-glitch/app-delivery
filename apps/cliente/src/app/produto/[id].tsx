@@ -1,5 +1,5 @@
 import { customFieldLines, describeGroupRule, formatBRL, formatGrams, isCategoryAvailable, isProductSoldOut, isStoreOpenNow, pickSuggestions, priceItem, saleUnitSuffix, weightPriceCents, type MenuOptionGroup, type Selection, type StoreHour } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "../../components/photo";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";

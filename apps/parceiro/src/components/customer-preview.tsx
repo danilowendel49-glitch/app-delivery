@@ -2,7 +2,8 @@
 // para a loja conferir o produto e a loja antes (e depois) de salvar. Só mostra; não vende nada.
 import { Ionicons } from "@expo/vector-icons";
 import { formatBRL, saleUnitSuffix, startingPriceCents, type MenuOptionGroup } from "@app/shared";
-import { Image, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { Image } from "./photo";
 
 /** Cores do app do cliente (packages/ui e protótipos): fundo claro, destaque laranja. */
 export const client = {

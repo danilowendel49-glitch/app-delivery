@@ -5,7 +5,8 @@
 import { MOBILE_PHOTO_MAX_SIDE, SALE_UNIT_LABEL, formatBRL, promoDayEnd, promoEnded, promoEndText, type MenuOptionGroup, type OptionPricing, type SaleUnit } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "../components/photo";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PreviewFrame, PreviewProductPage, PreviewProductRow } from "../components/customer-preview";
 import { BackHeader, Choice, Field, MoneyField, SwitchRow, TextField } from "../components/form";

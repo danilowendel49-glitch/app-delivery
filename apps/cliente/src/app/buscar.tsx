@@ -1,7 +1,7 @@
 import { didYouMean, formatBRL, hasPhrase, parsePhrase } from "@app/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image } from "expo-image";
+import { Image } from "../components/photo";
 import { FlatList, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, T } from "../components/ui";
@@ -58,7 +58,7 @@ export default function Buscar() {
   const [focused, setFocused] = useState(true);
 
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
       <View style={s.top}>
       <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12} style={s.back}>
         <Icon name="arrow-back" />

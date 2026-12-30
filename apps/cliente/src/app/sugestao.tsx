@@ -1,7 +1,7 @@
 // "Não sei o que pedir": a pessoa diz quanto quer gastar e o app sorteia um prato de uma loja aberta.
 // As fotos passam rápido, como uma roleta, e param em uma sugestão. Não gostou, sorteia outra.
 import { formatBRL, pickSurprise, SURPRISE_BUDGETS, type SurpriseBudget } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "../components/photo";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";

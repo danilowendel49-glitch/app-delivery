@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Loading } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { useStore } from "../../lib/store";
@@ -15,6 +16,8 @@ const icon = (name: IconName) => function TabIcon({ color }: { color: import("re
 export default function TabsLayout() {
   const { session, loading } = useSession();
   const { store } = useStore();
+  // Espaço dos botões do Android (ou da barrinha do iPhone) somado à barra, para os nomes não ficarem por baixo deles
+  const insets = useSafeAreaInsets();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/entrar" />;
   // Acesso de loja abre direto a área da loja; os outros seguem para as entregas
@@ -29,8 +32,9 @@ export default function TabsLayout() {
           tabBarActiveTintColor: theme.accentSoft,
           tabBarInactiveTintColor: theme.muted,
           tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: font.xs },
+          tabBarAllowFontScaling: false,
           tabBarLabelPosition: "below-icon",
-          tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2, height: 72, paddingTop: 8, paddingBottom: 10 },
+          tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2, height: 72 + insets.bottom, paddingTop: 8, paddingBottom: 10 + insets.bottom },
           sceneStyle: { backgroundColor: theme.background },
         }}
       >

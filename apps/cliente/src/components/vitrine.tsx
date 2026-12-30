@@ -1,7 +1,7 @@
 import { formatBRL, promoEndText, storeEtaText } from "@app/shared";
 import { useBusyExtra } from "../lib/busy";
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { Image } from "./photo";
 import { router } from "expo-router";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";

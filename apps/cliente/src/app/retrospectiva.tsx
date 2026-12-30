@@ -2,7 +2,7 @@
 // Toque na direita para avançar, na esquerda para voltar; segure para parar. No fim dá para compartilhar.
 import { BRAND_NAME, formatBRL, plural, yearReviewShareText, yearReviewSlides, type YearReview, type YearSlide } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
-import { Image } from "expo-image";
+import { Image } from "../components/photo";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Share, StyleSheet, View } from "react-native";

@@ -1,7 +1,7 @@
 // Peças da tela inicial mais limpa (modelo H): Pedir de novo em um cartão por vez, ofertas em cartões pequenos
 // de puxar para o lado e o botão "Me surpreenda" com destaque.
 import { formatBRL } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "./photo";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";

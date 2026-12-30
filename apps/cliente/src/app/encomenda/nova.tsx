@@ -250,7 +250,7 @@ function NovaEncomenda() {
       </ScrollView>
       )}
 
-      {off ? null : <View style={s.bottom}>
+      {off ? null : <SafeAreaView edges={["bottom"]} style={s.bottom}>
         {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: theme.danger }}>{quoteError}</T> : null}
         {!off && error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
         {quote && !off ? (
@@ -266,7 +266,7 @@ function NovaEncomenda() {
         ) : null}
         <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when && !extras ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : quoteError ? "Confira os endereços" : from && to ? "Calculando o preço…" : from ? "Escolha para onde vai" : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
-      </View>}
+      </SafeAreaView>}
     </SafeAreaView>
   );
 }
