@@ -1,0 +1,50 @@
+# Acrescenta dados de teste na DEMONSTRAÇÃO sem apagar nada (pedidos, contas e testes continuam lá).
+# Roda um arquivo de supabase/demo/ por cima do banco de teste. Só serve para arquivos que podem rodar
+# de novo sem duplicar (por exemplo 14_mais_lojas_e_cardapios.sql). Para recarregar tudo, use "Demonstração".
+#
+# Mesma trava da "Demonstração": banco marcado como de verdade (producao) faz parar sem mexer em nada.
+name: Demonstração — acrescentar dados
+
+on:
+  workflow_dispatch:
+    inputs:
+      arquivo:
+        description: 'Arquivo de supabase/demo/ para acrescentar'
+        required: true
+        default: '14_mais_lojas_e_cardapios.sql'
+
+concurrency:
+  group: banco-nuvem
+  cancel-in-progress: false
+
+jobs:
+  acrescentar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.DEMO_SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.DEMO_SUPABASE_PROJECT_ID && secrets.DEMO_SUPABASE_DB_PASSWORD || secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.DEMO_SUPABASE_PROJECT_ID || secrets.SUPABASE_PROJECT_ID }}
+      ARQUIVO: ${{ github.event.inputs.arquivo }}
+    steps:
+      - name: Confere o arquivo
+        run: |
+          case "$ARQUIVO" in
+            */*|*..*|'') echo "::error::Informe só o nome do arquivo de supabase/demo/ (sem pastas)."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v7
+      - run: test -f "supabase/demo/$ARQUIVO" || { echo "::error::Não existe supabase/demo/$ARQUIVO"; exit 1; }
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Liga ao projeto
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+      - name: Trava (não mexe em banco de verdade)
+        run: pnpm exec supabase db query --remote -f supabase/demo-trava.sql --yes
+      - name: Acrescenta os dados
+        run: pnpm exec supabase db query --remote -f "supabase/demo/$ARQUIVO" --yes
+      - name: Pronto
+        run: echo "Dados acrescentados na demonstração. Feche e abra o app (ou recarregue a página) para ver."
