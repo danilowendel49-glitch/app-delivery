@@ -69,7 +69,8 @@
           ]
         }
       ],
-      "@sentry/react-native/expo"
+      "@sentry/react-native/expo",
+      "./plugins/keep-workmanager"
     ],
     "experiments": {
       "typedRoutes": true
