@@ -20,19 +20,57 @@ if [ "$1" = baixar ]; then
   exit 0
 fi
 
+# Toca no texto ou botão com este nome. Se não achar, só avisa: o que reprova o app é ele fechar sozinho.
+tocar() {
+  local nome="$1" caixa x1 y1 x2 y2
+  for _ in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/tela.xml >/dev/null 2>&1 || true
+    caixa=$(adb exec-out cat /sdcard/tela.xml 2>/dev/null | tr '>' '\n' | grep -E "(text|content-desc)=\"$nome\"" \
+      | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+    if [ -n "$caixa" ]; then
+      read -r x1 y1 x2 y2 <<< "$caixa"
+      adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+      echo "Toquei em: $nome"; return 0
+    fi
+    sleep 3
+  done
+  echo "::warning::Não achei \"$nome\" na tela do app $app"
+}
+
+# Guarda a foto da tela e para tudo se o app tiver fechado
+conferir() {
+  adb exec-out screencap -p > "saida/$1.png" || true
+  adb logcat -d > saida/registro.txt
+  adb logcat -d -b crash > saida/erro.txt
+  if grep -q "$pacote" saida/erro.txt || ! adb shell pidof "$pacote" >/dev/null; then
+    head -120 saida/erro.txt
+    grep -E "ReactNativeJS|SoLoader" saida/registro.txt | tail -40 || true
+    echo "::error::O app $app fechou sozinho em: $1"
+    exit 1
+  fi
+  echo "Aberto: $1"
+}
+
+app="$2"
 adb install -r -g /tmp/app.apk
 adb logcat -c
-adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep "${ESPERA:-45}"
-adb exec-out screencap -p > saida/tela.png || true
-adb logcat -d > saida/registro.txt
-adb logcat -d -b crash > saida/erro.txt
-echo "::group::Erros do app"
-cat saida/erro.txt | head -120
-grep -E "ReactNativeJS|AndroidRuntime|SoLoader|FATAL" saida/registro.txt | head -80 || true
-echo "::endgroup::"
-if grep -q "$pacote" saida/erro.txt || ! adb shell pidof "$pacote"; then
-  echo "::error::O app $2 fechou sozinho ao abrir."
-  exit 1
+abrir() { adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep "${1:-10}"; }
+entrar_como() { adb shell pm clear "$pacote" >/dev/null; adb logcat -c; abrir 20; tocar "$1"; sleep 12; }
+
+abrir 30
+conferir 1-abriu
+if [ "$app" = empresarial ]; then
+  entrar_como Entregador
+  conferir 2-entregador
+  # Liga e desliga o "online": é o que usa o GPS com o app fechado
+  tocar "Ficar online"; sleep 10
+  conferir 3-entregador-online
+  tocar "Pausar pedidos"; sleep 4
+  entrar_como Loja
+  conferir 4-loja
+else
+  entrar_como Cliente
+  conferir 2-cliente
 fi
-echo "O app $2 abriu e continua aberto."
+grep -E " E ReactNativeJS" saida/registro.txt | head -20 || true
+echo "O app $app abriu e continua aberto."

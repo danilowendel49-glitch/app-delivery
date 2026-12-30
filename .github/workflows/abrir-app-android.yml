@@ -7,12 +7,13 @@ on:
       app:
         description: Qual app
         type: choice
-        options: [empresarial, cliente]
-        default: empresarial
-  push:
-    paths:
-      - .github/workflows/abrir-app-android.yml
-      - scripts/abrir-app-android.sh
+        options: [os dois, cliente, empresarial]
+        default: os dois
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        default: os dois
 
 permissions:
   contents: read
@@ -24,13 +25,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || '["empresarial","cliente"]') }}
+        app: ${{ fromJSON(inputs.app == 'os dois' && '["cliente","empresarial"]' || format('["{0}"]', inputs.app)) }}
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
