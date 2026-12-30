@@ -114,7 +114,7 @@ export function CountUp({ value, format, style }: { value: number; format: (n: n
   }, [value]);
   // A altura da linha fica reservada com a letra do celular: no Android, o que vem embaixo encostava no número
   const { fontScale } = useWindowDimensions();
-  const line = StyleSheet.flatten([variants.big, style]).lineHeight ?? 44;
+  const line = StyleSheet.flatten([variants.big, style])?.lineHeight ?? 44;
   return <Text style={[variants.big, style, { minHeight: Math.ceil(line * fontScale) }]} numberOfLines={1}>{format(shown)}</Text>;
 }
 
