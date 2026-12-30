@@ -40,8 +40,8 @@ fi
 abrir 25
 ir appdeliverycliente://entrar 6
 tocar "Cliente, Karoline"; sleep 14
-for f in 1.0 1.3; do
-  adb shell settings put system font_scale $f
+for f in 1.0 1.3 pequeno; do
+  [ $f = pequeno ] && { adb shell wm size 720x1280; adb shell wm density 320; } || adb shell settings put system font_scale $f
   abrir; foto "inicio-$f"
   adb shell input swipe 540 1800 540 500 400; sleep 3; foto "inicio-rolado-$f"
   ir appdeliverycliente://encomenda/nova; foto "encomenda-$f"
