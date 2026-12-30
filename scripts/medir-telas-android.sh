@@ -41,11 +41,11 @@ abrir() { fechar_aviso; adb shell am force-stop $P; adb shell monkey -p $P -c an
 ir() { adb shell am start -a android.intent.action.VIEW -d "$1" $P >/dev/null; sleep "${2:-7}"; }
 adb shell settings put global hide_error_dialogs 1
 if [[ "$CASO" = empresarial* ]]; then
-  for quem in Entregador Loja; do
+  for quem in Loja; do
     adb shell settings put system font_scale 1.0
     adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
     abrir 20; tocar "$quem"; sleep 14; foto "$quem-1.0"
-    for f in 1.15 1.3; do adb shell settings put system font_scale $f; abrir 14; foto "$quem-$f"; dump "$quem-$f"; done
+    for f in 1.15 1.3; do adb shell settings put system font_scale $f; abrir 14; foto "$quem-$f"; adb shell input swipe 540 1700 540 700 400; sleep 2; foto "$quem-rolado-$f"; done
   done
   echo fim; exit 0
 fi

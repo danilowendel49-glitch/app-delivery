@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [depois, empresarial, empresarial-antes]
+        caso: [empresarial]
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_PUBLIC_DEMO: "1"
@@ -29,7 +29,7 @@ jobs:
       - run: sudo apt-get install -y imagemagick >/dev/null
       - name: Prepara
         run: |
-          if [ "$PASTA" = parceiro ]; then git fetch -q origin claude/project-thread-eb7bxo && git checkout FETCH_HEAD -- apps/parceiro/app.json apps/parceiro/plugins; fi
+          if [ "$PASTA" = parceiro ]; then git fetch -q origin main && git checkout FETCH_HEAD -- apps/parceiro/app.json apps/parceiro/plugins; fi
           cd "apps/$PASTA"
           eas init --account reinaldocharless-team --force --non-interactive
           eas env:pull preview --path .env.local --non-interactive >/dev/null
