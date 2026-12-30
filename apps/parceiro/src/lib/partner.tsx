@@ -74,8 +74,21 @@ type PartnerCtx = {
 
 const Ctx = createContext<PartnerCtx | null>(null);
 
+const GPS_WAIT_MS = 15000;
+
+/**
+ * Posição do celular. Precisão alta porque a média ("Balanced") não liga o GPS: usa só Wi-Fi e antena, e em
+ * celular sem a "precisão do local" do Google não vem posição nenhuma. Espera 15 s e, se não vier
+ * (dentro de casa demora), usa a última posição conhecida, de até 10 min.
+ */
 async function gps() {
-  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fresh = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null);
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), GPS_WAIT_MS); });
+  const now = await Promise.race([fresh, late]);
+  clearTimeout(timer);
+  const pos = now ?? (Platform.OS === "web" ? null : await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 }).catch(() => null));
+  if (!pos) throw new Error("Não achamos sua localização. Ligue o GPS do celular, chegue perto de uma janela e tente de novo.");
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 }
 
