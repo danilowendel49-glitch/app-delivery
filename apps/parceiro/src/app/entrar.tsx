@@ -2,7 +2,7 @@ import { BRAND_NAME, DEMO_PASSWORD, demoAccountsFor, formatPhoneBR, loginBlocked
 import { Redirect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "../lib/session";
 import { supabase, supabaseConfigured } from "../lib/supabase";
@@ -64,7 +64,8 @@ export default function Entrar() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style={theme.statusBar} />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.body}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={styles.brand}>{theme.title}</Text>
         {!supabaseConfigured && (
           <Text style={styles.error}>Falta configurar o servidor no arquivo .env (veja o README).</Text>
@@ -122,6 +123,7 @@ export default function Entrar() {
           </View>
         )}
         <Text style={styles.footer}>Ao entrar você aceita os termos de uso e a política de privacidade do {BRAND_NAME}.</Text>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -142,7 +144,8 @@ function Button({ label, onPress, busy, disabled }: { label: string; onPress: ()
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
-  body: { flex: 1, padding: 24, gap: 16, justifyContent: "center" },
+  // Rola quando não cabe (celular pequeno ou letra grande)
+  body: { flexGrow: 1, padding: 24, gap: 16, justifyContent: "center" },
   brand: { fontFamily: fonts.bold, fontSize: font.x2, color: theme.accent },
   card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 20, gap: 12 },
   h1: { fontFamily: fonts.bold, fontSize: font.xl, color: theme.text },
