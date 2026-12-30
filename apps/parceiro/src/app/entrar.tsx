@@ -117,7 +117,7 @@ export default function Entrar() {
             {demoAccountsFor("parceiro").map((a) => (
               <Pressable key={a.email} accessibilityRole="button" disabled={busy} onPress={() => demoLogin(a)} style={styles.demo}>
                 <Text style={styles.demoLabel}>{a.label}</Text>
-                <Text style={styles.muted}>{a.hint}</Text>
+                <Text style={[styles.muted, { flexShrink: 1, textAlign: "right" }]}>{a.hint}</Text>
               </Pressable>
             ))}
           </View>
