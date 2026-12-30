@@ -8,6 +8,7 @@ import {
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCity } from "../lib/city";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
@@ -15,6 +16,7 @@ import { theme, fonts, radius } from "../theme";
 import { Button, Icon, T } from "./ui";
 
 export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const { city } = useCity();
   const uid = session?.user.id;
@@ -69,7 +71,7 @@ export function HelpSheet({ screen, onClose }: { screen: string; onClose: () => 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Fechar a ajuda" />
-      <View style={s.sheet} accessibilityViewIsModal>
+      <View style={[s.sheet, { paddingBottom: 16 + insets.bottom }]} accessibilityViewIsModal>
         <View style={s.head}>
           <T v="h2">Precisa de ajuda?</T>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={10}><Icon name="close" size={24} /></Pressable>

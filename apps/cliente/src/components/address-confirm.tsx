@@ -6,6 +6,7 @@ import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { addressLine, addressPoint, type Address } from "../lib/address";
 import { distanceText, FAR_FROM_ADDRESS_M, metersBetween, type LatLng } from "../lib/geo";
 import { theme, radius } from "../theme";
@@ -75,12 +76,13 @@ export function AddressMapPreview({ address, me, scheduled }: { address: Address
 export function ConfirmPlace({ address, visible, scheduled, me, onAskMe, onConfirm, onClose }: {
   address: Address; visible: boolean; scheduled: boolean; me: LatLng | null; onAskMe: () => void; onConfirm: () => void; onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const p = addressPoint(address);
   const far = scheduled ? null : farFrom(address, me);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <View style={s.sheet}>
+        <View style={[s.sheet, { paddingBottom: 18 + insets.bottom }]}>
           <T v="h2">{scheduled ? "A entrega vai ser aqui?" : "A entrega é aqui mesmo?"}</T>
           {p ? <PinMap center={p} pin={p} extra={me} height={220} label="Ponto da entrega no mapa" /> : null}
           <View style={{ gap: 2 }}>
