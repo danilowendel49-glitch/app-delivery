@@ -4,7 +4,8 @@
 import { endOfTodayISO, formatBRL, isProductSoldOut } from "@app/shared";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Image } from "../../components/photo";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Header, Icon, Loading, T } from "../../components/ui";
 import { useStore } from "../../lib/store";

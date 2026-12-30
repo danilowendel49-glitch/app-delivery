@@ -77,3 +77,4 @@ export * from "./pilot-tracking";
 export * from "./promo-end";
 export * from "./central-desk";
 export * from "./central-duty";
+export * from "./photo-url";

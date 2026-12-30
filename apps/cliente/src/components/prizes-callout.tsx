@@ -2,10 +2,10 @@
 // giro esperando, sorteio valendo ou prêmio para resgatar.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
-import { theme, font, fonts, radius, fs } from "../theme";
+import { theme, font, fonts, radius } from "../theme";
 import { Icon, T } from "./ui";
 
 type Summary = {
@@ -48,7 +48,7 @@ export function PrizesButton({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable style={style} onPress={() => router.push("/premios")} accessibilityRole="button" accessibilityLabel={label}>
       <Icon name="gift-outline" color={theme.accentText} size={20} />
-      <View style={s.badge}><T v="title" style={{ color: theme.onColor, fontSize: font.xs, lineHeight: fs(14), fontFamily: fonts.heavy }}>{toClaim ? "!" : spins > 9 ? "9+" : spins}</T></View>
+      <View style={s.badge}><Text allowFontScaling={false} numberOfLines={1} style={{ color: theme.onColor, fontSize: 11, lineHeight: 14, includeFontPadding: false, fontFamily: fonts.heavy }}>{toClaim ? "!" : spins > 9 ? "9+" : spins}</Text></View>
     </Pressable>
   );
 }
@@ -84,6 +84,6 @@ const s = StyleSheet.create({
   box: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.surface, borderRadius: radius.lg, padding: 12, paddingLeft: 14, minHeight: 64,
     borderWidth: 1, borderColor: theme.line },
   icon: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: theme.tint, alignItems: "center", justifyContent: "center" },
-  badge: { position: "absolute", top: -3, right: -3, minWidth: 18, height: 18, borderRadius: radius.pill, paddingHorizontal: 4, backgroundColor: theme.accentDeep, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -4, right: -6, minWidth: 22, height: 20, borderRadius: radius.pill, paddingHorizontal: 5, backgroundColor: theme.accentDeep, alignItems: "center", justifyContent: "center" },
   go: { minHeight: 44, paddingHorizontal: 16, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
 });

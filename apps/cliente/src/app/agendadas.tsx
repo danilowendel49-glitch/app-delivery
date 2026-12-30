@@ -39,7 +39,7 @@ function Agendadas() {
   }
 
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
       <ScreenHeader title="Agendados" subtitle="Encomendas e corridas marcadas" fallback="/pedidos" />
       <ScrollView contentContainerStyle={s.content}>
         {list.length === 0 ? (

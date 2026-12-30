@@ -1,5 +1,5 @@
 import { formatBRL } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "./photo";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useCart } from "../lib/cart";

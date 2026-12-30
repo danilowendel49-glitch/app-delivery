@@ -1,5 +1,5 @@
 import { formatBRL, pickBagSuggestions, priceItem, formatGrams, isValidWeight, weightPriceCents } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "../components/photo";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native";

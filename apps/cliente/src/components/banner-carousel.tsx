@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "./photo";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, View, type ScrollView } from "react-native";

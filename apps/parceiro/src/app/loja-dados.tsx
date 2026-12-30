@@ -5,7 +5,8 @@ import {
   type AppPaymentMethod, type WeekHours, clipToCityHours, outsideCityHours, outsideCityText, weekHoursText, type StoreHour,
 } from "@app/shared";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "../components/photo";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PreviewFrame, PreviewStoreHead } from "../components/customer-preview";
 import { BackHeader, Choice, Field, HourField, MoneyField, SwitchRow, TextField } from "../components/form";

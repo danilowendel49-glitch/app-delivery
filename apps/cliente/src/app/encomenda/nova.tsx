@@ -175,7 +175,7 @@ function NovaEncomenda() {
           {([["enviar", "Levar uma coisa", "arrow-up-circle-outline"], ["buscar", "Buscar para mim", "arrow-down-circle-outline"]] as const).map(([k, label, icon]) => (
             <Pressable key={k} style={[s.segBtn, mode === k && s.segOn]} onPress={() => setMode(k)} accessibilityRole="button" accessibilityState={{ selected: mode === k }}>
               <Icon name={icon} size={18} color={mode === k ? theme.onColor : theme.text} />
-              <T v="title" style={{ color: mode === k ? theme.onColor : theme.text, fontSize: font.md }}>{label}</T>
+              <T v="title" style={{ color: mode === k ? theme.onColor : theme.text, fontSize: font.md, flexShrink: 1 }}>{label}</T>
             </Pressable>
           ))}
         </View>
@@ -250,7 +250,7 @@ function NovaEncomenda() {
       </ScrollView>
       )}
 
-      {off ? null : <View style={s.bottom}>
+      {off ? null : <SafeAreaView edges={["bottom"]} style={s.bottom}>
         {!off && quoteError && quoteError !== error ? <T v="small" style={{ color: theme.danger }}>{quoteError}</T> : null}
         {!off && error ? <T v="small" style={{ color: theme.danger }}>{error}</T> : null}
         {quote && !off ? (
@@ -266,7 +266,7 @@ function NovaEncomenda() {
         ) : null}
         <Button label={off ? "Encomendas desligadas agora" : paused ? "Encomendas pausadas agora" : quote ? (when && !extras ? `Agendar · cerca de ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}` : `Pedir encomenda · ${formatBRL(quote.price_cents + (quote.prior_fee_cents ?? 0))}`) : quoteError ? "Confira os endereços" : from && to ? "Calculando o preço…" : from ? "Escolha para onde vai" : "Escolha de onde e para onde"}
           onPress={() => void send()} disabled={!quote || paused || off} busy={busy} />
-      </View>}
+      </SafeAreaView>}
     </SafeAreaView>
   );
 }
@@ -280,7 +280,7 @@ const s = StyleSheet.create({
   content: { padding: 16, gap: 14, paddingBottom: 24 },
   warn: { flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: theme.warnSoft, borderRadius: radius.md, padding: 12 },
   segment: { flexDirection: "row", gap: 8 },
-  segBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, borderRadius: radius.md, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  segBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48, paddingHorizontal: 8, borderRadius: radius.md, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   segOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
   card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: 14, gap: 10, borderWidth: 1, borderColor: theme.line },
   option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.soft },

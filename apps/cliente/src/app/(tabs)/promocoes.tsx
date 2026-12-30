@@ -2,7 +2,7 @@
 // Ofertas = produtos com preço "de / por" que a loja cadastrou. Também mostra frete grátis e cashback das lojas.
 // Com login, os cupons do cliente aparecem no topo.
 import { formatBRL, isStoreOpenNow, promoEnded, type StoreHour } from "@app/shared";
-import { Image } from "expo-image";
+import { Image } from "../../components/photo";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -126,7 +126,7 @@ export default function Promocoes() {
         ))}
       </ScrollView>
       <ActiveOrderBar />
-      <CartBar />
+      <CartBar overTabs />
     </SafeAreaView>
   );
 }

@@ -59,7 +59,7 @@ export default function Listas() {
   };
 
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
       <ScreenHeader title="Listas da casa" subtitle={city ? `Suas compras de sempre em ${city.name}` : undefined} fallback="/perfil" />
       {!session ? (
         <View style={{ padding: 16 }}>

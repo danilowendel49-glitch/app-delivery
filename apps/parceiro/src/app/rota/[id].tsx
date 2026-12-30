@@ -3,7 +3,7 @@
 import { cashDestination, collectInstruction, deliveryCodeResult, formatBRL, ROUTE_STEPS, routeMapView, routeStep, type MapPoint, type PaymentMethod, listenLive, liveTopic } from "@app/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DeliveryPhotoCard, useDeliveryPhoto } from "../../components/delivery-photo";
 import { PartnerProblem } from "../../components/partner-problem";
@@ -206,7 +206,7 @@ export default function Rota() {
           <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Conversa, ${unread} novas` : "Conversa"} style={s.round}
             onPress={() => router.push({ pathname: "/chat/[id]", params: { id: order.id, como: "entregador" } })}>
             <Icon name="chatbubble-ellipses-outline" />
-            {unread ? <View style={s.unread}><T v="small" style={{ color: theme.onColor, fontSize: font.xs, fontFamily: fonts.bold }}>{unread}</T></View> : null}
+            {unread ? <View style={s.unread}><Text allowFontScaling={false} numberOfLines={1} style={{ color: theme.onColor, fontSize: 11, lineHeight: 14, includeFontPadding: false, fontFamily: fonts.bold }}>{unread > 9 ? "9+" : unread}</Text></View> : null}
           </Pressable>
         ) : null} />
       </View>
@@ -367,7 +367,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   top: { paddingTop: 8 },
   round: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" },
-  unread: { position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  unread: { position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   now: { backgroundColor: theme.surface, borderRadius: radius.xl, padding: 16, gap: 12, borderWidth: 1.5, borderColor: theme.accent },
   nowHead: { flexDirection: "row", gap: 14, alignItems: "center" },
   nowIcon: { width: 52, height: 52, borderRadius: radius.lg, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" },

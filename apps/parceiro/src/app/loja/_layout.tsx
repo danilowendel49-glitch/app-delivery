@@ -4,6 +4,7 @@ import type { StoreScreen } from "@app/shared";
 import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StoreNotices } from "../../components/store-notices";
 import { Loading } from "../../components/ui";
 import { useSession } from "../../lib/session";
@@ -18,6 +19,8 @@ const icon = (name: IconName) => function TabIcon({ color }: { color: import("re
 export default function StoreLayout() {
   const { session, loading } = useSession();
   const { store } = useStore();
+  // Espaço dos botões do Android (ou da barrinha do iPhone) somado à barra, para os nomes não ficarem por baixo deles
+  const insets = useSafeAreaInsets();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/entrar" />;
   if (store === undefined) return <Loading />;
@@ -32,7 +35,8 @@ export default function StoreLayout() {
           tabBarActiveTintColor: theme.accentSoft,
           tabBarInactiveTintColor: theme.muted,
           tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: font.xs },
-          tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2, height: 72, paddingTop: 8, paddingBottom: 10 },
+          tabBarAllowFontScaling: false,
+          tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.surface2, height: 72 + insets.bottom, paddingTop: 8, paddingBottom: 10 + insets.bottom },
           sceneStyle: { backgroundColor: theme.background },
         }}
       >

@@ -54,7 +54,7 @@ function Seguranca() {
   }
 
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
       <ScreenHeader title="Segurança nas corridas" subtitle="Contatos de confiança" fallback="/perfil" />
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.card}>

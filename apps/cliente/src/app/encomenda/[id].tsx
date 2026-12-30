@@ -175,7 +175,7 @@ function Acompanhar() {
   const codeFor = ride.mode === "enviar" ? `Passe este código para ${ride.contact_name ?? "quem vai receber"}` : "Passe este código ao entregador quando ele chegar";
 
   return (
-    <SafeAreaView style={s.screen} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
       <ScreenHeader title={`${noun} #${ride.number}`} subtitle={moto ? `${rideHood(ride.pickup.neighborhood)} → ${rideHood(ride.dropoff.neighborhood)}` : [ride.package.category ? packageCategoryTitle(ride.package.category) : null, ride.package.description].filter(Boolean).join(" · ")} fallback="/pedidos" />
       <ScrollView contentContainerStyle={s.content}>
         <View style={[s.hero, cancelled && { backgroundColor: theme.dangerSoft }, done && { backgroundColor: theme.successSoft }]}>

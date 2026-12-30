@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart } from "../lib/cart";
 import { theme, font, radius } from "../theme";
 import { T } from "./ui";
@@ -13,7 +14,9 @@ const native = Platform.OS !== "web";
  * Barra "Ver sacola" no rodapé quando há itens.
  * Sobe ao aparecer e dá um pulo cada vez que um item entra, para o cliente ver que funcionou.
  */
-export function CartBar({ storeId }: { storeId?: string }) {
+/** overTabs: a tela tem a barra de abas embaixo (ela já fica acima dos botões do Android). */
+export function CartBar({ storeId, overTabs }: { storeId?: string; overTabs?: boolean }) {
+  const insets = useSafeAreaInsets();
   const { cart, count, subtotalCents } = useCart();
   const visible = !!cart && count > 0 && (!storeId || cart.storeId === storeId);
   const [enter] = useState(() => new Animated.Value(0));
@@ -40,7 +43,7 @@ export function CartBar({ storeId }: { storeId?: string }) {
   const scale = bump.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] });
   const badge = bump.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] });
   return (
-    <View style={s.wrap} pointerEvents="box-none">
+    <View style={[s.wrap, { bottom: 16 + (overTabs ? 0 : insets.bottom) }]} pointerEvents="box-none">
       <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }, { scale }] }}>
         <Pressable onPress={() => router.push("/sacola")} accessibilityRole="button" accessibilityLabel={`Ver sacola, ${count} itens`}
           style={({ pressed }) => [s.bar, pressed && { opacity: 0.92 }]}>

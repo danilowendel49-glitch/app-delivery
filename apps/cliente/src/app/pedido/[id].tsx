@@ -3,7 +3,7 @@ import {
   type OrderIssue, type OrderStatus, type PaymentMethod, type TrackingStageKey, formatGrams, listenLive, liveTopic, dedupeOrderEvents, customerEventNote,
 } from "@app/shared";
 import * as Clipboard from "expo-clipboard";
-import { Image } from "expo-image";
+import { Image } from "../../components/photo";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";

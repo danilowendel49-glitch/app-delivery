@@ -1,6 +1,6 @@
 import { formatBRL, storeEtaText } from "@app/shared";
 import { useBusyExtra } from "../lib/busy";
-import { Image } from "expo-image";
+import { Image } from "./photo";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { theme, font, fonts, radius } from "../theme";
