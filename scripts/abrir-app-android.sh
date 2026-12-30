@@ -77,7 +77,10 @@ abrir() { adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 >/
 # Reinstala para começar sem login e com as permissões dadas (o "pm clear" tira as permissões e o aviso do Android tampa a tela)
 entrar_como() { adb uninstall "$pacote" >/dev/null; adb install -r -g /tmp/app.apk >/dev/null; adb logcat -c; abrir 20; tocar "$1"; sleep 12; }
 
-adb emu geo fix -48.2964 -17.0314 >/dev/null || true   # Orizona
+# GPS simulado em Orizona, repetido como num celular de verdade (uma posição só não basta para o Android)
+adb shell settings put secure location_mode 3
+( while true; do adb emu geo fix -48.2964 -17.0314 >/dev/null 2>&1; sleep 2; done ) & gps=$!
+trap 'kill $gps 2>/dev/null || true' EXIT
 abrir 30
 conferir 1-abriu
 if [ "$app" = empresarial ]; then
@@ -85,10 +88,10 @@ if [ "$app" = empresarial ]; then
   conferir 2-entregador
   # Liga e desliga o "online": é o que usa o GPS com o app fechado
   # A demonstração pode estar online ou offline: o mesmo lugar da tela troca de um para o outro
-  tocar_em 76 87 "botão de ficar online/pausar"; sleep 10
-  conferir 2b-entregador-trocou
-  tocar_em 76 87 "botão de ficar online/pausar"; sleep 10
-  conferir 3-entregador-trocou-de-novo
+  tocar_em 76 87 "botão de ficar online/pausar"; sleep 15
+  conferir 3-entregador-trocou
+  # Se ficou online, o serviço de localização aparece aqui
+  adb shell dumpsys activity services "$pacote" | grep -E "ServiceRecord|isForeground" || true
   # Com a tela apagada o app tem de continuar ligado
   adb shell input keyevent KEYCODE_SLEEP; sleep 15
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 4

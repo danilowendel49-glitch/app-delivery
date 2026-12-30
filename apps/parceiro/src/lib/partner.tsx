@@ -74,8 +74,20 @@ type PartnerCtx = {
 
 const Ctx = createContext<PartnerCtx | null>(null);
 
+const GPS_WAIT_MS = 15000;
+
+/**
+ * Posição do celular. Dentro de casa o Android pode demorar minutos para responder, e o botão "Ficar online"
+ * ficava apagado sem dizer nada: espera 15 s e, se não vier, usa a última posição conhecida (até 10 min).
+ */
 async function gps() {
-  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fresh = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), GPS_WAIT_MS); });
+  const now = await Promise.race([fresh, late]);
+  clearTimeout(timer);
+  const pos = now ?? (Platform.OS === "web" ? null : await Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 }).catch(() => null));
+  if (!pos) throw new Error("Não achamos sua localização. Ligue o GPS do celular, chegue perto de uma janela e tente de novo.");
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 }
 
