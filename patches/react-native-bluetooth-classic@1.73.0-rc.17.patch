@@ -1,0 +1,15 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index 0daf907fe8896bae4767f1590d0712f0feb6e628..6bf9a1b3001bc57304d695dc2404325d1ab4b7b6 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -32,6 +32,10 @@ android {
+         versionCode 1
+         versionName "1.0"
+     }
++    // As versões novas do Android Gradle Plugin não geram mais o BuildConfig sozinhas, e a biblioteca usa
++    buildFeatures {
++        buildConfig = true
++    }
+     lintOptions {
+         abortOnError false
+     }

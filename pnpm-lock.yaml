@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  react-native-bluetooth-classic@1.73.0-rc.17:
+    hash: 9daa3089de8da65f7e96fb5190ad79a662dbc02b21c160b6bdc1acafd1e0412e
+    path: patches/react-native-bluetooth-classic@1.73.0-rc.17.patch
+
 importers:
 
   .:
@@ -289,7 +294,7 @@ importers:
         version: 3.5.1(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       react-native-bluetooth-classic:
         specifier: 1.73.0-rc.17
-        version: 1.73.0-rc.17(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))
+        version: 1.73.0-rc.17(patch_hash=9daa3089de8da65f7e96fb5190ad79a662dbc02b21c160b6bdc1acafd1e0412e)(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))
       react-native-maps:
         specifier: 1.29.11
         version: 1.29.11(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
@@ -11438,7 +11443,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)
 
-  react-native-bluetooth-classic@1.73.0-rc.17(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)):
+  react-native-bluetooth-classic@1.73.0-rc.17(patch_hash=9daa3089de8da65f7e96fb5190ad79a662dbc02b21c160b6bdc1acafd1e0412e)(react-native@0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)):
     dependencies:
       buffer: 6.0.3
       react-native: 0.88.2(@babel/core@7.29.17)(@react-native/metro-config@0.88.2(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0)
