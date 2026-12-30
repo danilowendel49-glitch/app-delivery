@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Baixa a última montagem de teste do Expo e abre num celular Android simulado, para saber se o app fecha sozinho.
+# O celular simulado é x86_64: por isso o perfil "preview" do eas.json inclui essa arquitetura além das do celular.
 # Uso: scripts/abrir-app-android.sh baixar|abrir empresarial|cliente
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -37,9 +38,18 @@ tocar() {
   echo "::warning::Não achei \"$nome\" na tela do app $app"
 }
 
+# Foto pequena dentro do registro, para quem não consegue baixar os arquivos da execução
+mostrar_foto() {
+  command -v convert >/dev/null || return 0
+  echo "::group::foto $1"
+  convert "saida/$1.png" -resize 360x -quality 60 jpg:- | base64 -w 4000 | sed "s/^/FOTO $1 /" || true
+  echo "::endgroup::"
+}
+
 # Guarda a foto da tela e para tudo se o app tiver fechado
 conferir() {
   adb exec-out screencap -p > "saida/$1.png" || true
+  mostrar_foto "$1"
   adb logcat -d > saida/registro.txt
   adb logcat -d -b crash > saida/erro.txt
   if grep -q "$pacote" saida/erro.txt || ! adb shell pidof "$pacote" >/dev/null; then
