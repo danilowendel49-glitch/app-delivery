@@ -1,5 +1,6 @@
 # Monta no Expo (EAS) os apps de TESTE para Android (.apk). Não publica em loja nenhuma.
-# Roda à mão (Actions > "App Android de teste" > Run workflow) e quando este arquivo muda na main.
+# Roda à mão (Actions > "App Android de teste" > Run workflow). No fim, abre cada app num celular simulado
+# (abrir-app-android.yml) e falha se ele fechar sozinho.
 #
 # Segredo necessário: EXPO_TOKEN (criado em expo.dev > Account settings > Access tokens).
 # O banco é o da Demonstração, com os mesmos segredos de demonstracao.yml.
@@ -7,9 +8,6 @@
 name: App Android de teste
 
 on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/app-android.yml]
   workflow_dispatch:
     inputs:
       app:
@@ -61,3 +59,11 @@ jobs:
             empresarial) scripts/montar-android.sh parceiro ;;
             *) scripts/montar-android.sh cliente parceiro ;;
           esac
+
+  # Só entregamos o link depois de ver o app aberto
+  abrir:
+    needs: montar
+    uses: ./.github/workflows/abrir-app-android.yml
+    with:
+      app: ${{ inputs.app }}
+    secrets: inherit
