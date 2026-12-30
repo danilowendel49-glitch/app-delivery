@@ -21,22 +21,14 @@ if [ "$1" = baixar ]; then
   exit 0
 fi
 
-# Acha uma palavra na foto da tela. Serve quando a tela tem animação sem fim, que o uiautomator não consegue ler.
-achar_na_foto() {
-  adb exec-out screencap -p > /tmp/busca.png
-  tesseract /tmp/busca.png - --psm 11 tsv 2>/dev/null \
-    | awk -F'\t' -v p="$1" '$12 == p { print $7, $8, $7 + $9, $8 + $10; exit }'
-}
-
-# Toca no texto ou botão com este nome ($2 = palavra para procurar na foto, se for diferente da primeira). Se não achar, só avisa: o que reprova o app é ele fechar sozinho.
+# Toca no texto ou botão com este nome. Se não achar, só avisa: o que reprova o app é ele fechar sozinho.
 tocar() {
-  local nome="$1" palavra="${2:-${1%% *}}" caixa x1 y1 x2 y2
+  local nome="$1" caixa x1 y1 x2 y2
   for _ in 1 2 3 4; do
     adb shell rm -f /sdcard/tela.xml
     adb shell uiautomator dump /sdcard/tela.xml >/dev/null 2>&1 || true
     caixa=$(adb exec-out cat /sdcard/tela.xml 2>/dev/null | tr '>' '\n' | grep -E "(text|content-desc)=\"$nome\"" \
       | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
-    [ -n "$caixa" ] || caixa=$(achar_na_foto "$palavra" || true)
     if [ -n "$caixa" ]; then
       read -r x1 y1 x2 y2 <<< "$caixa"
       adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
@@ -45,6 +37,14 @@ tocar() {
     sleep 3
   done
   echo "::warning::Não achei \"$nome\" na tela do app $app"
+}
+
+# Toca num ponto da tela, em % da largura e da altura. O Início do entregador tem animação sem fim e o uiautomator não lê.
+tocar_em() {
+  local largura altura
+  read -r largura altura <<< "$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr 'x' ' ')"
+  adb shell input tap $((largura * $1 / 100)) $((altura * $2 / 100))
+  echo "Toquei em: $3"
 }
 
 # Foto pequena dentro do registro, para quem não consegue baixar os arquivos da execução
@@ -77,20 +77,22 @@ abrir() { adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 >/
 # Reinstala para começar sem login e com as permissões dadas (o "pm clear" tira as permissões e o aviso do Android tampa a tela)
 entrar_como() { adb uninstall "$pacote" >/dev/null; adb install -r -g /tmp/app.apk >/dev/null; adb logcat -c; abrir 20; tocar "$1"; sleep 12; }
 
+adb emu geo fix -48.2964 -17.0314 >/dev/null || true   # Orizona
 abrir 30
 conferir 1-abriu
 if [ "$app" = empresarial ]; then
   entrar_como Entregador
   conferir 2-entregador
   # Liga e desliga o "online": é o que usa o GPS com o app fechado
-  tocar "Ficar online"; sleep 10
-  conferir 3-entregador-online
+  # A demonstração pode estar online ou offline: o mesmo lugar da tela troca de um para o outro
+  tocar_em 76 87 "botão de ficar online/pausar"; sleep 10
+  conferir 2b-entregador-trocou
+  tocar_em 76 87 "botão de ficar online/pausar"; sleep 10
+  conferir 3-entregador-trocou-de-novo
   # Com a tela apagada o app tem de continuar ligado
   adb shell input keyevent KEYCODE_SLEEP; sleep 15
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 4
   conferir 3b-depois-da-tela-apagada
-  tocar "Pausar pedidos"; sleep 5
-  conferir 3c-entregador-pausado
   entrar_como Loja
   conferir 4-loja
 else
