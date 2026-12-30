@@ -4,6 +4,7 @@ import { BRAND_NAME, formatBRL, plural, yearReviewShareText, yearReviewSlides, t
 import * as Clipboard from "expo-clipboard";
 import { Image } from "../components/photo";
 import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -109,6 +110,7 @@ export default function Retrospectiva() {
 
   return (
     <View style={s.screen}>
+      <StatusBar style="light" />
       <Gradient from={look.from} to={look.to} />
       {slide.key === "loja" && slide.photo ? (
         <>
@@ -143,7 +145,7 @@ export default function Retrospectiva() {
           </Pressable>
         </View>
 
-        <View style={s.body} pointerEvents="none" key={slide.key}>
+        <FitBody key={slide.key}>
           {slide.key === "resumo" ? (
             <Summary review={review} cityName={city?.name} />
           ) : (
@@ -157,7 +159,7 @@ export default function Retrospectiva() {
               <Rise delay={450}><T v="body" style={s.text}>{slide.text}</T></Rise>
             </>
           )}
-        </View>
+        </FitBody>
 
         <View style={s.foot} pointerEvents="box-none">
           {index === last ? (
@@ -175,11 +177,26 @@ export default function Retrospectiva() {
   );
 }
 
+/**
+ * Trava de altura: se o conteúdo não couber entre o topo e o rodapé (celular pequeno ou letra grande),
+ * ele encolhe até caber, em vez de passar por cima das barrinhas e do botão.
+ */
+function FitBody({ children }: { children: React.ReactNode }) {
+  const [room, setRoom] = useState(0);
+  const [need, setNeed] = useState(0);
+  const scale = room > 0 && need > room ? room / need : 1;
+  return (
+    <View style={s.body} pointerEvents="none" onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+      <View style={[s.bodyInner, { transform: [{ scale }] }]} onLayout={(e) => setNeed(e.nativeEvent.layout.height)}>{children}</View>
+    </View>
+  );
+}
+
 /** Diminui a letra grande quando há uma palavra comprida, para ela não quebrar no meio. */
 function fitBig(text: string) {
   const longest = Math.max(...text.split(/\s+/).map((w) => w.length));
   const size = Math.max(26, Math.min(50, Math.floor(520 / Math.max(longest, 1)), text.length > 28 ? 34 : 50));
-  return { fontSize: size, lineHeight: Math.round(size * 1.14) };
+  return { fontSize: size, lineHeight: Math.round(size * 1.28) };
 }
 
 /** Cartão final: o ano inteiro num quadro só, do jeito que a pessoa vai querer tirar print. */
@@ -247,10 +264,12 @@ const s = StyleSheet.create({
   barFill: { height: 3, backgroundColor: theme.onColor, borderRadius: radius.pill },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 12 },
   close: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.28)", alignItems: "center", justifyContent: "center" },
-  body: { flex: 1, justifyContent: "center", paddingHorizontal: 28, gap: 14 },
+  body: { flex: 1, justifyContent: "center", overflow: "hidden" },
+  // flexShrink 0: mede a altura inteira do conteúdo, mesmo quando passa do espaço
+  bodyInner: { flexShrink: 0, paddingHorizontal: 28, paddingVertical: 12, gap: 14 },
   eyebrow: { color: "rgba(255,255,255,0.85)", fontSize: font.lg },
-  big: { color: theme.onColor, fontFamily: fonts.heavy, fontSize: font.display, lineHeight: fs(56), letterSpacing: -1 },
-  huge: { fontSize: fs(112), lineHeight: fs(118), letterSpacing: -4 },
+  big: { color: theme.onColor, fontFamily: fonts.heavy, fontSize: font.display, lineHeight: Math.round(font.display * 1.28), letterSpacing: -1 },
+  huge: { fontSize: fs(112), lineHeight: fs(136), letterSpacing: -4 },
   text: { color: theme.onColor, fontSize: font.lg, lineHeight: fs(27) },
   foot: { paddingHorizontal: 24, paddingBottom: 20, gap: 10, minHeight: 76, justifyContent: "flex-end" },
   hint: { color: "rgba(255,255,255,0.7)", textAlign: "center" },

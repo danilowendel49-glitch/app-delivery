@@ -1,7 +1,7 @@
 import { CUSTOMER_SORTS, promoEnded, sortStoresForApp, storeOrderMode, type CustomerSort } from "@app/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
-import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, RefreshControl, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { BannerCarousel, type Banner } from "../../components/banner-carousel";
@@ -161,7 +161,9 @@ export default function Inicio() {
   const insets = useSafeAreaInsets();
   const inset = insets.top;
   const heroOn = !wide && banners.length > 0;
-  const heroH = inset + 56 + 190;
+  // Com letra maior (do celular ou do app) o banner cresce junto, para o texto não encostar no endereço de cima
+  const { fontScale } = useWindowDimensions();
+  const heroH = inset + 56 + 206 + Math.round(Math.max(0, (fontScale * font.xs) / 12 - 1) * 140);
   const [overHero, setOverHero] = useState(true);
   useEffect(() => {
     const limit = heroH - inset - 30;
@@ -336,7 +338,7 @@ export default function Inicio() {
         ) : <StoreListSkeleton />}
       />
       {heroOn ? <Animated.View pointerEvents="none" style={[s.topCover, { height: inset + 8, opacity: scrollY.interpolate({ inputRange: [heroH - inset - 60, heroH - inset - 20], outputRange: [0, 1], extrapolate: "clamp" }) }]} /> : null}
-      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={330} top={(heroOn ? inset : 0) + 8} />}
+      {wide ? null : <FloatingSearch scrollY={scrollY} showAt={heroOn ? heroH - inset + 84 : 330} top={(heroOn ? inset : 0) + 8} />}
       <ActiveOrderBar />
       {wide ? null : <CartBar overTabs />}
     </SafeAreaView>
