@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { theme, font, fonts, radius } from "../theme";
 
 const NATIVE = Platform.OS !== "web";
@@ -112,10 +112,7 @@ export function CountUp({ value, format, style }: { value: number; format: (n: n
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value]);
-  // A altura da linha fica reservada com a letra do celular: no Android, o que vem embaixo encostava no número
-  const { fontScale } = useWindowDimensions();
-  const line = StyleSheet.flatten([variants.big, style])?.lineHeight ?? 44;
-  return <Text style={[variants.big, style, { minHeight: Math.ceil(line * fontScale) }]} numberOfLines={1}>{format(shown)}</Text>;
+  return <Text style={[variants.big, style]}>{format(shown)}</Text>;
 }
 
 /** Aparece subindo um pouco, com atraso opcional (para os cartões entrarem em sequência). */

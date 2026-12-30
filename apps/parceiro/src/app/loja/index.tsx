@@ -202,7 +202,7 @@ export default function StoreOrders() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={s.content} stickyHeaderIndices={[1]}>
+      <ScrollView contentContainerStyle={s.content} stickyHeaderIndices={[2]}>
         <View style={{ gap: 12 }}>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -233,6 +233,9 @@ export default function StoreOrders() {
         ) : null}
         </View>
 
+        {/* Num bloco só, para as abas serem sempre o 3º item: são elas que ficam presas no topo ao rolar.
+            (Antes quem ficava preso era o resumo do dia, e no Android ele perdia o espaço entre as linhas.) */}
+        <View style={{ gap: 14 }}>
         {/* Resumo do dia e o funil de agora */}
         <View style={s.hero}>
           <View style={s.row}>
@@ -263,6 +266,7 @@ export default function StoreOrders() {
         <BusyKitchen />
         {/* Com pedido na tela, os pedidos vêm primeiro: o "Deixe a loja pronta" desce para o fim da lista */}
         {store.screens.includes("cardapio") && live.length === 0 ? <FirstStepsCard storeId={store.id} compact /> : null}
+        </View>
 
         <View style={s.tabsWrap}>
           <View style={s.tabs} accessibilityRole="tablist">
