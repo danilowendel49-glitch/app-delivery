@@ -1,0 +1,58 @@
+name: Abrir app Android num celular simulado
+# Instala a última montagem de teste (Expo) num celular Android simulado, abre o app e mostra se ele fecha sozinho.
+# Guarda uma foto da tela e o registro do erro. Não publica nada.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Qual app
+        type: choice
+        options: [empresarial, cliente]
+        default: empresarial
+  push:
+    paths:
+      - .github/workflows/abrir-app-android.yml
+      - scripts/abrir-app-android.sh
+
+permissions:
+  contents: read
+
+jobs:
+  abrir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || '["empresarial","cliente"]') }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && npm install -g eas-cli@28.5.0
+      - name: Baixa a última montagem
+        run: scripts/abrir-app-android.sh baixar ${{ matrix.app }}
+      - name: Liga a aceleração do celular simulado
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Abre o app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: scripts/abrir-app-android.sh abrir ${{ matrix.app }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.app }}
+          path: saida
