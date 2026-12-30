@@ -6,7 +6,7 @@ import { Image } from "../components/photo";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, Share, StyleSheet, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Confetti, Glow, Gradient, PopIn, useReduceMotion } from "../components/game-fx";
 import { Button, Icon, Loading, LoginPrompt, T } from "../components/ui";
@@ -29,6 +29,7 @@ export default function Retrospectiva() {
   const [failed, setFailed] = useState(false);
   const [index, setIndex] = useState(0);
   const [shared, setShared] = useState<string | null>(null);
+  const { width, fontScale } = useWindowDimensions();
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
   const paused = useRef(false);
@@ -154,7 +155,7 @@ export default function Retrospectiva() {
               <PopIn delay={150}>
                 {slide.countTo != null
                   ? <CountUp to={slide.countTo} style={[s.big, s.huge]} />
-                  : <T v="h1" style={[s.big, fitBig(slide.big)]}>{slide.big}</T>}
+                  : <T v="h1" style={[s.big, fitBig(slide.big, Math.min(width, 600), fontScale)]}>{slide.big}</T>}
               </PopIn>
               <Rise delay={450}><T v="body" style={s.text}>{slide.text}</T></Rise>
             </>
@@ -193,9 +194,11 @@ function FitBody({ children }: { children: React.ReactNode }) {
 }
 
 /** Diminui a letra grande quando há uma palavra comprida, para ela não quebrar no meio. */
-function fitBig(text: string) {
+function fitBig(text: string, width: number, fontScale: number) {
   const longest = Math.max(...text.split(/\s+/).map((w) => w.length));
-  const size = Math.max(26, Math.min(50, Math.floor(520 / Math.max(longest, 1)), text.length > 28 ? 34 : 50));
+  // Largura que a palavra mais comprida pode ocupar neste celular, com a letra dele (cada letra ocupa uns 62% do tamanho)
+  const byWidth = Math.floor((width - 56) / (Math.max(longest, 1) * 0.62) / fontScale);
+  const size = Math.max(20, Math.min(50, Math.floor(520 / Math.max(longest, 1)), byWidth, text.length > 28 ? 34 : 50));
   return { fontSize: size, lineHeight: Math.round(size * 1.28) };
 }
 
